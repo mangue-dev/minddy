@@ -56,6 +56,7 @@
         "trigger_revision"
       ],
       "operational_configuration": [
+        "code_settings",
         "frequency",
         "last_error",
         "timezone",
@@ -5022,6 +5023,7 @@
         "issue_id",
         "project_id",
         "pull_request_id",
+        "routine_id",
         "side_chat_of",
         "user_id"
       ],
@@ -5263,6 +5265,33 @@
       ],
       "timestamp": [
         "sent_at"
+      ]
+    }
+  },
+  "code_routine_runs": {
+    "scope": {
+      "ancestors": [
+        "agent_routines:routine_id"
+      ]
+    },
+    "encrypted": [],
+    "clear": {
+      "operational_configuration": [
+        "error_code",
+        "origin",
+        "status"
+      ],
+      "routing_identity": [
+        "command_id",
+        "id",
+        "routine_id",
+        "session_id"
+      ],
+      "timestamp": [
+        "attempted_at",
+        "created_at",
+        "scheduled_for",
+        "updated_at"
       ]
     }
   }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { codeRoutineSettingsSchema } from "@/lib/code-agent/routine-settings";
 import { nextRunAt } from "@/lib/routine-schedule";
 import { parseRoutineTrigger, remapRoutineTrigger } from "@/lib/routine-triggers";
 import { encodeRoutine } from "@/lib/server/routine-content";
@@ -15,6 +16,9 @@ export async function importAgentRoutines(context: ImportContext): Promise<void>
       const id = uuidValue(source, "id");
       const projectId = mapId(source.project_id, projectIds);
       if (!id || !projectId) return null;
+      // Its computer belongs to the account it comes from, or has to be connected again (MIN-1362).
+      const code = codeRoutineSettingsSchema.safeParse(source.code_settings).data ?? null;
+      if (code) warnings.push("A routine runs a code agent on a computer and was imported paused. Choose one of this account's computers before enabling it.");
       let trigger = parseRoutineTrigger(source.trigger);
       let validTrigger = true;
       try {
@@ -35,8 +39,9 @@ export async function importAgentRoutines(context: ImportContext): Promise<void>
         "frequency", "hour", "minute", "weekdays", "days_of_month",
         "timezone", "enabled", "next_run_at", "last_run_at",
         "last_error", "created_at", "updated_at", "deleted_at"]),
+        ...(code ? { code_settings: code } : {}),
         trigger, trigger_type: trigger.type, trigger_activated_at: new Date().toISOString(),
-        enabled: validTrigger && source.enabled === true, next_run_at: nextRun,
+        enabled: validTrigger && !code && source.enabled === true, next_run_at: code ? null : nextRun,
         deleted_by: remapUser(source.deleted_by, sourceUserId, userId),
         id, project_id: projectId, owner_id: userId },
         { service });

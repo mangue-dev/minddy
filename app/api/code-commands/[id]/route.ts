@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { codeCommandProgressSchema, codeCommandResultSchema } from "@/lib/code-agent/remote-schemas";
+import { afterOrNow } from "@/lib/server/after-safe";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { finishCodeCommand, readCodeCommand, reportCodeCommandClone } from "@/lib/server/code-sessions/remote";
 import { getCodeActor } from "@/lib/server/code-sessions/runner-auth";
@@ -54,5 +55,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     actor.kind === "runner" ? actor.deviceId : null))) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
+  // It may have carried a routine's run (MIN-1362), which its history shows.
+  afterOrNow(async () => {
+    const { followCodeRoutineCommand } = await import("@/lib/server/code-sessions/routine-runs");
+    await followCodeRoutineCommand(id.data.toLowerCase());
+  });
   return NextResponse.json({ ok: true });
 }

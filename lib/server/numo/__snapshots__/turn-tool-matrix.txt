@@ -1,6 +1,6 @@
 ## conversation
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: c4cb5ba465a5b9646d2f7d651df0093d4d1ebf087e3e07a10df4eb88da4dbe58
+catalog sha256: dcea55c923263883fbd011c2d103ef6d8d9a026d04c3a069819d21303c7c31ad
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -142,7 +142,7 @@ also offered: search_tools
 
 ## conversation with an admin session
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 272ed1419ce819f2d69c158c87dacb556ca02bf346c4d5c93fb09f5d4f62416b
+catalog sha256: 7ea31bdec93bb73ee6d601bba2b0069f4efcff39245b7373fc420ce4a34763f3
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -284,7 +284,7 @@ also offered: search_tools
 
 ## conversation with the memory switched off
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: c58a033c93104808032e289c4a3521b239a466ff0eaaf86ea166ccd5820a606c
+catalog sha256: 998fe04c9579621ae5521f60c2e72696c4ef2591beaf37ca5c956d5c542c2978
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -426,7 +426,7 @@ also offered: search_tools
 
 ## conversation without web search
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 9651c8eddf6baaeca7113f0c2160a6afad831366a57ce521a47a0cc870311485
+catalog sha256: 7948363496f4d306f144686aaf1b0b1b0704ff64c420841e21d4c309c5bd6e9b
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -709,7 +709,7 @@ web_search | hidden | Only public documentation help is available in this conver
 
 ## mention by a member
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 7080c6acaaa8dc79a3fe389b747b556a31b756e9129e84d80b6baf58c8ec1e13
+catalog sha256: 4c6012954a446ea89cd4098019268b72e55d1f07a601b29de0d352206fc8ed83
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -851,7 +851,7 @@ also offered: search_tools
 
 ## mention by a reader who may not comment
 sent: list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, list_categories, list_pages, search_pages, get_page, journal_write, journal_close, notify_me, get_scratchpad, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: e3159a38d988785dc2e9281dbe8c84d1b65ce2e6371bb530e0fefea2dedcf48c
+catalog sha256: 9160e03fa92f57be4012ee5abb48769e93a9c8e0a05adfd8458119c999f4a596
 add_comment | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | hidden | Tool execution failed
@@ -993,7 +993,7 @@ also offered: search_tools
 
 ## mention by a reader who may comment
 sent: list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, list_categories, list_pages, search_pages, get_page, add_comment, journal_write, journal_close, notify_me, get_scratchpad, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: de7da9ee7a722b92136406e4835f45dc5271e2831bc04c30c1677b20c5b38f1e
+catalog sha256: d3db53922a7f13d11936f67ec69517daf58706f7d2a7564b2c605364be56c0c3
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | hidden | Tool execution failed
@@ -1135,7 +1135,7 @@ also offered: search_tools
 
 ## routine occurrence
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: a24dd87ee0a169f3255666571d4c55996ac80205dd88f76ca30f023710944152
+catalog sha256: 8b091cfbc5342b987a5555ca27c086e0f7a961866f1a922c3f981eb42cdc7f0f
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1277,7 +1277,7 @@ also offered: search_tools
 
 ## routine occurrence triggered by an event
 sent: list_projects, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: be74e60972d85638a7f970660b5009e3666f77584494528ca734eb2ada4dd040
+catalog sha256: 46694ee5d83aa41f97a2a52b0dad194ce76d445af12b3292e86da8d4c3c5876c
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1419,7 +1419,7 @@ also offered: search_tools
 
 ## one-off reminder
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 263ed8f7baecf61f2fb26a24ffce10443f4b4f3ed6ea6c6bee05878763ece5f5
+catalog sha256: 2dd9af4114a3e7fa4e6bef7d6299c840d3342b488406947b3aa7561bb25a7947
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1561,7 +1561,7 @@ also offered: search_tools
 
 ## recurring reminder with grants
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: beb76c916401594c7c866fd821a3d7d6467e9998c31d4007eda4511e7f4c255b
+catalog sha256: 64436835c47d2ec55b8728fc7fb52652e3b920ca5dd0e100df81a2931f5daee8
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1703,7 +1703,7 @@ also offered: search_tools
 
 ## background wake of an admin account
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 3f7796bc4b67ace3078813779ab7f3afcb94756f5e8c52194fd227411789bc8b
+catalog sha256: 3695a2a41461f4dac33677f746b09461f9ef5a70232cc69d86ab7bbad809c4f1
 add_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered +authorized_by | Tool execution failed
@@ -1845,7 +1845,7 @@ also offered: search_tools
 
 ## background wake
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: ede62b0ac03877a2d057aa5c2bfa2f4140d86618451e3001d3058ff8bf9a553c
+catalog sha256: bd84632e1eef29bb10915ef84e9ae01afb09577b769f69ec1def9f710428f401
 add_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered +authorized_by | Tool execution failed
@@ -1987,7 +1987,7 @@ also offered: search_tools
 
 ## mention on a pull request from the app
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 33a28ae885d980c2acc57aac6e1954b48278c27821b3b706a8007934cfb976ca
+catalog sha256: 2c75e49e132f9c3aa04fdf1db85f943cef4f54e522718c7345b81ad06ea22e37
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -2129,7 +2129,7 @@ also offered: search_tools
 
 ## forge review of a read-only project
 sent: list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_categories, list_pages, search_pages, get_page, list_routines, list_pull_requests, read_pull_request, search_tools
-catalog sha256: 1c1779b94c05f238e18808c3cbc9a86ff403ed71fd6c1ade4652818fa73fcc71
+catalog sha256: 681143a2ea43a6ec42a51c0d655d8074c61aa37d7c3153684c2c169b45225904
 add_comment | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 add_feedback_comment | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 add_issues_to_cycle | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
@@ -2271,7 +2271,7 @@ also offered: search_tools
 
 ## conversation held by a project Reader
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: c4cb5ba465a5b9646d2f7d651df0093d4d1ebf087e3e07a10df4eb88da4dbe58
+catalog sha256: dcea55c923263883fbd011c2d103ef6d8d9a026d04c3a069819d21303c7c31ad
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed

@@ -69,6 +69,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
 
   const result = await updateRoutine({
     trigger: body.trigger,
+    code: body.code,
     routineId: id,
     actorId: auth.user.id,
     // Only the PRESENT fields leave: the factory distinguishes absent values

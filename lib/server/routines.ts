@@ -2,6 +2,8 @@ import "server-only";
 import { mentionPlainText } from "@/lib/mention-link";
 import { markdownForReader } from "@/lib/server/mention-access";
 
+import { codeRoutineSettingsSchema, type CodeRoutineSettings } from "@/lib/code-agent/routine-settings";
+import { readCodeDevice } from "@/lib/server/code-sessions/remote";
 import { RoutineTriggerError, type RoutineTrigger } from "@/lib/routine-triggers";
 import { validateRoutineTrigger } from "@/lib/server/routine-trigger-validation";
 
@@ -64,6 +66,8 @@ export interface Routine {
  * (1–100, 15 by default). See `routineRunBudgetUsd`.
  */
   max_spend_percent: number;
+  /** What its code agent runs with (MIN-1362); absent or null, it starts a Numo conversation. */
+  code_settings?: CodeRoutineSettings | null;
   trigger?: RoutineTrigger;
   trigger_type?: RoutineTrigger["type"];
   trigger_revision?: number;
@@ -97,6 +101,9 @@ export type RoutineErrorKey =
   | "routineNotFound"
   | "promptRequired"
   | "invalidTrigger"
+  | "invalidCode"
+  | "codeScheduleOnly"
+  | "codeInstructionLocked"
   | "invalidSchedule"
   | "unknownTimezone"
   | "noFieldsToUpdate"
@@ -160,6 +167,8 @@ export interface CreateRoutineInput {
   promptMentions?: AssistantMention[] | null;
   /** Per-occurrence cap as a percentage of monthly usage (1–100). Default: 15. */
   maxSpendPercent?: number | null;
+  /** Runs a code agent with these settings rather than Numo (MIN-1362). */
+  code?: unknown;
   trigger?: unknown;
   frequency?: string;
   hour?: number;
@@ -243,6 +252,16 @@ function scheduleRefusal(err: unknown): Extract<RoutineResult<never>, { ok: fals
     : { ok: false, status: 400, errorKey: "invalidSchedule", scheduleCode: err.code };
 }
 
+/**
+ * The settings of a code routine: they name one of the actor's own computers.
+ * A teammate's shared runner is refused, for the agent has full access and
+ * nobody watches it.
+ */
+async function codeSettings(value: unknown, actorId: string): Promise<CodeRoutineSettings | null> {
+  const parsed = codeRoutineSettingsSchema.safeParse(value);
+  return parsed.success && await readCodeDevice(actorId, parsed.data.deviceId) ? parsed.data : null;
+}
+
 /** Creates a routine. Project owner only. */
 export async function createRoutine(
   input: CreateRoutineInput,
@@ -269,6 +288,12 @@ export async function createRoutine(
   if (trigger.type !== "schedule" && [input.frequency, input.hour, input.minute, input.weekdays, input.daysOfMonth].some(v => v != null)) {
     return { ok: false, status: 400, errorKey: "invalidTrigger" };
   }
+  let code: CodeRoutineSettings | null = null;
+  if (input.code != null) {
+    if (trigger.type !== "schedule") return { ok: false, status: 400, errorKey: "codeScheduleOnly" };
+    code = await codeSettings(input.code, input.actorId);
+    if (!code) return { ok: false, status: 400, errorKey: "invalidCode" };
+  }
   const schedule = toSchedule(trigger.type === "schedule" ? { ...input, frequency: input.frequency ?? "weekly", hour: input.hour ?? 9 } : { frequency: "daily", hour: 0, timezone: input.timezone });
   let next: Date;
   try {
@@ -289,6 +314,7 @@ export async function createRoutine(
       project_id: input.projectId,
       owner_id: input.actorId,
       title,
+      ...(code ? { code_settings: code } : {}),
       trigger,
       trigger_type: trigger.type,
       trigger_revision: 1,
@@ -322,6 +348,14 @@ export async function createRoutine(
 
 export interface UpdateRoutineInput {
   trigger?: unknown;
+  /** New settings of its code agent; null hands it back to Numo (MIN-1362). */
+  code?: unknown;
+  /**
+   * A model asks, not the owner themselves. It may not say what a code routine
+   * does: that agent has full access to the owner's computer, and what the
+   * model read may come from anyone.
+   */
+  byAgent?: boolean;
   routineId: string;
   actorId: string;
   /**
@@ -384,6 +418,10 @@ export async function updateRoutine(
   }
   const routine = await decodeRoutine(current, input.actorId) as unknown as Routine;
 
+  if (input.byAgent && routine.code_settings && (input.prompt !== undefined || input.trigger !== undefined)) {
+    return { ok: false, status: 403, errorKey: "codeInstructionLocked" };
+  }
+
   const updates: Record<string, unknown> = {};
   let trigger = routine.trigger ?? { type: "schedule" } as RoutineTrigger;
   if (input.trigger !== undefined || input.enabled === true) {
@@ -397,6 +435,14 @@ export async function updateRoutine(
   }
   if (trigger.type !== "schedule" && [input.frequency, input.hour, input.minute, input.weekdays, input.daysOfMonth].some(v => v != null)) {
     return { ok: false, status: 400, errorKey: "invalidTrigger" };
+  }
+  if (input.code !== undefined) {
+    const code = input.code === null ? null : await codeSettings(input.code, input.actorId);
+    if (input.code !== null && !code) return { ok: false, status: 400, errorKey: "invalidCode" };
+    updates.code_settings = code;
+  }
+  if ((input.code === undefined ? routine.code_settings : updates.code_settings) && trigger.type !== "schedule") {
+    return { ok: false, status: 400, errorKey: "codeScheduleOnly" };
   }
   if (typeof input.prompt === "string") {
     const prompt = input.prompt.trim();

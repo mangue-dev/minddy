@@ -18,6 +18,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { AssistantShell } from "@/components/assistant/assistant-shell";
+import { CodeChat } from "@/components/code-agent/code-chat";
 import { AssistantChatProvider } from "@/lib/assistant-chat-context";
 import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components/app-content-header";
 import { EmptyScene } from "@/components/empty-scene";
@@ -42,6 +43,7 @@ import type { RoutineRunSummary } from "@/lib/routines-api";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { usePurchasesHidden } from "@/lib/native-app";
 import { formatRoutineRunDuration } from "@/lib/routine-run-metrics";
+import { cn } from "@/lib/utils";
 import { TruncatedText } from "@/components/ui/truncated-text";
 
 /**
@@ -55,6 +57,10 @@ import { TruncatedText } from "@/components/ui/truncated-text";
  * REAL Numo conversation of this occurrence, with its composer to respond. A
  * routine run is not a degraded mode — it continues like any conversation,
  * simply from the Routines tab.
+ *
+ * A run of a code agent (MIN-1362) opens its own conversation the same way:
+ * it shows nowhere else. One that waits for its computer, was missed or did
+ * not start has no conversation, so its line says why and opens nothing.
  *
  * The header follows what we are looking at: the title of the routine and its settings on
  * the list, the DATE of the passage and a return to the conversation. The rest of the
@@ -122,9 +128,11 @@ export function RoutineDetail({
   const actions = useRoutineActions({ schedulingConfigured: routineSchedulingConfigured });
   // Every occurrence is a Numo turn on the owner's AI (MIN-851): without it,
   // "Run now" would only fail, so it gives way to the way to get AI.
+  // A code agent runs on the owner's computer and subscription instead.
   const ai = useAiSurfaceAvailability("assistant");
-  const canRun = isOwner && ai.available;
-  const ownerWithoutAi = isOwner && !ai.loading && !ai.available;
+  const inCode = !!routine.code_settings;
+  const canRun = isOwner && (inCode || ai.available);
+  const ownerWithoutAi = isOwner && !inCode && !ai.loading && !ai.available;
 
   const { runs, loading } = useRoutineRunsQuery(routine.id);
   /**
@@ -168,7 +176,7 @@ export function RoutineDetail({
       return;
     }
     if (loading) return;
-    const latest = runs[0];
+    const latest = runs.find(opensConversation);
     if (latest) setOpenRunId(latest.id);
     onIntentConsumed?.();
   }, [intent, loading, runs, isOwner]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -212,7 +220,7 @@ export function RoutineDetail({
    * menu — you don't set a cadence by reading what a passage produced.
    *
    */
-  if (openRun?.numo_conversation_id) {
+  if (openRun && opensConversation(openRun)) {
     const headerTitle = (
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <Button
@@ -244,17 +252,21 @@ export function RoutineDetail({
         <AppContentHeader contentClassName="gap-2">
           {headerTitle}
         </AppContentHeader>
-        <div className="min-h-0 flex-1">
-          {/* Its own chat state: the run's conversation never becomes the
-              Numo panel's current one, during the visit or after it. */}
-          <AssistantChatProvider>
-            <AssistantShell
-              projectId={routine.project_id}
-              compact
-              embeddedConversationId={openRun.numo_conversation_id}
-            />
-          </AssistantChatProvider>
-        </div>
+        {openRun.code_session_id ? (
+          <CodeChat key={openRun.code_session_id} sessionId={openRun.code_session_id} className="min-h-0 flex-1" />
+        ) : (
+          <div className="min-h-0 flex-1">
+            {/* Its own chat state: the run's conversation never becomes the
+                Numo panel's current one, during the visit or after it. */}
+            <AssistantChatProvider>
+              <AssistantShell
+                projectId={routine.project_id}
+                compact
+                embeddedConversationId={openRun.numo_conversation_id ?? undefined}
+              />
+            </AssistantChatProvider>
+          </div>
+        )}
       </div>
     );
   }
@@ -430,34 +442,38 @@ export function RoutineDetail({
                                 timeStyle: "short",
                               },
                             );
+                            const opens = opensConversation(run);
+                            const when = (
+                              <>
+                                <span className="block truncate">{date}</span>
+                                {run.origin ? (
+                                  <span className="block text-[0.6875rem] text-muted-foreground">
+                                    {t(runOriginKey(run))}
+                                  </span>
+                                ) : null}
+                                {run.subject_id && run.subject_type ? <span className="block truncate text-[0.6875rem] text-muted-foreground"><span className="mr-1">{t(`source_${run.subject_type}`)}</span>{" "}{run.subject_id}</span> : null}
+                              </>
+                            );
                             return (
                               <tr
                                 key={run.id}
-                                onClick={() => openRoutineRun(run)}
+                                onClick={opens ? () => openRoutineRun(run) : undefined}
                                 className="group"
                               >
                                 <td>
-                                  <button
-                                    type="button"
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      openRoutineRun(run);
-                                    }}
-                                    aria-label={t("openRun", { date })}
-                                    className="block w-full rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                  >
-                                    <span className="block truncate">{date}</span>
-                                    {run.origin ? (
-                                      <span className="block text-[0.6875rem] text-muted-foreground">
-                                        {t(
-                                          run.origin === "scheduled"
-                                            ? run.ran_late ? "runOriginScheduledLate" : "runOriginScheduled"
-                                            : run.origin === "manual" ? "runOriginManual" : run.origin === "database" ? "trigger_database" : "eventRun",
-                                        )}
-                                      </span>
-                                    ) : null}
-                                    {run.subject_id && run.subject_type ? <span className="block truncate text-[0.6875rem] text-muted-foreground"><span className="mr-1">{t(`source_${run.subject_type}`)}</span>{" "}{run.subject_id}</span> : null}
-                                  </button>
+                                  {opens ? (
+                                    <button
+                                      type="button"
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        openRoutineRun(run);
+                                      }}
+                                      aria-label={t("openRun", { date })}
+                                      className="block w-full rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    >
+                                      {when}
+                                    </button>
+                                  ) : when}
                                 </td>
                                 <td className="tabular-nums text-muted-foreground">
                                   {formatRoutineRunDuration(
@@ -474,14 +490,16 @@ export function RoutineDetail({
                                 </td>
                                 <td>
                                   <div className="flex min-w-0 items-center justify-between gap-2">
-                                    <span className="min-w-0 truncate text-muted-foreground">
+                                    <span className={cn("min-w-0 text-muted-foreground", opens && "truncate")}>
                                       {run.awaiting_input
                                         ? t("runWaitingInput")
                                         : run.error_message || run.outcome
                                           ? <RunResultPreview text={(run.error_message || run.outcome) as string} />
-                                          : t(runStatusKey(run.status))}
+                                          : t(run.error_code ? `codeError_${run.error_code}` : runStatusKey(run))}
                                     </span>
-                                    <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted-foreground" />
+                                    {opens ? (
+                                      <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted-foreground" />
+                                    ) : null}
                                   </div>
                                 </td>
                               </tr>
@@ -589,10 +607,27 @@ function formatRunUsagePercent(
   });
 }
 
+/** Whether there is something to read: a code run that never started has no conversation. */
+function opensConversation(run: RoutineRunSummary): boolean {
+  return !!(run.numo_conversation_id || run.code_session_id);
+}
+
+/** What started a run, and why it was late when it was. */
+function runOriginKey(run: RoutineRunSummary): MessageKey<"Routines"> {
+  if (run.origin === "manual") return "runOriginManual";
+  if (run.origin === "database") return "trigger_database";
+  if (run.origin === "event") return "eventRun";
+  if (!run.ran_late) return "runOriginScheduled";
+  return run.kind === "code" ? "runOriginCodeLate" : "runOriginScheduledLate";
+}
+
 /** The status of an occurrence in one word, when it has no outcome to show. */
 function runStatusKey(
-  status: RoutineRunSummary["status"],
+  { status, kind }: Pick<RoutineRunSummary, "status" | "kind">,
 ): MessageKey<"Routines"> {
+  if (status === "waiting") return "runStatusWaitingComputer";
+  if (status === "missed") return "runStatusMissed";
+  if (status === "completed" && kind === "code") return "runStatusDone";
   if (status === "queued" || status === "running") return "runStatusWorking";
   if (status === "failed") return "runStatusFailed";
   if (status === "canceled") return "runStatusCanceled";

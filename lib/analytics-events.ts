@@ -290,6 +290,8 @@ export interface AnalyticsEventProps {
   routine_created: {
     frequency: string;
     trigger_type?: string;
+    /** Numo ("chat") or a code agent on the owner's computer ("code"). */
+    mode: string;
     spend_cap_percent: number;
     prompt_length_bucket: string;
   };

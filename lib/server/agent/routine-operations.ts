@@ -17,8 +17,9 @@ import {
  * routine it returns.
  */
 
-type CreateInput = Parameters<typeof createRoutine>[0];
-type UpdateInput = Parameters<typeof updateRoutine>[0];
+/** A model never sets what a code agent runs with: that is the owner's own choice (MIN-1362). */
+type CreateInput = Omit<Parameters<typeof createRoutine>[0], "code">;
+type UpdateInput = Omit<Parameters<typeof updateRoutine>[0], "code" | "byAgent">;
 
 export type AgentRoutineFailure = { ok: false; errorKey: RoutineErrorKey; message: string };
 
@@ -36,7 +37,7 @@ export async function createRoutineForAgent(
 export async function updateRoutineForAgent(
   input: UpdateInput,
 ): Promise<{ ok: true; routine: Routine } | AgentRoutineFailure> {
-  const result = await updateRoutine(input);
+  const result = await updateRoutine({ ...input, byAgent: true });
   return result.ok ? { ok: true, routine: result.routine } : refused(result.errorKey);
 }
 

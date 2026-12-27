@@ -74,6 +74,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   }
   const row = await updateCodeSession(access.row, parsed.data);
   notifyCodeSessionHandedBack(access.row, row);
+  if (row.routine_id && row.status === "error") {
+    const { noteCodeRoutineOutcome } = await import("@/lib/server/code-sessions/routine-runs");
+    noteCodeRoutineOutcome(access.row, row);
+  }
   // Read after the save: an access ended since is seen here, one ended before found the session working.
   const working = parsed.data.heartbeat || parsed.data.status === "running" || parsed.data.status === "waiting_input";
   const mayRun = actor.kind === "runner" && working ? await mayCodeSessionRun(row) : null;

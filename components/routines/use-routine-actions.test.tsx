@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Routine } from "@/lib/routines-api";
+import { RoutineApiError, type Routine } from "@/lib/routines-api";
 import { routinesQueryKey } from "@/lib/use-routines-query";
 import { useRoutineActions } from "./use-routine-actions";
 
@@ -13,7 +13,8 @@ const api = vi.hoisted(() => ({
   deleteRoutineApi: vi.fn(),
   toast: { error: vi.fn(), success: vi.fn() },
 }));
-vi.mock("@/lib/routines-api", () => ({
+vi.mock("@/lib/routines-api", async (importOriginal) => ({
+  RoutineApiError: (await importOriginal<typeof import("@/lib/routines-api")>()).RoutineApiError,
   updateRoutineApi: api.updateRoutineApi,
   runRoutineNowApi: api.runRoutineNowApi,
   deleteRoutineApi: api.deleteRoutineApi,
@@ -104,5 +105,12 @@ describe("useRoutineActions", () => {
     expect(api.toast.error).toHaveBeenCalledWith("Refused");
     await act(async () => { removed = await actions.remove(routine("a")); });
     expect(removed).toBe(true);
+  });
+
+  it("says why a code routine's computer cannot start it", async () => {
+    await render();
+    api.runRoutineNowApi.mockRejectedValue(new RoutineApiError("machineOffline", "machineOffline"));
+    await act(async () => { await actions.runNow(routine("a")); });
+    expect(api.toast.error).toHaveBeenCalledWith("codeError_machineOffline");
   });
 });

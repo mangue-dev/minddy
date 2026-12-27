@@ -45,6 +45,7 @@ describe("code agent IPC inputs", () => {
       .toMatchObject({ sideChat: { sessionId: main, nativeSessionId: "ses_1" } });
     expect(start({ sessionId: main })).toMatchObject({ sideChat: { nativeSessionId: null } });
     expect(start(null)).not.toHaveProperty("sideChat");
+    expect(start(null)).not.toHaveProperty("neverAsks");
     for (const nativeSessionId of ["--model", "../../etc", "a b", "", 3]) expect(start({ sessionId: main, nativeSessionId })).toBeNull();
     expect(start({ sessionId: "main" })).toBeNull();
     expect(start({ sessionId: SESSION })).toBeNull();

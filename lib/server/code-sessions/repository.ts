@@ -46,7 +46,7 @@ import {
 const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
   "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
-  "updated_at, archived_at, pinned_at, unread_since, without_folder, side_chat_of";
+  "updated_at, archived_at, pinned_at, unread_since, without_folder, side_chat_of, routine_id";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -85,6 +85,8 @@ export interface CodeSessionRow {
   without_folder: boolean;
   /** The main conversation of a side chat (MIN-1279). */
   side_chat_of: string | null;
+  /** The routine whose run it is (MIN-1362): its owner's alone, and in that routine's history only. */
+  routine_id: string | null;
 }
 
 export type CodeSessionAccess =
@@ -235,6 +237,8 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       cliVersion: row.cli_version,
       nativeSessionId: resumes ? row.native_session_id : null,
       sideChatOf: await sideChatOfView(row, mains, actorId, resumes),
+      // A row read before the column existed is no routine's.
+      routineId: row.routine_id ?? null,
       deviceId: row.device_id,
       // A row read before the column existed ran on its owner's machine.
       deviceUserId: row.device_user_id ?? row.user_id,
@@ -331,10 +335,11 @@ async function sideChatInput(actorId: string, input: CreateCodeSessionInput, mai
  * Creates a session for `actorId`, who must be able to write in the project.
  * Its issue must belong to the project, and its pull request to a repository
  * the project links. Without a project it names neither (the schema refuses
- * them), and runs on a machine of the caller's own.
+ * them), and runs on a machine of the caller's own. `routineId` makes it a run
+ * of that routine: only the server says so.
  */
 export async function createCodeSession(actorId: string,
-  asked: CreateCodeSessionInput): Promise<CreateCodeSessionResult> {
+  asked: CreateCodeSessionInput, routineId: string | null = null): Promise<CreateCodeSessionResult> {
   const resolved = asked.sideChatOf ? await sideChatInput(actorId, asked, asked.sideChatOf) : { ok: true as const, input: asked };
   if (!resolved.ok) return resolved;
   const { input } = resolved;
@@ -371,6 +376,7 @@ export async function createCodeSession(actorId: string,
     project_id: projectId,
     without_folder: input.withoutFolder ?? false,
     side_chat_of: input.sideChatOf ?? null,
+    ...(routineId ? { routine_id: routineId } : {}),
     issue_id: input.issueId ?? null,
     pull_request_id: input.pullRequestId ?? null,
     origin: input.origin,
@@ -400,7 +406,8 @@ export interface ProjectCodeSessionsQuery {
   limit: number;
 }
 
-type CodeSessionSharing = Pick<CodeSessionRow, "user_id" | "project_id" | "issue_id" | "pull_request_id">;
+type CodeSessionSharing = Pick<CodeSessionRow, "user_id" | "project_id" | "issue_id" | "pull_request_id">
+  & Partial<Pick<CodeSessionRow, "routine_id">>;
 
 /**
  * Among sessions of projects `actorId` can open, keeps their own and the
@@ -408,11 +415,13 @@ type CodeSessionSharing = Pick<CodeSessionRow, "user_id" | "project_id" | "issue
  * pull request linked to an issue of the session's own project. Several
  * projects may link one repository: an issue of another one shares nothing.
  * Any other session of another member is personal. The `code_sessions_select` policy holds the same rule.
- * With `sharedOnly`, their own personal sessions go too.
+ * With `sharedOnly`, their own personal sessions go too. A routine's run
+ * (MIN-1362) is never shared, whatever its agent opens.
  */
 export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(actorId: string, rows: readonly T[],
   sharedOnly = false): Promise<T[]> {
   const own = (row: T) => !sharedOnly && row.user_id === actorId;
+  rows = rows.filter((row) => own(row) || !row.routine_id);
   const pullRequestIds = [...new Set(rows.flatMap((row) =>
     !own(row) && !row.issue_id && row.pull_request_id ? [row.pull_request_id] : []))];
   // By pull request, the projects an issue shares its sessions in.
@@ -452,7 +461,7 @@ async function projectCodeSessionRows(actorId: string, scope: ProjectCodeSession
   const kept = new Map<string, CodeSessionRow>();
   for (let from = 0; ; from += PROJECT_SESSION_PAGE) {
     const query = service().from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null)
-      .is("side_chat_of", null).eq("project_id", scope.projectId);
+      .is("side_chat_of", null).is("routine_id", null).eq("project_id", scope.projectId);
     const { data, error } = await (scope.mine ? query.eq("user_id", actorId)
       : query.or(`user_id.eq.${actorId},issue_id.not.is.null,pull_request_id.not.is.null`))
       .order("updated_at", { ascending: false }).order("id", { ascending: true })
@@ -480,8 +489,8 @@ export async function listCodeSessions(actorId: string,
   }
   const client = service();
   let query = client.from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null);
-  // A side chat shows in the panel of its main conversation alone (MIN-1279).
-  if ("issueId" in scope || "mine" in scope) query = query.is("side_chat_of", null);
+  // A side chat shows in the panel of its main conversation alone (MIN-1279), a routine's run in its history (MIN-1362).
+  if ("issueId" in scope || "mine" in scope) query = query.is("side_chat_of", null).is("routine_id", null);
   if ("issueId" in scope) {
     const { data: links, error: linkError } = await client.from("pull_request_issues")
       .select("pull_request_id").eq("issue_id", scope.issueId);
@@ -512,8 +521,8 @@ export async function listCodeSessions(actorId: string,
  * The agents at work in these projects, each with the issues it works on: its
  * own, or those of the caller's projects its pull request is linked to. A
  * session its computer stopped reporting is left out, and so is another
- * member's personal one, or a side chat: a question beside the work is not the
- * issue's work. Nothing sealed is read.
+ * member's personal one, a routine's run, or a side chat: a question beside the
+ * work is not the issue's work. Nothing sealed is read.
  */
 export async function listRunningCodeAgents(actorId: string,
   projectIds: readonly string[]): Promise<RunningCodeAgent[]> {
@@ -522,7 +531,7 @@ export async function listRunningCodeAgents(actorId: string,
   const client = service();
   const { data, error } = await client.from("code_sessions")
     .select("id, user_id, project_id, issue_id, pull_request_id, cli, device_id, model, effort, turn_kind, status")
-    .is("archived_at", null).is("side_chat_of", null).in("project_id", readable).in("status", WORKING_STATUSES)
+    .is("archived_at", null).is("side_chat_of", null).is("routine_id", null).in("project_id", readable).in("status", WORKING_STATUSES)
     .gte("heartbeat_at", new Date(Date.now() - CODE_AGENT_FRESH_MS).toISOString())
     .order("created_at", { ascending: true }).limit(CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list running code agents");
@@ -569,13 +578,14 @@ export async function listRunningCodeAgents(actorId: string,
  * The caller's own conversations that work, wait for an answer or ended
  * without them seeing it (MIN-1300), the longest unread first: what the rail,
  * the tabs and Numo's launcher signal on every page. A session its computer
- * stopped reporting no longer works. Nothing sealed is read.
+ * stopped reporting no longer works. A routine's run signals nothing: its
+ * routine tells its owner when one fails. Nothing sealed is read.
  */
 export async function listCodeActivity(actorId: string): Promise<CodeSessionActivity[]> {
   const client = service();
   const own = () => client.from("code_sessions")
     .select("id, project_id, status, heartbeat_at, updated_at, unread_since, side_chat_of")
-    .is("archived_at", null).eq("user_id", actorId);
+    .is("archived_at", null).is("routine_id", null).eq("user_id", actorId);
   // Read apart, so a pile of unread conversations never hides one at work.
   const [unreadRead, workingRead] = await Promise.all([
     own().not("unread_since", "is", null).order("unread_since", { ascending: true }).limit(CODE_SESSION_LIST_LIMIT),

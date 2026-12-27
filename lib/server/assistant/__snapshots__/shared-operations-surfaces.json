@@ -433,6 +433,7 @@
         "routine": {
           "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
           "title": "Review",
+          "mode": "chat",
           "trigger": {
             "type": "schedule"
           },
@@ -461,6 +462,7 @@
           "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
           "title": "Review",
           "prompt": "Review the board",
+          "mode": "chat",
           "trigger": {
             "type": "schedule"
           },
@@ -841,6 +843,7 @@
           {
             "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
             "title": "Review",
+            "mode": "chat",
             "trigger": {
               "type": "schedule"
             },
@@ -870,6 +873,7 @@
             "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
             "title": "Review",
             "prompt": "Review the board",
+            "mode": "chat",
             "trigger": {
               "type": "schedule"
             },
@@ -1045,6 +1049,7 @@
         "routine": {
           "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
           "title": "Review",
+          "mode": "chat",
           "trigger": {
             "type": "schedule"
           },
@@ -1073,6 +1078,7 @@
           "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
           "title": "Review",
           "prompt": "Review the board",
+          "mode": "chat",
           "trigger": {
             "type": "schedule"
           },

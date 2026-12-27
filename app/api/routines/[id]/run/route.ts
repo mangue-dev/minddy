@@ -9,6 +9,7 @@ import {
   numoIntentErrorResponse,
 } from "@/lib/server/numo/start-intent";
 import { executeNumoTurn } from "@/lib/server/numo/turns";
+import { isCodeRoutine, startManualCodeRun } from "@/lib/server/code-sessions/routine-runs";
 import { startRoutineOccurrence } from "@/lib/server/routine-occurrences";
 import { aiConsentRefusal } from "@/lib/server/ai-consent";
 import { hasAi } from "@/lib/server/ai-availability";
@@ -18,6 +19,10 @@ import { getTranslations } from "next-intl/server";
  * Start one off-schedule occurrence through the same durable Numo entry used
  * by cron. It records manual origin and execution history but deliberately
  * leaves `next_run_at` unchanged. Only the routine owner may invoke it.
+ *
+ * A routine in Code mode (MIN-1362) starts its agent on the owner's computer
+ * instead, with none of minddy's AI: a computer that cannot take it answers
+ * 409 with the reason as `code`, which the page puts into words.
  */
 
 export const runtime = "nodejs";
@@ -27,9 +32,6 @@ export const maxDuration = 300;
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(request: NextRequest, ctx: RouteContext) {
-  // The mobile app asks before any AI work (MIN-907, guideline 5.1.2(i)).
-  const consentRefusal = await aiConsentRefusal();
-  if (consentRefusal) return consentRefusal;
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
   const { id } = await ctx.params;
@@ -39,6 +41,17 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
   if (!found.isOwner) {
     return NextResponse.json({ error: "ownerOnly", code: "ownerOnly" }, { status: 403 });
   }
+
+  if (isCodeRoutine(found.routine)) {
+    const run = await startManualCodeRun(found.routine);
+    if (!run.ok) return NextResponse.json({ error: run.reason, code: run.reason }, { status: 409 });
+    await stampRoutineLaunched(id);
+    return NextResponse.json({ run: { id: run.runId } }, { status: 202 });
+  }
+
+  // The mobile app asks before any AI work (MIN-907, guideline 5.1.2(i)).
+  const consentRefusal = await aiConsentRefusal();
+  if (consentRefusal) return consentRefusal;
 
   // An occurrence is a Numo turn on the owner's AI (MIN-851): without it the
   // run is refused in words, as the cron skips it, instead of failing later.

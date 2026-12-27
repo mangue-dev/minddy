@@ -56,6 +56,42 @@ function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
 }
 
 describe("code session manager", () => {
+  describe("a routine's run (MIN-1362)", () => {
+    const question = () => ({ type: "question" as const, requestId: "q1", questions: [
+      { question: "Which branch?", header: "", multiSelect: false, options: [{ label: "main", description: "", recommended: false }] },
+    ] });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+    const kinds = (harness: ReturnType<typeof setup>) =>
+      harness.delivered.flatMap((message) => message.events.map((event) => event.type));
+
+    it("answers what its CLI asks, even an approval too long to show, and shows both in the conversation", async () => {
+      const harness = setup();
+      await harness.start({ neverAsks: true });
+      expect(harness.options().instructions).toContain("nobody is following it");
+      harness.options().emit({ type: "turn_started", turnId: "t1" });
+      harness.options().emit({ type: "approval", requestId: "a1", tool: "Bash", summary: "rm -rf dist", truncated: true });
+      harness.options().emit(question());
+      await settle();
+      expect(harness.run.respond.mock.calls).toEqual([
+        ["a1", { kind: "approval", decision: "allow" }],
+        ["q1", { kind: "question", answers: [{ question: "Which branch?", answer: expect.stringContaining("Nobody is available") }] }],
+      ]);
+      const recorded = kinds(harness);
+      expect(recorded.indexOf("approval")).toBeLessThan(recorded.indexOf("approval_resolved"));
+      expect(recorded.indexOf("question")).toBeLessThan(recorded.indexOf("question_answered"));
+    });
+
+    it("leaves the requests of any other conversation to the person", async () => {
+      const harness = setup();
+      await harness.start();
+      expect(harness.options().instructions).not.toContain("nobody is following it");
+      harness.options().emit(question());
+      await settle();
+      expect(harness.run.respond).not.toHaveBeenCalled();
+      expect(kinds(harness)).not.toContain("question_answered");
+    });
+  });
+
   describe("a conversation without the project's folder (MIN-1308)", () => {
     const OWN = `/data/code-conversations/${SESSION}`;
     const git = (isRepository: (cwd: string) => boolean) => ({

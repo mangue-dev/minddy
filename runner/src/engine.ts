@@ -121,6 +121,7 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
     forgetRepo: async (projectId) => forgetCodeRepo(config, projectId),
     withoutFolder: true,
     sideChat: true,
+    neverAsks: true,
     // What the instance sent is checked as the desktop app checks its page (MIN-1275).
     start: async (input) => {
       const parsed = parseCodeStartInput(input);

@@ -43,6 +43,11 @@ export const ROUTINE_ERROR_TEXTS: Record<RoutineErrorKey, string> = {
   noFieldsToUpdate: "Nothing to change — pass at least one field.",
   invalidTrigger:
     "The trigger is not valid: check its type, its event or database, its conditions and its delay. Retrying the same call will fail.",
+  invalidCode: "The settings of the code agent are not valid. They are set in minddy's Routines page only.",
+  codeScheduleOnly:
+    "This routine runs a code agent on its owner's computer, which starts on a schedule only: it takes no event or database trigger.",
+  codeInstructionLocked:
+    "This routine runs a code agent with full access to its owner's computer: only the owner changes its instruction or its trigger, in minddy's Routines page. Give them the text to paste there. You can still pause it, resume it, move its cadence or delete it.",
   schedulerUnavailable:
     "capability_unavailable: this instance has no scheduler, so routines cannot run here. Tell the user the instance administrator has to set one up; do not retry.",
   databaseError: "Could not save the routine.",

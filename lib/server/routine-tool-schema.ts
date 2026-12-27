@@ -46,7 +46,8 @@ export const CREATE_ROUTINE_DESCRIPTION =
   "occurrence — a member gets a refusal, and there is no way around it. An " +
   "occurrence stops at 15% of the " +
   "owner's monthly usage budget by default — it cannot silently take the whole " +
-  "month (`max_spend_percent`).";
+  "month (`max_spend_percent`). It cannot create a routine in Code mode, which runs a " +
+  "code agent on the owner's computer: the owner sets that up on the Routines page.";
 
 /** The `update_routine` description, pointing at the surface's own list tool. */
 export function updateRoutineDescription(listTool: string): string {
@@ -55,7 +56,9 @@ export function updateRoutineDescription(listTool: string): string {
     "replace its trigger or nested AND/OR conditions, or rewrite its instruction (its title follows). OWNER ONLY. " +
     "Configuration changes invalidate pending armings; re-enabling listens to future events without replaying the past. " +
     "Touching the cadence or re-enabling it recomputes the next run — so 'move it to 7am' takes effect at the " +
-    "NEXT occurrence, not at the one already scheduled. Get the id from " + listTool + "."
+    "NEXT occurrence, not at the one already scheduled. A routine whose `mode` is 'code' runs a code agent on the " +
+    "owner's computer: only `enabled` and its cadence can change here, the owner writes its instruction. " +
+    "Get the id from " + listTool + "."
   );
 }
 
@@ -64,7 +67,8 @@ export const LIST_ROUTINES_DESCRIPTION =
   "(written by minddy from the instruction), trigger and conditions, cadence for schedules, " +
   "the spending cap of one occurrence, whether it is enabled, when it last ran " +
   "and when it runs next, and the " +
-  "code of the last missed occurrence. " +
+  "code of the last missed occurrence. `mode` says what runs it: 'chat' for Numo, 'code' for a code " +
+  "agent on the owner's computer. " +
   "The compact list deliberately omits instructions so a project with many long " +
   "routines still fits in one tool result. Pass `routine_id` after finding the " +
   "routine to read that routine again with its full instruction. " +

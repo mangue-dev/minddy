@@ -32,6 +32,8 @@ export interface CodeAgentContextInput {
   minddy: boolean;
   /** It is a side chat of another conversation (side-chat.ts). */
   sideChat?: boolean;
+  /** Nobody follows it: it is a routine's run (MIN-1362). */
+  neverAsks?: boolean;
 }
 
 /**
@@ -50,6 +52,9 @@ const MENTIONS_INSTRUCTIONS = `In your messages, always name a minddy record by 
  * the person changes them while the conversation runs.
  */
 const PULL_REQUEST_OPTIONS = `In minddy, the person sets for each pull request whether it merges once ready (auto-merge) and whether you fix its failing CI (auto-fix). This comes before the repository's instructions and your habits. After a push, do not turn on auto-merge, do not wait for the CI, watch it or schedule a check, nor say you will, unless they ask for it in this conversation: with auto-fix on, minddy messages you if it fails.`;
+
+/** A routine's run (MIN-1362): what it would ask is answered without anyone reading it. */
+const ROUTINE_INSTRUCTIONS = "This conversation is a run of a routine: minddy started it on a schedule, and nobody is following it. Do not ask questions and do not wait for a confirmation or an approval: whatever you ask is answered automatically. When something is unclear, take the most reasonable option and say so. When a step cannot be done, or would destroy something the instructions do not mention, leave it out and carry on with the rest. End with a short message on what you did and what is left to do: the person reads it later, in the routine's history.";
 
 const WORKTREE_FOR: Record<CodeWorkspaceRequest["kind"], string> = {
   issue: "an issue, shared by every conversation about it",
@@ -112,7 +117,7 @@ function repositoryContext(workspace: CodeWorkspaceRequest | null, branch: strin
   return lines.join(" ");
 }
 
-export function codeAgentContext({ workspace, project, ownFolder, worktree, git, branch, minddy, sideChat = false }: CodeAgentContextInput): string {
+export function codeAgentContext({ workspace, project, ownFolder, worktree, git, branch, minddy, sideChat = false, neverAsks = false }: CodeAgentContextInput): string {
   const lines = [
     "You are running inside minddy, an issue tracker. The person reads this conversation and answers you in minddy's app, sometimes from another device than this computer: write in your messages what they need to know rather than expecting them to look at this computer.",
     ownFolder !== null ? ownFolderContext(ownFolder, project, workspace, minddy)
@@ -129,6 +134,7 @@ export function codeAgentContext({ workspace, project, ownFolder, worktree, git,
     PULL_REQUEST_OPTIONS,
   );
   if (sideChat) lines.push(CODE_SIDE_CHAT_INSTRUCTIONS);
+  if (neverAsks) lines.push(ROUTINE_INSTRUCTIONS);
   lines.push(CODE_REPLIES_INSTRUCTIONS);
   return lines.join("\n\n");
 }

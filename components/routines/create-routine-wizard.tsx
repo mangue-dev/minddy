@@ -20,8 +20,13 @@ import {
 } from "@/components/wizard/wizard-dialog";
 import { RoutinePromptField } from "@/components/routines/routine-prompt-field";
 import { RoutineScheduleFields } from "@/components/routines/routine-schedule-fields";
+import {
+  RoutineCatchUpRow, RoutineCodeFields, RoutineModeTabs, useRoutineCode, type RoutineMode,
+} from "@/components/routines/routine-code-fields";
 import { SpendCapSelect } from "@/components/routines/spend-cap-select";
+import { routineRunErrorText } from "@/components/routines/use-routine-actions";
 import { useRoutineSpendCapAvailable } from "@/lib/use-routine-spend-cap-available";
+import type { CodeRoutineSettings } from "@/lib/code-agent/routine-settings";
 import { DEFAULT_MAX_SPEND_PERCENT } from "@/lib/routine-budget";
 import { useProjects } from "@/lib/projects-context";
 import { useOfferedProjects } from "@/lib/use-offered-projects";
@@ -45,7 +50,10 @@ import { TruncatedText } from "@/components/ui/truncated-text";
 /**
  * Set up a ROUTINE (MIN-185), by hand: where, what, and on what schedule.
  * The routines home opens it with "Start from scratch" (MIN-983); describing
- * the routine to Numo there is the other way in.
+ * the routine to Numo there is the other way in. It is the only way to a
+ * routine that runs a code agent (MIN-1362): the agent has full access to the
+ * person's computer, so no model sets one up. Choosing Code adds a step for
+ * the agent and its computer, and leaves the schedule as the only trigger.
  *
  * **A wizard, not a form**, and it is the only door to manual creation. A routine is resolved in four independent decisions, three of which
  * have no obvious answer; an eight-field form would ask them
@@ -64,7 +72,7 @@ import { TruncatedText } from "@/components/ui/truncated-text";
  * and replaying it to change an hour would take you through four screens.
  */
 
-type StepId = "project" | "job" | "schedule" | "done";
+type StepId = "project" | "job" | "agent" | "schedule" | "done";
 
 export function CreateRoutineWizard({
   open,
@@ -104,6 +112,9 @@ export function CreateRoutineWizard({
   );
   const [prompt, setPrompt] = useState(initialPrompt ?? "");
   const [promptMentions, setPromptMentions] = useState<AssistantMention[]>([]);
+  const [mode, setMode] = useState<RoutineMode>("chat");
+  /** The agent's settings once touched; until then, those the person last used. */
+  const [chosenCode, setChosenCode] = useState<CodeRoutineSettings | null>(null);
   /** What a passage is allowed to spend, as a % of the monthly budget. */
   const [spendCap, setSpendCap] = useState(DEFAULT_MAX_SPEND_PERCENT);
   const spendCapAvailable = useRoutineSpendCapAvailable();
@@ -140,7 +151,7 @@ export function CreateRoutineWizard({
       toast.success(t("runStarted"));
       if (session === sessionRef.current) handleOpenChange(false);
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(routineRunErrorText(err, t));
     } finally {
       if (session === sessionRef.current) setLaunchingNow(false);
     }
@@ -157,6 +168,8 @@ export function CreateRoutineWizard({
   const projectId =
     chosenProjectId ||
     (skipProject ? (initialProjectId ?? eligible[0]?.id ?? "") : "");
+  const code = useRoutineCode(projectId, chosenCode);
+  const codeMode = mode === "code";
 
   const reset = () => {
     sessionRef.current += 1;
@@ -164,6 +177,8 @@ export function CreateRoutineWizard({
     setChosenProjectId(initialProjectId ?? "");
     setPrompt(initialPrompt ?? "");
     setPromptMentions([]);
+    setMode("chat");
+    setChosenCode(null);
     setSpendCap(DEFAULT_MAX_SPEND_PERCENT);
     setTrigger({ type: "schedule" });
     setSchedule({
@@ -236,7 +251,7 @@ export function CreateRoutineWizard({
         projectId,
         prompt: prompt.trim(),
         promptMentions,
-        maxSpendPercent: spendCap,
+        ...(codeMode ? { code: code.settings } : { maxSpendPercent: spendCap }),
         trigger,
         ...(trigger.type === "schedule" ? {
         frequency: schedule.frequency,
@@ -337,10 +352,18 @@ export function CreateRoutineWizard({
     job: {
       id: "job",
       title: t("stepJobTitle"),
-      subtitle: t("stepJobDesc"),
+      subtitle: t(codeMode ? "stepJobDescCode" : "stepJobDesc"),
       submitDisabled: !prompt.trim(),
       content: (
         <div className="flex flex-col gap-4">
+          <RoutineModeTabs
+            mode={mode}
+            onChange={(next) => {
+              setMode(next);
+              // The agent runs on a schedule only.
+              if (next === "code") setTrigger({ type: "schedule" });
+            }}
+          />
           {/* The SAME field as modifying a routine (detail pane):
               same dictation, same input ceiling, same limited height. */}
           <RoutinePromptField
@@ -356,15 +379,23 @@ export function CreateRoutineWizard({
             disabled={creating}
           />
 
-          <p className="text-xs text-muted-foreground">{t("notifyHint")}</p>
+          <p className="text-xs text-muted-foreground">{t(codeMode ? "notifyHintCode" : "notifyHint")}</p>
         </div>
       ),
+    },
+
+    agent: {
+      id: "agent",
+      title: t("stepAgentTitle"),
+      subtitle: t("stepAgentDesc"),
+      submitDisabled: code.missing !== null,
+      content: <RoutineCodeFields projectId={projectId} state={code} onChange={setChosenCode} />,
     },
 
     schedule: {
       id: "schedule",
       title: t("triggerLabel"),
-      subtitle: t("triggerChooseHelp"),
+      subtitle: t(codeMode ? "triggerChooseHelpCode" : "triggerChooseHelp"),
       wide: true,
       submitLabel: t("createRoutine"),
       submitDisabled: !scheduleOk,
@@ -373,10 +404,18 @@ export function CreateRoutineWizard({
           {/* The cadence fields are the SAME as when editing a
               routine (`RoutineScheduleFields`): two separate forms
               would have ended up accepting two different things. */}
-          <RoutineTriggerFields projectId={projectId} value={trigger} onChange={setTrigger} />
-          {trigger.type === "schedule" ? <RoutineScheduleFields value={schedule} onChange={setSchedule} /> : null}
+          {codeMode ? null : <RoutineTriggerFields projectId={projectId} value={trigger} onChange={setTrigger} />}
+          {trigger.type === "schedule" ? <RoutineScheduleFields onComputer={codeMode} value={schedule} onChange={setSchedule} /> : null}
 
-          {spendCapAvailable && (
+          {codeMode && code.settings ? (
+            <RoutineCatchUpRow
+              checked={code.settings.catchUp}
+              onChange={(catchUp) => code.settings && setChosenCode({ ...code.settings, catchUp })}
+              disabled={creating}
+            />
+          ) : null}
+
+          {spendCapAvailable && !codeMode && (
             <SettingsRow
               label={t("spendCapLabel")}
               help={t("spendCapHelp")}
@@ -413,7 +452,7 @@ export function CreateRoutineWizard({
     done: {
       id: "done",
       title: t("createdTitle"),
-      subtitle: t("createdDesc"),
+      subtitle: t(codeMode ? "createdDescCode" : "createdDesc"),
       // The routine EXISTS: one step back would not undo it.
       lockBack: true,
       // The CTA leads to routine — that’s what we just asked, and the
@@ -452,6 +491,7 @@ export function CreateRoutineWizard({
   const order: StepId[] = [
     ...(skipProject ? [] : (["project"] as const)),
     "job",
+    ...(codeMode ? (["agent"] as const) : []),
     "schedule",
     "done",
   ];
@@ -505,6 +545,8 @@ export function CreateRoutineWizard({
 /** The refusals that the screen knows how to name. The rest is displayed as is. */
 const ROUTINE_ERROR_KEYS = new Set([
   "invalidTrigger",
+  "invalidCode",
+  "codeScheduleOnly",
   "ownerOnly",
   "unknownTimezone",
   "invalidSchedule",

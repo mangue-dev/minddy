@@ -34,7 +34,7 @@ export interface CodeWorkspaceHints {
   worktree?: boolean;
 }
 
-type Bridge = Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder" | "sideChat">;
+type Bridge = Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder" | "sideChat" | "neverAsks">;
 
 /**
  * Starts the session's CLI unless it already runs, resuming the CLI's own
@@ -53,6 +53,8 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
   if (session.withoutFolder && !bridge.withoutFolder) return { ok: false, reason: "unsupported" };
   // Nor would it know what a side chat starts from (MIN-1279).
   if (session.sideChatOf && !bridge.sideChat) return { ok: false, reason: "unsupported" };
+  // Nor would it answer what a routine's agent asks, which nobody would see (MIN-1362).
+  if (session.routineId && !bridge.neverAsks) return { ok: false, reason: "unsupported" };
   // What the person left out of the first message stays left out when the CLI starts again.
   const opening = events.find((event) => event.type === "user_message" && !event.parent);
   const shown = opening?.type === "user_message" ? opening.context : context;
@@ -69,6 +71,7 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
     // The machine reopens the worktree the session started in, if any; the hints decide the first time.
     workspace: codeWorkspaceRequest(session, { ...workspace, context: shown }),
     ...codeSideChatStart(session),
+    ...(session.routineId ? { neverAsks: true } : {}),
   });
   if (!result.ok) return { ok: false, reason: result.reason, ...(result.message ? { message: result.message } : {}) };
   rememberCodeCapabilities(session.cli, session.projectId, result.capabilities);

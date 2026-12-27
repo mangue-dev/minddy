@@ -36,7 +36,7 @@ import { materializePendingDescription } from "@/lib/server/description-collabor
  * pending on the live instruction (MIN-832) is written first, so an
  * occurrence never runs the text from before the last pause.
  */
-async function withLatestInstruction(routine: Routine): Promise<Routine> {
+export async function withLatestInstruction(routine: Routine): Promise<Routine> {
   if (await materializePendingDescription("routine", routine.id, routine.project_id) !== "materialized") {
     return routine;
   }

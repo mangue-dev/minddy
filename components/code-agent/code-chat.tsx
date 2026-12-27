@@ -677,12 +677,13 @@ export function CodeChat({
                   model={session.model}
                   effort={session.effort}
                   lastTurn={lastTurnOnModel(summaries, session.model)}
-                  permissionMode={session.permissionMode}
+                  // A routine's agent has full access and never asks (MIN-1362): there is nothing to pick.
+                  permissionMode={session.routineId ? null : session.permissionMode}
                   onChange={(model, effort) => void controller.changeModel(model, effort)}
                   fast={session.fastMode}
                   onFastChange={(next) => void controller.changeFast(next)}
                   // Its owner changes the permissions at any time, the other settings between turns.
-                  onPermissionModeChange={readOnly === null
+                  onPermissionModeChange={readOnly === null && !session.routineId
                     ? (mode) => void controller.changePermissionMode(mode) : undefined}
                   permissionModeNote={working && !controller.livePermissionMode ? t("permissionModeNextTurn") : undefined}
                   readOnly={readOnly !== null || working}

@@ -74,6 +74,8 @@ export interface DesktopCodeBridge {
   withoutFolder?: true;
   /** The shell starts a side chat from its main conversation (MIN-1279). Absent in shells that would start it knowing nothing. */
   sideChat?: true;
+  /** The shell answers what an unattended conversation's CLI asks (MIN-1362). Absent in shells that would leave it waiting. */
+  neverAsks?: true;
   start(input: CodeStartInput): Promise<CodeStartResult>;
   send(input: CodeSendInput): Promise<boolean>;
   interrupt(sessionId: string): Promise<boolean>;

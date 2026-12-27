@@ -144,7 +144,7 @@ export const ROUTINES_NUMO_TOOLS = [
       function: {
         name: "list_routine_runs",
         description:
-          "List the past and running occurrences (runs) of ONE routine: for each, its state — running, completed, failed, canceled, or paused waiting for the owner's input (waiting_input) — its scheduled/manual origin, outcome, error, cost and pull request. Resolve the routine with list_routines first. Use read_routine_occurrence on a returned occurrence id to reread what that occurrence actually did.",
+          "List the past and running occurrences (runs) of ONE routine: for each, its state — running, completed, failed, canceled, or paused waiting for the owner's input (waiting_input) — its scheduled/manual origin, outcome, error, cost and pull request. Resolve the routine with list_routines first. Use read_routine_occurrence on a returned occurrence id to reread what that occurrence actually did. A run of kind \"code\" is a code agent on the owner's computer: waiting means the computer is off and the run starts when it is back, missed that it never ran, error_code why it did not start; it is not an occurrence, so read_routine_occurrence does not read it.",
         parameters: {
           type: "object",
           properties: {
@@ -177,7 +177,7 @@ export const ROUTINES_NUMO_TOOLS = [
           : 20;
       const runs = (await routineRunSummaries(found.routine, limit))
         // The owner's spend stays the owner's, as in the runs route (MIN-1106).
-        .map((run) => (found.isOwner ? run : { ...run, cost_usd: null }));
+        .map((run) => (found.isOwner ? run : { ...run, cost_usd: null, ...(run.kind === "code" ? { code_session_id: null } : {}) }));
       return {
         result: {
           routine_id: routineId,

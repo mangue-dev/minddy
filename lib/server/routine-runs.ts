@@ -16,6 +16,8 @@ import {
 } from "@/lib/server/routine-occurrences";
 import { routineOccurrenceSpend, type RoutineOccurrenceSpend } from "./routine-spend";
 import { readNumoNotesForTurns } from "./numo-note-content";
+import { codeRunsOf, type CodeRoutineRun } from "@/lib/server/code-sessions/routine-runs";
+import type { CodeRoutineError } from "@/lib/code-agent/routine-settings";
 import type { Routine } from "@/lib/server/routines";
 
 /**
@@ -35,13 +37,16 @@ const MAX_LIST_RUNS = 50;
 
 export interface RoutineRunSummary {
   id: string;
+  /** "code": a code agent on the owner's computer (MIN-1362), with no occurrence to read. */
+  kind: "numo" | "code";
   origin: "scheduled" | "manual" | "event" | "database";
   event_id?: number | null;
   subject_id?: string | null;
   subject_type?: "issue" | "page" | "feedback" | null;
   scheduled_for: string | null;
   created_at: string;
-  status: "queued" | "running" | "completed" | "failed" | "canceled";
+  /** waiting: the code agent's computer is off. missed: it stayed off. */
+  status: "queued" | "running" | "completed" | "failed" | "canceled" | "waiting" | "missed";
   /** Raw durable-turn state; waiting_input means paused for owner validation. */
   numo_status: NumoTurnStatus | null;
   waiting_input: boolean;
@@ -50,7 +55,10 @@ export interface RoutineRunSummary {
   cost_usd: number | null;
   started_at: string | null;
   completed_at: string | null;
-  conversation_id: string;
+  conversation_id: string | null;
+  /** The code agent's conversation and why it did not start. */
+  code_session_id?: string | null;
+  error_code?: CodeRoutineError | null;
 }
 
 export interface RoutineOccurrenceDetail {
@@ -66,12 +74,14 @@ export interface RoutineOccurrenceDetail {
   transcript_note: string | null;
 }
 
+type OccurrenceRunStatus = Exclude<RoutineRunSummary["status"], "waiting" | "missed">;
+
 /**
  * Durable turn state → run status, shared with the Routines tab run list
  * (`app/api/routines/[id]/runs`). Exhaustive, so a new turn state cannot fall
  * through to "running" forever.
  */
-const RUN_STATUS_FOR_TURN: Record<NumoTurnStatus, RoutineRunSummary["status"]> = {
+const RUN_STATUS_FOR_TURN: Record<NumoTurnStatus, OccurrenceRunStatus> = {
   queued: "queued",
   // Waits for the drain to pick it up again, exactly like a queued turn.
   retryable: "queued",
@@ -96,7 +106,7 @@ const RUN_STATUS_FOR_TURN: Record<NumoTurnStatus, RoutineRunSummary["status"]> =
 export function routineRunStatus(
   status: NumoTurnStatus | null,
   admissionErrorCode: string | null = null,
-): RoutineRunSummary["status"] {
+): OccurrenceRunStatus {
   if (status) return RUN_STATUS_FOR_TURN[status];
   return admissionErrorCode ? "failed" : "queued";
 }
@@ -121,6 +131,7 @@ function runSummary(
   const status = (turn?.status as NumoTurnStatus | undefined) ?? null;
   return {
     id: occurrence.id,
+    kind: "numo",
     origin: occurrence.origin,
     event_id: occurrence.event_id ?? null,
     subject_id: occurrence.subject_id ?? null,
@@ -182,20 +193,30 @@ async function occurrenceTurns(
     })));
 }
 
+function codeRunSummary(run: CodeRoutineRun): RoutineRunSummary {
+  return {
+    id: run.id, kind: "code", origin: run.origin, scheduled_for: run.scheduledFor, created_at: run.createdAt,
+    status: run.status === "starting" ? "queued" : run.status,
+    numo_status: null, waiting_input: false, outcome: null, error_message: null, error_code: run.errorCode,
+    // On the owner's own subscription, which minddy does not measure.
+    cost_usd: null,
+    started_at: run.startedAt, completed_at: run.endedAt, conversation_id: null, code_session_id: run.sessionId,
+  };
+}
+
 /** Run history of one routine, most recent first. Caller access is checked. */
 export async function routineRunSummaries(
   routine: Routine,
   limit = 20,
 ): Promise<RoutineRunSummary[]> {
   const capped = Math.max(1, Math.min(limit, MAX_LIST_RUNS));
-  const occurrences = (await occurrencesForRoutine(routine.id, capped)).reverse();
+  const [found, codeRuns] = await Promise.all([occurrencesForRoutine(routine.id, capped), codeRunsOf(routine.id, capped)]);
+  const occurrences = found.toReversed();
   const context = await occurrenceContext(getServiceClient(), occurrences,
     routine.owner_id);
-  return occurrences
-    .map((occurrence) => runSummary(occurrence, context))
-    .sort(
-      (left, right) => Date.parse(right.created_at) - Date.parse(left.created_at),
-    );
+  return [...occurrences.map((occurrence) => runSummary(occurrence, context)), ...codeRuns.map(codeRunSummary)]
+    .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
+    .slice(0, capped);
 }
 
 /** How many earlier occurrences an occurrence's prompt recalls (MIN-1068). */
@@ -242,7 +263,7 @@ export async function routineHistoryForPrompt(input: {
 
 export interface RoutineHistoryEntry {
   ranAt: string;
-  status: RoutineRunSummary["status"];
+  status: OccurrenceRunStatus;
   outcome: string | null;
   notes: Array<{ title: string; body: string }>;
 }

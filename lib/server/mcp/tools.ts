@@ -514,6 +514,8 @@ function mcpRoutine(routine: Routine) {
     id: routine.id,
     title: routine.title,
     prompt: routine.prompt,
+    /** "code": a code agent on the owner's computer, set by the owner alone (MIN-1362). */
+    mode: routine.code_settings ? "code" : "chat",
     trigger: routine.trigger,
     /** What one occurrence can spend, as a percentage of monthly usage. */
     max_spend_percent: routine.max_spend_percent,
@@ -542,6 +544,9 @@ const ROUTINE_FAILURE_CODES: Record<RoutineErrorKey, string> = {
   invalidSchedule: "invalid_params",
   noFieldsToUpdate: "invalid_params",
   invalidTrigger: "invalid_params",
+  invalidCode: "invalid_params",
+  codeScheduleOnly: "invalid_params",
+  codeInstructionLocked: "forbidden",
   schedulerUnavailable: CAPABILITY_UNAVAILABLE,
   databaseError: "database_error",
 };

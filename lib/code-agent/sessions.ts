@@ -103,6 +103,8 @@ export interface CodeSession {
   nativeSessionId: string | null;
   /** Its main conversation, when it is a side chat (MIN-1279). */
   sideChatOf: CodeSideChatOf | null;
+  /** The routine whose run it is (MIN-1362): only that routine's history shows it, and its agent never asks anything. */
+  routineId: string | null;
   /** The desktop installation the session runs on. */
   deviceId: string;
   /**

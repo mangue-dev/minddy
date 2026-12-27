@@ -52,10 +52,13 @@ export function RoutineScheduleFields({
   value,
   onChange,
   className,
+  onComputer = false,
 }: {
   value: RoutineSchedule;
   onChange: (next: RoutineSchedule) => void;
   className?: string;
+  /** Run by a code agent, whose own setting says what a missed run becomes (MIN-1362). */
+  onComputer?: boolean;
 }) {
   const t = useTranslations("Routines");
   const locale = useLocale();
@@ -218,7 +221,7 @@ export function RoutineScheduleFields({
       </div>
 
       {/* An instance on this computer misses what falls while it sleeps (MIN-865). */}
-      {runsOnThisComputer ? (
+      {runsOnThisComputer && !onComputer ? (
         <p className="text-xs text-muted-foreground">{t("localScheduleNote")}</p>
       ) : null}
     </div>

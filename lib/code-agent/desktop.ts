@@ -120,6 +120,11 @@ export interface CodeStartInput {
   resumeId: string | null;
   /** The main conversation this one is a side chat of (MIN-1279). */
   sideChat?: CodeSideChatStart;
+  /**
+   * Nobody follows it: the shell answers what its CLI asks, so nothing holds
+   * it up (a routine's run, MIN-1362).
+   */
+  neverAsks?: boolean;
   /** The `seq` the next event takes: one past the last persisted event. */
   nextSeq: number;
   workspace: CodeWorkspaceRequest | null;
@@ -362,7 +367,7 @@ export function parseCodeStartInput(value: unknown): CodeStartInput | null {
     return null;
   }
   return { sessionId, projectId, ...(withoutFolder ? { withoutFolder } : {}), cli, model, effort, ...(input.fast === true ? { fast: true } : {}),
-    resumeId, nextSeq, workspace, ...(sideChat ? { sideChat } : {}) };
+    resumeId, nextSeq, workspace, ...(sideChat ? { sideChat } : {}), ...(input.neverAsks === true ? { neverAsks: true } : {}) };
 }
 
 function parseSendAttachment(value: unknown): CodeSendAttachment | null {
