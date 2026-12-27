@@ -1,4 +1,4 @@
-import type { CodeSendAttachment } from "@/lib/code-agent/desktop";
+import type { CodeSendAttachment, CodeSessionDeletion } from "@/lib/code-agent/desktop";
 import type { CodeEvent } from "@/lib/code-agent/events";
 import type { CodeLiveItem, CodeLivePublishResult } from "@/lib/code-agent/live-text";
 import type {
@@ -102,6 +102,12 @@ function accountLabel(value: unknown): string | null {
   return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim().slice(0, 200) || null : null;
 }
 
+export interface ClaimedWork {
+  commands: CodeMachineCommand[];
+  requests: CodeMachineRequest[];
+  deletions: CodeSessionDeletion[];
+}
+
 export class RunnerApi {
   constructor(private readonly options: {
     origin: string;
@@ -179,11 +185,19 @@ export class RunnerApi {
     await this.request(this.devicePath("/leave"), { method: "POST", timeoutMs: 5_000 }).catch(() => {});
   }
 
-  /** The commands and requests sent to this machine, waiting up to `waitS` seconds for one. */
-  async claim(waitS: number): Promise<{ commands: CodeMachineCommand[]; requests: CodeMachineRequest[] }> {
-    const data = await this.json<{ commands?: CodeMachineCommand[]; requests?: CodeMachineRequest[] }>(
-      this.devicePath(`/commands?wait=${waitS}`), { method: "POST", timeoutMs: (waitS + 20) * 1000 });
-    return { commands: data?.commands ?? [], requests: data?.requests ?? [] };
+  /**
+   * The commands and requests sent to this machine, and the CLI sessions of
+   * deleted conversations (MIN-1361), waiting up to `waitS` seconds for one.
+   */
+  async claim(waitS: number): Promise<ClaimedWork> {
+    const data = await this.json<Partial<ClaimedWork>>(
+      this.devicePath(`/commands?deletions=1&wait=${waitS}`), { method: "POST", timeoutMs: (waitS + 20) * 1000 });
+    return { commands: data?.commands ?? [], requests: data?.requests ?? [], deletions: data?.deletions ?? [] };
+  }
+
+  /** This machine deleted these conversations' CLI sessions. */
+  async confirmDeletions(sessionIds: readonly string[]): Promise<void> {
+    await this.json(this.devicePath("/deletions"), { method: "POST", body: JSON.stringify({ sessionIds }) });
   }
 
   /** Answers a request of the owner: a folder listing, or the folder it linked. */

@@ -4157,7 +4157,7 @@
     "linkConversationPlaceholder": "Pesquisar uma conversa para vincular a {identifier}…",
     "linkConversationEmpty": "Nenhuma das suas conversas neste projeto pode ser vinculada.",
     "deleteTitle": "Excluir “{title}”?",
-    "deleteDescription": "Você não poderá recuperar esta conversa. O código que o agente escreveu não é afetado.",
+    "deleteDescription": "A conversa também é excluída do {cli}, e você não poderá recuperá-la. O código que o agente escreveu não é afetado.",
     "deleteFailed": "Não foi possível excluir a conversa."
   },
   "CodeMachines": {

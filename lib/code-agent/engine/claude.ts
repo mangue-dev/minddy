@@ -5,6 +5,7 @@ import { ClaudeStreamParser } from "@/lib/code-agent/claude-parser";
 import { CLAUDE_ALONE_ENV, CLAUDE_ENV, ClaudeProtocol, claudeArgs } from "@/lib/code-agent/claude-protocol";
 import { claudeUsageOf, type CodeCliUsage } from "@/lib/code-agent/usage";
 import type { CodeAdapterEvent, CodeAgentAdapter } from "./adapter";
+import { deleteClaudeSession } from "./claude-sessions";
 import { trustClaudeFolders } from "./claude-trust";
 import { findCodeCli } from "./detect";
 import { startCodeProcess, type CodeProcess } from "./process";
@@ -103,6 +104,8 @@ export const claudeAdapter: CodeAgentAdapter = {
   },
 
   usage: readUsage,
+
+  deleteSession: (nativeSessionId) => deleteClaudeSession(nativeSessionId),
 
   async start(options) {
     if (options.trustFolders?.length) await trustClaudeFolders(options.trustFolders);

@@ -410,6 +410,10 @@ describe("a code agent session's change (MIN-1132)", () => {
     }), PROJECT).map(({ key }) => key);
   const conversation = ["code-session", before.id];
 
+  it("has the computer that ran it look for its CLI session to delete once it is deleted (MIN-1361)", () => {
+    expect(keys({ archived_at: "2026-12-17T10:00:05Z" })).toContainEqual(["code-commands"]);
+  });
+
   it("refreshes only the open conversation when its owner saves new events", () => {
     expect(keys({ updated_at: "2026-12-17T10:00:05Z" })).toEqual([conversation]);
   });

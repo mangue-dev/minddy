@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { deleteCodeCliSessions } from "@/lib/code-agent/cli-deletions";
 import { endsCodeTurn, queueCodeMessage, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
 import { codeSendAttachments } from "@/lib/code-agent/send-files";
 import { cleanUpCodeWorktrees, codeWorktreesQueryKey } from "@/lib/code-agent/use-code-worktrees";
@@ -13,7 +14,7 @@ import {
 import { runCodeCommand } from "@/lib/code-agent/remote-commands";
 import { answerCodeRequestHere, watchCodeRepos } from "@/lib/code-agent/use-code-desktop";
 import {
-  answerCodeMachineRequestApi, claimCodeCommandsApi, fetchWorkingCodeSessions, finishCodeCommandApi, isCodeSessionLost, leaveCodeDeviceApi, sendCodeHeartbeatApi,
+  answerCodeMachineRequestApi, claimCodeCommandsApi, confirmCodeDeletionsApi, fetchWorkingCodeSessions, finishCodeCommandApi, isCodeSessionLost, leaveCodeDeviceApi, sendCodeHeartbeatApi,
 } from "@/lib/code-sessions-api";
 import { desktopBridgePlatform, getDesktopBridge, type DesktopCodeBridge } from "@/lib/desktop/bridge";
 import { CODE_COMMANDS_KEY } from "@/lib/query-keys";
@@ -116,7 +117,8 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
  * run left working. Shows the native banners of the account's conversations
  * (`use-code-session-notices.ts`). Sends each queued message when the turn
  * before it ends. Removes the worktrees whose work is over
- * (`worktree-cleanup.ts`). Renders nothing; mounted once, in the desktop app.
+ * (`worktree-cleanup.ts`), and the CLI sessions of deleted conversations
+ * (`cli-deletions.ts`). Renders nothing; mounted once, in the desktop app.
  */
 export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopCodeBridge; userId: string }) {
   const client = useQueryClient();
@@ -137,7 +139,7 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
   // computer: each is claimed once, then run in order and reported.
   const inbox = useQuery({
     queryKey: [...CODE_COMMANDS_KEY, deviceId ?? "", userId],
-    queryFn: () => claimCodeCommandsApi(deviceId!),
+    queryFn: () => claimCodeCommandsApi(deviceId!, bridge.deleteSession !== undefined),
     enabled: deviceId !== null,
     refetchInterval: COMMANDS_POLL_MS,
     staleTime: 0,
@@ -164,6 +166,17 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
       }
     });
   }, [inbox.data, bridge, client]);
+
+  // The conversations deleted from any device: their CLI sessions, on this computer, go too (MIN-1361).
+  const deletionQueue = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    const deletions = inbox.data?.deletions ?? [];
+    if (!deviceId || deletions.length === 0) return;
+    deletionQueue.current = deletionQueue.current.then(async () => {
+      const gone = await deleteCodeCliSessions(bridge, deletions);
+      if (gone.length > 0) await confirmCodeDeletionsApi(deviceId, gone);
+    }).catch(() => {});
+  }, [inbox.data, bridge, deviceId]);
 
   // What an agent running here asked of this computer (MIN-1292): the project's folder, linked at once,
   // while its own command may still be waiting for it.

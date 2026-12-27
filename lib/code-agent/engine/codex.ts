@@ -77,6 +77,16 @@ async function readUsage() {
   }
 }
 
+async function deleteSession(nativeSessionId: string): Promise<void> {
+  const { client, stop } = await launch(os.homedir(), () => {});
+  try {
+    await client.initialize();
+    await client.deleteThread(nativeSessionId);
+  } finally {
+    await stop();
+  }
+}
+
 export const codexAdapter: CodeAgentAdapter = {
   cli: "codex",
 
@@ -94,6 +104,8 @@ export const codexAdapter: CodeAgentAdapter = {
   },
 
   usage: readUsage,
+
+  deleteSession,
 
   async start(options) {
     const { client, server, stop } = await launch(options.cwd, options.emit, options.cwd, options.trustFolders);

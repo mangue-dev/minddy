@@ -12575,6 +12575,11 @@
         "nullable": true,
         "generated": false
       },
+      "cli_delete_after": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
       "unlinked_issue_ids": {
         "type": "uuid[]",
         "nullable": false,

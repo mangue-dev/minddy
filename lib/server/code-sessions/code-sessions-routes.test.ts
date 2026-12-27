@@ -344,6 +344,7 @@ const deviceRoute = await import("@/app/api/code-devices/[id]/route");
 const leaveRoute = await import("@/app/api/code-devices/[id]/leave/route");
 const routineRuns = await import("@/lib/server/code-sessions/routine-runs");
 const inboxRoute = await import("@/app/api/code-devices/[id]/commands/route");
+const deletionsRoute = await import("@/app/api/code-devices/[id]/deletions/route");
 const commandsRoute = await import("@/app/api/code-sessions/[id]/commands/route");
 const commandRoute = await import("@/app/api/code-commands/[id]/route");
 const machineRequestsRoute = await import("@/app/api/code-devices/[id]/requests/route");
@@ -909,6 +910,50 @@ describe("code session routes", () => {
     expect(list.body.sessions).toEqual([]);
     expect((await as(OWNER, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).status).toBe(404);
     expect(state.db.tables.code_sessions[0].archived_at).not.toBeNull();
+  });
+});
+
+describe("the CLI session of a deleted conversation (MIN-1361)", () => {
+  const OTHER_DEVICE = "eeeeeeee-0000-4000-8000-000000000002";
+  const claim = async (actor: string, device: string, query = "?deletions=1") => (await as<{ deletions?: unknown[] }>(actor, () =>
+    inboxRoute.POST(request(`/api/code-devices/${device}/commands${query}`, "POST"), context(device)))).body.deletions;
+  const confirm = (actor: string, device: string, sessionIds: unknown) => as(actor, () =>
+    deletionsRoute.POST(request(`/api/code-devices/${device}/deletions`, "POST", { sessionIds }), context(device)));
+  const remove = (id: string) => as(OWNER, () => sessionRoute.DELETE(request(`/api/code-sessions/${id}`, "DELETE"), context(id)));
+  const row = (id: string) => state.db.tables.code_sessions.find((session) => session.id === id)!;
+
+  async function started() {
+    const id = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { nativeSessionId: "native-1" }), context(id)));
+    return id;
+  }
+
+  it("goes to the computer that ran it, once it is deleted and that computer can", async () => {
+    const id = await started();
+    expect(await claim(OWNER, DEVICE)).toBeUndefined();
+    await remove(id);
+    // An older app does not ask: the deletion waits for its update.
+    expect(await claim(OWNER, DEVICE, "")).toBeUndefined();
+    expect(await claim(OWNER, OTHER_DEVICE)).toBeUndefined();
+    expect(await claim(MEMBER, DEVICE)).toBeUndefined();
+    expect(await claim(OWNER, DEVICE)).toEqual([{ sessionId: id, cli: "claude", nativeSessionId: "native-1" }]);
+  });
+
+  it("is handed over again until the computer confirms it", async () => {
+    const id = await started();
+    await remove(id);
+    await claim(OWNER, DEVICE);
+    expect(await claim(OWNER, DEVICE)).toBeUndefined();
+    row(id).cli_delete_after = new Date(Date.now() - 1_000).toISOString();
+    expect(await claim(OWNER, DEVICE)).toHaveLength(1);
+
+    // Nobody else confirms it in that computer's place.
+    await confirm(MEMBER, DEVICE, [id]);
+    await confirm(OWNER, OTHER_DEVICE, [id]);
+    expect(row(id).cli_delete_after).not.toBeNull();
+    expect((await confirm(OWNER, DEVICE, [id])).status).toBe(200);
+    expect(row(id).cli_delete_after).toBeNull();
+    expect((await confirm(OWNER, DEVICE, ["not-an-id"])).status).toBe(400);
   });
 });
 

@@ -5030,6 +5030,7 @@
       ],
       "timestamp": [
         "archived_at",
+        "cli_delete_after",
         "created_at",
         "heartbeat_at",
         "pinned_at",

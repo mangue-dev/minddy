@@ -4157,7 +4157,7 @@
     "linkConversationPlaceholder": "Search a conversation to link to {identifier}…",
     "linkConversationEmpty": "None of your conversations in this project can be linked.",
     "deleteTitle": "Delete “{title}”?",
-    "deleteDescription": "You won't be able to get this conversation back. The code the agent wrote isn't affected.",
+    "deleteDescription": "The conversation is also deleted from {cli}, and you won't be able to get it back. The code the agent wrote isn't affected.",
     "deleteFailed": "Couldn't delete the conversation."
   },
   "CodeMachines": {

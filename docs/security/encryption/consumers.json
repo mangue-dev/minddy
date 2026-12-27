@@ -3444,6 +3444,20 @@
     "storage": false
   },
   {
+    "file": "lib/server/code-sessions/cli-deletions.ts",
+    "operation": "from",
+    "resource": "code_sessions",
+    "line": 23,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/cli-deletions.ts",
+    "operation": "from",
+    "resource": "code_sessions",
+    "line": 40,
+    "storage": false
+  },
+  {
     "file": "lib/server/code-sessions/machine-requests.ts",
     "operation": "from",
     "resource": "code_machine_requests",
@@ -3916,21 +3930,21 @@
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 1153,
+    "line": 1155,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 1156,
+    "line": 1157,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_session_pull_requests",
-    "line": 1159,
+    "line": 1160,
     "storage": false
   },
   {

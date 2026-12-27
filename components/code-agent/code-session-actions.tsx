@@ -177,6 +177,8 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
     ];
   }, [userId, openIssue, requestLink, requestUnlink, togglePin, onSideChats, sideChatsAtWork, t, tAssistant, tCommon, tCode]);
 
+  const deletingCli = deleting ? CODE_AGENT_CLI_LABELS[deleting.cli] : "";
+  const deleteDescription = t("deleteDescription", { cli: deletingCli });
   const dialogs = (
     <>
       <FormDialog
@@ -203,8 +205,8 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
         onOpenChange={(open) => {
           if (!open) setDeleting(null);
         }}
-        title={t("deleteTitle", { title: deleting ? deleting.title ?? CODE_AGENT_CLI_LABELS[deleting.cli] : "" })}
-        description={sideChats > 0 ? `${t("deleteDescription")} ${tCode("deleteSideChats", { count: sideChats })}` : t("deleteDescription")}
+        title={t("deleteTitle", { title: deleting?.title ?? deletingCli })}
+        description={sideChats > 0 ? `${deleteDescription} ${tCode("deleteSideChats", { count: sideChats })}` : deleteDescription}
         confirmLabel={tCommon("delete")}
         cancelLabel={tCommon("cancel")}
         closeOnConfirm={false}

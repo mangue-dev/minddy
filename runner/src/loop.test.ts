@@ -75,6 +75,22 @@ describe("runner loop (MIN-1212)", () => {
     await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(75));
   });
 
+  it("deletes the CLI sessions of deleted conversations and confirms those that are gone (MIN-1361)", async () => {
+    const { loop, api } = setup({ ids: [] });
+    const deletion = (sessionId: string) => ({ sessionId, cli: "codex" as const, nativeSessionId: `native-${sessionId}` });
+    const deleteSession = vi.fn(async ({ sessionId }: { sessionId: string }) => sessionId === "gone");
+    Object.assign((loop as unknown as { deps: { machine: RunnerMachine } }).deps.machine.bridge, { deleteSession });
+    const confirmDeletions = vi.fn(async () => {});
+    Object.assign(api, {
+      claim: vi.fn(() => new Promise(() => {})).mockResolvedValueOnce({ commands: [], requests: [], deletions: [deletion("gone"), deletion("kept")] } as never),
+      heartbeat: vi.fn(async () => ({ latest: null })), workingSessions: vi.fn(async () => []), confirmDeletions,
+    });
+    loop.start();
+    await vi.waitFor(() => expect(confirmDeletions).toHaveBeenCalledExactlyOnceWith(["gone"]));
+    expect(deleteSession).toHaveBeenCalledTimes(2);
+    await loop.stop();
+  });
+
   it("stops for good once its token is refused, so that its service leaves it stopped (MIN-1275)", async () => {
     const { loop, exit, api } = setup({ ids: [] });
     api.claim = vi.fn(async () => { throw new RunnerRevokedError(); });

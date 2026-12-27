@@ -36,6 +36,7 @@ import type {
   CodeRepoChoice,
   CodeRepoState,
   CodePermissionModeInput,
+  CodeSessionDeletion,
   CodeStopCommandInput,
   CodePermissionModeOutcome,
   CodeRespondInput,
@@ -90,6 +91,8 @@ export interface DesktopCodeBridge {
   live(): Promise<string[]>;
   attach(sessionId: string, afterSeq: number): Promise<CodeAttachResult | null>;
   close(sessionId: string): Promise<void>;
+  /** Deletes a deleted conversation's session from its CLI (MIN-1361); false when it may still be there. Absent in shells that predate it. */
+  deleteSession?(deletion: CodeSessionDeletion): Promise<boolean>;
   /** The worktrees minddy made on this computer; their size on disk takes `size`, which walks every file. */
   worktrees(options?: { size?: boolean }): Promise<CodeWorktreeSummary[]>;
   /** Removes them, branches kept; one with uncommitted changes stays unless `force`. */

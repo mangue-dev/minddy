@@ -105,6 +105,15 @@ export interface CodeSideChatStart {
   nativeSessionId: string | null;
 }
 
+/** The CLI session of a deleted conversation, for the computer that holds it to delete too (MIN-1361). */
+export interface CodeSessionDeletion {
+  /** The conversation in minddy. */
+  sessionId: string;
+  cli: CodeAgentCli;
+  /** Its CLI session, as saved; null when none was: the shell deletes the one it runs, if any. */
+  nativeSessionId: string | null;
+}
+
 export interface CodeStartInput {
   sessionId: string;
   /** Null for a conversation without a project (MIN-1308), which is also `withoutFolder`. */
@@ -457,6 +466,16 @@ export function parseCodeStopCommandInput(value: unknown): CodeStopCommandInput 
   const sessionId = parseCodeUuid(input?.sessionId);
   const toolId = label(input?.toolId, 200);
   return sessionId && toolId ? { sessionId, toolId } : null;
+}
+
+export function parseCodeSessionDeletion(value: unknown): CodeSessionDeletion | null {
+  const input = record(value);
+  const sessionId = parseCodeUuid(input?.sessionId);
+  const cli = parseCodeCli(input?.cli);
+  const nativeSessionId = input?.nativeSessionId ?? null;
+  if (!sessionId || !cli || (nativeSessionId !== null &&
+    (typeof nativeSessionId !== "string" || !NATIVE_SESSION_ID.test(nativeSessionId)))) return null;
+  return { sessionId, cli, nativeSessionId };
 }
 
 export function parseCodeAttachInput(value: unknown): { sessionId: string; afterSeq: number } | null {

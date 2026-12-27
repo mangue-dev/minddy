@@ -4157,7 +4157,7 @@
     "linkConversationPlaceholder": "Rechercher une conversation à lier à {identifier}…",
     "linkConversationEmpty": "Aucune de vos conversations dans ce projet ne peut être liée.",
     "deleteTitle": "Supprimer « {title} » ?",
-    "deleteDescription": "Vous ne pourrez pas récupérer cette conversation. Le code écrit par l’agent n’est pas touché.",
+    "deleteDescription": "La conversation est aussi supprimée de {cli} et vous ne pourrez pas la récupérer. Le code écrit par l’agent n’est pas touché.",
     "deleteFailed": "Impossible de supprimer la conversation."
   },
   "CodeMachines": {

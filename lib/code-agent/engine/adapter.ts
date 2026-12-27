@@ -113,4 +113,10 @@ export interface CodeAgentAdapter {
    */
   usage?(): Promise<CodeCliUsage | null>;
   start(options: CodeAdapterStartOptions): Promise<CodeAgentRun>;
+  /**
+   * Deletes one of the CLI's saved sessions for good, with its sub-agents',
+   * once no run uses it (MIN-1361). One already gone counts as deleted;
+   * throws when it may still be there.
+   */
+  deleteSession(nativeSessionId: string): Promise<void>;
 }

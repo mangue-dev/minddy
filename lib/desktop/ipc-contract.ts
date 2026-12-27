@@ -52,6 +52,7 @@ import {
   parseCodeRespondInput,
   parseCodeSendInput,
   parseCodeStartInput,
+  parseCodeSessionDeletion,
   parseCodeStopCommandInput,
   parseCodeUuid,
   parseCodeWorktreeRemoveInput,
@@ -69,6 +70,7 @@ import {
   type CodeRespondInput,
   type CodeSendInput,
   type CodeStartInput,
+  type CodeSessionDeletion,
   type CodeStopCommandInput,
   type CodeStartResult,
   type CodeWorktreeRemoval,
@@ -162,6 +164,8 @@ interface InvokeChannels {
   "minddy:code:live": { args: []; result: string[] };
   "minddy:code:attach": { args: [input: { sessionId: string; afterSeq: number }]; result: CodeAttachResult | null };
   "minddy:code:close": { args: [sessionId: string]; result: void };
+  /** Deletes a deleted conversation's session from its CLI (MIN-1361); false when it may still be there. */
+  "minddy:code:delete-session": { args: [deletion: CodeSessionDeletion]; result: boolean };
   /** The worktrees minddy made on this computer, by their folders' names. */
   "minddy:code:worktrees:list": { args: [input: { size: boolean }]; result: CodeWorktreeSummary[] };
   "minddy:code:worktrees:remove": { args: [input: CodeWorktreeRemoveInput]; result: CodeWorktreeRemoval[] };
@@ -362,6 +366,7 @@ export const DESKTOP_IPC: Contract = {
   "minddy:code:live": invoke("code", [], noArgs),
   "minddy:code:attach": invoke("code", null, one(parseCodeAttachInput)),
   "minddy:code:close": invoke("code", undefined, one(parseCodeUuid)),
+  "minddy:code:delete-session": invoke("code", false, one(parseCodeSessionDeletion)),
   "minddy:code:worktrees:list": invoke("code", [], ([input]) => [{ size: (input as { size?: unknown } | null)?.size === true }]),
   "minddy:code:worktrees:remove": invoke("code", [], one(parseCodeWorktreeRemoveInput)),
 
