@@ -1,4 +1,5 @@
 import { fileNameOf, imageMimeOfPath, localImagePath } from "@/lib/code-agent/images";
+import { isStoredFileSrc } from "@/lib/markdown-image-source";
 
 /**
  * Images an answer cites by a local address, such as a coding agent's
@@ -53,9 +54,9 @@ function unwrap(src: string): string {
   return src.trim().replace(/^<(.*)>$/, "$1");
 }
 
-/** Whether an address names a file on disk rather than a web or inline image. */
+/** Whether an address names a file on disk, not a web or inline image nor a file minddy serves (MIN-1353). */
 function isLocal(src: string): boolean {
-  return localImagePath(src) !== null && !src.startsWith("//");
+  return !isStoredFileSrc(src) && localImagePath(src) !== null && !src.startsWith("//");
 }
 
 /**

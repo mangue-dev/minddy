@@ -31,6 +31,18 @@ describe("withCitedImages", () => {
     expect(refs).toHaveLength(1);
   });
 
+  it("leaves the files minddy serves alone, next to a path on disk (MIN-1353)", () => {
+    const stored = [
+      "![Upload](/api/attachments/file?path=projects%2Fp1%2Fshot.png)",
+      "![Page](/api/projects/p1/pages/files/f1)",
+      "<img src=\"/api/attachments/file?path=projects%2Fp1%2Fshot.png\" alt=\"Tag\">",
+    ].join("\n");
+    expect(withCitedImages(stored, [shot])).toEqual({ text: stored, refs: [] });
+    const { text, refs } = withCitedImages(`${stored}\n![Disk](/Users/someone/repo/api/b.png)`, [shot]);
+    expect(text).toBe(`${stored}\n![Disk](${CITED_IMAGE_MARKER}0)`);
+    expect(refs).toEqual([{ image: null, name: "b.png", alt: "Disk" }]);
+  });
+
   it("leaves code as written", () => {
     const source = "```md\n![a](docs/shot.png)\n```\nand `![b](b.png)`";
     expect(withCitedImages(source, [shot])).toEqual({ text: source, refs: [] });
