@@ -1146,15 +1146,16 @@ export async function exportOwnCodeSessions(userId: string): Promise<Record<stri
 /**
  * Removes a session from every list, with its side chats, which show nowhere
  * else (MIN-1279). The rows stay for the trash period
- * (`lib/server/retention.ts`) before they are purged with their events.
+ * (`lib/server/retention.ts`) before they are purged with their events. Their
+ * computer deletes their CLI sessions meanwhile (`cli-deletions.ts`).
  */
 export async function archiveCodeSession(row: Pick<CodeSessionRow, "id">): Promise<void> {
   const now = new Date().toISOString();
-  const { error } = await service().from("code_sessions")
-    .update({ archived_at: now, status: "idle", updated_at: now }).eq("id", row.id);
+  const archived = { archived_at: now, status: "idle", updated_at: now, cli_delete_after: now };
+  const { error } = await service().from("code_sessions").update(archived).eq("id", row.id);
   if (error) throw new Error("Unable to delete the code session");
   const { data: sideChats, error: sideChatError } = await service().from("code_sessions")
-    .update({ archived_at: now, status: "idle", updated_at: now }).eq("side_chat_of", row.id).is("archived_at", null).select("id");
+    .update(archived).eq("side_chat_of", row.id).is("archived_at", null).select("id");
   if (sideChatError) throw new Error("Unable to delete the side chats");
   const { error: autoFixError } = await service().from("code_session_pull_requests").update({ auto_fix: false })
     .in("session_id", [row.id, ...(sideChats ?? []).map((sideChat) => sideChat.id as string)]).eq("auto_fix", true);

@@ -5,7 +5,7 @@ import {
   CODE_AGENT_CLI_LABELS, codeFastFor, codePermissionModeOf, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
 } from "@/lib/code-agent/capabilities";
 import type {
-  CodeAnswer, CodeAttachResult, CodeEventMessage, CodePermissionModeInput, CodePermissionModeOutcome, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeStartFailure, CodeStopCommandInput,
+  CodeAnswer, CodeAttachResult, CodeEventMessage, CodePermissionModeInput, CodePermissionModeOutcome, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeSessionDeletion, CodeStartFailure, CodeStopCommandInput,
   CodeStartInput, CodeStartResult,
 } from "@/lib/code-agent/desktop";
 import { codeAgentContext } from "@/lib/code-agent/agent-context";
@@ -591,6 +591,28 @@ export class CodeSessionManager {
       await session.run?.close();
     }
     await starting?.result;
+  }
+
+  /**
+   * Deletes a conversation's session from its CLI (MIN-1361), stopping it
+   * first if it still runs. The files the agent wrote stay. False when the
+   * session may still be there: the CLI is missing, or refused.
+   */
+  async deleteSession({ sessionId, cli, nativeSessionId }: CodeSessionDeletion): Promise<boolean> {
+    // A CLI may have opened a session of its own that was never saved.
+    const held = this.sessions.get(sessionId)?.nativeSessionId ?? null;
+    await this.close(sessionId);
+    this.mail.delete(sessionId);
+    const ids = [...new Set([held, nativeSessionId])].filter((id): id is string => id !== null);
+    if (ids.length === 0) return true;
+    const adapter = this.deps.adapters[cli];
+    if (!adapter || !(await this.deps.installed(cli))) return false;
+    try {
+      for (const id of ids) await adapter.deleteSession(id);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Whether a CLI of this app runs in a folder, mid-turn or between two. */

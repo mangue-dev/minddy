@@ -4157,7 +4157,7 @@
     "linkConversationPlaceholder": "Unterhaltung suchen, die mit {identifier} verknüpft werden soll…",
     "linkConversationEmpty": "Keine deiner Unterhaltungen in diesem Projekt kann verknüpft werden.",
     "deleteTitle": "„{title}“ löschen?",
-    "deleteDescription": "Du kannst diese Unterhaltung nicht wiederherstellen. Der vom Agenten geschriebene Code bleibt unverändert.",
+    "deleteDescription": "Die Unterhaltung wird auch in {cli} gelöscht und du kannst sie nicht wiederherstellen. Der vom Agenten geschriebene Code bleibt unverändert.",
     "deleteFailed": "Die Unterhaltung konnte nicht gelöscht werden."
   },
   "CodeMachines": {

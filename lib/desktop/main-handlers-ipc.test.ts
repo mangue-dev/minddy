@@ -147,6 +147,7 @@ function setup() {
       live: vi.fn(() => ["aaaaaaaa-0000-4000-8000-000000000001"]),
       attach: vi.fn(() => null),
       close: vi.fn(async () => {}),
+      deleteSession: vi.fn(async () => true),
       worktrees: vi.fn(async () => []),
       removeWorktrees: vi.fn(async (input: { ids: string[] }) => input.ids.map((id) => ({ id, status: "removed" as const }))),
     },
@@ -634,7 +635,8 @@ describe("the code agent", () => {
     expect(await call("minddy:code:stop-command", page, { sessionId: SESSION, toolId: "dev" })).toBe(false);
     expect(await call("minddy:code:attach", page, { sessionId: SESSION, afterSeq: 0 })).toBeNull();
     await call("minddy:code:close", page, SESSION);
-    for (const name of ["start", "send", "respond", "interrupt", "setPermissionMode", "stopCommand", "attach", "close"] as const) {
+    expect(await call("minddy:code:delete-session", page, { sessionId: SESSION, cli: "claude", nativeSessionId: null })).toBe(false);
+    for (const name of ["start", "send", "respond", "interrupt", "setPermissionMode", "stopCommand", "attach", "close", "deleteSession"] as const) {
       expect(deps.code[name]).not.toHaveBeenCalled();
     }
   });
@@ -679,6 +681,16 @@ describe("the code agent", () => {
     expect(deps.code.removeWorktrees).toHaveBeenCalledWith({ ids: [id], force: true, unusedOnly: false });
     expect(await call("minddy:code:worktrees:remove", page, { ids: ["/repo/.minddy/worktrees/x"] })).toEqual([]);
     expect(deps.code.removeWorktrees).toHaveBeenCalledOnce();
+  });
+
+  it("deletes a CLI's session by its id only, never by path (MIN-1361)", async () => {
+    const { deps, call } = setup();
+    const deletion = { sessionId: SESSION, cli: "codex", nativeSessionId: "01a2b85a-1989-7d82-a69b-ba2dbf370868" };
+    expect(await call("minddy:code:delete-session", page, deletion)).toBe(true);
+    for (const refused of [{ nativeSessionId: "../../.ssh" }, { nativeSessionId: "--all" }, { cli: "bash" }, { sessionId: "x" }]) {
+      expect(await call("minddy:code:delete-session", page, { ...deletion, ...refused })).toBe(false);
+    }
+    expect(deps.code.deleteSession).toHaveBeenCalledExactlyOnceWith(deletion);
   });
 
   it("drives a session by its id only, and drops a malformed message, answer or attach", async () => {

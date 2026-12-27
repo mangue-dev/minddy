@@ -363,6 +363,8 @@ function codeSessionKeys(change: BroadcastChange): Invalidation[] {
   return [
     ...(typeof sessionId === "string" ? [active(["code-session", sessionId])] : []),
     ...(codeSessionListsMoved(change) ? [active(CODE_SESSION_LISTS_KEY)] : []),
+    // Deleted: the computer that ran it, if this is the one, deletes its CLI's session (MIN-1361).
+    ...(routingRecord(change)?.archived_at ? [active(CODE_COMMANDS_KEY)] : []),
   ];
 }
 

@@ -1,7 +1,7 @@
 import path from "node:path";
 
 import {
-  codeFolderSessionId, parseCodePermissionModeInput, parseCodeRespondInput, parseCodeSendInput, parseCodeStartInput, parseCodeStopCommandInput, type CodeEventMessage, type CodeStartInput,
+  codeFolderSessionId, parseCodePermissionModeInput, parseCodeRespondInput, parseCodeSendInput, parseCodeSessionDeletion, parseCodeStartInput, parseCodeStopCommandInput, type CodeEventMessage, type CodeStartInput,
 } from "@/lib/code-agent/desktop";
 import { claudeAdapter } from "@/lib/code-agent/engine/claude";
 import { codexAdapter } from "@/lib/code-agent/engine/codex";
@@ -147,6 +147,10 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
     live: async () => sessions.live(),
     attach: async (sessionId, afterSeq) => sessions.attach(sessionId, afterSeq),
     close: (sessionId) => sessions.close(sessionId),
+    deleteSession: async (deletion) => {
+      const parsed = parseCodeSessionDeletion(deletion);
+      return parsed ? sessions.deleteSession(parsed) : false;
+    },
     worktrees: (options) => worktrees.list({ size: options?.size === true, inUse: (cwd) => sessions.inUse(cwd) }),
     removeWorktrees: (input) => worktrees.removeMany(input, {
       release: (cwd) => sessions.release(cwd),

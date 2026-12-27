@@ -36,6 +36,7 @@ function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
       options = startOptions;
       return run;
     }),
+    deleteSession: vi.fn(async () => {}),
   };
   const manager = new CodeSessionManager({
     adapters: { claude: adapter },
@@ -56,6 +57,35 @@ function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
 }
 
 describe("code session manager", () => {
+  describe("deleting a conversation's CLI session (MIN-1361)", () => {
+    const deletion = { sessionId: SESSION, cli: "claude" as const, nativeSessionId: "saved" };
+
+    it("stops the CLI first, then deletes the saved session and the one it opened since", async () => {
+      const { manager, adapter, run, start, options } = setup();
+      await start({ resumeId: "saved" });
+      options().emit({ type: "session", nativeSessionId: "opened", cliVersion: null });
+      expect(await manager.deleteSession(deletion)).toBe(true);
+      expect(manager.live()).toEqual([]);
+      expect(vi.mocked(adapter.deleteSession).mock.calls.flat().sort()).toEqual(["opened", "saved"]);
+      expect(run.close.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(adapter.deleteSession).mock.invocationCallOrder[0]);
+    });
+
+    it("has nothing to delete for a conversation that never started", async () => {
+      const { manager, adapter } = setup();
+      expect(await manager.deleteSession({ ...deletion, nativeSessionId: null })).toBe(true);
+      expect(adapter.deleteSession).not.toHaveBeenCalled();
+    });
+
+    it("says that the session may still be there when the CLI is missing or refuses", async () => {
+      const missing = setup({ installed: async () => false });
+      expect(await missing.manager.deleteSession(deletion)).toBe(false);
+      expect(missing.adapter.deleteSession).not.toHaveBeenCalled();
+      const { manager, adapter } = setup();
+      vi.mocked(adapter.deleteSession).mockRejectedValue(new Error("no answer"));
+      expect(await manager.deleteSession(deletion)).toBe(false);
+    });
+  });
+
   describe("a routine's run (MIN-1362)", () => {
     const question = () => ({ type: "question" as const, requestId: "q1", questions: [
       { question: "Which branch?", header: "", multiSelect: false, options: [{ label: "main", description: "", recommended: false }] },
@@ -504,6 +534,7 @@ describe("code session manager", () => {
       const delivered: CodeEventMessage[] = [];
       const adapter: CodeAgentAdapter = {
         cli: "claude",
+        deleteSession: async () => {},
         capabilities: async () => ({ ...CAPABILITIES, steer }),
         start: async (options) => {
           const send = vi.fn(async (_text: string) => {});
@@ -683,6 +714,7 @@ describe("code session manager", () => {
     const started: CodeAdapterStartOptions[] = [];
     const adapter: CodeAgentAdapter = {
       cli: "claude",
+      deleteSession: async () => {},
       capabilities: vi.fn(async () => CAPABILITIES),
       start: vi.fn(async (options) => {
         started.push(options);

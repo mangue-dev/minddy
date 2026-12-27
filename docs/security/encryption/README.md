@@ -3368,3 +3368,14 @@ change itself still reaches the project's topic, so that open lists drop the
 conversation, and the next ones reach its owner only. The function keeps its
 `SECURITY DEFINER` mode, fixed `search_path` and grants; its trigger also fires
 on the new column. The previous release neither reads nor writes the column.
+
+## CLI sessions of deleted code agent conversations
+
+Migration `20270109200268` adds one clear column to `code_sessions`,
+`cli_delete_after`: from when the computer that ran a deleted conversation may
+take the deletion of its CLI session, null once it confirmed it. The computer
+receives the CLI's session id, which stays sealed at rest and is opened by
+`lib/server/code-sessions/cli-deletions.ts` for the machine's owner or its
+runner alone. No function, trigger, policy or grant changes, and
+`broadcast_code_session` does not carry the column. The previous release
+neither reads nor writes it.

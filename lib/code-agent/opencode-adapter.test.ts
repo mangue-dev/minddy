@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { opencodeAdapter } from "@/lib/code-agent/engine/opencode";
+import { openCodeSessionPath, opencodeAdapter } from "@/lib/code-agent/engine/opencode";
 import type { CodeProcessOptions } from "@/lib/code-agent/engine/process";
 
 const { startCodeProcess, runTool } = vi.hoisted(() => ({ startCodeProcess: vi.fn(), runTool: vi.fn() }));
@@ -55,6 +55,17 @@ describe("the server's password and the agent's commands (MIN-1283)", () => {
     expect(vi.mocked(fetch).mock.calls[0][0]).toMatch(/^http:\/\/127\.0\.0\.1:4242\//);
     // OpenCode 2 would prefer an inherited one to minddy's.
     expect(options.removeEnv!("OPENCODE_PASSWORD")).toBe(true);
+  });
+
+  it("deletes a session through the API of the server's version (MIN-1361)", async () => {
+    await launch("opencode v2.6.1", '{"url":"http://127.0.0.1:4242"}');
+    // Already gone: the 404 every call gets here.
+    await expect(opencodeAdapter.deleteSession("ses_1")).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenLastCalledWith(expect.stringMatching(/\/session\/ses_1(\?|$)/), expect.objectContaining({ method: "DELETE" }));
+    vi.mocked(fetch).mockImplementation(async () => new Response("{}", { status: 500 }));
+    await expect(opencodeAdapter.deleteSession("ses_1")).rejects.toThrow("HTTP 500");
+    expect(openCodeSessionPath("ses_1", true, "/repo")).toBe("/api/session/ses_1");
+    expect(openCodeSessionPath("ses_1", false, "/repo")).toBe("/session/ses_1?directory=%2Frepo");
   });
 
   it("gives OpenCode 1 a plugin that removes it, gone with the server", async () => {

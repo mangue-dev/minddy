@@ -520,4 +520,16 @@ describe("a command left in the background (MIN-1334)", () => {
     push({ method: "turn/completed", params: { threadId: "th-child", turn: { id: "turn-c", status: "completed" } } });
     expect(background(events)).toEqual([{ type: "background_command", toolId: "watch", state: "running", parent: "th-child" }]);
   });
+
+  it("deletes a saved thread, one already gone included, and reports any other refusal (MIN-1361)", async () => {
+    const deleting = async (reply: Reply) => {
+      const h = harness({ "thread/delete": reply });
+      await h.client.initialize();
+      await h.client.deleteThread("th-1");
+      return h.sent("thread/delete")[0].params;
+    };
+    expect(await deleting({})).toEqual({ threadId: "th-1" });
+    await expect(deleting(new Error("no rollout found for thread id th-1"))).resolves.toBeDefined();
+    await expect(deleting(new Error("Invalid request: unknown variant `thread/delete`"))).rejects.toThrow("unknown variant");
+  });
 });

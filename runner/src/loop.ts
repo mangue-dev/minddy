@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 
+import { deleteCodeCliSessions } from "@/lib/code-agent/cli-deletions";
+import type { CodeSessionDeletion } from "@/lib/code-agent/desktop";
 import { CodeFolderNotFoundError, listCodeFolder } from "@/lib/code-agent/engine/folders";
 import { codeRepoPath, linkCodeRepo } from "@/lib/code-agent/engine/repo-store";
 import { stopAllCodeProcesses } from "@/lib/code-agent/engine/process";
@@ -86,6 +88,7 @@ export class RunnerLoop {
   private readonly queues = new Map<string, Promise<void>>();
   /** A clone in progress, by project: the conversations that need it wait for the same one. */
   private readonly clones = new Map<string, ReturnType<typeof ensureRepository>>();
+  private deletions: Promise<void> = Promise.resolve();
   private sentCapabilities: string | null = null;
   private capabilitiesAt = 0;
   private capabilitiesClis = "";
@@ -272,8 +275,9 @@ export class RunnerLoop {
     while (!this.stopped) {
       let commands: CodeMachineCommand[];
       let requests: CodeMachineRequest[];
+      let deletions: CodeSessionDeletion[];
       try {
-        ({ commands, requests } = await this.deps.api.claim(CLAIM_WAIT_S));
+        ({ commands, requests, deletions } = await this.deps.api.claim(CLAIM_WAIT_S));
       } catch (error) {
         if (this.stopped || this.fatal(error)) return;
         if (error instanceof RunnerOutdatedError) {
@@ -285,11 +289,20 @@ export class RunnerLoop {
         continue;
       }
       for (const command of commands) this.take(command);
+      if (deletions.length > 0) this.deletions = this.deletions.then(() => this.deleteCliSessions(deletions));
       // Apart from the commands: a listing does not wait for a clone to end.
       for (const request of requests) {
         void this.answer(request).then((answer) => this.deps.api.answer(request.id, answer)).catch(() => {});
       }
     }
+  }
+
+  /** Deletes the CLI sessions of deleted conversations; one that stays is handed over again later. */
+  private async deleteCliSessions(deletions: readonly CodeSessionDeletion[]): Promise<void> {
+    if (this.stopped) return;
+    const gone = await deleteCodeCliSessions(this.deps.machine.bridge, deletions);
+    this.deps.log(`Deleted the CLI sessions of ${gone.length} of ${deletions.length} deleted conversation${deletions.length === 1 ? "" : "s"}.`);
+    if (gone.length > 0) await this.deps.api.confirmDeletions(gone).catch(() => {});
   }
 
   /**

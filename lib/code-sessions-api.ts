@@ -2,6 +2,7 @@
 
 import { HttpResponseError } from "./backend-availability";
 import { fetchClientRead } from "./client-read";
+import type { CodeSessionDeletion } from "./code-agent/desktop";
 import type { CodeEvent } from "./code-agent/events";
 import type { CodeLiveItem, CodeLivePublishResult } from "./code-agent/live-text";
 import {
@@ -197,11 +198,25 @@ export function leaveCodeDeviceApi(deviceId: string): void {
   void fetch(`${devicePath(deviceId)}/leave`, { method: "POST", keepalive: true }).catch(() => {});
 }
 
-/** Takes the commands other devices sent to this machine. */
-export async function claimCodeCommandsApi(deviceId: string): Promise<{ commands: CodeMachineCommand[]; requests: CodeMachineRequest[] }> {
-  const { commands, requests = [] } = await parseJson<{ commands: CodeMachineCommand[]; requests?: CodeMachineRequest[] }>(
-    await send(`${devicePath(deviceId)}/commands?requests=1`, "POST"));
-  return { commands, requests };
+export interface ClaimedCodeWork {
+  commands: CodeMachineCommand[];
+  requests: CodeMachineRequest[];
+  deletions: CodeSessionDeletion[];
+}
+
+/**
+ * Takes the commands other devices sent to this machine and, when its shell
+ * can delete them, the CLI sessions of deleted conversations (MIN-1361).
+ */
+export async function claimCodeCommandsApi(deviceId: string, takesDeletions: boolean): Promise<ClaimedCodeWork> {
+  const { commands, requests = [], deletions = [] } = await parseJson<Pick<ClaimedCodeWork, "commands"> & Partial<ClaimedCodeWork>>(
+    await send(`${devicePath(deviceId)}/commands?requests=1${takesDeletions ? "&deletions=1" : ""}`, "POST"));
+  return { commands, requests, deletions };
+}
+
+/** This computer deleted these conversations' CLI sessions. */
+export async function confirmCodeDeletionsApi(deviceId: string, sessionIds: readonly string[]): Promise<void> {
+  await parseJson(await send(`${devicePath(deviceId)}/deletions`, "POST", { sessionIds }));
 }
 
 /** This computer's answer to a request it took (MIN-1292). */

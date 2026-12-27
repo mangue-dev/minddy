@@ -500,6 +500,24 @@ settings of its own to change: its chat applies the model, effort, fast mode and
 permissions of the main conversation. The bridge declares `code.sideChat`, and
 another machine needs the version `canRunCodeSideChat` reads.
 
+Deleting a conversation deletes its CLI's own session too (MIN-1361), on the
+computer that ran it, whichever device asked. The server archives the row and
+sets `cli_delete_after`
+([cli-deletions.ts](../lib/server/code-sessions/cli-deletions.ts)); the
+computer takes the deletion when it claims its commands (`?deletions=1`), stops
+the CLI if it still runs, deletes the session and confirms it with
+`POST /api/code-devices/<id>/deletions`. One it does not confirm is handed over
+again six hours later, until retention purges the row after 30 days, so a
+computer that was off catches up. Codex takes `thread/delete`, OpenCode
+`DELETE /api/session/:id` (`DELETE /session/:id` before version 2). Claude Code
+has no command for one session, so
+[claude-sessions.ts](../lib/code-agent/engine/claude-sessions.ts) removes the
+transcript and the sub-agents' folder that its SDK's `deleteSession` removes.
+Side chats go with their main conversation. The agent's files, branches and
+worktrees stay, and so do the sessions of conversations deleted before this
+existed. The bridge declares `code.deleteSession`; an older app or runner never
+asks for deletions, and they wait for its update.
+
 A run of a routine (MIN-1362) is a conversation nobody follows, whose
 `code_sessions.routine_id` names its routine. The clock of
 `/api/cron/routines`, or the computer's return, sends it the same `start`
@@ -1417,6 +1435,7 @@ rights. The boundary that holds it:
 | --- | --- |
 | Name a program, or a folder for the agent | The page names folders only to minddy's folder browser (MIN-1212): `minddy:code:folders:list` lists a folder's subfolders (names, and whether each is a git repository) and `minddy:code:repo:link` links a folder to a project, in git or not (MIN-1291). The main process checks that the folder exists and records the top of the repository that holds it (`git rev-parse --show-toplevel`), or the folder itself outside git; a start or a send never carries a path, and the agent starts only in a linked folder or a worktree of it. An app without these channels uses `dialog.showOpenDialog` (`minddy:code:repo:choose`). Worktree removals name `<projectId>/<folder name>` ids that the parser checks, and a `.minddy/worktrees` that is a link is refused. |
 | Choose the executable or its arguments | The main process finds the CLI on the login shell's PATH or in its installer's folder and builds every argument. The page sends a session id, a CLI name from a fixed list, a model, a reasoning level and a permission mode that the CLI itself declared, and bounded text. |
+| Delete a file of its choice | `minddy:code:delete-session` takes a CLI name and a session id made of letters, digits, `-` and `_`, never a path. For Claude Code the id must be a UUID, and only the two entries named after it in the CLI's own `projects` folder go. |
 | Run git with its own arguments | Branch names pass the IPC parser and `git check-ref-format`; git runs without a shell. Once the worktree exists, minddy only reads it (status, the changes of a turn), without entering its submodules, whose git settings the agent can write, and removes it when its work is over, never with uncommitted changes. |
 | Reach another person's computer | A session's CLI runs only on the installation that started it (`device_id`). Another device sends commands through the server, accepted from the session's owner only and only while that installation is online; each command is claimed once and one nobody took within a minute is dropped. |
 | Read the CLI's credentials | Sign-in happens in the system terminal, through the CLI's own command. Claude Code's `get_settings` answer is reduced to its `applied` field and OpenCode's `key` and `options` are removed in the main process, because both carry the person's secrets. |

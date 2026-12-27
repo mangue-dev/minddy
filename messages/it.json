@@ -4157,7 +4157,7 @@
     "linkConversationPlaceholder": "Cerca una conversazione da collegare a {identifier}…",
     "linkConversationEmpty": "Nessuna delle tue conversazioni in questo progetto può essere collegata.",
     "deleteTitle": "Eliminare “{title}”?",
-    "deleteDescription": "Non potrai recuperare questa conversazione. Il codice scritto dall’agente non viene modificato.",
+    "deleteDescription": "La conversazione viene eliminata anche da {cli} e non potrai recuperarla. Il codice scritto dall’agente non viene modificato.",
     "deleteFailed": "Impossibile eliminare la conversazione."
   },
   "CodeMachines": {

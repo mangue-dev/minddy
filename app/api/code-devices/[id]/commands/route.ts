@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
+import { claimCodeSessionDeletions } from "@/lib/server/code-sessions/cli-deletions";
 import { claimCodeMachineRequests } from "@/lib/server/code-sessions/machine-requests";
 import { claimCodeCommands } from "@/lib/server/code-sessions/remote";
 import { actsOnDevice, forbiddenForRunner, getCodeActor, rateLimitKey } from "@/lib/server/code-sessions/runner-auth";
@@ -15,6 +16,9 @@ import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
  * answers them through `/api/code-machine-requests/[id]`. The desktop app asks
  * for its own with `?requests=1` (MIN-1292), which a page loaded before it
  * could answer them leaves out: they are then not taken, rather than lost.
+ * With `?deletions=1`, a machine also takes the CLI sessions of deleted
+ * conversations (MIN-1361), and confirms them through `../deletions`; an older
+ * one never asks, and they wait for its update.
  *
  * The desktop app claims on each realtime broadcast. A runner has no realtime
  * session: it asks with `?wait=<seconds>` and the request waits, up to
@@ -42,11 +46,14 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const deadline = Date.now() + waitS * 1000;
   const deviceId = id.data.toLowerCase();
   const takesRequests = result.actor.kind === "runner" || request.nextUrl.searchParams.get("requests") === "1";
+  // Once per claim, not on every round of the wait: nobody watches a deletion.
+  const deletions = request.nextUrl.searchParams.get("deletions") === "1"
+    ? await claimCodeSessionDeletions(result.actor.userId, deviceId) : [];
   for (;;) {
     const commands = await claimCodeCommands(result.actor.userId, deviceId);
     const requests = takesRequests ? await claimCodeMachineRequests(result.actor.userId, deviceId) : [];
-    if (commands.length > 0 || requests.length > 0 || Date.now() + POLL_MS > deadline || request.signal.aborted) {
-      return NextResponse.json(takesRequests ? { commands, requests } : { commands });
+    if (commands.length > 0 || requests.length > 0 || deletions.length > 0 || Date.now() + POLL_MS > deadline || request.signal.aborted) {
+      return NextResponse.json({ commands, ...(takesRequests ? { requests } : {}), ...(deletions.length > 0 ? { deletions } : {}) });
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }

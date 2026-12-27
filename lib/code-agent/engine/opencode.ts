@@ -243,6 +243,12 @@ async function openEvents(running: Server, path: string, onLine: (line: string) 
   })() };
 }
 
+/** One session of the server. OpenCode 1 wants a folder on every call, though its ids are unique across folders. */
+export function openCodeSessionPath(sessionId: string, v2: boolean, cwd: string): string {
+  const id = encodeURIComponent(sessionId);
+  return v2 ? `/api/session/${id}` : opencodePath(`/session/${id}`, cwd);
+}
+
 let cached: { cwd: string; at: number; value: Promise<CodeAgentCapabilities> } | null = null;
 
 export const opencodeAdapter: CodeAgentAdapter = {
@@ -266,6 +272,18 @@ export const opencodeAdapter: CodeAgentAdapter = {
       if (cached === entry) cached = null;
     });
     return value;
+  },
+
+  async deleteSession(nativeSessionId) {
+    const running = await acquire();
+    try {
+      const { status } = await transport(running).request("DELETE",
+        openCodeSessionPath(nativeSessionId, running.v2 !== null, os.homedir()));
+      // 404: the person already deleted it.
+      if (status !== 404 && (status < 200 || status >= 300)) throw new Error(`OpenCode refused to delete the session (HTTP ${status})`);
+    } finally {
+      release(true);
+    }
   },
 
   async start({ cwd, resumeId, forkId, mcp, mcpAlone, instructions, emit, ended }) {

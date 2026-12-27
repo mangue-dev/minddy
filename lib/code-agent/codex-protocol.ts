@@ -376,6 +376,16 @@ export class CodexClient {
     return terminated !== false;
   }
 
+  /** Deletes a saved thread for good. One Codex no longer has counts as deleted. */
+  async deleteThread(threadId: string): Promise<void> {
+    try {
+      await this.request("thread/delete", { threadId });
+    } catch (error) {
+      // Codex has no code of its own for a missing thread.
+      if (!/^no rollout found\b/i.test(messageOf(error))) throw error;
+    }
+  }
+
   /** Hands the person's answer back to the CLI request it belongs to. */
   respond(requestId: string, answer: CodeAnswer): void {
     const request = this.requests.get(requestId);

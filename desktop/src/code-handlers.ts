@@ -20,7 +20,7 @@ interface CodeDependencies {
   listFolders: (path: string | null) => Promise<CodeFolderAnswer>;
   forgetRepo: (projectId: string) => void;
   sessions: Pick<CodeSessionManager,
-    "capabilities" | "usage" | "start" | "send" | "interrupt" | "respond" | "setPermissionMode" | "stopCommand" | "live" | "attach" | "close">;
+    "capabilities" | "usage" | "start" | "send" | "interrupt" | "respond" | "setPermissionMode" | "stopCommand" | "live" | "attach" | "close" | "deleteSession">;
   /** Whether a session was started from the selected server, or not started yet. */
   ownSession: (sessionId: string) => boolean;
   worktrees: (size: boolean) => Promise<CodeWorktreeSummary[]>;
@@ -48,6 +48,7 @@ type CodeChannel =
   | "minddy:code:live"
   | "minddy:code:attach"
   | "minddy:code:close"
+  | "minddy:code:delete-session"
   | "minddy:code:worktrees:list"
   | "minddy:code:worktrees:remove";
 
@@ -115,6 +116,7 @@ export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers
     "minddy:code:close": async (_event, sessionId) => {
       if (deps.ownSession(sessionId)) await deps.sessions.close(sessionId);
     },
+    "minddy:code:delete-session": (_event, deletion) => deps.ownSession(deletion.sessionId) && deps.sessions.deleteSession(deletion),
     "minddy:code:worktrees:list": async (_event, input) => {
       try {
         return await deps.worktrees(input.size);
