@@ -1,10 +1,10 @@
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { AiAutoRotateIcon, ApiIcon, BookOpen01Icon, BotIcon, CheckmarkCircle01Icon, CloudServerIcon, CodeSimpleIcon, Compass01Icon, ComputerIcon, DatabaseIcon, Delete02Icon, File02Icon, FilterIcon, FlowIcon, Folder01Icon, GitBranchIcon, GitPullRequestIcon, InboxIcon, LockIcon, Mail01Icon, MessageMultiple01Icon, PlugIcon, Rocket01Icon, ServerStack01Icon, ServerStack03Icon, Share01Icon, ShieldCheckIcon, Shield01Icon, StickyNote02Icon, Target01Icon, Upload01Icon, UserGroupIcon, UserIcon, WorkflowSquare01Icon, Wrench01Icon, Layout3ColumnIcon } from "@hugeicons/core-free-icons";
+import { AppIcon } from "@/components/icon";
 import { NumoFace } from "@/components/numo-face";
 import { ROUTINE_ICON, STATISTICS_ICON, WORKFLOW_ICON } from "@/components/feature-icons";
 
 /** Stable article IDs share the same feature icon across languages and surfaces. */
-const articleIcons: Record<string, IconSvgElement> = {
+const articleIcons: Record<string, AppIcon> = {
   accounts: UserIcon,
   "ai-settings-and-usage": BotIcon,
   "api-and-webhooks": ApiIcon,
@@ -54,5 +54,5 @@ const articleIcons: Record<string, IconSvgElement> = {
 export function DocumentationIcon({ articleId, className }: { articleId: string | null; className?: string }) {
   // Numo uses the app's own mascot rather than a generic assistant symbol.
   if (articleId === "numo") return <NumoFace className={className} />;
-  return <HugeiconsIcon icon={articleIcons[articleId ?? ""] ?? BookOpen01Icon} className={className} aria-hidden />;
+  return <AppIcon icon={articleIcons[articleId ?? ""] ?? BookOpen01Icon} className={className} aria-hidden />;
 }

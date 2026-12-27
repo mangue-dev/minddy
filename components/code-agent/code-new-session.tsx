@@ -30,7 +30,7 @@ import { CODE_COLUMN } from "./code-column";
 import { CodeComposerBar, CodePendingThread, useCodeAttachProps } from "./code-composer";
 import { useComposerFocusOnOpen, useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
 import { workflowContextItems } from "@/components/workflows/workflow-pill";
-import { WorkflowStarters, WorkflowStartIntro } from "@/components/workflows/workflow-start";
+import { WorkflowStartIntro } from "@/components/workflows/workflow-start";
 import { trackEvent } from "@/lib/analytics";
 import { openWorkflowMessage } from "@/lib/minddy-prompt";
 import { buildWorkflowPrompt, type WorkflowUse } from "@/lib/workflow-prompt";
@@ -107,7 +107,6 @@ export function CodeNewSession({
   onFailed,
   intro = false,
   focusOnOpen = false,
-  onSeeWorkflows,
   children,
   className,
 }: {
@@ -155,8 +154,6 @@ export function CodeNewSession({
   intro?: boolean;
   /** Opened to write in it: the composer takes the focus. */
   focusOnOpen?: boolean;
-  /** Opens the collection from the start screen's workflows (MIN-1284). */
-  onSeeWorkflows?: () => void;
   /**
    * What shows above the composer until a message is sent; a function hears
    * whether the folder's empty state shows above it.
@@ -436,11 +433,8 @@ export function CodeNewSession({
     const placePicker = settings.place;
     // Without the project's folder here, its empty state takes the place of the sentence.
     if (intro && project !== undefined && !repoMissing) {
-      startIntro = workflow ? <WorkflowStartIntro use={workflow} projectId={projectId} /> : (
-        <CodeStartIntro agent={agentPicker} place={placePicker}>
-          <WorkflowStarters projectId={projectId} onStart={pickWorkflow} onSeeAll={onSeeWorkflows} />
-        </CodeStartIntro>
-      );
+      startIntro = workflow ? <WorkflowStartIntro use={workflow} projectId={projectId} />
+        : <CodeStartIntro agent={agentPicker} place={placePicker} />;
     }
     dock = (
       <>

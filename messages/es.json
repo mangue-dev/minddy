@@ -9399,13 +9399,67 @@
           "detail": "Escribe diez minutos de lectura, del primer comando al primer cambio."
         }
       }
+    },
+    "find-slow-spots": {
+      "title": "Encontrar lo que va lento",
+      "summary": "Primero mide y luego corrige lo que más cuesta.",
+      "result": "Mediciones y pull request",
+      "steps": {
+        "1": {
+          "title": "Medir",
+          "detail": "El agente cronometra varias veces la pantalla o la acción que indiques, antes de cambiar nada."
+        },
+        "2": {
+          "title": "Explicar",
+          "detail": "Averigua adónde se va el tiempo y descarta lo que apenas cuenta."
+        },
+        "3": {
+          "title": "Corregir",
+          "detail": "Corrige las causas más costosas y vuelve a medir en las mismas condiciones."
+        }
+      }
+    },
+    "test-what-matters": {
+      "title": "Probar lo que importa",
+      "summary": "Añade pruebas de las partes más arriesgadas.",
+      "result": "Pull request",
+      "steps": {
+        "1": {
+          "title": "Elegir",
+          "detail": "El agente busca lo que haría más daño si fallara y no tiene ninguna prueba."
+        },
+        "2": {
+          "title": "Escribir",
+          "detail": "Escribe unas pocas pruebas de lo que obtiene el usuario, al estilo del proyecto."
+        },
+        "3": {
+          "title": "Demostrar",
+          "detail": "Rompe el código a propósito para ver fallar cada prueba y luego lo restaura."
+        }
+      }
+    },
+    "review-copy": {
+      "title": "Revisar los textos",
+      "summary": "Hace los textos de la interfaz más claros y más cortos.",
+      "result": "Pull request",
+      "steps": {
+        "1": {
+          "title": "Leer",
+          "detail": "El agente lee los textos de la pantalla que indiques, allí donde aparecen."
+        },
+        "2": {
+          "title": "Anotar",
+          "detail": "Anota lo que es vago, demasiado largo, repetido o incoherente."
+        },
+        "3": {
+          "title": "Reescribir",
+          "detail": "Los reescribe sin cambiar el sentido, en todos los idiomas del proyecto."
+        }
+      }
     }
   },
   "Workflows": {
     "title": "Workflows",
-    "subtitle": "Métodos que el agente sigue contigo hasta el resultado.",
-    "startHeading": "O empieza con un workflow",
-    "seeAll": "Ver todos",
     "new": "Nuevo workflow",
     "import": "Importar",
     "categories": "Categorías",

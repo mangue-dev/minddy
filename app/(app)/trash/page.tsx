@@ -1,6 +1,6 @@
 "use client";
 
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { CircleIcon, DatabaseIcon, Delete02Icon, File02Icon, MessageMultiple01Icon, MoreHorizontalIcon, Target01Icon, Undo02Icon } from "@hugeicons/core-free-icons";
 import { useMemo, useState, type SVGProps } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -43,7 +43,7 @@ import { TruncatedText } from "@/components/ui/truncated-text";
 
 type TrashFilter = "all" | TrashType;
 
-const TYPE_ICON: Record<TrashType, IconSvgElement> = {
+const TYPE_ICON: Record<TrashType, AppIcon> = {
   issue: CircleIcon,
   objective: Target01Icon,
   page: File02Icon,
@@ -293,7 +293,7 @@ export default function TrashPage() {
       : t("emptyCategoryTitle");
   const EmptyIcon = filter === "all" ? Delete02Icon : TYPE_ICON[filter];
   const EmptySceneIcon = ({ className, style, ref }: SVGProps<SVGSVGElement>) => (
-    <HugeiconsIcon icon={EmptyIcon} ref={ref} className={className} style={style} />
+    <AppIcon icon={EmptyIcon} ref={ref} className={className} style={style} />
   );
 
   return (

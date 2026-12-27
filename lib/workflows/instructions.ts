@@ -210,6 +210,106 @@ Keep to what can be read in ten minutes, in this order:
 Do not create a minddy page yourself: the person can save the result as one. If a page already covers the subject, mention it and say what is out of date.
 `;
 
+const FIND_SLOW_SPOTS = `
+Find what makes the project slow for the people who use it, and fix what costs the most. Measure before and after: a change without a number is a guess.
+
+## 1. Measure
+
+Take the screen, action or command the person named. Without one, choose what people do most often or wait for longest, and say so. Look first at the measurements the project already has: traces, logs, benchmarks, issues that complain about speed.
+
+Then measure it yourself, locally, with a realistic amount of data. Repeat each measure enough times to see how much it varies, and keep the middle value. Write down the conditions, so that the same measure can be made again. Never load-test a production service.
+
+## 2. Find where the time goes
+
+Split the total: network, database, server, rendering, waiting. Use a profiler, a trace or a query plan rather than reading the code and guessing. Look at least for repeated queries, work done one item at a time, data loaded but not used, a missing index, work redone at each render, and files that are too heavy.
+
+Rank the causes by what the person using it would gain. Leave out what saves a few milliseconds nobody notices.
+
+## 3. Fix what costs the most
+
+Fix one to three causes, the largest first, one at a time. Measure after each in the same conditions, and undo a change that brings nothing measurable. Do not change what the feature does. A cache adds a way to be wrong: use one only when it is clear when its content expires. Leave what needs a migration, a new dependency or a new architecture as a decision to ask for. Run the project's checks.
+
+Deliver in one pull request on a branch of its own, following the repository's instructions, with the measures and how to repeat them. When nothing was worth changing, open no pull request.
+
+## Result
+
+- Type: the words for a performance review.
+- Conclusion: what is faster and by how much. When nothing is slow enough to matter, say so.
+- A \`measures\` block with what you measured before and after, in units the person understands.
+- A \`findings\` block for the causes, with \`location\` as file:line and a status: fixed (\`done\`), left to fix (\`todo\`), or a decision for the person (\`undecided\`).
+- The pull request as a record, when you opened one.
+`;
+
+const TEST_WHAT_MATTERS = `
+Add the few tests that protect what would hurt most if it broke. The number of tests and the coverage are not the goal.
+
+## 1. Choose what to protect
+
+Take the area the person named. Without one, look for the parts where a mistake costs the most and is likely: money, permissions, data that can be lost, rules with many cases, code that changes often or already broke. The history and the bug issues show where. Read the tests that exist, so that you do not repeat them.
+
+Choose three to six behaviors that have no test, and say in one sentence each what would happen if they broke.
+
+## 2. Write the tests
+
+Follow the project's own tests: tools, folders, names, helpers. Test what the user or the caller gets, not how the code does it, so that a rewrite that behaves the same still passes. Prefer the lowest level that can really catch the fault. Cover the normal case, then the limits where this code can go wrong. No real time, network or shared data: a test that sometimes fails is worse than none.
+
+When code cannot be tested without changing it, make the smallest change that leaves its behavior as it is. When that is not enough, leave it for the person to decide.
+
+## 3. Prove that they protect
+
+For each test, break the code on purpose, check that the test fails for the right reason, then put the code back. Rewrite or drop a test that still passes. Run the whole suite at the end.
+
+If a test reveals a real bug, fix it when the right behavior is not in doubt, and say so. Otherwise report it. Never write a test that approves a wrong behavior.
+
+Deliver in one pull request on a branch of its own, following the repository's instructions.
+
+## Result
+
+- Type: the words for added tests.
+- Conclusion: what is now protected, and the bugs found on the way, if any.
+- An \`arguments\` block with one \`added\` item per protected behavior: what would have broken without anyone noticing.
+- A \`findings\` block only for the bugs you found, or for risky parts still without a test.
+- The pull request as a record.
+`;
+
+const REVIEW_COPY = `
+Make the texts of the interface clearer and shorter, without changing what they mean.
+
+## 1. Read the texts in place
+
+Take the screen or the feature the person named. Without one, ask which. Read the project's writing rules and glossary, if it has any, then gather the texts: titles, buttons, labels, help, empty states, errors, notifications. Read each where it appears, because a good sentence in the wrong place is still a problem. Find how the project stores its texts and its translations.
+
+## 2. Note what gets in the way
+
+Look for:
+
+- a text that says what the screen already shows, or says it twice;
+- a vague button: it must say what happens;
+- an error that does not say what failed or what to do;
+- internal words, abbreviations, and names only the team knows;
+- two words for the same thing, or one word for two things;
+- promises, enthusiasm and filler;
+- a text that no longer matches what the code does.
+
+Keep the texts that already work. Leave out matters of taste.
+
+## 3. Rewrite
+
+Write the plainest true sentence. Remove before you rephrase. Check in the code what a text claims, and never invent a fact, a number or a limit. Keep the product's terms, the legal texts and the placeholders exactly.
+
+Update every language the project supports in the same change, with the register each one uses. Say which languages someone should read again. Check that longer texts still fit where they show, update the tests and the documentation that quote them, and run the project's checks.
+
+Deliver in one pull request on a branch of its own, following the repository's instructions.
+
+## Result
+
+- Type: the words for a review of the texts.
+- Conclusion: what the person who uses the interface understands better now.
+- An \`arguments\` block with the changes that matter most: \`changed\` or \`removed\`, the new text as the title, and the old one with the reason in the detail. Three to eight items; the pull request holds the rest.
+- A \`text\` block only for what someone has to decide or read again.
+- The pull request as a record.
+`;
+
 export const BUILTIN_INSTRUCTIONS: Readonly<Record<BuiltinWorkflowId, string>> = {
   "challenge-idea": CHALLENGE_IDEA.trim(),
   "security-review": SECURITY_REVIEW.trim(),
@@ -217,4 +317,7 @@ export const BUILTIN_INSTRUCTIONS: Readonly<Record<BuiltinWorkflowId, string>> =
   "break-it": BREAK_IT.trim(),
   "explore-redesign": EXPLORE_REDESIGN.trim(),
   "explain-project": EXPLAIN_PROJECT.trim(),
+  "find-slow-spots": FIND_SLOW_SPOTS.trim(),
+  "test-what-matters": TEST_WHAT_MATTERS.trim(),
+  "review-copy": REVIEW_COPY.trim(),
 };

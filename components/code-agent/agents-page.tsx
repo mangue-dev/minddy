@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { BubbleChatAddIcon, ListFilterIcon } from "@hugeicons/core-free-icons";
 import { AgentsSessionList } from "@/components/code-agent/agents-session-list";
 import { AgentsComposerSkeleton } from "@/components/code-agent/agents-loading-skeleton";
+import { AgentsWorkflowsTab } from "@/components/code-agent/agents-workflows-tab";
 import { CodePullRequestSlotContext } from "@/components/code-agent/code-create-pull-request";
 import { useCodeSessionActions } from "@/components/code-agent/code-session-actions";
 import { CodeSessionHeader } from "@/components/code-agent/code-session-header";
@@ -49,7 +50,7 @@ const NO_NUMO_COMPOSER = { current: null };
 /**
  * The Agents page (MIN-1234): the person's code conversations in the sidebar,
  * by state, date or project, and beside them the one being read or the start
- * screen of a new one. It is the assistant's Code mode given a page of its
+ * screen of a new one, or the workflows (MIN-1284). It is the assistant's Code mode given a page of its
  * own, with its own open conversation and drafts.
  */
 export function AgentsPage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
@@ -154,6 +155,14 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     dropLink();
     setView({ kind: "chat", sessionId });
   };
+  const openWorkflows = () => {
+    if (browse) {
+      browse.onSelect(WORKFLOWS_HREF);
+      return;
+    }
+    dropLink();
+    setView({ kind: "workflows" });
+  };
   const newSession = () => {
     if (browse) {
       browse.onSelect(`/agents?session=${NEW_SESSION}`);
@@ -230,6 +239,7 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
         ) : null}
       </>}
     >
+      <AgentsWorkflowsTab active={!browse && view.kind === "workflows"} onOpen={openWorkflows} />
       <AgentsSessionList
         sessions={shown}
         arrangement={arrangement}
@@ -276,8 +286,11 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     <div className="flex h-full min-h-0">
       {sidebar}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <CodeSessionHeader session={open} actions={open ? actionsFor(open) : []}
-          pullRequestSlotRef={setPullRequestSlot} />
+        {/* The collection of workflows brings its own bar. */}
+        {view.kind === "workflows" ? null : (
+          <CodeSessionHeader session={open} actions={open ? actionsFor(open) : []}
+            pullRequestSlotRef={setPullRequestSlot} />
+        )}
         {pane}
       </div>
       {dialogs}

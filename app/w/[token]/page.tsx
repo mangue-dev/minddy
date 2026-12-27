@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Download04Icon } from "@hugeicons/core-free-icons";
+import { Download01Icon } from "@hugeicons/core-free-icons";
 
 import type { Locale } from "@/i18n/config";
 import { PublicPageShell } from "@/components/public-page-shell";
@@ -59,7 +59,7 @@ export default async function SharedWorkflowPage({ params }: PageProps) {
           <Button asChild><a href={workflowImportHref(token)}>{t("addToMinddy")}</a></Button>
           <Button asChild variant="outline">
             <a href={`/w/${token}/SKILL.md`} download="SKILL.md">
-              <HugeiconsIcon icon={Download04Icon} className="size-4" />
+              <HugeiconsIcon icon={Download01Icon} className="size-4" />
               {t("download")}
             </a>
           </Button>

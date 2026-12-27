@@ -63,14 +63,14 @@
       "id": "workflows-collection",
       "kind": "screenshot",
       "src": "/documentation/de/workflows-collection.webp",
-      "alt": "Workflow-Sammlung des Projekts Aurora: zuerst sein eigener Workflow, dann die sechs von minddy.",
+      "alt": "Workflow-Sammlung des Projekts Aurora: zuerst sein eigener Workflow, dann die neun von minddy.",
       "caption": "Die Sammlung mit Beispieldaten.",
       "revision": 1,
       "reviewed": true,
       "capturedAt": "2026-12-27",
       "viewport": [
         948,
-        871
+        820
       ],
       "theme": "light",
       "padding": 24,
@@ -101,11 +101,11 @@
 }
 ---
 
-Ein Workflow ist eine Methode, der der [Code-Agent](/docs/code-agent) mit dir Schritt für Schritt bis zu einem Ergebnis folgt: einer Meinung zu einer Idee, einem Sicherheitsbericht, einem Pull Request. minddy stellt sechs bereit, und jedes Projekt kann eigene haben. Der Agent läuft wie in jeder anderen Unterhaltung, auf deinem Computer und mit deinem eigenen Abo.
+Ein Workflow ist eine Methode, der der [Code-Agent](/docs/code-agent) mit dir Schritt für Schritt bis zu einem Ergebnis folgt: einer Meinung zu einer Idee, einem Sicherheitsbericht, einem Pull Request. minddy stellt neun bereit, und jedes Projekt kann eigene haben. Der Agent läuft wie in jeder anderen Unterhaltung, auf deinem Computer und mit deinem eigenen Abo.
 
 ## Einen Workflow verwenden {#workflows}
 
-Starte auf der Seite **Agenten** eine neue Unterhaltung: Unter **Oder starte mit einem Workflow** erscheinen Karten, die Workflows des Projekts zuerst. **Alle ansehen** öffnet die ganze Sammlung, die du nach **Nachdenken**, **Prüfen**, **Verbessern** und **Verstehen** filtern kannst.
+Öffne auf der Seite **Agenten** oben in der Seitenleiste **Workflows**, über deinen Unterhaltungen. Zuerst kommen die Workflows des Projekts, dann die von minddy. Du kannst sie nach **Nachdenken**, **Prüfen**, **Verbessern** und **Verstehen** filtern.
 
 Eine Karte öffnet das Fenster des Workflows: seine Schritte, was du bekommst und ob er den Code ändert. Wähle **Verwenden**, um ihn an deine Nachricht anzuhängen, schreibe, was sich der Agent ansehen soll, und sende sie. Die Nachricht kann leer bleiben, wenn der Workflow genügt. In einer laufenden Unterhaltung tippst du `/` und wählst den Workflow.
 
@@ -119,10 +119,13 @@ minddy stellt diese Workflows bereit:
 | **Belastungsprobe** | Probiert die Fälle aus, an die niemand gedacht hat, und meldet die Fehler, die er reproduzieren konnte. | Nein |
 | **Umbau erkunden** | Vergleicht mehrere Ansätze, bevor der Code angefasst wird. | Nein |
 | **Das Projekt erklären** | Erklärt Neulingen, wie der Code aufgebaut ist. | Nein |
+| **Langsame Stellen finden** | Misst zuerst, behebt dann, was am meisten kostet, und misst erneut. | Ja |
+| **Testen, was zählt** | Ergänzt Tests für die riskantesten Teile und prüft, dass jeder einen Fehler erkennt. | Ja |
+| **Texte überarbeiten** | Macht die Texte der Oberfläche klarer und kürzer, in allen Sprachen des Projekts. | Ja |
 
 Ein Workflow, der den Code ändert, liefert seine Arbeit in einem Pull Request ab.
 
-![Workflow-Sammlung des Projekts Aurora: zuerst sein eigener Workflow, dann die sechs von minddy.](/documentation/de/workflows-collection.webp)
+![Workflow-Sammlung des Projekts Aurora: zuerst sein eigener Workflow, dann die neun von minddy.](/documentation/de/workflows-collection.webp)
 
 ## Das Ergebnis lesen {#workflow-result}
 
@@ -134,9 +137,9 @@ Die Schaltflächen unter der Karte hängen davon ab, was noch zu tun ist. **Tick
 
 ## Einen Workflow erstellen oder ändern {#create-workflow}
 
-Eigentümer und Mitglieder des Projekts können seine Workflows schreiben; Leser können sie nur verwenden. Wähle in der Sammlung **Neuer Workflow** und beschreibe die Methode mit deinen Worten. Der Agent sieht sich das Projekt an, fragt nach, was fehlt, und speichert dann den Workflow. Ein Formular gibt es nicht.
+Eigentümer und Mitglieder des Projekts können seine Workflows schreiben; Leser können sie nur verwenden. Wähle in der Sammlung **Neuer Workflow** und beschreibe die Methode mit deinen Worten. Der Agent sieht sich das Projekt an, fragt nach, was fehlt, und speichert dann den Workflow. Ein Formular gibt es nicht. Du kannst auch in jeder Unterhaltung mit einem Agenten, der mit dem [MCP-Server von minddy](/docs/minddy-mcp) verbunden ist, nach einem Workflow fragen, ohne die Sammlung zu öffnen.
 
-Um einen zu ändern, öffne sein Fenster, wähle **Bearbeiten** und sage, was anders werden soll. Die Ergebniskarte listet auf, was der Agent hinzugefügt, geändert oder entfernt hat. **Änderungen rückgängig machen** stellt die vorherige Version wieder her, solange niemand den Workflow seitdem geändert hat. **Ausprobieren** startet eine Unterhaltung mit ihm. Von minddy bereitgestellte Workflows lassen sich nicht ändern.
+Um einen zu ändern, öffne sein Fenster, wähle im Menü **…** **Bearbeiten** und sage, was anders werden soll. Die Ergebniskarte listet auf, was der Agent hinzugefügt, geändert oder entfernt hat. **Änderungen rückgängig machen** stellt die vorherige Version wieder her, solange niemand den Workflow seitdem geändert hat. **Ausprobieren** startet eine Unterhaltung mit ihm. Von minddy bereitgestellte Workflows lassen sich nicht ändern.
 
 Ein Workflow kann Dateien und Befehle des Projekts nennen. Schreibe keine Geheimnisse hinein: Jedes Mitglied kann ihn lesen, und er kann geteilt werden.
 

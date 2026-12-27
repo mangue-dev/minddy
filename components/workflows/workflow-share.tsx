@@ -5,9 +5,10 @@ import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Download04Icon, Share08Icon, Unlink04Icon, ViewIcon } from "@hugeicons/core-free-icons";
+import { Download01Icon, Unlink04Icon, Upload06Icon, ViewIcon } from "@hugeicons/core-free-icons";
 
 import { ShareLinkField } from "@/components/pages/share-choices";
+import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import {
@@ -63,7 +64,7 @@ export function WorkflowShare({ workflow }: { workflow: ProjectWorkflow }) {
       <ResponsivePopover open={open} onOpenChange={setOpen}>
         <ResponsivePopoverTrigger asChild>
           <Button variant="outline">
-            <HugeiconsIcon icon={Share08Icon} className="size-4" />
+            <HugeiconsIcon icon={Upload06Icon} className="size-4" />
             {tCommon("share")}
           </Button>
         </ResponsivePopoverTrigger>
@@ -73,21 +74,27 @@ export function WorkflowShare({ workflow }: { workflow: ProjectWorkflow }) {
               <p className="text-sm font-semibold app-mobile:hidden">{t("shareTitle", { title })}</p>
               <p className="text-md text-muted-foreground">{t("shareHint")}</p>
             </div>
-            {isPending ? <Skeleton className="h-9 w-full rounded-full" />
-              : share ? <ShareLinkField url={`${window.location.origin}/w/${share.token}`} title={title} />
-              : (
-                <Button className="self-start" disabled={create.isPending || isError} onClick={() => create.mutate()}>
-                  {t("createLink")}
+            {share ? <ShareLinkField url={`${window.location.origin}/w/${share.token}`} title={title} /> : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {isPending ? <Skeleton className="h-9 w-28 rounded-full" />
+                : share ? null
+                : (
+                  <Button disabled={create.isPending || isError} onClick={() => create.mutate()}>
+                    {t("createLink")}
+                  </Button>
+                )}
+              <AppTooltip label={t("downloadHint")}>
+                <Button variant="outline" onClick={download}>
+                  <HugeiconsIcon icon={Download01Icon} className="size-4" />
+                  {t("download")}
                 </Button>
-              )}
+              </AppTooltip>
+            </div>
             {isError ? <p role="alert" className="text-md text-destructive">{t("shareFailed")}</p> : null}
             <div className="flex flex-col gap-1">
               <div className="flex gap-3 px-2 py-1.5">
                 <Row icon={ViewIcon} title={t("onlyMethod")}>{t("onlyMethodHint")}</Row>
               </div>
-              <RowButton onClick={download}>
-                <Row icon={Download04Icon} title={t("download")}>{t("downloadHint")}</Row>
-              </RowButton>
               {share ? (
                 <RowButton onClick={() => setConfirming(true)}>
                   <Row icon={Unlink04Icon} title={t("disableLink")} />

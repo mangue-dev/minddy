@@ -63,14 +63,14 @@
       "id": "workflows-collection",
       "kind": "screenshot",
       "src": "/documentation/en/workflows-collection.webp",
-      "alt": "Workflow collection of the Aurora project: its own workflow first, then the six provided by minddy.",
+      "alt": "Workflow collection of the Aurora project: its own workflow first, then the nine provided by minddy.",
       "caption": "The collection, with example data.",
       "revision": 1,
       "reviewed": true,
       "capturedAt": "2026-12-27",
       "viewport": [
         948,
-        834
+        799
       ],
       "theme": "light",
       "padding": 24,
@@ -101,11 +101,11 @@
 }
 ---
 
-A workflow is a method the [code agent](/docs/code-agent) follows with you, step by step, up to a result: an opinion on an idea, a security report, a pull request. minddy provides six of them, and each project can have its own. The agent runs as in any other conversation, on your computer and with your own subscription.
+A workflow is a method the [code agent](/docs/code-agent) follows with you, step by step, up to a result: an opinion on an idea, a security report, a pull request. minddy provides nine of them, and each project can have its own. The agent runs as in any other conversation, on your computer and with your own subscription.
 
 ## Use a workflow {#workflows}
 
-On the **Agents** page, start a new conversation: cards appear under **Or start from a workflow**, the project's own workflows first. **See all** opens the whole collection, which you can filter by **Think**, **Check**, **Improve** and **Understand**.
+On the **Agents** page, open **Workflows** at the top of the sidebar, above your conversations. The project's own workflows come first, then those provided by minddy. You can filter them by **Think**, **Check**, **Improve** and **Understand**.
 
 A card opens the workflow's window: its steps, what you get and whether it changes the code. Choose **Use** to attach it to your message, write what the agent should look at, then send. The message can stay empty when the workflow is enough. In a conversation that has already started, type `/` and choose the workflow.
 
@@ -119,10 +119,13 @@ minddy provides these workflows:
 | **Try to break it** | Tries the cases nobody planned for and reports the bugs it could reproduce. | No |
 | **Explore a redesign** | Compares several approaches before the code is touched. | No |
 | **Explain the project** | Tells a newcomer how the code is organized. | No |
+| **Find what is slow** | Measures first, then fixes what costs the most and measures again. | Yes |
+| **Test what matters** | Adds tests for the riskiest parts and checks that each one catches a fault. | Yes |
+| **Review the wording** | Makes the interface’s texts clearer and shorter, in every language of the project. | Yes |
 
 A workflow that changes the code delivers its work in a pull request.
 
-![Workflow collection of the Aurora project: its own workflow first, then the six provided by minddy.](/documentation/en/workflows-collection.webp)
+![Workflow collection of the Aurora project: its own workflow first, then the nine provided by minddy.](/documentation/en/workflows-collection.webp)
 
 ## Read the result {#workflow-result}
 
@@ -134,9 +137,9 @@ The buttons under the card depend on what remains to be done. **Create the issue
 
 ## Create or change a workflow {#create-workflow}
 
-The project's owner and members can write its workflows; readers can only use them. Choose **New workflow** in the collection and describe the method in your own words. The agent looks at the project, asks for what is missing, then saves the workflow. There is no form to fill in.
+The project's owner and members can write its workflows; readers can only use them. Choose **New workflow** in the collection and describe the method in your own words. The agent looks at the project, asks for what is missing, then saves the workflow. There is no form to fill in. You can also ask for a workflow in any conversation with an agent connected to the [minddy MCP server](/docs/minddy-mcp), without opening the collection.
 
-To change one, open its window, choose **Edit** and say what should be different. The result card lists what the agent added, changed or removed. **Undo the changes** brings back the previous version, as long as nobody has changed the workflow since. **Try it** starts a conversation with it. Workflows provided by minddy cannot be changed.
+To change one, open its window, choose **Edit** in the **…** menu and say what should be different. The result card lists what the agent added, changed or removed. **Undo the changes** brings back the previous version, as long as nobody has changed the workflow since. **Try it** starts a conversation with it. Workflows provided by minddy cannot be changed.
 
 A workflow can name the project's files and commands. Don't put secrets in it: every member can read it, and it can be shared.
 

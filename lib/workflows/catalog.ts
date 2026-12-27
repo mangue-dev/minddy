@@ -24,6 +24,9 @@ export const BUILTIN_WORKFLOWS: readonly BuiltinWorkflow[] = [
   { id: "break-it", icon: "bug", category: "check", changesCode: false, repeatable: true, steps: 3 },
   { id: "explore-redesign", icon: "compare", category: "think", changesCode: false, repeatable: false, steps: 4 },
   { id: "explain-project", icon: "guide", category: "understand", changesCode: false, repeatable: false, steps: 3 },
+  { id: "find-slow-spots", icon: "speed", category: "improve", changesCode: true, repeatable: true, steps: 3 },
+  { id: "test-what-matters", icon: "test", category: "check", changesCode: true, repeatable: true, steps: 3 },
+  { id: "review-copy", icon: "text", category: "improve", changesCode: true, repeatable: false, steps: 3 },
 ];
 
 export function builtinWorkflow(id: BuiltinWorkflowId): BuiltinWorkflow {

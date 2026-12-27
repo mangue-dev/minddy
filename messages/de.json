@@ -9399,13 +9399,67 @@
           "detail": "Er schreibt einen Text für zehn Minuten, vom ersten Befehl bis zur ersten Änderung."
         }
       }
+    },
+    "find-slow-spots": {
+      "title": "Langsame Stellen finden",
+      "summary": "Misst zuerst und behebt dann, was am meisten kostet.",
+      "result": "Messwerte und Pull Request",
+      "steps": {
+        "1": {
+          "title": "Messen",
+          "detail": "Der Agent misst mehrmals die Zeit für den Bildschirm oder die Aktion, die du nennst, bevor er etwas ändert."
+        },
+        "2": {
+          "title": "Erklären",
+          "detail": "Er findet heraus, wohin die Zeit geht, und lässt beiseite, was kaum zählt."
+        },
+        "3": {
+          "title": "Beheben",
+          "detail": "Er behebt die teuersten Ursachen und misst unter denselben Bedingungen erneut."
+        }
+      }
+    },
+    "test-what-matters": {
+      "title": "Testen, was zählt",
+      "summary": "Ergänzt Tests für die riskantesten Teile.",
+      "result": "Pull Request",
+      "steps": {
+        "1": {
+          "title": "Auswählen",
+          "detail": "Der Agent sucht, was beim Ausfall am meisten schaden würde und keinen Test hat."
+        },
+        "2": {
+          "title": "Schreiben",
+          "detail": "Er schreibt einige Tests dafür, was Nutzer bekommen, im Stil des Projekts."
+        },
+        "3": {
+          "title": "Nachweisen",
+          "detail": "Er macht den Code absichtlich kaputt, um jeden Test scheitern zu sehen, und stellt ihn wieder her."
+        }
+      }
+    },
+    "review-copy": {
+      "title": "Texte überarbeiten",
+      "summary": "Macht die Texte der Oberfläche klarer und kürzer.",
+      "result": "Pull Request",
+      "steps": {
+        "1": {
+          "title": "Lesen",
+          "detail": "Der Agent liest die Texte des Bildschirms, den du nennst, dort, wo sie stehen."
+        },
+        "2": {
+          "title": "Notieren",
+          "detail": "Er notiert, was vage, zu lang, doppelt oder uneinheitlich ist."
+        },
+        "3": {
+          "title": "Umschreiben",
+          "detail": "Er schreibt sie um, ohne den Sinn zu ändern, in allen Sprachen des Projekts."
+        }
+      }
     }
   },
   "Workflows": {
     "title": "Workflows",
-    "subtitle": "Methoden, denen der Agent mit dir bis zum Ergebnis folgt.",
-    "startHeading": "Oder starte mit einem Workflow",
-    "seeAll": "Alle ansehen",
     "new": "Neuer Workflow",
     "import": "Importieren",
     "categories": "Kategorien",

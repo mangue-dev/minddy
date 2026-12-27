@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 
 import { ROUTINE_ICON } from "@/components/feature-icons";
 import { AppIcon } from "@/components/icon";
@@ -30,7 +30,7 @@ import { trashWorkflowApi } from "@/lib/workflows-api";
 import { useMembersQuery } from "@/lib/use-members-query";
 import { WorkflowShare } from "./workflow-share";
 import { WorkflowFacts, WorkflowSteps } from "./workflow-steps";
-import { WorkflowWindow } from "./workflow-window";
+import { WINDOW_ACTION_CLASS, WorkflowWindow } from "./workflow-window";
 
 const CreateRoutineWizard = dynamic(
   () => import("@/components/routines/create-routine-wizard").then((module) => module.CreateRoutineWizard), { ssr: false });
@@ -49,7 +49,6 @@ export function WorkflowDialog({ workflow, projectId, onClose, onStart }: {
   onStart: (use: WorkflowUse) => void;
 }) {
   const t = useTranslations("Workflows");
-  const tCommon = useTranslations("Common");
   const router = useRouter();
   const { user } = useAuth();
   const { projects } = useProjects();
@@ -79,14 +78,12 @@ export function WorkflowDialog({ workflow, projectId, onClose, onStart }: {
         if (!open) onClose();
       }}
       workflow={workflow}
+      actions={own && canWrite ? (
+        <MoreActions workflow={own} onDeleted={onClose}
+          onEdit={() => onStart({ kind: "edit", projectId: own.projectId, id, title })} />
+      ) : null}
       footer={<>
-        {own && canWrite ? <>
-          <WorkflowShare workflow={own} />
-          <Button variant="outline" onClick={() => onStart({ kind: "edit", projectId: own.projectId, id, title })}>
-            {tCommon("edit")}
-          </Button>
-          <MoreActions workflow={own} onDeleted={onClose} />
-        </> : null}
+        {own && canWrite ? <WorkflowShare workflow={own} /> : null}
         {ownsProject ? (
           <SplitButton
             className="ml-auto"
@@ -116,7 +113,11 @@ export function WorkflowDialog({ workflow, projectId, onClose, onStart }: {
   );
 }
 
-function MoreActions({ workflow, onDeleted }: { workflow: ProjectWorkflow; onDeleted: () => void }) {
+function MoreActions({ workflow, onEdit, onDeleted }: {
+  workflow: ProjectWorkflow;
+  onEdit: () => void;
+  onDeleted: () => void;
+}) {
   const t = useTranslations("Workflows");
   const tCommon = useTranslations("Common");
   const client = useQueryClient();
@@ -138,11 +139,15 @@ function MoreActions({ workflow, onDeleted }: { workflow: ProjectWorkflow; onDel
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={tCommon("moreActions")}>
+          <Button variant="ghost" size="icon-sm" className={WINDOW_ACTION_CLASS} aria-label={tCommon("moreActions")}>
             <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={onEdit}>
+            <HugeiconsIcon icon={PencilEdit02Icon} className="size-4" />
+            {tCommon("edit")}
+          </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>
             <HugeiconsIcon icon={Delete02Icon} className="size-4" />
             {tCommon("delete")}

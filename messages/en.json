@@ -9399,13 +9399,67 @@
           "detail": "It writes a ten-minute read, from the first command to the first change."
         }
       }
+    },
+    "find-slow-spots": {
+      "title": "Find what is slow",
+      "summary": "Measures first, then fixes what costs the most.",
+      "result": "Measurements and pull request",
+      "steps": {
+        "1": {
+          "title": "Measure",
+          "detail": "The agent times the screen or action you name, several times, before changing anything."
+        },
+        "2": {
+          "title": "Explain",
+          "detail": "It finds where the time goes and sets aside what hardly counts."
+        },
+        "3": {
+          "title": "Fix",
+          "detail": "It fixes the costliest causes and measures again in the same conditions."
+        }
+      }
+    },
+    "test-what-matters": {
+      "title": "Test what matters",
+      "summary": "Adds tests for the riskiest parts.",
+      "result": "Pull request",
+      "steps": {
+        "1": {
+          "title": "Choose",
+          "detail": "The agent looks for what would do the most harm if it broke and has no test."
+        },
+        "2": {
+          "title": "Write",
+          "detail": "It writes a few tests of what the user gets, in the project’s style."
+        },
+        "3": {
+          "title": "Prove",
+          "detail": "It breaks the code on purpose to see each test fail, then puts it back."
+        }
+      }
+    },
+    "review-copy": {
+      "title": "Review the wording",
+      "summary": "Makes the interface’s texts clearer and shorter.",
+      "result": "Pull request",
+      "steps": {
+        "1": {
+          "title": "Read",
+          "detail": "The agent reads the texts of the screen you name, where they appear."
+        },
+        "2": {
+          "title": "Sort",
+          "detail": "It notes what is vague, too long, repeated or inconsistent."
+        },
+        "3": {
+          "title": "Rewrite",
+          "detail": "It rewrites without changing the meaning, in every language of the project."
+        }
+      }
     }
   },
   "Workflows": {
     "title": "Workflows",
-    "subtitle": "Methods the agent follows with you, through to a result.",
-    "startHeading": "Or start from a workflow",
-    "seeAll": "See all",
     "new": "New workflow",
     "import": "Import",
     "categories": "Categories",

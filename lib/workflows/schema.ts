@@ -94,6 +94,9 @@ export const BUILTIN_WORKFLOW_IDS = [
   "break-it",
   "explore-redesign",
   "explain-project",
+  "find-slow-spots",
+  "test-what-matters",
+  "review-copy",
 ] as const;
 export type BuiltinWorkflowId = (typeof BUILTIN_WORKFLOW_IDS)[number];
 

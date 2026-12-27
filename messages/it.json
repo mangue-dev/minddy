@@ -9399,13 +9399,67 @@
           "detail": "Scrive dieci minuti di lettura, dal primo comando alla prima modifica."
         }
       }
+    },
+    "find-slow-spots": {
+      "title": "Trovare i rallentamenti",
+      "summary": "Prima misura, poi corregge ciò che costa di più.",
+      "result": "Misure e pull request",
+      "steps": {
+        "1": {
+          "title": "Misurare",
+          "detail": "L’agente cronometra più volte la schermata o l’azione che indichi, prima di cambiare qualcosa."
+        },
+        "2": {
+          "title": "Spiegare",
+          "detail": "Trova dove va il tempo e scarta ciò che conta poco."
+        },
+        "3": {
+          "title": "Correggere",
+          "detail": "Corregge le cause più costose e misura di nuovo nelle stesse condizioni."
+        }
+      }
+    },
+    "test-what-matters": {
+      "title": "Testare ciò che conta",
+      "summary": "Aggiunge i test delle parti più rischiose.",
+      "result": "Pull request",
+      "steps": {
+        "1": {
+          "title": "Scegliere",
+          "detail": "L’agente cerca ciò che farebbe più danni se si rompesse e non ha test."
+        },
+        "2": {
+          "title": "Scrivere",
+          "detail": "Scrive pochi test di ciò che l’utente ottiene, nello stile del progetto."
+        },
+        "3": {
+          "title": "Dimostrare",
+          "detail": "Rompe il codice apposta per vedere fallire ogni test, poi lo ripristina."
+        }
+      }
+    },
+    "review-copy": {
+      "title": "Rivedere i testi",
+      "summary": "Rende i testi dell’interfaccia più chiari e più brevi.",
+      "result": "Pull request",
+      "steps": {
+        "1": {
+          "title": "Leggere",
+          "detail": "L’agente legge i testi della schermata che indichi, dove compaiono."
+        },
+        "2": {
+          "title": "Annotare",
+          "detail": "Annota ciò che è vago, troppo lungo, ripetuto o incoerente."
+        },
+        "3": {
+          "title": "Riscrivere",
+          "detail": "Li riscrive senza cambiare il senso, in tutte le lingue del progetto."
+        }
+      }
     }
   },
   "Workflows": {
     "title": "Workflows",
-    "subtitle": "Metodi che l’agente segue con te fino al risultato.",
-    "startHeading": "Oppure parti da un workflow",
-    "seeAll": "Vedi tutti",
     "new": "Nuovo workflow",
     "import": "Importa",
     "categories": "Categorie",

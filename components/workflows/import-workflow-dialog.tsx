@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Download04Icon, File02Icon } from "@hugeicons/core-free-icons";
+import { Download01Icon, File02Icon } from "@hugeicons/core-free-icons";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -71,7 +71,7 @@ export function ImportWorkflowDialog({ project, projects, onProjectChange, link 
       if (!open) onClose();
     }}>
       <DialogContent>
-        <DialogHeader icon={Download04Icon}>
+        <DialogHeader icon={Download01Icon}>
           <DialogTitle>{t("importTitle")}</DialogTitle>
           <DialogDescription>{t("importHint")}</DialogDescription>
         </DialogHeader>

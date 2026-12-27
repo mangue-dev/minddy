@@ -145,7 +145,6 @@ function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, 
       initialWithoutFolder={initialWithoutFolder}
       pageContext={pageContext}
       memoryKey="new:free"
-      onSeeWorkflows={intro ? () => state.setView({ kind: "workflows" }) : undefined}
       onStarted={started}
       onFailed={(sessionId) => state.startFailed(sessionId, state.view)}
     />
