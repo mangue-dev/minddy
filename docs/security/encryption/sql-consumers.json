@@ -699,7 +699,7 @@
       "functionReferences": []
     },
     "broadcast_code_session()": {
-      "sha256": "8458a4f86db408b366f22ef30bb9143743f2968e8834a5fc6f39be3e3ba6d6b3",
+      "sha256": "c215ca60e564fbdfba8cb2c1bcd9a034e02348ceb615cb3b349cca85460af170",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -8644,7 +8644,7 @@
     },
     "code_sessions.code_sessions_broadcast": {
       "function": "broadcast_code_session()",
-      "definition": "CREATE TRIGGER code_sessions_broadcast AFTER INSERT OR DELETE OR UPDATE OF status, model, effort, permission_mode, branch, title, issue_id, pull_request_id, updated_at, archived_at ON code_sessions FOR EACH ROW EXECUTE FUNCTION broadcast_code_session()"
+      "definition": "CREATE TRIGGER code_sessions_broadcast AFTER INSERT OR DELETE OR UPDATE OF status, model, effort, permission_mode, branch, title, issue_id, pull_request_id, unlinked_issue_ids, updated_at, archived_at ON code_sessions FOR EACH ROW EXECUTE FUNCTION broadcast_code_session()"
     },
     "code_sessions.code_sessions_fill_device_user": {
       "function": "code_sessions_fill_device_user()",

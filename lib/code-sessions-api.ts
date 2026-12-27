@@ -133,6 +133,12 @@ export async function setCodeAutoFixApi(id: string, pullRequestId: string, enabl
     await send(`${sessionPath(id)}/auto-fix`, "PUT", { pullRequestId, enabled }))).session;
 }
 
+/** Puts one of the caller's conversations on an issue of its project, or takes it off one (MIN-1355). */
+export async function setCodeSessionIssueApi(id: string, issueId: string, linked: boolean): Promise<CodeSession> {
+  return (await parseJson<{ session: CodeSession }>(
+    await send(`${sessionPath(id)}/issue`, "PUT", { issueId, linked }))).session;
+}
+
 export async function deleteCodeSessionApi(id: string): Promise<void> {
   await parseJson(await send(sessionPath(id), "DELETE"));
 }

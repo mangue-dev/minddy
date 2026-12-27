@@ -7,8 +7,6 @@ import { resolveRef } from "./app-urls";
 import { useOptionalAssistantPanelActions } from "./assistant-panel-context";
 import { workingSessionsPoll } from "./code-agent/code-activity";
 import type { CodePendingMessage } from "./code-agent/pending-message";
-import { useCodeBridge } from "./code-agent/use-code-desktop";
-import { useCodeMachines } from "./code-agent/use-code-machines";
 import { fetchIssueCodeSessions } from "./code-sessions-api";
 import { issueCodeSessionsQueryKey } from "./query-keys";
 
@@ -16,10 +14,9 @@ import { issueCodeSessionsQueryKey } from "./query-keys";
  * The code agent conversations of an open issue (MIN-1132) and what its Code
  * tab shows: every member's conversations, over the composer of a new one.
  * A conversation opens in the assistant's Code mode, where the viewer's own
- * are also in the history. Starting one needs write access to the project and
- * a machine that can run it: this computer's app, or any machine of the
- * viewer's online with a CLI, from any device (MIN-1212). Otherwise the tab
- * shows once the issue has a conversation to read.
+ * are also in the history. Whoever writes in the project always has the tab
+ * (MIN-1355): without a computer to run an agent, its composer says so and
+ * offers to add one. A reader has it once the issue has a conversation.
  *
  * Build prepares a conversation on the issue in the assistant's Code mode
  * (MIN-1206, `use-issue-build.tsx`).
@@ -32,10 +29,8 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
   /** The conversation a link names, by id or short code: it opens in the assistant. */
   requested?: string | null;
 }) {
-  const bridge = useCodeBridge();
   const client = useQueryClient();
   const assistant = useOptionalAssistantPanelActions();
-  const machines = useCodeMachines({ enabled: open && canWrite && issueId !== null });
 
   const query = useQuery({
     queryKey: issueCodeSessionsQueryKey(issueId ?? ""),
@@ -60,8 +55,7 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
     openSession(linked.id);
   }, [open, linked, openSession]);
 
-  // This computer's app, or any machine of the account online with a CLI (MIN-1212).
-  const canStart = (bridge !== null || machines.available) && canWrite && issueId !== null;
+  const contributes = canWrite && issueId !== null;
   /** Reads the list again, after a conversation started from the composer. */
   const refresh = useCallback(
     () => client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(issueId ?? "") }),
@@ -71,8 +65,9 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
     sessions,
     loading: query.isPending,
     failed: query.isError,
-    canStart,
-    visible: canStart || (sessions?.length ?? 0) > 0,
+    /** The viewer starts conversations on the issue, and links or unlinks their own (MIN-1355). */
+    canWrite: contributes,
+    visible: contributes || (sessions?.length ?? 0) > 0,
     openSession,
     refresh,
   };

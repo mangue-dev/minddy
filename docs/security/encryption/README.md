@@ -3353,3 +3353,18 @@ no longer shares a conversation that has one with the project's members, whateve
 issue or pull request it is linked to, and `code_sessions_mark_unread()` never
 marks it unread. The migration is additive: the previous release neither reads
 nor writes the columns or the table.
+
+## Code agent conversations taken off an issue
+
+Migration `20270109200267` adds one clear column to `code_sessions`,
+`unlinked_issue_ids`: the issues the owner took the conversation off, as routing
+identities. A conversation is on an issue by its own `issue_id` or by its pull
+request, and the second no longer counts for an issue in that list.
+`code_sessions_select` and the API (`ownOrSharedCodeSessions` in
+`lib/server/code-sessions/repository.ts`) apply the same rule, so taking a
+conversation off its only issue makes it personal again, and linking one shares
+it with the project's members. `broadcast_code_session` follows it too: the
+change itself still reaches the project's topic, so that open lists drop the
+conversation, and the next ones reach its owner only. The function keeps its
+`SECURITY DEFINER` mode, fixed `search_path` and grants; its trigger also fires
+on the new column. The previous release neither reads nor writes the column.
