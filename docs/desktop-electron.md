@@ -556,6 +556,14 @@ it; its own end, or that of the CLI, does.
 | Codex | its item is still open when the model, a step later, calls another tool, or when the turn is done; Codex does not announce it | `thread/backgroundTerminals/terminate` |
 | OpenCode 2 | the tool succeeds with `status: "running"` and a `shellID` | `DELETE /api/shell/{id}` |
 
+A command that starts a local server gets a box of its own (MIN-1375,
+`lib/code-agent/dev-server.ts`). No CLI says so: the chat recognizes the
+command, then reads the address from the events it already has. It takes the
+line the server printed ("Local: http://localhost:3000") when a later command
+or log read shows it, else the port written in the command, else the address
+the agent names in a message while a single server lacks one. Only loopback
+addresses count, and the link shows only on the computer that runs the session.
+
 Codex alone reports what the command printed when it ends. Interrupting a Codex
 turn also ends its background commands (`thread/backgroundTerminals/clean`).
 OpenCode's server serves several conversations, so closing one stops its shells.

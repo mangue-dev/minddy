@@ -120,7 +120,7 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
     busy: false, cloning: false, agentLive: false, remote: false, checking: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
     send: h.send, markTurn: h.markTurn, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel, changeFast: h.changeFast,
     changePermissionMode: h.changePermissionMode, livePermissionMode: true,
-    backgroundCommands: codeBackgroundCommands(list, over.agentLive ?? false), stopCommand: h.stopCommand,
+    backgroundCommands: codeBackgroundCommands(list, over.agentLive ?? false), stopCommand: h.stopCommand, runsHere: true,
     ...over,
   };
 }
@@ -583,16 +583,16 @@ describe("CodeChat", () => {
 
   describe("a command left in the background (MIN-1334)", () => {
     const launch: Body[] = [
-      { type: "user_message", text: "Start the app" },
+      { type: "user_message", text: "Start the worker" },
       { type: "turn_started", turnId: "t1" },
       { type: "tool_started", toolId: "r0", name: "Read", tool: { kind: "read", path: "package.json" } },
       { type: "tool_finished", toolId: "r0", ok: true },
-      { type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command: "npm run dev" } },
+      { type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command: "npm run worker" } },
       { type: "tool_finished", toolId: "dev", ok: true, output: "Command running in background" },
       { type: "background_command", toolId: "dev", state: "running" },
     ];
     const answered: Body[] = [
-      { type: "text", messageId: "m1", text: "The app runs." },
+      { type: "text", messageId: "m1", text: "The worker runs." },
       { type: "turn_finished", turnId: "t1", reason: "done" },
     ];
     const stopButton = () => [...host.querySelectorAll("button")].find((node) => node.textContent === "Stop");
@@ -600,23 +600,23 @@ describe("CodeChat", () => {
     it("has its own row while the agent goes on, and unfolds what the CLI reports", async () => {
       h.controller = controller(events(...launch), { busy: true, agentLive: true });
       await render();
-      expect(text()).toContain("Command running in the backgroundnpm run dev");
+      expect(text()).toContain("Command running in the backgroundnpm run worker");
       // The agent does not wait for it.
       expect(text()).toContain("Thinking…");
 
       h.controller = controller(events(...launch,
-        { type: "background_command", toolId: "dev", state: "error", output: "Port in use" }), { busy: true, agentLive: true });
+        { type: "background_command", toolId: "dev", state: "error", output: "Queue unreachable" }), { busy: true, agentLive: true });
       await render();
-      expect(text()).not.toContain("Port in use");
+      expect(text()).not.toContain("Queue unreachable");
       await act(async () => button("Background command failed").click());
-      expect(text()).toContain("Port in use");
+      expect(text()).toContain("Queue unreachable");
       expect(stopButton()?.closest("[data-composer]")).toBeTruthy();
     });
 
     it("stands between the work and the answer while it runs, where it can be stopped, and folds once it ended", async () => {
       h.controller = controller(events(...launch, ...answered), { agentLive: true });
       await render();
-      expect(text()).toMatch(/Worked for.*Command running in the backgroundnpm run dev.*The app runs\./);
+      expect(text()).toMatch(/Worked for.*Command running in the backgroundnpm run worker.*The worker runs\./);
       h.stopCommand.mockResolvedValue(true);
       await act(async () => stopButton()!.click());
       expect(h.stopCommand).toHaveBeenCalledExactlyOnceWith("dev");
@@ -625,16 +625,16 @@ describe("CodeChat", () => {
       h.controller = controller(events(...launch, ...answered, { type: "background_command", toolId: "dev", state: "interrupted" }),
         { agentLive: true });
       await render();
-      expect(text()).not.toContain("npm run dev");
+      expect(text()).not.toContain("npm run worker");
       await act(async () => button("Worked for").click());
-      expect(text()).toContain("Background command stoppednpm run dev");
+      expect(text()).toContain("Background command stoppednpm run worker");
     });
 
     it("offers no button to who cannot stop it, and another try after a failure", async () => {
       const list = events(...launch, ...answered);
       h.controller = controller(list, { agentLive: true, stopCommand: null });
       await render();
-      expect(text()).toContain("npm run dev");
+      expect(text()).toContain("npm run worker");
       expect(stopButton()).toBeUndefined();
 
       h.controller = controller(list, { agentLive: true });
@@ -642,6 +642,45 @@ describe("CodeChat", () => {
       h.stopCommand.mockResolvedValue(false);
       await act(async () => stopButton()!.click());
       expect(stopButton()!.disabled).toBe(false);
+    });
+  });
+
+  describe("a local server left in the background (MIN-1375)", () => {
+    const launch: Body[] = [
+      { type: "user_message", text: "Start the app" },
+      { type: "turn_started", turnId: "t1" },
+      { type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command: "npm run dev -- --port 4000" } },
+      { type: "tool_finished", toolId: "dev", ok: true, output: "Command running in background" },
+      { type: "background_command", toolId: "dev", state: "running" },
+      { type: "text", messageId: "m1", text: "The app runs." },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    ];
+    const link = () => host.querySelector<HTMLAnchorElement>("[data-dev-server] a");
+
+    it("shows its address, which opens on the computer that runs it, and unfolds the command", async () => {
+      h.controller = controller(events(...launch), { agentLive: true });
+      await render();
+      expect(text()).toContain("Dev server runninglocalhost:4000");
+      expect(text()).not.toContain("npm run dev");
+      expect(link()?.href).toBe("http://localhost:4000/");
+      expect(link()?.target).toBe("_blank");
+      await act(async () => button("Dev server running").click());
+      expect(text()).toContain("npm run dev -- --port 4000");
+
+      h.controller = controller(events(...launch), { agentLive: true, runsHere: false });
+      await render();
+      expect(text()).toContain("localhost:4000");
+      expect(link()).toBeNull();
+    });
+
+    it("no longer shows an address once it ended", async () => {
+      for (const [state, title] of [["interrupted", "Dev server stopped"], ["error", "Dev server failed"]] as const) {
+        h.controller = controller(events(...launch, { type: "background_command", toolId: "dev", state }), { agentLive: true });
+        await render();
+        if (!text().includes(title)) await act(async () => button("Worked for").click());
+        expect(text()).toContain(`${title}npm run dev -- --port 4000`);
+        expect(link()).toBeNull();
+      }
     });
   });
 

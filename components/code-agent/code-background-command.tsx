@@ -2,16 +2,15 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon, ComputerTerminal01Icon } from "@hugeicons/core-free-icons";
 import { AgentOrb } from "@/components/agent-orb";
-import { Button } from "@/components/ui/button";
 import { GROUP_SURFACE } from "@/components/ui/card";
 import type { CodeBackgroundCommand as CodeBackgroundCommandView } from "@/lib/code-agent/session-state";
 import { cn } from "@/lib/utils";
 import { CommandDetails } from "./code-command-details";
-import { useCodeThread } from "./code-thread-context";
+import { CommandStopButton } from "./code-command-stop";
+import { CodeDevServer } from "./code-dev-server";
 
 const STATE_KEYS = {
   running: "backgroundCommandRunning",
@@ -24,23 +23,17 @@ const STATE_KEYS = {
  * A command the agent left running while it went on (MIN-1334): a row of its
  * own, like a sub-agent's, saying where it stands. It unfolds the whole
  * command, with what it printed when the CLI reports it, and stops the command
- * for whoever drives the conversation.
+ * for whoever drives the conversation. A local server has a box of its own.
  */
 export function CodeBackgroundCommand({ callId, view }: { callId: string; view: CodeBackgroundCommandView }) {
+  return view.server ? <CodeDevServer callId={callId} view={view} /> : <CommandRow callId={callId} view={view} />;
+}
+
+function CommandRow({ callId, view }: { callId: string; view: CodeBackgroundCommandView }) {
   const t = useTranslations("CodeAgent");
-  const { stopCommand } = useCodeThread();
   const [open, setOpen] = useState(false);
-  const [stopping, setStopping] = useState(false);
   const detailsId = useId();
   const running = view.state === "running";
-  const stop = async () => {
-    if (!stopCommand) return;
-    setStopping(true);
-    // Once stopped, the button goes with the end the CLI reports.
-    if (await stopCommand(callId)) return;
-    setStopping(false);
-    toast.error(t("backgroundCommandStopError"));
-  };
   return (
     <div {...GROUP_SURFACE} className="w-full min-w-0 rounded-2xl bg-control text-sm">
       <div className="flex items-center gap-2 px-4 py-3 sm:gap-3">
@@ -62,11 +55,7 @@ export function CodeBackgroundCommand({ callId, view }: { callId: string; view: 
           <HugeiconsIcon icon={ArrowRight01Icon}
             className={cn("size-4 shrink-0 text-muted-foreground transition-transform group-hover/toggle:text-foreground motion-reduce:transition-none", open && "rotate-90")} />
         </button>
-        {running && stopCommand ? (
-          <Button type="button" variant="outline" size="sm" disabled={stopping} onClick={() => void stop()}>
-            {t("backgroundCommandStop")}
-          </Button>
-        ) : null}
+        {running ? <CommandStopButton callId={callId} /> : null}
       </div>
       {open ? (
         <div id={detailsId} className="border-t border-border">

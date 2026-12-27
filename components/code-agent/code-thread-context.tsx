@@ -23,6 +23,8 @@ export interface CodeThread {
   commands: ReadonlyMap<string, CodeBackgroundCommand>;
   /** Stops one of them, by call id; false when it could not. Null when the viewer or the CLI cannot. */
   stopCommand: ((callId: string) => Promise<boolean>) | null;
+  /** The commands run on this computer, where the address of a local server answers. */
+  runsHere: boolean;
   /** Shows the conversation of the sub-agent a call started, by call id. */
   openSubagent: (callId: string) => void;
   /**

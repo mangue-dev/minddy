@@ -1,4 +1,5 @@
 import type { AskUserQuestion } from "@/lib/ask-user";
+import { announcedServerUrls, DevServerAddresses, isDevServerCommand, mayPrintServerUrl } from "./dev-server";
 import {
   CODE_EVENT_BATCH_CHARS,
   CODE_EVENT_BATCH_MAX,
@@ -252,6 +253,20 @@ export interface CodeBackgroundCommand {
   /** What it printed, once it ended, when the CLI reports it. */
   output?: string;
   truncated?: boolean;
+  /** The command is a local server (MIN-1375): its address, null while unknown. */
+  server?: { url: string | null };
+}
+
+/** What each result announces, read once: the commands are worked out again on every event. */
+const announcedUrls = new WeakMap<CodeEvent, readonly string[]>();
+
+function announcedBy(event: CodeEventOf<"tool_finished">): readonly string[] {
+  let urls = announcedUrls.get(event);
+  if (!urls) {
+    urls = event.output?.includes("://") ? announcedServerUrls(event.output) : [];
+    announcedUrls.set(event, urls);
+  }
+  return urls;
 }
 
 /**
@@ -263,22 +278,43 @@ export function codeBackgroundCommands(events: readonly CodeEvent[], alive: bool
   const commands = new Map<string, CodeBackgroundCommand>();
   if (!events.some((event) => event.type === "background_command")) return commands;
   const started = new Map<string, string>();
+  const printing = new Set<string>();
+  const printed = new Map<string, readonly string[]>();
+  const servers = new DevServerAddresses();
   const stopAll = () => {
-    for (const command of commands.values()) if (command.state === "running") command.state = "interrupted";
+    for (const [toolId, command] of commands) {
+      if (command.state === "running") command.state = "interrupted";
+      servers.ended(toolId);
+    }
   };
   for (const event of ordered(events)) {
     if (event.type === "tool_started") {
       const { tool } = event;
       started.set(event.toolId, tool.kind === "command" ? tool.command
         : tool.kind === "read" ? tool.path : tool.kind === "search" ? tool.query : event.name);
+      if (mayPrintServerUrl(tool)) printing.add(event.toolId);
+    } else if (event.type === "tool_finished") {
+      if (!printing.has(event.toolId)) continue;
+      const urls = announcedBy(event);
+      printed.set(event.toolId, urls);
+      servers.announced(urls);
+    } else if (event.type === "text") {
+      servers.mentioned(event.text);
     } else if (event.type === "background_command") {
+      const command = started.get(event.toolId) ?? "";
+      if (event.state !== "running") servers.ended(event.toolId);
+      else if (isDevServerCommand(command)) servers.started(event.toolId, command, printed.get(event.toolId));
       commands.set(event.toolId, {
-        command: started.get(event.toolId) ?? "", state: event.state,
+        command, state: event.state,
         ...(event.output ? { output: event.output } : {}), ...(event.truncated ? { truncated: true } : {}),
       });
     } else if (event.type === "resumed") stopAll();
   }
   if (!alive) stopAll();
+  for (const [toolId, url] of servers.entries()) {
+    const command = commands.get(toolId);
+    if (command) command.server = { url };
+  }
   return commands;
 }
 

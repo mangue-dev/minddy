@@ -145,6 +145,8 @@ export interface CodeSessionController {
   backgroundCommands: ReadonlyMap<string, CodeBackgroundCommand>;
   /** Stops one of them; false when it could not. Null when this viewer, or the CLI, cannot. */
   stopCommand: ((toolId: string) => Promise<boolean>) | null;
+  /** This computer runs the session, and so its commands. */
+  runsHere: boolean;
   /** The permission mode shown holds for the running turn, not only from the next one. */
   livePermissionMode: boolean;
 }
@@ -510,5 +512,6 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     livePermissionMode,
     backgroundCommands,
     stopCommand: canStopCommand ? stopCommand : null,
+    runsHere: live,
   };
 }

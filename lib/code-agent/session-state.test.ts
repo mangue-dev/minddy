@@ -176,7 +176,7 @@ describe("codeBackgroundCommands (MIN-1334)", () => {
   it("outlive the turn, a stopped one included, and end with the CLI", () => {
     for (const reason of ["done", "interrupted"] as const) {
       const events = session(...turn, { type: "turn_finished", turnId: "t1", reason });
-      expect(codeBackgroundCommands(events, true).get("dev")).toEqual({ command: "npm run dev", state: "running" });
+      expect(codeBackgroundCommands(events, true).get("dev")).toEqual({ command: "npm run dev", state: "running", server: { url: null } });
       // The agent is done all the same: no call is open, no turn runs.
       expect(codeOpenCallIds(events)).toEqual(new Set());
       expect(codeSessionStatusOf(codeActivity(events))).toBe("idle");
@@ -186,6 +186,24 @@ describe("codeBackgroundCommands (MIN-1334)", () => {
         .toEqual(["interrupted"]);
     }
     expect(hasBackgroundCommand(session(...turn, state("done")))).toBe(false);
+  });
+
+  it("finds a server's address in what the agent reads of it later (MIN-1375)", () => {
+    const read = (tool: Extract<Body, { type: "tool_started" }>["tool"], output: string): Body[] => [
+      { type: "tool_started", toolId: "log", name: "Tool", tool }, { type: "tool_finished", toolId: "log", ok: true, output },
+    ];
+    const server = (...bodies: Body[]) => codeBackgroundCommands(session(...bodies), true).get("dev")?.server;
+    const banner = "- Local: http://localhost:3000";
+    expect(server(...turn, ...read({ kind: "command", command: "tail dev.log" }, banner))).toEqual({ url: "http://localhost:3000" });
+    expect(server(...turn, ...read({ kind: "read", path: "README.md" }, banner))).toEqual({ url: null });
+    expect(server(...turn, ...read({ kind: "command", command: "tail dev.log" }, banner), state("done"))).toEqual({ url: "http://localhost:3000" });
+    // OpenCode returns what the server printed with the call that started it.
+    expect(server({ type: "turn_started", turnId: "t1" }, dev, { type: "tool_finished", toolId: "dev", ok: true, output: banner }, state("running")))
+      .toEqual({ url: "http://localhost:3000" });
+    expect(server(...turn, { type: "text", messageId: "m", text: "Open http://localhost:3000/login" })).toEqual({ url: "http://localhost:3000" });
+
+    const build: Body = { type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command: "npm run build" } };
+    expect(server({ type: "turn_started", turnId: "t1" }, build, state("running"))).toBeUndefined();
   });
 });
 
