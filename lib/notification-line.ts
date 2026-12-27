@@ -18,7 +18,8 @@
  */
 
 import { mcpActorLabel } from "./mcp-agents";
-import { isProjectWideNotification } from "./notification-target";
+import { instanceAlertTitleKey, parseInstanceAlert } from "./instance-alerts";
+import { isInstanceAlertNotification, isProjectWideNotification } from "./notification-target";
 import { splitMentionLinks, type MentionLinkType } from "./mention-link";
 import type { MessageKey } from "./i18n-keys";
 import type { MyNotification, NotificationType } from "./types";
@@ -37,6 +38,8 @@ export interface NotificationLabels {
   automation: string;
   /** `Inbox.actorFeedbackBoard`: a new post on the public board. */
   feedbackBoard: string;
+  /** `Inbox.actorInstance`: the instance's own server (MIN-1294). */
+  instance: string;
   /** `Common.guestName`: a share guest, “Name (guest)” (MIN-1065). */
   guest: (name: string) => string;
 }
@@ -49,7 +52,8 @@ export type NotificationActorKind =
   | "automation"
   | "mcp"
   | "feedback"
-  | "forge";
+  | "forge"
+  | "instance";
 
 export interface NotificationActor {
   kind: NotificationActorKind;
@@ -78,6 +82,7 @@ export function notificationActor(
   }
   // Events without a minddy actor name their source rather than “Someone”.
   if (n.type === "feedback_new") return { kind: "feedback", name: labels.feedbackBoard };
+  if (isInstanceAlertNotification(n.type)) return { kind: "instance", name: labels.instance };
   if (n.type === "pr_opened") {
     const forge = n.pull_request_provider ? FORGE_NAMES[n.pull_request_provider] : undefined;
     if (forge) return { kind: "forge", name: forge };
@@ -139,7 +144,10 @@ export const TARGET_PLACEHOLDER = "target";
  * The `Inbox` key of the sentence on line 2. Typed as `MessageKey`: a key
  * removed from the catalogs stops compiling instead of showing “Inbox.…”.
  */
-export const NOTIFICATION_TITLE_KEYS: Record<NotificationType, MessageKey<"Inbox">> = {
+export const NOTIFICATION_TITLE_KEYS: Record<
+  Exclude<NotificationType, "instance_alert" | "instance_alert_resolved">,
+  MessageKey<"Inbox">
+> = {
   assigned: "titleAssigned",
   mention: "titleMention",
   comment: "titleComment",
@@ -159,22 +167,33 @@ export const NOTIFICATION_TITLE_KEYS: Record<NotificationType, MessageKey<"Inbox
 /**
  * Numo's answer to a comment says it replied, not that it commented; a
  * comment on a feedback post names the board, since its pill is the project.
+ * An instance alert has one sentence per measure.
  */
 export function notificationTitleKey(
-  n: Pick<MyNotification, "type" | "from_numo" | "feedback_post_id">,
+  n: Pick<MyNotification, "type" | "from_numo" | "feedback_post_id" | "instance_alert">,
 ): MessageKey<"Inbox"> {
+  if (n.type === "instance_alert" || n.type === "instance_alert_resolved") {
+    return instanceAlertTitleKey(n.instance_alert ?? "", n.type === "instance_alert_resolved");
+  }
   if (n.from_numo && (n.type === "comment" || n.type === "page_comment")) return "titleNumoReply";
   if (n.feedback_post_id && n.type === "comment") return "titleFeedbackComment";
   if (n.feedback_post_id && n.type === "mention") return "titleFeedbackMention";
   return NOTIFICATION_TITLE_KEYS[n.type];
 }
 
+/** The values of a title sentence: its target, a count, and the service an instance alert names. */
+export type NotificationTitleValues = { target: string; count: number; service: string };
+
 /** The values a title sentence may use, with the target as `target`. */
 export function notificationTitleValues(
   n: MyNotification,
   target: string,
-): { target: string; count: number } {
-  return { target, count: n.issue_count ?? 0 };
+): NotificationTitleValues {
+  return {
+    target,
+    count: n.issue_count ?? 0,
+    service: n.instance_alert ? parseInstanceAlert(n.instance_alert).service : "",
+  };
 }
 
 /** A sentence split around the target placeholder's stand-in. */
@@ -218,7 +237,9 @@ export function notificationOwnTitle(n: MyNotification): string | null {
 }
 
 /** Sentences that do not go on from the actor's name: they name their own subject. */
-const STANDALONE_SENTENCES: readonly NotificationType[] = ["feedback_new", "pr_opened", "agent_question", "numo_message"];
+const STANDALONE_SENTENCES: readonly NotificationType[] = [
+  "feedback_new", "pr_opened", "agent_question", "numo_message", "instance_alert", "instance_alert_resolved",
+];
 
 /**
  * The notification as one sentence, actor included: “Alice mentioned you in
@@ -242,7 +263,7 @@ export function notificationSentence(
 export function notificationPlainText(
   n: MyNotification,
   labels: NotificationLabels,
-  translate: (key: MessageKey<"Inbox">, values: { target: string; count: number }) => string,
+  translate: (key: MessageKey<"Inbox">, values: NotificationTitleValues) => string,
 ): { actor: string; title: string; context: string | null } {
   const own = notificationOwnTitle(n);
   const target = notificationTargetMention(n, labels);

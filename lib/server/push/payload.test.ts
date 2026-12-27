@@ -37,6 +37,8 @@ const ALL_TYPES: readonly NotificationType[] = [
   "instance_config_changed",
   "numo_message",
   "smart_assign_batch",
+  "instance_alert",
+  "instance_alert_resolved",
 ];
 
 /** The table above must stay COMPLETE: a type added without its sentence
@@ -78,6 +80,9 @@ function rowOf(type: NotificationType): NotificationRow {
       return issueRow(type, { issue_id: null, page_id: "pg" });
     case "instance_config_changed":
       return issueRow(type, { issue_id: null, project_id: null });
+    case "instance_alert":
+    case "instance_alert_resolved":
+      return issueRow(type, { issue_id: null, project_id: null, actor_id: null, instance_alert: "service:auth" });
     case "numo_message":
       return issueRow(type, { numo_note_id: "note-1", actor_id: null, via_assistant: true });
     case "smart_assign_batch":
@@ -171,6 +176,21 @@ describe("buildPushPayload", () => {
       title: "Alice",
       body: en.Inbox.titleInstanceConfigChanged,
       url: "/admin?tab=variables",
+    });
+  });
+
+  it("pushes an instance alert under the instance's name, each measure with its own banner", () => {
+    const ctx = emptyPushContext();
+    expect(buildPushPayload(ctx, rowOf("instance_alert"), "en")).toMatchObject({
+      title: "Instance",
+      body: "The auth service isn’t working",
+      url: "/admin?tab=instance",
+      tag: "instance-alert:service:auth",
+    });
+    // The recovery takes the place of the alert it answers.
+    expect(buildPushPayload(ctx, rowOf("instance_alert_resolved"), "en")).toMatchObject({
+      body: "The auth service works again",
+      tag: "instance-alert:service:auth",
     });
   });
 

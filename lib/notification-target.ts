@@ -20,6 +20,11 @@ export function isProjectWideNotification(type: NotificationType | undefined): b
     type === "invitation_declined";
 }
 
+/** A notification about the instance's own server (MIN-1294). */
+export function isInstanceAlertNotification(type: NotificationType | undefined): boolean {
+  return type === "instance_alert" || type === "instance_alert_resolved";
+}
+
 /** The target of a notification, reduced to what decides its destination. */
 export interface NotificationTarget {
   /** The instance-wide notification (MIN-847) and the ones that open the
@@ -55,6 +60,7 @@ export function notificationTargetPath(n: NotificationTarget): string | null {
   // An instance variable changed: its history is in the admin dashboard's
   // Variables tab (MIN-1185).
   if (n.type === "instance_config_changed") return "/admin?tab=variables";
+  if (isInstanceAlertNotification(n.type)) return "/admin?tab=instance";
   // The routine passes BEFORE the project test: without a project the link
   // goes through `/routines`, which finds the routine's project itself.
   if (n.routine_id) return routineHref(n.routine_id, n.project_id);

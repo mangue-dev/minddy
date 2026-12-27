@@ -522,6 +522,7 @@ export async function readInboxNotifications({
           ? readableNotes[n.numo_note_id]?.body ?? null
           : null,
         issue_count: typeof n.issue_count === "number" ? n.issue_count : null,
+        instance_alert: typeof n.instance_alert === "string" ? n.instance_alert : null,
         project_name:
           (isProjectWideNotification(n.type) || n.feedback_post_id) && n.project_id
             ? batchProjectNames.get(n.project_id) ?? null

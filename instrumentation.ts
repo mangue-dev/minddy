@@ -42,6 +42,10 @@ export async function register() {
   // instead of the Free plan's (MIN-1157).
   const { startInstanceStoragePolicy } = await import("@/lib/server/instance-storage-policy");
   await startInstanceStoragePolicy();
+  // Alerts about this server run in the scheduler; this only watches that a
+  // scheduler still runs, which the scheduler cannot do (MIN-1294).
+  const { startInstanceAlertWatchdog } = await import("@/lib/server/instance-ops/alerts");
+  startInstanceAlertWatchdog();
   assertRuntimeConfig();
   assertSecretsAreStrong();
 

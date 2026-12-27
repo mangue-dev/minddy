@@ -251,6 +251,17 @@ installed one, which the dashboard's **Update** button installs.
 off. The last update's progress and result, `status/update.json`, is embedded
 as `update`.
 
+The alerts administrators receive (`lib/instance-alerts.ts` holds the ranges)
+come from the same document. `/api/cron/instance-alerts` compares it with the
+normal ranges every five minutes and keeps the watched problems in
+`instance_alerts`; each change of a row is a conditional write, so an app
+running several containers sends each message once. The scheduler cannot report
+its own silence, so every app process also checks its last report every five
+minutes and runs the pass itself while none arrives. Nothing outside the server
+watches it: with the whole server or its database down, no alert leaves. The
+operator's view is in the manual's
+[Get told about a problem](../content/documentation/en/self-hosted-diagnostics.md#alerts).
+
 ### Threat model
 
 A compromised app can write files in `requests/` and nothing else on the host.

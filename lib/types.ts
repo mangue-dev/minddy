@@ -231,6 +231,11 @@ export type NotificationType =
       (MIN-847): sent to every administrator, the actor named, no target —
       the change itself is read in the Variables tab's history. */
   | "instance_config_changed"
+  /** A measure of the instance's own server left its normal range, then came
+      back to it (MIN-1294): sent to every administrator, no actor, the
+      measure in `instance_alert`. */
+  | "instance_alert"
+  | "instance_alert_resolved"
   /** I was mentioned in a wiki PAGE (MIN-278). */
   | "page_mention"
   /** Someone commented on a page I wrote, or a thread I participated in
@@ -312,6 +317,8 @@ export interface MyNotification {
       otherwise. `project_name` is the label of the project pill that a
       backfill line and a feedback line point at; null on other types. */
   issue_count: number | null;
+  /** The measure an instance alert is about (MIN-1294); null for every other line. */
+  instance_alert?: string | null;
   project_name: string | null;
 }
 

@@ -21,6 +21,7 @@ function actorLabel(notification: MyNotification): string {
       notification.api_key_name ?? notification.api_key_agent ?? "MCP agent"
     );
   }
+  if (notification.instance_alert) return "Instance";
   if (notification.actor_guest && notification.actor_name) return `${notification.actor_name} (guest)`;
   return notification.actor_name ?? "Someone";
 }
@@ -93,6 +94,7 @@ function searchableFields(
     notification.comment_excerpt,
     notification.numo_note_title,
     notification.numo_note_body,
+    notification.instance_alert,
   ];
 }
 
@@ -156,6 +158,8 @@ export function buildInboxToolResult(
       ...(notification.type === "smart_assign_batch"
         ? { issue_count: notification.issue_count }
         : {}),
+      // What an alert about the instance's server measures (MIN-1294).
+      ...(notification.instance_alert ? { instance_alert: notification.instance_alert } : {}),
       // A note Numo left for the user (MIN-914), in its own words.
       ...(notification.type === "numo_message"
         ? { note: { title: notification.numo_note_title, body: notification.numo_note_body } }

@@ -3,6 +3,7 @@ import "server-only";
 import { getDeploymentEdition } from "@/lib/env";
 import type { InstanceOperationView, InstanceServerImageView, InstanceStatusView, InstanceTransport } from "@/lib/instance-ops";
 import { actorNames } from "@/lib/server/instance-variables";
+import { instanceAlertsView } from "@/lib/server/instance-ops/alert-settings";
 import { readOperationHistory, type InstanceOperationEntry } from "@/lib/server/instance-ops/history";
 import { pendingRequestIds } from "@/lib/server/instance-ops/requests";
 import { opsDir, readAgentState, type AgentStateRead } from "@/lib/server/instance-ops/state";
@@ -30,7 +31,7 @@ function transportOf(cloud: boolean, read: AgentStateRead): InstanceTransport {
   return "none";
 }
 
-export function buildStatusView({ cloud, read, pending, history, names, jobs }: StatusInputs): InstanceStatusView {
+export function buildStatusView({ cloud, read, pending, history, names, jobs }: StatusInputs): Omit<InstanceStatusView, "alerts"> {
   const state = read.kind === "fresh" || read.kind === "stale" ? read.state : null;
   const results = new Map((state?.operations ?? []).map((entry) => [entry.id, entry]));
   const operations: InstanceOperationView[] = history.map((entry) => {
@@ -124,12 +125,16 @@ export async function instanceStatus(): Promise<InstanceStatusView> {
       return [];
     }),
   ]);
-  const [names, jobs] = await Promise.all([
+  const [names, jobs, alerts] = await Promise.all([
     actorNames(new Set(history.map((entry) => entry.actorId))).catch(() => new Map<string, string>()),
     readJobRuns().then((runs) => jobStates(runs, new Date())).catch((error: Error) => {
       console.error("[instance-ops] scheduled job runs unreadable:", error.message);
       return null;
     }),
+    instanceAlertsView().catch((error: Error) => {
+      console.error("[instance-ops] alerts unreadable:", error.message);
+      return null;
+    }),
   ]);
-  return { ...buildStatusView({ cloud, read, pending, history, names, jobs }), image: cloud ? null : serverImageView() };
+  return { ...buildStatusView({ cloud, read, pending, history, names, jobs }), alerts, image: cloud ? null : serverImageView() };
 }

@@ -277,7 +277,7 @@ in [the closure matrix](closure-matrix.md).
   forge mention and provider-operation resource identities
   now use purpose-separated one-way equality digests. This is a target
   policy, not evidence that those columns are encrypted.
-- `consumers.json` records 1,998 TypeScript/JavaScript table, view, RPC and object-store
+- `consumers.json` records 2,001 TypeScript/JavaScript table, view, RPC and object-store
   access candidates. Dynamic table names remain explicit `null` entries requiring
   caller review. Array and Buffer constructors are excluded.
 - `sql-consumers.json` records 529 functions, six views and 403 application triggers. Function
@@ -3403,3 +3403,13 @@ Migration `20270109200269` adds three service-only tables.
 There is no backfill worker: a workflow written before activation stays clear
 until its next change, and a routine's copy until its owner accepts another
 version. The previous release neither reads nor writes these tables.
+
+## Instance alerts
+
+Migration `20270109200270` adds `instance_alerts`, a service-only table of the
+problems being watched on the instance's server, and
+`notifications.instance_alert`, which names the measure of an alert. Both hold
+one of a closed list of measures or `service:` and a Docker Compose service
+name, enforced by check constraints on the table, and dates. Neither holds
+content, a host name or a measured value, so both stay clear. The previous
+release neither reads nor writes them.

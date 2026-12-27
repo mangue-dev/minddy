@@ -69,6 +69,9 @@ export interface NotificationRow {
   via_automation?: boolean;
   /** How many issues a `smart_assign_batch` line stands for (MIN-903). */
   issue_count?: number | null;
+  /** The measure an `instance_alert` or `instance_alert_resolved` line is
+      about (MIN-1294, `lib/instance-alerts.ts`). */
+  instance_alert?: string | null;
 }
 
 /** The agent types displace each other: a routine's failure or question

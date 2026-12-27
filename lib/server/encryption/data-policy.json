@@ -1999,7 +1999,8 @@
         "via_assistant",
         "via_automation",
         "via_mcp",
-        "via_smart_assign"
+        "via_smart_assign",
+        "instance_alert"
       ],
       "operational_configuration": [
         "type"
@@ -5377,6 +5378,24 @@
       ],
       "bounded_metadata": [
         "workflow_version"
+      ]
+    }
+  },
+  "instance_alerts": {
+    "scope": {
+      "kind": "system",
+      "id": "00000000-0000-0000-0000-000000000000"
+    },
+    "encrypted": [],
+    "clear": {
+      "bounded_metadata": [
+        "alert"
+      ],
+      "timestamp": [
+        "first_seen_at",
+        "last_seen_at",
+        "alerted_at",
+        "cleared_at"
       ]
     }
   }

@@ -332,7 +332,7 @@ export async function rollbackInstanceVariable(key: string, index: unknown, acto
  * that are administrators by role (`get_role_admin_accounts`), and the actor.
  * The caller decides which channel reaches the actor.
  */
-export async function instanceAdminRecipients(actorId: string, previousAdminEmails?: string | null): Promise<Array<{ id: string; email: string | null }>> {
+export async function instanceAdminRecipients(actorId: string | null, previousAdminEmails?: string | null): Promise<Array<{ id: string; email: string | null }>> {
   const emails = new Set(
     [process.env.ADMIN_EMAILS ?? "", previousAdminEmails ?? ""]
       .join(",")
@@ -342,8 +342,10 @@ export async function instanceAdminRecipients(actorId: string, previousAdminEmai
   );
   const service = getServiceClient();
   const recipients = new Map<string, { id: string; email: string | null }>();
-  const actor = await service.auth.admin.getUserById(actorId);
-  if (actor.data?.user) recipients.set(actorId, { id: actorId, email: actor.data.user.email ?? null });
+  if (actorId) {
+    const actor = await service.auth.admin.getUserById(actorId);
+    if (actor.data?.user) recipients.set(actorId, { id: actorId, email: actor.data.user.email ?? null });
+  }
   // Independent lookups, read together and applied in list order.
   const accounts = await Promise.all([...emails].map((email) =>
     service.rpc("get_admin_account", { p_email: email, p_user_id: null })));

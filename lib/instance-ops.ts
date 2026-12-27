@@ -72,6 +72,21 @@ export interface InstanceServiceView {
   health: string;
 }
 
+/** Below this share free, the disk or the memory runs low. */
+export const LOW_SHARE = 0.1;
+
+export type InstanceServiceCondition = "running" | "starting" | "restarting" | "unhealthy" | "stopped";
+
+export function instanceServiceCondition(service: Pick<InstanceServiceView, "state" | "health">): InstanceServiceCondition {
+  if (service.state === "running") {
+    if (service.health === "unhealthy") return "unhealthy";
+    if (service.health === "starting") return "starting";
+    return "running";
+  }
+  if (service.state === "restarting") return "restarting";
+  return "stopped";
+}
+
 export interface InstanceBackupView {
   ok: boolean;
   finishedAt: string | null;
@@ -201,6 +216,8 @@ export interface InstanceStatusView {
   /** The last `doctor` report, as the agent stored it. */
   doctor: { finishedAt: string | null; checks: InstanceDoctorCheckView[] } | null;
   operations: InstanceOperationView[];
+  /** The alerts about this server (MIN-1294); `null` when unreadable. */
+  alerts: InstanceAlertsView | null;
   /** Whether this dashboard may ask for operations (an agent that answers). */
   canOperate: boolean;
   /**
@@ -209,6 +226,12 @@ export interface InstanceStatusView {
    * Absent where nothing reports one.
    */
   image?: InstanceServerImageView | null;
+}
+
+export interface InstanceAlertsView {
+  enabled: boolean;
+  /** Whether the instance can also send them by email. */
+  email: boolean;
 }
 
 export interface InstanceServerImageView {
