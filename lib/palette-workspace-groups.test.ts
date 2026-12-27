@@ -30,6 +30,7 @@ function input(fields: Partial<WorkspaceGroupInput> = {}): WorkspaceGroupInput {
       notificationLine: () => "Ana commented",
     },
     navigate: vi.fn(),
+    openPullRequest: vi.fn(),
     openNotification: vi.fn(),
     ...fields,
   };
@@ -42,8 +43,10 @@ describe("buildWorkspaceGroups (MIN-846)", () => {
 
   it("makes every row search-only and opens routines, PRs and views at their address", () => {
     const navigate = vi.fn();
+    const openPullRequest = vi.fn();
     const groups = buildWorkspaceGroups(input({
       navigate,
+      openPullRequest,
       routines: [{ id: "r1", project_id: "p1", title: "Weekly triage" }],
       pullRequests: [pr("pr1"), pr("pr2", { title: null, pr_number: 7, pr_state: "merged" })],
       views: [
@@ -71,6 +74,10 @@ describe("buildWorkspaceGroups (MIN-846)", () => {
 
     groups[0].items[0].onSelect?.();
     expect(navigate).toHaveBeenCalledWith("/projects/p1/routines?routine=r1");
+    // A pull request is read in the side panel, over the current screen.
+    groups[1].items[0].onSelect?.();
+    expect(openPullRequest).toHaveBeenCalledWith("pr1");
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 
   it("drops rows of hidden projects but keeps PRs of a repository without project", () => {

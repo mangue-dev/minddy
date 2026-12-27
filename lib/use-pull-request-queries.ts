@@ -8,7 +8,7 @@
 
 import { COMPLETED_PULL_REQUESTS_PAGE } from "./pull-request-sections";
 import { useAppTabActive, useAppTabActivation } from "./app-tab-route-context";
-import { cachedPullRequestListForPin } from "./pull-request-list-cache";
+import { cachedPullRequestItem, cachedPullRequestListForPin } from "./pull-request-list-cache";
 import { prCommentsQueryOptions, prCommitsQueryOptions, prReviewCommentsQueryOptions } from "./pr-activity-query";
 
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -304,6 +304,28 @@ export function useAllPullRequestsQuery(
     readError: error,
     loading: isPending,
     fetching: isFetching,
+    refetch,
+  };
+}
+
+/**
+ * One pull request's row, in any state, for the side panel (MIN-1358). The
+ * list route answers with it pinned, on the same access check as a `?pr=`
+ * link; a row another list already holds is shown while it does. The key sits
+ * under the lists' prefix, so realtime and state changes reach it as well.
+ */
+export function usePullRequestItemQuery(prId: string) {
+  const client = useQueryClient();
+  const { data, isPending, error, refetch } = useQuery({
+    ...allPullRequestsQueryOptions("all", 1, { pr: prId }),
+    refetchOnMount: "always",
+  });
+  const cached = useMemo(() => cachedPullRequestItem(client, prId), [client, prId]);
+  return {
+    item: data ? data.pullRequests.find((pr) => pr.prId === prId) ?? null : cached,
+    loading: isPending,
+    /** Why there is no answer at all: not the same as a pull request out of reach. */
+    error: data ? null : error,
     refetch,
   };
 }

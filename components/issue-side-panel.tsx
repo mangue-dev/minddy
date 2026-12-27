@@ -1,5 +1,8 @@
 "use client";
-import { projectPath, pullRequestHref } from "@/lib/app-urls";
+import { projectPath } from "@/lib/app-urls";
+import { usePullRequestPanelOpen } from "@/lib/pull-request-panel-context";
+import { useOpenPullRequest } from "@/lib/use-open-pull-request";
+import { usePagePanelOpen } from "@/lib/page-panel-context";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useAppTabDeparture } from "@/lib/app-tabs-context";
@@ -422,10 +425,15 @@ export function IssueSidePanel({
     return resolveDisplayRelationsByIssue(relations, byId, objectiveById).get(issue.id) ?? [];
   }, [issue, relations, allIssues, objectives]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // `?pr=`: the link works for any PR, including a hand-attached one (MIN-163).
+  const openPullRequest = useOpenPullRequest();
+  // A tutorial points at this panel's controls: it waits while another panel
+  // covers them, instead of opening over that one.
+  const pageAbove = usePagePanelOpen();
+  const pullRequestAbove = usePullRequestPanelOpen();
+  const tutorialsOpen = open && !pageAbove && !pullRequestAbove;
   const openPr = useCallback(() => {
-    if (pullRequest) router.push(pullRequestHref(pullRequest.prId));
-  }, [pullRequest, router]);
+    if (pullRequest) openPullRequest(pullRequest.prId);
+  }, [pullRequest, openPullRequest]);
 
   // Context shared by the two copyable prompts (work on the ticket,
   // write your plan): resolved relationships and category names.
@@ -957,7 +965,7 @@ export function IssueSidePanel({
               {menuActions.length > 0 && !guest && (
               <FeatureTutorial
                 id="git-link"
-                enabled={open && canWrite && gitTutorialAction !== undefined}
+                enabled={tutorialsOpen && canWrite && gitTutorialAction !== undefined}
                 // The Plan tab's tutorial is on this panel too, under the same
                 // condition: this one opens right behind it.
                 after="issue-plan"
@@ -1051,7 +1059,7 @@ export function IssueSidePanel({
                 {!guest && (
                 <FeatureTutorial
                   id="issue-plan"
-                  enabled={open && canWrite}
+                  enabled={tutorialsOpen && canWrite}
                   action={{
                     label: planBuild.primary.label,
                     run: () => {
@@ -1433,7 +1441,7 @@ export function IssueSidePanel({
               <div className="flex w-full flex-col gap-2">
                 <CommentFollowUpButton followUp={followUp} actions={commentsBuild} />
                 {/* Mentions are worth a word once someone else is in the project. */}
-                <FeatureTutorial id="mentions" enabled={open && members.length >= 2} side="top">
+                <FeatureTutorial id="mentions" enabled={tutorialsOpen && members.length >= 2} side="top">
                   <CommentComposer
                     members={members}
                     projectId={issue.project_id}

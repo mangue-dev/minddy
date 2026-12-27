@@ -1,9 +1,9 @@
 // Central destination rules for mentions.
 //
 // A mention can retain a canonical URL for modified clicks and browser menus
-// while using a different ordinary-click interaction. Issues and pages open in
-// their app-wide side panels (pages since MIN-777; the page panel itself sends
-// a database page to its full screen); objectives continue to navigate to
+// while using a different ordinary-click interaction. Issues, pages and pull requests open
+// in their app-wide side panels (pages since MIN-777, pull requests since
+// MIN-1358); objectives continue to navigate to
 // their screen. People have no profile destination and therefore remain plain
 // text.
 //
@@ -99,9 +99,10 @@ export type MentionNavigationTarget =
       pageId: string;
       href: string;
     }
+  | { kind: "pull-request-panel"; prId: string; href: string }
   | { kind: "route"; href: string };
 
-/** Separates in-place issue and page opening from mentions that navigate to a screen. */
+/** Separates what opens in a side panel from mentions that navigate to a screen. */
 export function mentionNavigationTarget(
   type: MentionTargetType,
   id: string,
@@ -115,6 +116,7 @@ export function mentionNavigationTarget(
   if (type === "page" && projectId) {
     return { kind: "page-panel", projectId, pageId: id, href };
   }
+  if (type === "pull_request") return { kind: "pull-request-panel", prId: id, href };
   return { kind: "route", href };
 }
 

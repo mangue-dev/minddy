@@ -3,6 +3,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, Delete02Icon, InboxIcon, MailOpen01Icon, MoreHorizontalIcon, Settings01Icon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOpenPullRequest } from "@/lib/use-open-pull-request";
 import { useAppRouter } from "@/lib/use-app-router";
 import { useTranslations } from "next-intl";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
@@ -29,7 +30,7 @@ import { toast } from "sonner";
 import { EmptyScene } from "@/components/empty-scene";
 import { useNotifications } from "@/lib/use-notifications";
 import { useInvitationResponder } from "@/lib/use-invitations-query";
-import { notificationTargetPath } from "@/lib/notification-target";
+import { notificationPullRequestId, notificationTargetPath } from "@/lib/notification-target";
 import { useScrollFade } from "@/lib/use-scroll-fade";
 import type { MyNotification } from "@/lib/types";
 
@@ -65,6 +66,7 @@ export default function InboxContent({
   focus?: InboxFocus | null;
 }) {
   const router = useAppRouter();
+  const openPullRequest = useOpenPullRequest();
   const t = useTranslations("Inbox");
   const tCommon = useTranslations("Common");
   const mobile = useMobileLayout() === true;
@@ -151,10 +153,11 @@ export default function InboxContent({
   const open = (notification: MyNotification) => {
     if (!notification.read_at) act(markRead([notification.id]));
     const path = notificationTargetPath(notification);
-    if (path) {
-      onNavigate();
-      router.push(path);
-    }
+    if (!path) return;
+    onNavigate();
+    const prId = notificationPullRequestId(notification);
+    if (prId) openPullRequest(prId);
+    else router.push(path);
   };
 
   const emptyTitle = filter === "mentions"

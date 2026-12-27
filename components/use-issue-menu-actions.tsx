@@ -1,6 +1,6 @@
 "use client";
 
-import { pullRequestHref } from "@/lib/app-urls";
+import { useOpenPullRequestWithNavigation } from "@/lib/pull-request-panel-context";
 import { useCallback } from "react";
 import { useAppRouter } from "@/lib/use-app-router";
 import { useTranslations } from "next-intl";
@@ -11,7 +11,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { RelationIcon } from "@/components/issue-indicators";
 import { KEY_FOR_FIELD, RELATION_SHORTCUT_HINT, type ShortcutField } from "@/components/issue-field-shortcuts";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
-import { useOptionalAppTabSession } from "@/lib/app-tabs-context";
 import { usePrUnlinkConfirmation } from "@/components/pull-requests/pr-unlink-confirmation";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { RELATION_TYPES } from "@/lib/relation-constants";
@@ -88,16 +87,10 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
   const tBulk = useTranslations("BulkActions");
   const destinationLabel = useBuildDestinationLabels();
   const { targets: promptTargets } = usePromptDelivery();
-  const appTabs = useOptionalAppTabSession();
   const queryClient = useQueryClient();
   const { isPending, requestUnlink } = usePrUnlinkConfirmation();
 
-  // A pull request opens in its own tab, or in the tab already showing it.
-  const openPullRequest = useCallback((prId: string) => {
-    const href = pullRequestHref(prId);
-    if (!appTabs) navigate(href);
-    else if (!appTabs.reuseDestination(href)) void appTabs.create(href);
-  }, [appTabs, navigate]);
+  const openPullRequest = useOpenPullRequestWithNavigation(navigate);
 
   // The Code review page's toggle (pr-detail), run from the card: the server
   // checks the viewer's rights and the repository's settings again.

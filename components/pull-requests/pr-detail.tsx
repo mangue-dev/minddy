@@ -7,7 +7,8 @@ import { PrLinkedIssues, linkedIssues } from "./pr-linked-issues";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
 import { ArrowLeft01Icon, ArrowUp01Icon, Cancel01Icon, Edit04Icon, HistoryIcon, Link02Icon, LinkSquare01Icon, Message01Icon, MessageSquareQuoteIcon, MoreHorizontalIcon, CheckIcon, ViewIcon, PencilEdit02Icon, GitPullRequestIcon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   commentTarget,
   revealLatestComment,
@@ -120,6 +121,9 @@ import type { AiReviewProvider } from "@/lib/pr-ai-review/types";
 import { PR_BODY_COMMENT_ID } from "@/lib/pr-review-reactions";
 import { reviewedFileCount, setFileReviewed } from "@/lib/pr-file-review";
 import { defaultMergeCommitMessage } from "@/lib/pr-merge-message";
+import { useMobileLayout } from "@/lib/use-mobile-layout";
+import { PrCompactProvider } from "@/components/pull-requests/pr-compact";
+import { usePrCommentDraft } from "@/lib/pr-comment-draft";
 import { NUMO_MERGE_WAIT_MS, readNumoMergeMarker, writeNumoMergeMarker } from "@/lib/pr-numo-merge-marker";
 import { PrMergeDialog } from "@/components/pull-requests/pr-merge-dialog";
 import {
@@ -590,6 +594,19 @@ export function ThreadComment({
 const PR_KINDS: readonly BuildKind[] = ["review", "custom"];
 const PR_FAILING_KINDS: readonly BuildKind[] = ["fix", ...PR_KINDS];
 
+/**
+ * The detail's header: the bar of the Code review page, or the content of the
+ * side panel's own header (MIN-1358), beside its Expand and Close.
+ */
+function PrHeader({ panelSlot, children }: {
+  /** `undefined` on the page; `null` while the panel's slot is not there. */
+  panelSlot: HTMLElement | null | undefined;
+  children: ReactNode;
+}) {
+  if (panelSlot === undefined) return <AppContentHeader contentClassName="gap-2">{children}</AppContentHeader>;
+  return panelSlot ? createPortal(children, panelSlot) : null;
+}
+
 export function PrDetail({
   item,
   onRefetchList,
@@ -598,6 +615,7 @@ export function PrDetail({
   onOpenIssue,
   mergeIntent = false,
   onMergeIntentConsumed,
+  panelHeader,
 }: {
   item: PullRequestListItem;
   onRefetchList: () => void;
@@ -617,11 +635,18 @@ export function PrDetail({
    */
   mergeIntent?: boolean;
   onMergeIntentConsumed?: () => void;
+  /** In the side panel, the part of its header this detail fills; `null`
+      until it is mounted. Absent on the Code review page. */
+  panelHeader?: HTMLElement | null;
 }) {
   const t = useTranslations("PullRequests");
   const tCommon = useTranslations("Common");
   const { open: openAssistant } = useAssistantPanelActions();
   const tCode = useTranslations("CodeAgent");
+  // The side panel is as narrow as a phone: same layout, same place for the
+  // state and the merge, in the more menu.
+  const inPanel = panelHeader !== undefined;
+  const compact = useMobileLayout() === true || inPanel;
   const canWriteProject = useProjectCapabilities(item.project?.id).canWrite;
   const codeMachines = useCodeAgentMachines({ enabled: canWriteProject, projectId: item.project?.id ?? null });
   const format = useFormatter();
@@ -795,7 +820,7 @@ export function PrDetail({
   const [reviewedFiles, setReviewedFiles] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
   const [reviewMessage, setReviewMessage] = useState("");
-  const [commentBody, setCommentBody] = useState("");
+  const [commentBody, setCommentBody] = usePrCommentDraft(item.prId);
   const [posting, setPosting] = useState(false);
   const reviewUploads = useForgeUploads(prEndpoint(item.prId), (transform) =>
     setReviewMessage((draft) => transform(draft)),
@@ -1362,7 +1387,8 @@ export function PrDetail({
     agent: prAgent,
     agentLabel: tCode("startOnPullRequest"),
     copiedMessage: (kind) => (kind === "fix" ? t("unresolvedPromptCopied") : undefined),
-    shortcuts: !isTerminal,
+    // The page's keys stay quiet under any dialog, this panel included.
+    shortcuts: !isTerminal && !inPanel,
   });
   useBuildShortcuts(prBuild, !isTerminal && !loading);
   // A review conversation's own fix, under the thread (MIN-1206).
@@ -1374,7 +1400,7 @@ export function PrDetail({
   const mergeControlShown = !isDraft && !isTerminal && !!effectiveReadiness
     && !isTerminalPrState(effectiveReadiness.state);
   const mobileStatusActions = <>
-    <DropdownMenuSeparator className="app-desktop:hidden" />
+    <DropdownMenuSeparator className={inPanel ? undefined : "app-desktop:hidden"} />
     <PrStateControl inMenu state={badgeState} canChange={!!canWrite}
       disabled={!!acting || readState !== "fresh"}
       onChange={(state) => setConfirmAction({ kind: "state", state })} />
@@ -1389,6 +1415,7 @@ export function PrDetail({
     // line, composers — which PR he is talking about: which proxy to go through to
     // display an image of the forge, and which routes to ask for accounts
     // mentionable and hosting an attachment (MIN-162).
+    <PrCompactProvider value={inPanel}>
     <PrEndpointProvider
       endpoint={prEndpoint(item.prId)}
       replyingUser={
@@ -1410,7 +1437,7 @@ export function PrDetail({
       ) : <div className="flex h-full min-h-0 flex-col">
         {/* The list row already names the PR: a first read shows which one is
             opening rather than an anonymous skeleton (MIN-889). */}
-        <AppContentHeader contentClassName="gap-2">
+        <PrHeader panelSlot={panelHeader}>
           {item.project ? (
             <ProjectOrb
               seed={projectOrbSeed(item.project)}
@@ -1420,7 +1447,7 @@ export function PrDetail({
           ) : null}
           <span className="shrink-0 font-mono text-sm text-foreground">{identifier}</span>
           <PrHeaderActionsSkeleton />
-        </AppContentHeader>
+        </PrHeader>
         <PageScroll className="px-4 app-desktop:px-6">
           <div data-testid="pr-detail-loading-content" className="mx-auto flex w-full max-w-content flex-col gap-6 py-6" aria-hidden>
             <PrMetadataSkeleton title={item.title ?? item.issue?.title} />
@@ -1435,7 +1462,9 @@ export function PrDetail({
       {/* Header WITHOUT border: it's the fade of the thread that says it continues
           above, and a separate bar would cut it off from what it covers (even
           party than the agent conversation). */}
-      <AppContentHeader contentClassName="gap-2">
+      {/* In the panel, only the header on screen fills the shared slot: the
+          content behind a loading or failed read stays mounted. */}
+      <PrHeader panelSlot={panelHeader && displayReadState !== "fresh" ? null : panelHeader}>
         {/* The project orb opens the header, like that of a conversation
             the agent: the column no longer says the project line by line (it is
             written once, on the header of his accordion), and the detail is
@@ -1447,7 +1476,7 @@ export function PrDetail({
             className={`size-4 shrink-0 ${APP_CONTENT_HEADER_LEADING_INSET}`}
           />
         ) : null}
-        <span className="flex shrink-0 items-center gap-1 font-mono text-sm">
+        <span className={cn("flex items-center gap-1 font-mono text-sm", inPanel ? "min-w-0" : "shrink-0")}>
           {forgeUrl ? (
             <a
               href={forgeUrl}
@@ -1493,7 +1522,7 @@ export function PrDetail({
         {loading ? <PrHeaderActionsSkeleton /> : isTerminal ? (
           // Closed PRs can change state; merged PRs retain a fixed badge.
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            <div className="hidden app-desktop:block">
+            <div className={cn("hidden", !inPanel && "app-desktop:block")}>
               <PrStateControl state={badgeState} canChange={!!canWrite} disabled={!!acting || readState !== "fresh"}
                 onChange={(state) => setConfirmAction({ kind: "state", state })} />
             </div>
@@ -1547,13 +1576,14 @@ export function PrDetail({
           // Secondary actions stay in the overflow menu at every width.
           // The shared header remains horizontally reachable for long labels.
           <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
-            {/* A merged or closed pull request has nothing left to build. */}
-            {isTerminal ? null : <BuildButton actions={prBuild} label={prFailing ? t("cardFix") : undefined} />}
+            {/* A merged or closed pull request has nothing left to build. The
+                longer label would push the more menu out of a narrow header. */}
+            {isTerminal ? null : <BuildButton actions={prBuild} label={prFailing && !compact ? t("cardFix") : undefined} />}
             {prBuild.dialog}
             {/* Open state and merge state read side by side, then the more
                 menu closes the row: first what the PR is, then what still
                 stands between it and the merge, then the secondary actions. */}
-            <div className="hidden app-desktop:block">
+            <div className={cn("hidden", !inPanel && "app-desktop:block")}>
               <PrStateControl state={badgeState} canChange={!!canWrite} disabled={!!acting || readState !== "fresh"}
                 onChange={(state) => setConfirmAction({ kind: "state", state })} />
             </div>
@@ -1570,7 +1600,7 @@ export function PrDetail({
                   }
                 }}
                 position={readinessPosition}
-                triggerClassName="hidden app-desktop:inline-flex"
+                triggerClassName={cn("hidden", !inPanel && "app-desktop:inline-flex")}
                 readiness={effectiveReadiness}
                 providerName={REPO_PROVIDERS[item.provider].displayName}
                 canAct={canActOnBlocker}
@@ -1589,7 +1619,7 @@ export function PrDetail({
               />
             ) : (
               <PrReadinessBadge readiness={effectiveReadiness} unavailable={readState === "error"}
-                className="hidden app-desktop:inline-flex" />
+                className={cn("hidden", !inPanel && "app-desktop:inline-flex")} />
             )}
             {/* Secondary actions remain in the overflow menu at every width. */}
             <DropdownMenu>
@@ -1658,7 +1688,7 @@ export function PrDetail({
             </DropdownMenu>
           </div>
         )}
-      </AppContentHeader>
+      </PrHeader>
 
       {/* Fade OFF under Files tab (MIN-182). A faded mask
           everything it contains, including sticky elements: the header of
@@ -2293,5 +2323,6 @@ export function PrDetail({
     </div>
     </QueryReadBoundary>
     </PrEndpointProvider>
+    </PrCompactProvider>
   );
 }

@@ -13,6 +13,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useOptionalPullRequestPanelActions } from "@/lib/pull-request-panel-context";
 
 export interface PagePanelTarget {
   projectId: string;
@@ -34,11 +35,14 @@ const PagePanelActionsContext = createContext<PagePanelActions | undefined>(
 /** Owns the app-wide page panel so callers can open a page without routing. */
 export function PagePanelProvider({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<PagePanelTarget | null>(null);
+  // The pull request panel lies above this one: it would hide the page.
+  const closePullRequest = useOptionalPullRequestPanelActions()?.closePullRequest;
 
   const openPage = useCallback((projectId: string, pageId: string) => {
     if (!projectId || !pageId) return;
+    closePullRequest?.();
     setTarget({ projectId, pageId });
-  }, []);
+  }, [closePullRequest]);
   const closePage = useCallback(() => setTarget(null), []);
 
   const state = useMemo(() => ({ target }), [target]);
@@ -80,4 +84,9 @@ export function usePagePanelTarget(): PagePanelTarget | null {
     throw new Error("usePagePanelTarget must be used inside PagePanelProvider");
   }
   return state.target;
+}
+
+/** Whether a page covers the issue panel under it; false without a provider. */
+export function usePagePanelOpen(): boolean {
+  return Boolean(useContext(PagePanelStateContext)?.target);
 }

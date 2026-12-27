@@ -11,12 +11,11 @@ import { usePrMergeIntentStore } from "./pr-merge-intent";
 
 const dependencies = vi.hoisted(() => ({
   push: vi.fn(),
-  create: vi.fn(),
+  openPullRequest: vi.fn(),
   mutate: vi.fn(),
   isPending: false,
-  hasAppTabs: true,
+  hasPanel: true,
   routerRead: vi.fn(),
-  reuseDestination: vi.fn(() => false),
   toastSuccess: vi.fn(),
   maintain: vi.fn(() => Promise.resolve({ ok: true })),
   invalidate: vi.fn(),
@@ -36,8 +35,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => {
   dependencies.routerRead();
   return { push: dependencies.push };
 } }));
-vi.mock("@/lib/app-tabs-context", () => ({
-  useOptionalAppTabSession: () => dependencies.hasAppTabs ? { create: dependencies.create, reuseDestination: dependencies.reuseDestination } : null,
+vi.mock("@/lib/app-tabs-context", () => ({ useOptionalAppTabSession: () => null }));
+vi.mock("@/lib/pull-request-panel-context", () => ({
+  useOpenPullRequestWithNavigation: (navigate: (href: string) => void) =>
+    dependencies.hasPanel ? dependencies.openPullRequest : (prId: string) => navigate(`/pull-requests?pr=${prId}`),
 }));
 vi.mock("@/components/pull-requests/pr-unlink-confirmation", () => ({
   usePrUnlinkConfirmation: () => ({ isPending: dependencies.isPending, requestUnlink: dependencies.mutate }),
@@ -85,8 +86,7 @@ function build(overrides: Partial<IssueMenuOptions> = {}, navigate?: (href: stri
 beforeEach(() => {
   vi.clearAllMocks();
   dependencies.isPending = false;
-  dependencies.hasAppTabs = true;
-  dependencies.reuseDestination.mockReturnValue(false);
+  dependencies.hasPanel = true;
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -204,11 +204,10 @@ describe("shared issue menu actions", () => {
     expect(reader.action("pull-request").children?.map((item) => item.id)).toEqual(["open-pr"]);
   });
 
-  it("opens the PR in a tab of its own and unlinks the exact issue", () => {
+  it("opens the PR in the side panel and unlinks the exact issue", () => {
     const { action } = build();
     action("open-pr").onSelect?.();
-    expect(dependencies.reuseDestination).toHaveBeenCalledWith("/pull-requests?pr=pr");
-    expect(dependencies.create).toHaveBeenCalledWith("/pull-requests?pr=pr");
+    expect(dependencies.openPullRequest).toHaveBeenCalledExactlyOnceWith("pr");
     expect(dependencies.push).not.toHaveBeenCalled();
     action("unlink-pr").onSelect?.();
     expect(dependencies.mutate).toHaveBeenCalledWith({ prId: "pr", issueId: "issue", identifier: "MIN-623" });
@@ -216,15 +215,8 @@ describe("shared issue menu actions", () => {
     expect(build().action("unlink-pr").disabled).toBe(true);
   });
 
-  it("switches to the tab already showing the PR", () => {
-    dependencies.reuseDestination.mockReturnValue(true);
-    build().action("open-pr").onSelect?.();
-    expect(dependencies.reuseDestination).toHaveBeenCalledExactlyOnceWith("/pull-requests?pr=pr");
-    expect(dependencies.create).not.toHaveBeenCalled();
-  });
-
-  it("navigates in place when the app tab provider is absent, without reading Next route context", () => {
-    dependencies.hasAppTabs = false;
+  it("navigates in place where there is no side panel, without reading Next route context", () => {
+    dependencies.hasPanel = false;
     const navigate = vi.fn();
     build({}, navigate).action("open-pr").onSelect?.();
     expect(navigate).toHaveBeenCalledWith("/pull-requests?pr=pr");
@@ -241,9 +233,9 @@ describe("shared issue menu actions", () => {
     const ready = build({ prReadiness: { readiness: readiness(true), unavailable: false, flow: flow(false) } });
     expect(ready.action("pull-request").children?.map((item) => item.id)).toEqual(["open-pr", "merge-pr", "unlink-pr"]);
     ready.action("merge-pr").onSelect?.();
-    // The merge opens the PR's own dialog over the current page: no tab opens.
+    // The merge opens the PR's own dialog over the current page: the panel stays closed.
     expect(usePrMergeIntentStore.getState().prId).toBe("pr");
-    expect(dependencies.create).not.toHaveBeenCalled();
+    expect(dependencies.openPullRequest).not.toHaveBeenCalled();
     expect(dependencies.push).not.toHaveBeenCalled();
 
     const waiting = build({ prReadiness: { readiness: readiness(false), unavailable: false, flow: flow(false) } });

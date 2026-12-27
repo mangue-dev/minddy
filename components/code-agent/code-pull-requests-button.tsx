@@ -4,17 +4,16 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, GitPullRequestIcon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-import AppLink from "@/components/app-link";
 import { AppIcon } from "@/components/icon";
 import { PrReadinessIcon } from "@/components/pull-requests/pr-readiness";
 import { PR_STATE_LABELS } from "@/components/pull-requests/pr-state-badge";
 import { PR_STATE_ICONS, PR_STATE_STYLES } from "@/components/pull-requests/pr-state-styles";
+import { PullRequestLink } from "@/components/pull-requests/pull-request-link";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TruncatedText } from "@/components/ui/truncated-text";
-import { pullRequestHref } from "@/lib/app-urls";
 import { useAuthOptional } from "@/lib/auth-context";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { isTerminalPrState } from "@/lib/pull-request-contract";
@@ -53,7 +52,7 @@ export function CodePullRequestsButton({ session }: { session: Pick<CodeSession,
             const optionsLabel = t("pullRequestOptions", { reference: ref });
             return (
               <li key={id} className="flex items-center gap-1">
-                <AppLink href={pullRequestHref(id)} onClick={() => setOpen(false)}
+                <PullRequestLink prId={id} onClick={() => setOpen(false)}
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-sm outline-none hover:bg-muted focus-visible:bg-muted">
                   <AppIcon icon={PR_STATE_ICONS[state]} aria-hidden
                     className={cn("size-4 shrink-0", PR_STATE_STYLES[state], "bg-transparent dark:bg-transparent")} />
@@ -66,7 +65,7 @@ export function CodePullRequestsButton({ session }: { session: Pick<CodeSession,
                     {branch ? <TruncatedText text={branch} className="truncate text-muted-foreground" /> : null}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">{tPr(PR_STATE_LABELS[state])}</span>
-                </AppLink>
+                </PullRequestLink>
                 {own && !isTerminalPrState(state) ? (
                   <DropdownMenu>
                     <AppTooltip label={optionsLabel}>

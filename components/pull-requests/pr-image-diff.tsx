@@ -1,5 +1,6 @@
 "use client";
 
+import { usePrInPanel } from "@/components/pull-requests/pr-compact";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ImageNotFound01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useId, useState } from "react";
@@ -225,6 +226,7 @@ export function PrImageDiff({
   endpoint: PrEndpoint;
   locale: string;
 }) {
+  const inPanel = usePrInPanel();
   const t = useTranslations("PullRequests");
 
   // The side that does not exist is NOT requested: a request that we know is dedicated to
@@ -250,7 +252,7 @@ export function PrImageDiff({
   }
 
   return (
-    <div className="flex flex-col gap-3 p-3 sm:flex-row">
+    <div className={cn("flex flex-col gap-3 p-3", !inPanel && "sm:flex-row")}>
       <ImagePane fileName={file.filename} label={t("imageBefore")} version={base} tone="base" locale={locale} />
       <ImagePane fileName={file.filename} label={t("imageAfter")} version={head} tone="head" locale={locale} />
     </div>

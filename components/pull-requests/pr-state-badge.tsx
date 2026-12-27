@@ -1,5 +1,6 @@
 "use client";
 
+import { usePrInPanel } from "@/components/pull-requests/pr-compact";
 import { AppIcon } from "@/components/icon";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { PR_STATE_ICONS, PR_STATE_STYLES } from "@/components/pull-requests/pr-state-styles";
@@ -68,6 +69,8 @@ export function PrStateControl({ state, canChange, disabled, onChange, inMenu = 
   onChange: (state: EditablePrState) => void;
 }) {
   const t = useTranslations("PullRequests");
+  // The header shows it on a desktop, except in the narrow side panel.
+  const menuClassName = usePrInPanel() ? undefined : "app-desktop:hidden";
   const options = (["draft", "open", "closed"] as const).map((next) => (
     <DropdownMenuItem key={next} disabled={next === state || disabled}
       onSelect={() => onChange(next)} data-testid={`pr-state-${next}`}>
@@ -77,9 +80,9 @@ export function PrStateControl({ state, canChange, disabled, onChange, inMenu = 
   ));
   if (inMenu) {
     const label = <><AppIcon icon={PR_STATE_ICONS[state]} className={cn(PR_STATE_STYLES[state], "bg-transparent dark:bg-transparent")} />{t(PR_STATE_LABELS[state])}</>;
-    if (state === "merged" || !canChange) return <DropdownMenuItem disabled className="app-desktop:hidden">{label}</DropdownMenuItem>;
+    if (state === "merged" || !canChange) return <DropdownMenuItem disabled className={menuClassName}>{label}</DropdownMenuItem>;
     return <DropdownMenuSub>
-      <DropdownMenuSubTrigger className="app-desktop:hidden" disabled={disabled} data-testid="pr-state-menu">{label}</DropdownMenuSubTrigger>
+      <DropdownMenuSubTrigger className={menuClassName} disabled={disabled} data-testid="pr-state-menu">{label}</DropdownMenuSubTrigger>
       <DropdownMenuSubContent>{options}</DropdownMenuSubContent>
     </DropdownMenuSub>;
   }

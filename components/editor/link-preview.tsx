@@ -1,7 +1,6 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps } from "react";
-import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/core";
 import { canShowLinkPreview, LinkPreviewBody } from "@/components/link-preview-card";
@@ -11,6 +10,8 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 import { isPreviewableLink } from "@/lib/link-card";
 import { MARKDOWN_LINK_CLASS } from "@/lib/markdown-link";
 import { pullRequestLinkRef } from "@/lib/pull-request-link";
+import { useRouter } from "next/navigation";
+import { useOpenPullRequestWithNavigation } from "@/lib/pull-request-panel-context";
 import { usePullRequestLink } from "@/lib/use-pull-request-link";
 
 /** Kept out of the public surfaces this editor also serves (components/mention-hover.tsx). */
@@ -162,7 +163,7 @@ function LinkCard({ href, onPointerEnter }: CardProps) {
 
 /** A pull request minddy holds shows its own card, which opens its review. */
 function PullRequestLinkCard(props: CardProps) {
-  const router = useRouter();
+  const openPullRequest = useOpenPullRequestWithNavigation(useRouter().push);
   const pullRequest = usePullRequestLink(props.href);
   if (!pullRequest) return <LinkCard {...props} />;
   return (
@@ -172,7 +173,7 @@ function PullRequestLinkCard(props: CardProps) {
       className="pointer-events-auto w-72 cursor-default"
       onClick={() => {
         props.onClose();
-        router.push(pullRequest.href);
+        openPullRequest(pullRequest.id);
       }}
     >
       <Suspense>

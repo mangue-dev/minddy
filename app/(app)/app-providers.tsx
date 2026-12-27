@@ -27,6 +27,7 @@ import { CurrentViewProvider } from "@/lib/current-view-context";
 import { AppTabsProvider } from "@/lib/app-tabs-context";
 import { IssuePanelProvider } from "@/lib/issue-panel-context";
 import { PagePanelProvider } from "@/lib/page-panel-context";
+import { PullRequestPanelProvider } from "@/lib/pull-request-panel-context";
 import { ResourcePreviewHost } from "@/components/resource-preview-host";
 import { PrCardMergeHost } from "@/components/pull-requests/pr-card-merge-host";
 import { MentionHoverProvider } from "@/components/mention-hover";
@@ -158,6 +159,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         <RealtimeProvider>
           <ProjectsProvider>
             <PromptDeliveryProvider>
+            {/* Around the other two: opening an issue or a page closes it. */}
+            <PullRequestPanelProvider>
             <IssuePanelProvider>
             <PagePanelProvider>
             {/* Reopens the creation wizard after a git redirect (?setup=git):
@@ -241,6 +244,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             </CurrentViewProvider>
             </PagePanelProvider>
             </IssuePanelProvider>
+            </PullRequestPanelProvider>
             </PromptDeliveryProvider>
           </ProjectsProvider>
         </RealtimeProvider>
