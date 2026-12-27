@@ -72,6 +72,8 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
     loading: query.isPending,
     failed: query.isError,
     canStart,
+    /** The viewer puts their own conversations on the issue, or takes them off it (MIN-1355). */
+    canLink: canWrite && issueId !== null,
     visible: canStart || (sessions?.length ?? 0) > 0,
     openSession,
     refresh,

@@ -13,7 +13,7 @@ import {
 import {
   CODE_AUTO_FIX_MAX_ATTEMPTS, CODE_EVENT_READ_LIMIT,
   type CodeAutoFix, type CodeSession, type CodeSessionActivity, type CodeSessionOrigin, type CodeSessionStatus, type CodeTurnKind, type CodeSideChatOf, type CreateCodeSessionInput,
-  type CodeSessionPullRequest, type ListCodeSessionsQuery, type UpdateCodeSessionInput,
+  type CodeSessionIssueInput, type CodeSessionPullRequest, type ListCodeSessionsQuery, type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
 import { namesPullRequest, openedPullRequests } from "@/lib/code-agent/opened-pull-request";
 import { CODE_WORKED_BRANCHES_MAX } from "@/lib/code-agent/worked-branches";
@@ -47,7 +47,7 @@ import {
 const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
   "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
-  "updated_at, archived_at, pinned_at, unread_since, without_folder, side_chat_of, routine_id";
+  "updated_at, archived_at, pinned_at, unread_since, without_folder, side_chat_of, routine_id, unlinked_issue_ids";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -88,6 +88,8 @@ export interface CodeSessionRow {
   side_chat_of: string | null;
   /** The routine whose run it is (MIN-1362): its owner's alone, and in that routine's history only. */
   routine_id: string | null;
+  /** The issues its owner took it off (MIN-1355): its pull request no longer brings it to them. */
+  unlinked_issue_ids: string[];
 }
 
 export type CodeSessionAccess =
@@ -318,14 +320,14 @@ export type CreateCodeSessionResult =
  * That one needs a CLI session to start from, and is not a side chat itself.
  */
 async function sideChatInput(actorId: string, input: CreateCodeSessionInput, mainId: string):
-  Promise<{ ok: true; input: CreateCodeSessionInput } | Extract<CreateCodeSessionResult, { ok: false }>> {
+  Promise<{ ok: true; input: CreateCodeSessionInput; unlinkedIssueIds: string[] } | Extract<CreateCodeSessionResult, { ok: false }>> {
   const access = await authorizeCodeSession(actorId, mainId, "write");
   if (!access.ok) return { ok: false, status: access.status, reason: "main_conversation" };
   const { row } = access;
   if (row.side_chat_of || !row.native_session_id || !isCodeAgentCli(row.cli)) {
     return { ok: false, status: 409, reason: "main_conversation" };
   }
-  return { ok: true, input: {
+  return { ok: true, unlinkedIssueIds: row.unlinked_issue_ids ?? [], input: {
     ...input, sideChatOf: row.id, projectId: row.project_id, withoutFolder: row.without_folder === true, issueId: row.issue_id,
     pullRequestId: row.pull_request_id, origin: row.origin, cli: row.cli, cliVersion: row.cli_version, deviceId: row.device_id,
     branch: (await decodeCodeSessionRow(row, actorId)).branch,
@@ -341,9 +343,10 @@ async function sideChatInput(actorId: string, input: CreateCodeSessionInput, mai
  */
 export async function createCodeSession(actorId: string,
   asked: CreateCodeSessionInput, routineId: string | null = null): Promise<CreateCodeSessionResult> {
-  const resolved = asked.sideChatOf ? await sideChatInput(actorId, asked, asked.sideChatOf) : { ok: true as const, input: asked };
+  const resolved = asked.sideChatOf ? await sideChatInput(actorId, asked, asked.sideChatOf)
+    : { ok: true as const, input: asked, unlinkedIssueIds: [] };
   if (!resolved.ok) return resolved;
-  const { input } = resolved;
+  const { input, unlinkedIssueIds } = resolved;
   const { projectId } = input;
   if (projectId) {
     const access = await getProjectAccess(actorId, projectId);
@@ -378,6 +381,7 @@ export async function createCodeSession(actorId: string,
     without_folder: input.withoutFolder ?? false,
     side_chat_of: input.sideChatOf ?? null,
     ...(routineId ? { routine_id: routineId } : {}),
+    ...(unlinkedIssueIds.length > 0 ? { unlinked_issue_ids: unlinkedIssueIds } : {}),
     issue_id: input.issueId ?? null,
     pull_request_id: input.pullRequestId ?? null,
     origin: input.origin,
@@ -408,13 +412,14 @@ export interface ProjectCodeSessionsQuery {
 }
 
 type CodeSessionSharing = Pick<CodeSessionRow, "user_id" | "project_id" | "issue_id" | "pull_request_id">
-  & Partial<Pick<CodeSessionRow, "routine_id">>;
+  & Partial<Pick<CodeSessionRow, "routine_id" | "unlinked_issue_ids">>;
 
 /**
  * Among sessions of projects `actorId` can open, keeps their own and the
  * shared ones: those an issue's Code tab lists, on the issue itself or on a
  * pull request linked to an issue of the session's own project. Several
- * projects may link one repository: an issue of another one shares nothing.
+ * projects may link one repository: an issue of another one shares nothing,
+ * nor does an issue the owner took the session off (MIN-1355).
  * Any other session of another member is personal. The `code_sessions_select` policy holds the same rule.
  * With `sharedOnly`, their own personal sessions go too. A routine's run
  * (MIN-1362) is never shared, whatever its agent opens.
@@ -425,8 +430,8 @@ export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(acto
   rows = rows.filter((row) => own(row) || !row.routine_id);
   const pullRequestIds = [...new Set(rows.flatMap((row) =>
     !own(row) && !row.issue_id && row.pull_request_id ? [row.pull_request_id] : []))];
-  // By pull request, the projects an issue shares its sessions in.
-  const linked = new Map<string, Set<string>>();
+  // By pull request, the issues that share its sessions, each with its project.
+  const linked = new Map<string, Array<{ issueId: string; projectId: string }>>();
   if (pullRequestIds.length > 0) {
     const client = service();
     const { data: links, error } = await client.from("pull_request_issues")
@@ -443,12 +448,12 @@ export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(acto
       const projectId = open.get(link.issue_id as string);
       if (!projectId) continue;
       const pullRequestId = link.pull_request_id as string;
-      linked.set(pullRequestId, (linked.get(pullRequestId) ?? new Set()).add(projectId));
+      linked.set(pullRequestId, [...linked.get(pullRequestId) ?? [], { issueId: link.issue_id as string, projectId }]);
     }
   }
   return rows.filter((row) => own(row) || row.issue_id !== null
-    || (row.pull_request_id !== null && row.project_id !== null
-      && linked.get(row.pull_request_id)?.has(row.project_id) === true));
+    || (row.pull_request_id !== null && (linked.get(row.pull_request_id) ?? []).some((issue) =>
+      issue.projectId === row.project_id && !row.unlinked_issue_ids?.includes(issue.issueId))));
 }
 
 /** The projects these sessions belong to; one without a project names none. */
@@ -475,7 +480,8 @@ async function projectCodeSessionRows(actorId: string, scope: ProjectCodeSession
 }
 
 /**
- * Sessions of an issue, with those of the pull requests linked to it; all
+ * Sessions of an issue, with those of the pull requests linked to it, except
+ * the ones their owner took off it (MIN-1355); all
  * the caller's own sessions across projects (the assistant's history); their
  * side chats of one conversation, which the others leave out; or the sessions
  * stored as working on one of the caller's computers, teammates'
@@ -500,6 +506,7 @@ export async function listCodeSessions(actorId: string,
     query = pullRequestIds.length
       ? query.or(`issue_id.eq.${scope.issueId},pull_request_id.in.(${pullRequestIds.join(",")})`)
       : query.eq("issue_id", scope.issueId);
+    query = query.not("unlinked_issue_ids", "cs", `{${scope.issueId}}`);
   } else if ("workingOn" in scope) {
     query = query.eq("device_user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
   } else if ("sideChatsOf" in scope) {
@@ -531,13 +538,13 @@ export async function listRunningCodeAgents(actorId: string,
   if (readable.length === 0) return [];
   const client = service();
   const { data, error } = await client.from("code_sessions")
-    .select("id, user_id, project_id, issue_id, pull_request_id, cli, device_id, model, effort, turn_kind, status")
+    .select("id, user_id, project_id, issue_id, pull_request_id, unlinked_issue_ids, cli, device_id, model, effort, turn_kind, status")
     .is("archived_at", null).is("side_chat_of", null).is("routine_id", null).in("project_id", readable).in("status", WORKING_STATUSES)
     .gte("heartbeat_at", new Date(Date.now() - CODE_AGENT_FRESH_MS).toISOString())
     .order("created_at", { ascending: true }).limit(CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list running code agents");
   const rows = await ownOrSharedCodeSessions(actorId, (data ?? []) as unknown as Array<Pick<CodeSessionRow,
-    "id" | "user_id" | "project_id" | "issue_id" | "pull_request_id" | "cli" | "device_id" | "model" | "effort" | "turn_kind" | "status">>);
+    "id" | "user_id" | "project_id" | "issue_id" | "pull_request_id" | "unlinked_issue_ids" | "cli" | "device_id" | "model" | "effort" | "turn_kind" | "status">>);
   if (rows.length === 0) return [];
 
   const linked = new Map<string, string[]>();
@@ -565,7 +572,7 @@ export async function listRunningCodeAgents(actorId: string,
   return rows.flatMap((row): RunningCodeAgent[] => {
     const issueIds = [...new Set([
       ...(row.issue_id ? [row.issue_id] : []),
-      ...(row.pull_request_id ? linked.get(row.pull_request_id) ?? [] : []),
+      ...(row.pull_request_id ? linked.get(row.pull_request_id) ?? [] : []).filter((id) => !row.unlinked_issue_ids?.includes(id)),
     ])];
     if (issueIds.length === 0 || !isCodeAgentCli(row.cli)) return [];
     return [{
@@ -1061,6 +1068,49 @@ export async function updateCodeSession(
     .eq("id", row.id).select(SESSION_COLUMNS).single();
   if (error || !data) throw new Error("Unable to update the code session");
   return data as unknown as CodeSessionRow;
+}
+
+export type SetCodeSessionIssueResult =
+  | { ok: true; row: CodeSessionRow }
+  | { ok: false; status: 404 | 409; reason: "issue" | "already_linked" | "not_linkable" };
+
+/**
+ * Puts a session on an issue of its project, or takes it off one (MIN-1355).
+ * It is on one issue at most: `already_linked` when that is another one. A
+ * routine's run, a side chat and a session without a project are on none by
+ * themselves. Taken off an issue, it stays off when its pull request is
+ * linked to it, now or later, until it is put back. Its side chats follow, so
+ * they are never shared when it is not. It is no activity: `updated_at` stays.
+ */
+export async function setCodeSessionIssue(row: CodeSessionRow, actorId: string,
+  { issueId, linked }: CodeSessionIssueInput): Promise<SetCodeSessionIssueResult> {
+  if (!row.project_id || row.side_chat_of || row.routine_id) return { ok: false, status: 409, reason: "not_linkable" };
+  const client = service();
+  const others = (row.unlinked_issue_ids ?? []).filter((id) => id !== issueId);
+  let changes: Pick<CodeSessionRow, "issue_id" | "unlinked_issue_ids">;
+  if (linked) {
+    if (row.issue_id && row.issue_id !== issueId) return { ok: false, status: 409, reason: "already_linked" };
+    const { data: issue, error } = await issueStore(client, actorId).select("id, project_id")
+      .eq("id", issueId).is("deleted_at", null).maybeSingle();
+    if (error) throw new Error("Unable to read the issue");
+    if ((issue as { project_id?: string } | null)?.project_id !== row.project_id) return { ok: false, status: 404, reason: "issue" };
+    changes = { issue_id: issueId, unlinked_issue_ids: others };
+  } else {
+    if (row.issue_id !== issueId) {
+      // Only its pull request can have brought it there.
+      if (!row.pull_request_id) return { ok: true, row };
+      const { data: link, error } = await client.from("pull_request_issues").select("issue_id")
+        .eq("pull_request_id", row.pull_request_id).eq("issue_id", issueId).maybeSingle();
+      if (error) throw new Error("Unable to read the pull request's issues");
+      if (!link) return { ok: true, row };
+    }
+    changes = { issue_id: row.issue_id === issueId ? null : row.issue_id, unlinked_issue_ids: [...others, issueId] };
+  }
+  const { data, error } = await client.from("code_sessions").update(changes)
+    .or(`id.eq.${row.id},side_chat_of.eq.${row.id}`).select(SESSION_COLUMNS);
+  const saved = ((data ?? []) as unknown as CodeSessionRow[]).find((session) => session.id === row.id);
+  if (error || !saved) throw new Error("Unable to update the code session's issue");
+  return { ok: true, row: saved };
 }
 
 /** Its owner opened the conversation: its last ending is seen, which is no activity. */

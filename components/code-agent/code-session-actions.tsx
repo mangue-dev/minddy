@@ -4,7 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, PencilEdit02Icon, PinIcon, PinOffIcon, SidebarRight01Icon, TicketIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, Link02Icon, PencilEdit02Icon, PinIcon, PinOffIcon, SidebarRight01Icon, TicketIcon, Unlink01Icon } from "@hugeicons/core-free-icons";
 import { toast } from "sonner";
 import { FormDialog } from "@/components/form-dialog";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
@@ -13,13 +13,14 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
-import type { CodeSession, CodeSessionDetail } from "@/lib/code-agent/sessions";
+import { canLinkCodeSession, type CodeSession, type CodeSessionDetail } from "@/lib/code-agent/sessions";
 import { codeSessionQueryKey, deleteCodeSessionApi, updateCodeSessionApi } from "@/lib/code-sessions-api";
 import { useSideChatsAtWork } from "@/lib/code-agent/code-activity";
 import { useAuthOptional } from "@/lib/auth-context";
 import { useCodeSideChats } from "@/lib/code-agent/use-code-side-chats";
 import { useIssuePanelActions } from "@/lib/issue-panel-context";
 import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey, sideChatsQueryKey } from "@/lib/query-keys";
+import { useCodeSessionIssueLink } from "./code-session-issue-link";
 
 /** Characters a conversation's title holds (`updateCodeSessionSchema`). */
 const TITLE_MAX_CHARS = 200;
@@ -27,9 +28,10 @@ const TITLE_MAX_CHARS = 200;
 /**
  * What can be done with a code conversation (MIN-1234), the same from its
  * row's right-click menu and from its header: open its side chats, pin it,
- * rename it, open its issue, delete it. Only its owner pins, renames or
- * deletes it. It is not deleted while its agent or a side chat's works, which
- * would go on without a conversation.
+ * rename it, open its issue, link it to one or unlink it (MIN-1355), delete
+ * it. Only its owner pins, renames, links or deletes it. It is not deleted
+ * while its agent or a side chat's works, which would go on without a
+ * conversation.
  * `dialogs` goes in the page.
  */
 export function useCodeSessionActions({ onDeleted, onSideChats }: {
@@ -48,6 +50,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
   const client = useQueryClient();
   const userId = useAuthOptional()?.user?.id ?? null;
   const { openIssue } = useIssuePanelActions();
+  const { requestLink, requestUnlink, dialogs: issueDialogs } = useCodeSessionIssueLink();
   const [renaming, setRenaming] = useState<CodeSession | null>(null);
   const [title, setTitle] = useState("");
   const [saving, setSaving] = useState(false);
@@ -114,7 +117,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
   const actionsFor = useCallback((session: CodeSession): ContextMenuAction[] => {
     const own = session.owner.id === userId;
     const status = shownCodeStatus(session, Date.now());
-    const { issueId, projectId } = session;
+    const { issueId, issueRef, projectId } = session;
     return [
       ...(own && onSideChats ? [{
         id: "code-session-side-chats",
@@ -147,6 +150,21 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
         transfersFocus: true,
         onSelect: () => openIssue(projectId, issueId),
       }] : []),
+      ...(own && canLinkCodeSession(session) ? [{
+        id: "code-session-link-issue",
+        label: t("linkIssue"),
+        icon: <HugeiconsIcon icon={Link02Icon} className="size-4" />,
+        transfersFocus: true,
+        onSelect: () => requestLink(session),
+      }] : []),
+      // A side chat follows its main conversation.
+      ...(own && issueId && issueRef && !session.sideChatOf ? [{
+        id: "code-session-unlink-issue",
+        label: t("unlinkIssue"),
+        icon: <HugeiconsIcon icon={Unlink01Icon} className="size-4" />,
+        transfersFocus: true,
+        onSelect: () => requestUnlink(session, { id: issueId, identifier: issueRef }),
+      }] : []),
       ...(own ? [{
         id: "code-session-delete",
         label: tCommon("delete"),
@@ -157,7 +175,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
         onSelect: () => setDeleting(session),
       }] : []),
     ];
-  }, [userId, openIssue, togglePin, onSideChats, sideChatsAtWork, t, tAssistant, tCommon, tCode]);
+  }, [userId, openIssue, requestLink, requestUnlink, togglePin, onSideChats, sideChatsAtWork, t, tAssistant, tCommon, tCode]);
 
   const dialogs = (
     <>
@@ -192,6 +210,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
         closeOnConfirm={false}
         onConfirm={remove}
       />
+      {issueDialogs}
     </>
   );
   return { actionsFor, dialogs };

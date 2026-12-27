@@ -46,6 +46,18 @@ export const CODE_AUTO_FIX_MAX_ATTEMPTS = 3;
 
 export const codeAutoFixSchema = z.object({ pullRequestId: z.uuid(), enabled: z.boolean() }).strict();
 
+/** Puts a conversation on an issue of its project, or takes it off one (MIN-1355). */
+export const codeSessionIssueSchema = z.object({ issueId: z.uuid(), linked: z.boolean() }).strict();
+export type CodeSessionIssueInput = z.infer<typeof codeSessionIssueSchema>;
+
+/**
+ * Whether its owner may put it on an issue: it is on none, and belongs to a
+ * project. A routine's run and a side chat are never on one by themselves.
+ */
+export function canLinkCodeSession(session: Pick<CodeSession, "projectId" | "issueId" | "routineId" | "sideChatOf">): boolean {
+  return session.projectId !== null && session.issueId === null && session.routineId === null && session.sideChatOf === null;
+}
+
 export interface CodeSessionOwner {
   id: string;
   /** Display name, never the email. */

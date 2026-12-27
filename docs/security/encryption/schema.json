@@ -12575,6 +12575,11 @@
         "nullable": true,
         "generated": false
       },
+      "unlinked_issue_ids": {
+        "type": "uuid[]",
+        "nullable": false,
+        "generated": false
+      },
       "unread_since": {
         "type": "timestamp with time zone",
         "nullable": true,

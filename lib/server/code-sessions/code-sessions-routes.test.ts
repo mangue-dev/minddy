@@ -23,7 +23,7 @@ function createDatabase() {
   };
   const defaults: Record<string, () => Row> = {
     code_sessions: () => ({ without_folder: false, status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
-      pinned_at: null, unread_since: null,
+      pinned_at: null, unread_since: null, unlinked_issue_ids: [],
       created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
     code_session_pull_requests: () => ({ created_at: new Date().toISOString(), auto_fix: false, auto_fix_attempts: 0,
       auto_fix_head_sha: null, auto_fix_command_id: null, auto_merge_head_sha: null, opened: false,
@@ -87,7 +87,11 @@ function createDatabase() {
       select: () => builder,
       eq: (column: string, value: unknown) => { filters.push((row) => row[column] === value); return builder; },
       is: (column: string, value: unknown) => { filters.push((row) => (row[column] ?? null) === value); return builder; },
-      not: (column: string, _operator: "is", value: unknown) => { filters.push((row) => (row[column] ?? null) !== value); return builder; },
+      not: (column: string, operator: "is" | "cs", value: unknown) => {
+        filters.push((row) => operator === "is" ? (row[column] ?? null) !== value
+          : !String(value).slice(1, -1).split(",").every((item) => (row[column] as string[]).includes(item)));
+        return builder;
+      },
       gt: (column: string, value: number) => { filters.push((row) => (row[column] as number) > value); return builder; },
       gte: (column: string, value: string) => { filters.push((row) => String(row[column]) >= value); return builder; },
       lte: (column: string, value: string) => { filters.push((row) => String(row[column]) <= value); return builder; },
@@ -105,6 +109,11 @@ function createDatabase() {
         const party = /^user_id\.eq\.([^,]+),device_user_id\.eq\.([^,]+)$/.exec(expression);
         if (party) {
           filters.push((row) => row.user_id === party[1] || row.device_user_id === party[2]);
+          return builder;
+        }
+        const withSideChats = /^id\.eq\.([^,]+),side_chat_of\.eq\.([^,]+)$/.exec(expression);
+        if (withSideChats) {
+          filters.push((row) => row.id === withSideChats[1] || row.side_chat_of === withSideChats[2]);
           return builder;
         }
         const alive = /^status\.in\.\((.*)\),heartbeat_at\.gte\.(.+)$/.exec(expression);
@@ -344,6 +353,7 @@ const { linkFolderOnMachine } = await import("@/lib/server/code-sessions/machine
 const sharesRoute = await import("@/app/api/code-devices/[id]/shares/route");
 const runnerFilesRoute = await import("@/app/api/code-runners/files/route");
 const mcpTokenRoute = await import("@/app/api/code-sessions/mcp-token/route");
+const issueRoute = await import("@/app/api/code-sessions/[id]/issue/route");
 const autoFixRoute = await import("@/app/api/code-sessions/[id]/auto-fix/route");
 const { checkCodeAutoFix } = await import("@/lib/server/code-sessions/auto-fix");
 const { applyPullRequestDefaults, enablePendingAutoMerge } = await import("@/lib/server/code-sessions/pull-request-defaults");
@@ -2391,6 +2401,97 @@ describe("a side chat (MIN-1279)", () => {
     const { id } = (await open(OWNER, main)).body.session;
     await as(OWNER, () => sessionRoute.DELETE(request(`/api/code-sessions/${main}`, "DELETE"), context(main)));
     expect((await as(OWNER, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).status).toBe(404);
+  });
+});
+
+describe("linking a conversation to an issue (MIN-1355)", () => {
+  const setIssue = (actor: string, id: string, linked: boolean, issueId = ISSUE) => as<SessionBody & { error?: string }>(actor, () =>
+    issueRoute.PUT(request(`/api/code-sessions/${id}/issue`, "PUT", { issueId, linked }), context(id)));
+  const read = async (actor: string, id: string) =>
+    (await as(actor, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).status;
+  const listed = async (actor: string, issueId = ISSUE) => (await as<{ sessions: Array<{ id: string }> }>(actor, () =>
+    listRoute.GET(request(`/api/code-sessions?issueId=${issueId}`)))).body.sessions.map((session) => session.id);
+  const running = async (actor: string) => (await as<{ agents: Array<{ issueIds: string[] }> }>(actor, () =>
+    runningRoute.GET(request(`/api/code-sessions/running?projectId=${PROJECT}`)))).body.agents.map((agent) => agent.issueIds);
+
+  it("shares the owner's conversation with the project once linked, and no longer once unlinked", async () => {
+    const id = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    const before = state.db.tables.code_sessions[0].updated_at;
+    expect(await read(MEMBER, id)).toBe(404);
+    expect((await setIssue(OWNER, id, true)).body.session.issueId).toBe(ISSUE);
+    expect(await read(MEMBER, id)).toBe(200);
+    expect(await listed(MEMBER)).toEqual([id]);
+    // Another member reads it now, and still does not decide where it is.
+    expect((await setIssue(MEMBER, id, false)).status).toBe(403);
+
+    expect((await setIssue(OWNER, id, false)).body.session.issueId).toBeNull();
+    expect(await read(MEMBER, id)).toBe(404);
+    expect(await listed(OWNER)).toEqual([]);
+    expect(state.db.tables.code_sessions[0].updated_at).toBe(before);
+  });
+
+  it("takes a conversation off an issue its pull request is linked to, until it is put back", async () => {
+    const { id } = (await createSession(OWNER, { origin: "issue", issueId: ISSUE })).body.session;
+    Object.assign(state.db.tables.code_sessions[0], {
+      pull_request_id: PULL_REQUEST, status: "running", heartbeat_at: new Date().toISOString(),
+    });
+    state.db.tables.issues.push({ id: THIRD_ISSUE, project_id: PROJECT, deleted_at: null });
+    state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: ISSUE });
+    expect(await running(MEMBER)).toEqual([[ISSUE]]);
+
+    await setIssue(OWNER, id, false);
+    expect(await listed(OWNER)).toEqual([]);
+    expect(await read(MEMBER, id)).toBe(404);
+    expect(await running(MEMBER)).toEqual([]);
+    // The pull request itself stays on the issue.
+    expect(state.db.tables.pull_request_issues).toHaveLength(1);
+
+    // Another issue of the pull request still lists and shares it.
+    state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: THIRD_ISSUE });
+    expect(await listed(MEMBER, THIRD_ISSUE)).toEqual([id]);
+    expect(await listed(MEMBER)).toEqual([]);
+    expect(await running(MEMBER)).toEqual([[THIRD_ISSUE]]);
+
+    await setIssue(OWNER, id, true);
+    expect(await listed(MEMBER)).toEqual([id]);
+  });
+
+  it("takes off an issue a conversation that only its pull request brought there", async () => {
+    const { id } = (await createSession(OWNER, { origin: "pull_request", pullRequestId: PULL_REQUEST })).body.session;
+    state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: ISSUE });
+    expect(await listed(MEMBER)).toEqual([id]);
+    expect((await setIssue(OWNER, id, false)).status).toBe(200);
+    expect(await listed(MEMBER)).toEqual([]);
+    // An issue it was never on is not remembered.
+    await setIssue(OWNER, id, false, THIRD_ISSUE);
+    expect(state.db.tables.code_sessions[0].unlinked_issue_ids).toEqual([ISSUE]);
+  });
+
+  it("moves the side chats with their conversation, those opened later included", async () => {
+    const main = (await createSession(OWNER, { origin: "issue", issueId: ISSUE })).body.session.id;
+    Object.assign(state.db.tables.code_sessions[0], { native_session_id: "native-1", pull_request_id: PULL_REQUEST });
+    state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: ISSUE });
+    const openSideChat = async () => (await createSession(OWNER, { origin: "free", sideChatOf: main })).body.session.id;
+    const earlier = await openSideChat();
+    expect(await read(MEMBER, earlier)).toBe(200);
+
+    await setIssue(OWNER, main, false);
+    expect(await read(MEMBER, earlier)).toBe(404);
+    expect(await read(MEMBER, await openSideChat())).toBe(404);
+    expect(await setIssue(OWNER, earlier, true)).toMatchObject({ status: 409, body: { error: "not_linkable" } });
+  });
+
+  it("refuses an issue of another project, in the trash, or beside the one it is on", async () => {
+    const free = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    expect(await setIssue(OWNER, free, true, OTHER_ISSUE)).toMatchObject({ status: 404, body: { error: "issue" } });
+    state.db.tables.issues.push({ id: TRASHED_ISSUE, project_id: PROJECT, deleted_at: "2026-12-01T00:00:00Z" },
+      { id: THIRD_ISSUE, project_id: PROJECT, deleted_at: null });
+    expect((await setIssue(OWNER, free, true, TRASHED_ISSUE)).status).toBe(404);
+    expect((await setIssue(OWNER, free, true)).status).toBe(200);
+    expect(await setIssue(OWNER, free, true, THIRD_ISSUE)).toMatchObject({ status: 409, body: { error: "already_linked" } });
+
+    const projectless = (await createSession(OWNER, { projectId: null, withoutFolder: true, origin: "free" })).body.session.id;
+    expect(await setIssue(OWNER, projectless, true)).toMatchObject({ status: 409, body: { error: "not_linkable" } });
   });
 });
 

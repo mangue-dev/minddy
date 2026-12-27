@@ -5025,6 +5025,7 @@
         "pull_request_id",
         "routine_id",
         "side_chat_of",
+        "unlinked_issue_ids",
         "user_id"
       ],
       "timestamp": [
