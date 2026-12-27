@@ -19,6 +19,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -303,7 +304,7 @@ const MentionMenu = forwardRef<MentionMenuRef, MentionProps>(function MentionMen
   const { options, status: semanticStatus } = useSemanticMentions(props.items, allOptions, props.query);
   // The flat order the keyboard walks, section after section; index
   // `items.length` is the “Close menu” row.
-  const { ordered: items, sections } = sectionedMentions(options);
+  const { ordered: items, sections } = useMemo(() => sectionedMentions(options), [options]);
   const count = items.length;
   useEffect(() => setSelected(props.items.length ? 0 : -1), [props.items]);
   useEffect(() => {
@@ -347,6 +348,7 @@ const MentionMenu = forwardRef<MentionMenuRef, MentionProps>(function MentionMen
       listRef={listRef}
       className="w-72"
       listClassName="max-h-64"
+      activeIndex={selected}
       closeActive={selected === count}
       onClose={props.close}
       onCloseHover={() => setSelected(count)}
@@ -360,6 +362,8 @@ const MentionMenu = forwardRef<MentionMenuRef, MentionProps>(function MentionMen
           key={`${option.type}:${option.id}:${option.meta ? JSON.stringify(option.meta) : ""}`}
           option={option}
           active={index === selected}
+          index={index}
+          count={count}
           onPick={() => choose(index)}
           onHover={() => setSelected(index)}
         />

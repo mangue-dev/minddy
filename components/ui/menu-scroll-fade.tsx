@@ -74,7 +74,7 @@ function MenuScrollFadeEdge({ edge, visible }: { edge: "start" | "end"; visible:
 }
 
 /** The nearest ancestor that scrolls vertically, else the direct parent. */
-function scrollerOf(node: HTMLElement | null): HTMLElement | null {
+export function scrollerOf(node: HTMLElement | null): HTMLElement | null {
   const parent = node?.parentElement ?? null;
   for (let element = parent; element; element = element.parentElement) {
     const overflow = getComputedStyle(element).overflowY;

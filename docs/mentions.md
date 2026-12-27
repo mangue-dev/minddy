@@ -88,6 +88,16 @@ out, each with its project's name as the second line since two wikis can hold
 pages with the same title. The legacy label scan keeps the project's pages
 only. The notebook does not offer a mention of itself.
 
+The menu offers everything, with no cap, so its list runs to thousands of
+rows. Past 60 rows, `components/editor/sectioned-rows.tsx` mounts only the ones
+on screen (MIN-1371), in the typed menus and in the phone's mention sheet: the
+scroller keeps the full height and the keyboard still walks the whole list.
+The composer's **+** menu is a cmdk list, which walks the rows it finds in the
+DOM: it mounts them in batches as its end comes near
+(`components/growing-list.tsx`). Search terms are folded once per option
+(`lib/mention-menu.ts`). A new surface that lists mentions goes through one of
+these two.
+
 Dates come from the query itself (`lib/mention-date.ts`). `parseDateQuery`
 first asks [chrono-node](https://github.com/wanasit/chrono) to read the whole
 query in the reader's language, then in the five others; a reading counts only
@@ -386,6 +396,8 @@ it before writing the plain `@Label` the forge reads.
 - `lib/mention-link.test.ts`: format, metadata, escaping, relabeling, agent
   input normalization, and the round trip through the page projection and the
   plan parser.
+- `components/editor/sectioned-rows.test.tsx`: a list of thousands mounts only
+  its visible rows, and the keyboard and the wheel reach all of them.
 - `lib/mention-date.test.ts`: the date parser in six languages and the
   phrasings people type, the relative label and tooltip, `@date`, and the
   stored metadata.

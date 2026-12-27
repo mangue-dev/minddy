@@ -88,7 +88,8 @@ import {
   withDateMentions,
 } from "@/lib/mention-menu";
 import { useSemanticMentions } from "@/lib/use-semantic-mentions";
-import { walkSuggestions } from "@/lib/suggestion-menu";
+import { takeSections, walkSuggestions } from "@/lib/suggestion-menu";
+import { GrowingListEnd, useGrowingLimit } from "@/components/growing-list";
 import { SemanticSearchingHint } from "@/components/semantic-searching-hint";
 import { revealCaretClearOfFade, useScrollFade } from "@/lib/use-scroll-fade";
 import { assistantDraftHtml } from "@/lib/assistant-composer-draft";
@@ -698,6 +699,18 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       addMenuQuery,
       addMenuOpen,
     );
+    // Thousands of targets: their rows mount in batches as the list scrolls.
+    const { limit: addContextLimit, grow: growAddContext } = useGrowingLimit(`${addMenuOpen}:${addMenuQuery}`);
+    const { shown: addContextSections, semantic: addContextSemantic, more: moreAddContext } = useMemo(() => {
+      const found = addContextOptions.filter((option) => !option.semantic);
+      const more = found.length > addContextLimit;
+      return {
+        shown: takeSections(sectionedMentions(found).sections, addContextLimit),
+        // Listed last: they wait for the text matches above them.
+        semantic: more ? [] : addContextOptions.filter((option) => option.semantic),
+        more,
+      };
+    }, [addContextOptions, addContextLimit]);
 
     const handleAttachShortcut = useCallback(
       (e: React.KeyboardEvent) => {
@@ -2166,7 +2179,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                         {addContextOptions.length > 0 && addMenuSkillOptions.length > 0 && <CommandSeparator />}
                         {/* The context, in the sections of the "@" menu: people,
                             issues, pages, MCP servers… each under its header. */}
-                        {sectionedMentions(addContextOptions.filter((option) => !option.semantic)).sections.map((section) => (
+                        {addContextSections.map((section) => (
                           <CommandGroup
                             key={section.id ?? "other"}
                             heading={section.id ? mentionSectionLabel(section.id, section.items.length) ?? undefined : undefined}
@@ -2191,9 +2204,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                             ))}
                           </CommandGroup>
                         ))}
-                        {addContextOptions.some((option) => option.semantic) && (
+                        {moreAddContext && <GrowingListEnd key={addContextLimit} onNear={growAddContext} />}
+                        {addContextSemantic.length > 0 && (
                           <CommandGroup heading={tPicker("relatedByMeaning")}>
-                            {addContextOptions.filter((option) => option.semantic).map((option) => (
+                            {addContextSemantic.map((option) => (
                               <CommandItem
                                 key={`semantic:${option.type}:${option.id}`}
                                 value={`semantic:${option.id}`}

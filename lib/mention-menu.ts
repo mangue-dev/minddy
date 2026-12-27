@@ -119,6 +119,19 @@ export function withDateMentions<T extends MentionSearchItem>(
   return [...ordered.slice(0, tail), ...dates, ...ordered.slice(tail)];
 }
 
+/** An option's folded label and keywords, kept as long as the option is: every
+    keystroke compares them again, over thousands of options. */
+const foldedTerms = new WeakMap<MentionSearchItem, string[]>();
+
+function searchTerms(item: MentionSearchItem): string[] {
+  let terms = foldedTerms.get(item);
+  if (!terms) {
+    terms = [item.label, ...(item.keywords ?? [])].map(foldSearchText);
+    foldedTerms.set(item, terms);
+  }
+  return terms;
+}
+
 /** Matches a mention query without imposing an artificial result limit. */
 export function filterMentionItems<T extends MentionSearchItem>(
   items: readonly T[],
@@ -126,11 +139,7 @@ export function filterMentionItems<T extends MentionSearchItem>(
 ): T[] {
   const normalized = foldSearchText(query.trim());
   const matches = normalized
-    ? items.filter((item) =>
-        [item.label, ...(item.keywords ?? [])].some((term) =>
-          foldSearchText(term).includes(normalized),
-        ),
-      )
+    ? items.filter((item) => searchTerms(item).some((term) => term.includes(normalized)))
     : [...items];
   return orderMentionItems(matches, query);
 }

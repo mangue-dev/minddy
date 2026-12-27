@@ -55,6 +55,7 @@ import { searchInputClass } from "@/components/search-menu";
 import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { MobileSheetContent, MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
 import { cn } from "@/lib/utils";
+import { SectionedRows } from "@/components/editor/sectioned-rows";
 import { MarkdownLinkEditDialog } from "@/components/markdown-link-menu";
 import {
   MentionFigure,
@@ -86,6 +87,7 @@ import { useWeekStart } from "@/lib/use-week-start";
 import { useScrollFade } from "@/lib/use-scroll-fade";
 import { ScrollFadeEdges } from "@/components/scroll-fade-edges";
 import { useMergedRef } from "@/components/ui/menu-scroll-fade";
+import { scrollableOutsideDialogs } from "@/lib/scroll-outside-dialogs";
 import { TOOLBAR_GAP, TOOLBAR_HEIGHT, TOOLBAR_RESERVE, revealSelection } from "@/components/editor/reveal-selection";
 
 export function revealCaret(editor: Editor) {
@@ -93,9 +95,13 @@ export function revealCaret(editor: Editor) {
   revealSelection(editor.view);
 }
 
+/** The usual heights of a sheet's row and section header (app/globals.css). */
+const SHEET_ROW_HEIGHT = 48;
+const SHEET_HEADER_HEIGHT = 34;
+
 /** A section's header in a sheet, as in the “/” and “@” menus. */
-function SheetSectionHeader({ label }: { label: string }) {
-  return <div role="presentation" data-mobile-sheet-heading className="px-3 pb-1 pt-3 text-xs font-medium text-muted-foreground group-first/section:pt-1">{label}</div>;
+function SheetSectionHeader({ label, first }: { label: string; first: boolean }) {
+  return <div role="presentation" data-mobile-sheet-heading className={cn("px-3 pb-1 text-xs font-medium text-muted-foreground", first ? "pt-1" : "pt-3")}>{label}</div>;
 }
 
 /** A row of the two sheets: the blocks' list sets the size for both. */
@@ -110,19 +116,6 @@ function SheetRow({ onPick, children }: { onPick: () => void; children: ReactNod
       {children}
     </button>
   );
-}
-
-/**
- * Lets the tools scroll inside a modal sheet. A Radix dialog locks scrolling
- * outside its content (react-remove-scroll, listening on the document), and
- * the strip is rendered on the body: every swipe on it was cancelled.
- * Stopping the move on the strip keeps it from that lock.
- */
-function scrollableOutsideDialogs(node: HTMLDivElement | null) {
-  if (!node) return;
-  const keep = (event: TouchEvent) => event.stopPropagation();
-  node.addEventListener("touchmove", keep, { passive: true });
-  return () => node.removeEventListener("touchmove", keep);
 }
 
 function ToolbarButton({ label, active = false, disabled = false, pinned = false, onPress, children }: {
@@ -494,9 +487,9 @@ export function MobileEditorToolbar({
             />
           </div>}
           <MobileSheetScrollArea className="max-h-[min(50dvh,calc(var(--mobile-sheet-room,100dvh)-6rem))]">
-            {sheet === "blocks" && blockSections.map((section) => (
-              <div key={section.id ?? "none"} role="group" className="group/section" aria-label={section.items[0]?.section?.label}>
-                {section.items[0]?.section && <SheetSectionHeader label={section.items[0].section.label} />}
+            {sheet === "blocks" && blockSections.map((section, position) => (
+              <div key={section.id ?? "none"} role="group" aria-label={section.items[0]?.section?.label}>
+                {section.items[0]?.section && <SheetSectionHeader label={section.items[0].section.label} first={position === 0} />}
                 {section.items.map((item) => (
                   <SheetRow key={item.key} onPick={() => pickBlock(item)}>
                     <AppIcon icon={item.icon} className="size-5 shrink-0" />
@@ -520,23 +513,24 @@ export function MobileEditorToolbar({
                 ))}
               </div>
             ))}
-            {sheet === "mentions" && mentionSections.map((section) => {
-              const label = section.id === null ? null : mentionSectionLabel(section.id, section.items.length);
-              return (
-                <div key={section.id ?? "none"} role="group" className="group/section" aria-label={label ?? undefined}>
-                  {label && <SheetSectionHeader label={label} />}
-                  {section.items.map((option) => (
-                    <SheetRow key={`${option.type}:${option.id}`} onPick={() => pickMention(option)}>
-                      <MentionFigure option={option} />
-                      <span className="min-w-0 truncate">
-                        {option.label}
-                        {option.detail && <span className="ml-1.5 text-muted-foreground">{option.detail}</span>}
-                      </span>
-                    </SheetRow>
-                  ))}
-                </div>
-              );
-            })}
+            {sheet === "mentions" && (
+              <SectionedRows
+                sections={mentionSections}
+                sectionLabel={mentionSectionLabel}
+                renderHeader={(label, first) => <SheetSectionHeader label={label} first={first} />}
+                renderItem={(option) => (
+                  <SheetRow key={`${option.type}:${option.id}`} onPick={() => pickMention(option)}>
+                    <MentionFigure option={option} />
+                    <span className="min-w-0 truncate">
+                      {option.label}
+                      {option.detail && <span className="ml-1.5 text-muted-foreground">{option.detail}</span>}
+                    </span>
+                  </SheetRow>
+                )}
+                rowHeight={SHEET_ROW_HEIGHT}
+                headerHeight={SHEET_HEADER_HEIGHT}
+              />
+            )}
             {((sheet === "blocks" && blockSections.length === 0) || (sheet === "mentions" && mentionSections.length === 0)) && (
               <p className="px-3 py-6 text-center text-sm text-muted-foreground">{tPicker("noResults")}</p>
             )}

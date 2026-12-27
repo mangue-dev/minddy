@@ -13,10 +13,12 @@
 import { useEffect, type ReactNode, type Ref } from "react";
 import { useMenuScrollFade, useMergedRef } from "@/components/ui/menu-scroll-fade";
 import { useEscapeLayer } from "@/lib/escape-layers";
+import { scrollableOutsideDialogs } from "@/lib/scroll-outside-dialogs";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Kbd } from "@/components/ui/kbd";
 import type { SuggestionSection } from "@/lib/suggestion-menu";
+import { SectionedRows } from "@/components/editor/sectioned-rows";
 import {
   MENU_ROW_ACTIVE_CLASS,
   MENU_ROW_CLASS,
@@ -81,11 +83,17 @@ export function SuggestionCloseRow({
   );
 }
 
-/** The menu: sectioned list on top, the close row under it. */
+/** The usual heights of a row (MENU_ROW_CLASS) and of a section's header. */
+const ROW_HEIGHT = 32;
+const HEADER_HEIGHT = 30;
+
+/** The menu: sectioned list on top, the close row under it. A long list (the
+    "@" mentions) mounts only the rows on screen (SectionedRows). */
 export function SuggestionMenu<T>({
   sections,
   sectionLabel,
   renderItem,
+  activeIndex,
   closeActive,
   onClose,
   onCloseHover,
@@ -102,6 +110,9 @@ export function SuggestionMenu<T>({
   sectionLabel: (id: string, count: number) => string | null;
   /** One row; `index` is its place in the flat list the keyboard walks. */
   renderItem: (item: T, index: number) => ReactNode;
+  /** The highlighted row, for a list long enough to mount only part of its
+      rows: the keyboard can reach one that is not there yet. */
+  activeIndex?: number;
   closeActive: boolean;
   onClose: () => void;
   onCloseHover: () => void;
@@ -127,9 +138,10 @@ export function SuggestionMenu<T>({
   // Rows hidden past an edge fade out there, under a chevron.
   const fade = useMenuScrollFade<HTMLDivElement>();
   const scrollRef = useMergedRef(listRef, fade.ref);
-  let headers = 0;
   return (
     <div
+      // On the body, over the issue panel or a dialog.
+      ref={scrollableOutsideDialogs}
       data-floating-surface
       // The padding moves onto the scroller, so rows scroll right to the
       // surface's edge and keep its padding once brought into view.
@@ -142,17 +154,15 @@ export function SuggestionMenu<T>({
         className={cn("scrollbar-quiet min-h-0 p-2", MENU_SCROLL_CLASS, listClassName)}
       >
         {fade.start}
-        {sections.map((section) => {
-          const label = section.id === null ? null : sectionLabel(section.id, section.items.length);
-          const first = headers === 0 && section.start === 0;
-          if (label) headers += 1;
-          return (
-            <div key={section.id ?? "none"} role="group" aria-label={label ?? undefined}>
-              {label && <SuggestionSectionHeader label={label} first={first} />}
-              {section.items.map((item, offset) => renderItem(item, section.start + offset))}
-            </div>
-          );
-        })}
+        <SectionedRows
+          sections={sections}
+          sectionLabel={sectionLabel}
+          renderHeader={(label, first) => <SuggestionSectionHeader label={label} first={first} />}
+          renderItem={renderItem}
+          activeIndex={activeIndex}
+          rowHeight={ROW_HEIGHT}
+          headerHeight={HEADER_HEIGHT}
+        />
         {trailing}
         {fade.end}
       </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupBySection, mentionSection, stepSuggestion, stepSuggestionSection, walkSuggestions } from "./suggestion-menu";
+import { groupBySection, mentionSection, stepSuggestion, stepSuggestionSection, takeSections, walkSuggestions } from "./suggestion-menu";
 
 describe("groupBySection", () => {
   it("keeps each section where its first item stands, and never splits one", () => {
@@ -22,6 +22,18 @@ describe("groupBySection", () => {
   it("lists items without a section under no header", () => {
     const { sections } = groupBySection([{ id: "skill" }], () => undefined);
     expect(sections).toEqual([{ id: null, start: 0, items: [{ id: "skill" }] }]);
+  });
+});
+
+describe("takeSections", () => {
+  it("cuts the section the limit falls in and drops those after it", () => {
+    const { sections } = groupBySection(["a1", "a2", "b1", "b2", "b3", "c1"], (item) => item[0]);
+    expect(takeSections(sections, 4)).toEqual([
+      { id: "a", start: 0, items: ["a1", "a2"] },
+      { id: "b", start: 2, items: ["b1", "b2"] },
+    ]);
+    expect(takeSections(sections, 2)).toEqual([sections[0]]);
+    expect(takeSections(sections, 60)).toEqual(sections);
   });
 });
 

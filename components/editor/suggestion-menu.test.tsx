@@ -199,3 +199,15 @@ it("gives the Numo composer's “@” list the same sections and close row", asy
   await act(async () => closeRow()!.click());
   expect(onClose).toHaveBeenCalledOnce();
 });
+
+it("keeps the wheel from the scroll lock of a dialog around the editor", async () => {
+  // react-remove-scroll cancels, from the document, any wheel outside the dialog.
+  const lock = vi.fn((event: Event) => event.preventDefault());
+  document.addEventListener("wheel", lock, { passive: false });
+  await type("@");
+  const wheel = new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true });
+  document.body.querySelector("[role=listbox]")!.dispatchEvent(wheel);
+  document.removeEventListener("wheel", lock);
+  expect(lock).not.toHaveBeenCalled();
+  expect(wheel.defaultPrevented).toBe(false);
+});
