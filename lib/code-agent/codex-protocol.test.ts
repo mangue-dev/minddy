@@ -160,6 +160,29 @@ describe("codex protocol client", () => {
     expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "full-access" });
   });
 
+  it("holds full access from the running turn on, any other mode from the next one (MIN-1360)", async () => {
+    const { client, sent, push } = await opened({ "thread/start": { ...THREAD, sandbox: { type: "workspaceWrite" } } });
+    expect(client.setPermissionMode("full-access")).toBe("next_turn");
+    expect(client.permissionMode).toBe("auto");
+    await client.send("One", { model: null, effort: null, permissionMode: "auto" });
+    push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-1" } } });
+
+    expect(client.setPermissionMode("full-access")).toBe(true);
+    expect(client.permissionMode).toBe("full-access");
+    // Changed back: the turn asks again, in the mode it started in.
+    expect(client.setPermissionMode("ask")).toBe("next_turn");
+    expect(client.permissionMode).toBe("auto");
+    client.setPermissionMode("full-access");
+    push({ method: "turn/completed", params: { threadId: "th-1", turn: { id: "turn-1", status: "completed" } } });
+
+    // Codex itself still has to be told.
+    await client.send("Two", { model: null, effort: null, permissionMode: "full-access" });
+    expect(sent("turn/start")[1].params).toMatchObject({ approvalPolicy: "never", sandboxPolicy: { type: "dangerFullAccess" } });
+    push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-2" } } });
+    expect(client.setPermissionMode("ask")).toBe("next_turn");
+    expect(client.permissionMode).toBe("full-access");
+  });
+
   it("reports a policy that makes no preset by its own name, and leaves it alone", async () => {
     const { client, sent, events, push } = await opened({ "thread/start": { ...THREAD, approvalPolicy: "untrusted",
       sandbox: { type: "readOnly" } } });

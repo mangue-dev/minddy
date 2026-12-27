@@ -32,6 +32,7 @@ const capabilitiesSchema = z.object({
   })).max(2_000),
   permissionModes: z.array(z.object({ id: text(50), kind: z.enum(CODE_PERMISSION_KINDS) })).max(20).optional(),
   livePermissionMode: z.boolean().optional(),
+  liveFullAccess: z.boolean().optional(),
   stopCommand: z.boolean().optional(),
   defaultPermissionMode: text(50).nullish(),
   defaultModel: text(300).nullable(),
@@ -131,7 +132,7 @@ export const codeCommandInputSchema = z.discriminatedUnion("kind", [
   }).strict().refine(notEmpty, { message: "Empty message" }),
   z.object({ kind: z.literal("interrupt") }).strict(),
   z.object({ kind: z.literal("respond"), requestId: text(200), answer: answerSchema }).strict(),
-  /** Changes the permission mode of the running turn (MIN-1317), on a machine whose CLI declares `livePermissionMode`. */
+  /** Changes the permission mode of the running turn (MIN-1317), on a machine whose CLI declares `livePermissionMode` or `liveFullAccess`. */
   z.object({ kind: z.literal("permission_mode"), mode: text(50) }).strict(),
   /** Stops one command the agent left in the background (MIN-1334), on a machine whose CLI declares `stopCommand`. */
   z.object({ kind: z.literal("stop_command"), toolId: text(200) }).strict(),

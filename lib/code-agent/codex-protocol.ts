@@ -2,7 +2,7 @@ import { MCP_SERVER_NAME } from "@/lib/mcp-agents";
 import type { CodeAgentCapabilities } from "./capabilities";
 import {
   CodexTranslator, codexCapabilities, codexFastTier, codexPresetParams, codexSkills, isCodexPermissionPreset, MCP_ELICITATION, obj, str,
-  type CodexSkill,
+  type CodexPermissionPreset, type CodexSkill,
 } from "./codex-parser";
 import { codeCommandOf } from "./commands";
 import type { CodeAnswer } from "./desktop";
@@ -25,6 +25,7 @@ import { codexMcpConfig, codexMcpName, mcpUnavailable, type CodeMcpServer } from
 type Json = Record<string, unknown>;
 
 const REQUEST_TIMEOUT_MS = 60_000;
+const CODEX_FULL_ACCESS = "full-access" satisfies CodexPermissionPreset;
 /** The thread setting that gives the agent Codex's plan tool. */
 const CODEX_PLAN_TOOL = "tools.update_plan.enabled";
 
@@ -91,6 +92,8 @@ export class CodexClient {
   private fast = false;
   private fastApplied = false;
   private stopped = false;
+  /** Full access was picked, which Codex itself only takes with the next turn. */
+  private fullAccess = false;
   /** minddy's own MCP server was added to the thread, so its failure is worth saying, once. */
   private givesMinddy = false;
   /** The name minddy's server has in this thread. */
@@ -292,6 +295,7 @@ export class CodexClient {
   async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null; fast?: boolean },
     files: readonly CodeCliFile[] = []): Promise<void> {
     const threadId = this.translator.threadId;
+    if (isCodexPermissionPreset(turn.permissionMode)) this.fullAccess = turn.permissionMode === CODEX_FULL_ACCESS;
     if (threadId && !this.translator.activeTurnId && await this.runCommand(threadId, text)) return;
     // `/name` of a skill hands Codex the skill itself, as its own `$name` does.
     const command = codeCommandOf(text);
@@ -342,6 +346,16 @@ export class CodexClient {
     } catch (error) {
       if (!this.stopped) this.options.emit({ type: "error", message: messageOf(error) });
     }
+  }
+
+  get permissionMode(): string | null {
+    return this.fullAccess ? CODEX_FULL_ACCESS : this.translator.permissionMode;
+  }
+
+  /** Full access holds for the running turn, whose requests are all allowed; a stricter mode cannot, if it never asks. */
+  setPermissionMode(mode: string): true | "next_turn" {
+    this.fullAccess = mode === CODEX_FULL_ACCESS && this.translator.activeTurnId !== null;
+    return this.fullAccess || "next_turn";
   }
 
   /** Stops the running turn, then the shell commands it left running: interrupting alone does not stop them. */

@@ -234,6 +234,18 @@ describe("ClaudeProtocol", () => {
     expect(cli.written.at(-1)?.message.content).toBe("go");
   });
 
+  it("stays in the mode picked when the agent enters plan mode by itself (MIN-1360)", async () => {
+    const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high") });
+    await cli.protocol.initialize();
+    expect(cli.protocol.permissionMode).toBe("default");
+    await cli.protocol.send("go", { model: null, effort: null, permissionMode: "bypassPermissions" });
+    cli.receive({ type: "system", subtype: "init", session_id: "native-1", permissionMode: "bypassPermissions" });
+    cli.receive({ type: "system", subtype: "status", permissionMode: "plan" });
+    expect(cli.protocol.permissionMode).toBe("bypassPermissions");
+    await cli.protocol.setPermissionMode("default");
+    expect(cli.protocol.permissionMode).toBe("default");
+  });
+
   it("goes back to the CLI's default model when the choice is cleared", async () => {
     const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high") });
     await cli.protocol.initialize({ model: "sonnet", effort: "high" });

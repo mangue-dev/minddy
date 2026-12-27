@@ -306,6 +306,74 @@ describe("code session manager", () => {
     });
   });
 
+  describe("full access (MIN-1360)", () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+    const ALLOW = { kind: "approval", decision: "allow" };
+    /** A run whose CLI takes any mode at once, as Claude Code does. */
+    async function inMode(initial: string) {
+      const harness = setup();
+      let mode = initial;
+      Object.assign(harness.run, {
+        permissionMode: () => mode,
+        setPermissionMode: vi.fn(async (next: string) => { mode = next; return true; }),
+      });
+      await harness.start();
+      const recorded = () => harness.delivered.flatMap((message) => message.events.map((event) => event.type));
+      return { ...harness, recorded };
+    }
+
+    it("allows what the CLI still asks, one too long to show included, and shows no request", async () => {
+      const { options, run, recorded } = await inMode("bypassPermissions");
+      options().emit({ type: "approval", requestId: "a1", tool: "ExitPlanMode", summary: "{}" });
+      options().emit({ type: "approval", requestId: "a2", tool: "Bash", summary: "true ; …", truncated: true });
+      await settle();
+      expect(run.respond.mock.calls).toEqual([["a1", ALLOW], ["a2", ALLOW]]);
+      expect(recorded()).toEqual([]);
+    });
+
+    it("leaves the agent's questions to the person", async () => {
+      const { options, run, recorded } = await inMode("bypassPermissions");
+      options().emit({ type: "question", requestId: "q1", questions: [{ question: "Name?", header: "", multiSelect: false, options: [] }] });
+      await settle();
+      expect(run.respond).not.toHaveBeenCalled();
+      expect(recorded()).toContain("question");
+    });
+
+    it("asks in any other mode, then allows the open requests once full access is picked", async () => {
+      const { options, run, manager, recorded } = await inMode("default");
+      options().emit({ type: "question", requestId: "q1", questions: [{ question: "Name?", header: "", multiSelect: false, options: [] }] });
+      options().emit({ type: "approval", requestId: "a1", tool: "Bash", summary: "ls" });
+      options().emit({ type: "approval", requestId: "a2", tool: "Bash", summary: "true ; …", truncated: true });
+      await settle();
+      expect(run.respond).not.toHaveBeenCalled();
+      expect(await manager.setPermissionMode({ sessionId: SESSION, mode: "bypassPermissions" })).toBe("applied");
+      expect(run.respond.mock.calls).toEqual([["a1", ALLOW], ["a2", ALLOW]]);
+      expect(recorded().filter((type) => type === "approval_resolved")).toHaveLength(2);
+
+      expect(await manager.setPermissionMode({ sessionId: SESSION, mode: "default" })).toBe("applied");
+      options().emit({ type: "approval", requestId: "a3", tool: "Bash", summary: "ls" });
+      await settle();
+      expect(run.respond).toHaveBeenCalledTimes(2);
+    });
+
+    it("shows the request when its answer could not be given", async () => {
+      const { options, run, manager, recorded } = await inMode("bypassPermissions");
+      run.respond.mockRejectedValueOnce(new Error("no answer"));
+      options().emit({ type: "approval", requestId: "a1", tool: "Bash", summary: "ls" });
+      await settle();
+      expect(recorded()).toContain("approval");
+      expect(await manager.respond({ sessionId: SESSION, requestId: "a1", answer: { kind: "approval", decision: "allow" } })).toBe(true);
+    });
+
+    it("says that a mode waits for the next turn, and leaves the open requests", async () => {
+      const { options, run, manager } = await inMode("default");
+      Object.assign(run, { setPermissionMode: vi.fn(async () => "next_turn") });
+      options().emit({ type: "approval", requestId: "a1", tool: "Bash", summary: "ls" });
+      expect(await manager.setPermissionMode({ sessionId: SESSION, mode: "bypassPermissions" })).toBe("next_turn");
+      expect(run.respond).not.toHaveBeenCalled();
+    });
+  });
+
   it("starts a session once, even when the page asks twice", async () => {
     const { start, adapter } = setup();
     const [first, second] = await Promise.all([start(), start()]);

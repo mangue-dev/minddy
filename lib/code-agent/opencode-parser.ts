@@ -20,12 +20,12 @@ import { codeTodoList } from "./todos";
  */
 
 /** Same value as `CODE_TOOL_OUTPUT_MAX_CHARS` in `./events`, copied to keep zod out of the shell bundle. */
-const TOOL_OUTPUT_MAX_CHARS = 16_000;
+export const TOOL_OUTPUT_MAX_CHARS = 16_000;
 /** Same value as `CODE_TEXT_MAX_CHARS` in `./events`. */
-const TEXT_MAX_CHARS = 200_000;
+export const TEXT_MAX_CHARS = 200_000;
 const SHORT_MAX_CHARS = 2_000;
 /** A wait this long before the next attempt is worth telling the person. */
-const RETRY_SAID_MS = 30_000;
+export const RETRY_SAID_MS = 30_000;
 
 type Json = Record<string, unknown>;
 
@@ -50,11 +50,11 @@ export function openCodeTitle(value: unknown): string | null {
   return title.length > 200 ? `${title.slice(0, 199)}…` : title;
 }
 
-function count(value: unknown): number | undefined {
+export function count(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.round(value) : undefined;
 }
 
-const short = (text: string) => text.slice(0, SHORT_MAX_CHARS);
+export const short = (text: string) => text.slice(0, SHORT_MAX_CHARS);
 
 /** A question OpenCode asked, kept to turn the person's answers back into option labels. */
 export interface OpenCodeAskedQuestion {
@@ -102,7 +102,7 @@ interface Turn {
 }
 
 /** Tools whose completion reports changed files. */
-const EDIT_TOOLS = new Set(["edit", "write", "multiedit", "apply_patch", "patch"]);
+export const EDIT_TOOLS = new Set(["edit", "write", "multiedit", "apply_patch", "patch"]);
 
 export class OpenCodeTranslator {
   private root: string | null = null;

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import type { CodeRepoChoice, CodeRepoState } from "@/lib/code-agent/desktop";
+import { record as plainRecord, type CodeRepoChoice, type CodeRepoState } from "@/lib/code-agent/desktop";
 import { writeFileAtomic } from "./atomic-file";
 import { isGitFolder } from "./git-state";
 import { runTool } from "./tools";
@@ -38,10 +38,6 @@ interface RepoFile {
   worktrees?: Record<string, Record<string, WorktreeRecord>>;
   /** The worktree each session started in, so it reopens there. */
   sessions?: Record<string, SessionWorktree>;
-}
-
-function plainRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
 function worktreesOf(value: unknown): Record<string, Record<string, WorktreeRecord>> {

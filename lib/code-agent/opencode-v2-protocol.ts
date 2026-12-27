@@ -127,7 +127,7 @@ export interface OpenCodeV2ClientOptions extends OpenCodeClientOptions {
 }
 
 export class OpenCodeV2Client {
-  private readonly translator: OpenCodeV2Translator;
+  readonly translator: OpenCodeV2Translator;
   private readonly newId: () => string;
   private sessionId: string | null = null;
   /** The model and variant last given to the session, as `provider/model` and variant. */

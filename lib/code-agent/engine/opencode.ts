@@ -305,6 +305,7 @@ export const opencodeAdapter: CodeAgentAdapter = {
       // OpenCode 1 declares no mode, and leaves no command in the background.
       ...(client instanceof OpenCodeV2Client ? {
         setPermissionMode: (mode: string) => client.setPermissionMode(mode),
+        permissionMode: () => client.translator.currentPermissionMode,
         stopCommand: (toolId: string) => client.stopCommand(toolId),
       } : {}),
       interrupt: () => client.interrupt(),

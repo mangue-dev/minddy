@@ -137,7 +137,7 @@ export interface CodeSessionController {
   changeFast(fast: boolean): Promise<void>;
   /**
    * Saves a permission mode the CLI declared. A CLI that runs switches to it
-   * at once where it can (`livePermissionMode`), else with the next turn; one
+   * at once where it can (`livePermissionMode`, `liveFullAccess`), else with the next turn; one
    * it refuses is put back.
    */
   changePermissionMode(mode: string): Promise<void>;
@@ -145,7 +145,7 @@ export interface CodeSessionController {
   backgroundCommands: ReadonlyMap<string, CodeBackgroundCommand>;
   /** Stops one of them; false when it could not. Null when this viewer, or the CLI, cannot. */
   stopCommand: ((toolId: string) => Promise<boolean>) | null;
-  /** A permission mode picked now reaches the running turn, not only the next one. */
+  /** The permission mode shown holds for the running turn, not only from the next one. */
   livePermissionMode: boolean;
 }
 
@@ -282,9 +282,12 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const deviceCapabilities = useCodeMachineCapabilities(sessionDevice, session?.cli ?? null, ownCapabilities === null);
   const capabilities = ownCapabilities ?? deviceCapabilities;
   // What the computer that runs the CLI can do, not this one.
-  const livePermissionMode = holderDevice
-    ? session !== null && holderDevice.capabilities[session.cli]?.livePermissionMode === true
-    : live && capabilities?.livePermissionMode === true && bridge?.setPermissionMode !== undefined;
+  const holderCapabilities = holderDevice ? session && holderDevice.capabilities[session.cli]
+    : live && bridge?.setPermissionMode !== undefined ? capabilities : null;
+  /** A pick is worth telling the CLI while it works, even if it then says that it waits for the next turn. */
+  const picksReachTurn = holderCapabilities?.livePermissionMode === true || holderCapabilities?.liveFullAccess === true;
+  const livePermissionMode = holderCapabilities?.livePermissionMode === true || (picksReachTurn &&
+    codePermissionModeOf(holderCapabilities, session?.permissionMode)?.kind === "full_access");
 
   const followerLive = Boolean(session && (session.status === "running" || session.status === "waiting_input") &&
     isCodeSessionFresh(session, now));
@@ -435,7 +438,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     // The next conversation starts in it, with whichever CLI.
     const kind = codePermissionModeOf(capabilities, mode)?.kind;
     if (remote) {
-      if (busy && livePermissionMode) {
+      if (busy && picksReachTurn) {
         if (!(await command({ kind: "permission_mode", mode }))) return;
         await patchRemote({ permissionMode: mode });
       } else {
@@ -456,17 +459,17 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     }
     if (kind) writeCodePermissionPreference(kind);
     await recorder.patch({ permissionMode: mode });
-  }, [recorder, bridge, sessionId, capabilities, remote, busy, livePermissionMode, command, patchRemote]);
+  }, [recorder, bridge, sessionId, capabilities, remote, busy, picksReachTurn, command, patchRemote]);
 
   const changePermissionMode = useCallback((mode: string) => {
-    if (remote && busy && livePermissionMode) setPickedMode(mode);
+    if (remote && busy && picksReachTurn) setPickedMode(mode);
     const picked = picking.current.then(() => applyPermissionMode(mode)).finally(() => {
       if (picking.current === settled) setPickedMode(null);
     });
     const settled = picked.catch(() => {});
     picking.current = settled;
     return picked;
-  }, [remote, busy, livePermissionMode, applyPermissionMode]);
+  }, [remote, busy, picksReachTurn, applyPermissionMode]);
 
   /**
    * Says what the message being sent asks of the agent (MIN-1216), for the

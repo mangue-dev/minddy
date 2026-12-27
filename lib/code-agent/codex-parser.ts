@@ -732,6 +732,7 @@ export function codexCapabilities(models: readonly unknown[], skills: readonly C
       ...Object.entries(CODEX_PERMISSION_PRESETS).map(([id, preset]) => ({ id, kind: preset.kind })),
       ...CODEX_REPORTED_POLICIES,
     ],
+    liveFullAccess: true,
     interrupt: true,
     stopCommand: true,
     resume: true,

@@ -58,7 +58,7 @@ const QUESTION_TOOL = "AskUserQuestion";
 const TODO_TOOLS = new Set(["TaskCreate", "TaskUpdate", "TodoWrite"]);
 const RECOMMENDED = /\s*\(\s*recommended\s*\)\s*$/i;
 
-function record(value: unknown): Json | null {
+export function record(value: unknown): Json | null {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Json) : null;
 }
 
