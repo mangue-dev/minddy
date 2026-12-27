@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -183,9 +184,9 @@ function NewKeyDialog({ newKey, onClose }: { newKey: NewKey | null; onClose: () 
         </DialogHeader>
         {newKey && <IntegrationKeyLine kind={newKey.kind} apiKey={newKey.key} />}
         <DialogFooter>
-          <Button type="button" onClick={onClose}>
-            {t("integrationKeyDone")}
-          </Button>
+          <DialogClose asChild>
+            <Button type="button">{t("integrationKeyDone")}</Button>
+          </DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>
