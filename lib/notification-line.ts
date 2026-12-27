@@ -66,6 +66,11 @@ const FORGE_NAMES: Record<string, string> = { github: "GitHub", gitlab: "GitLab"
 /** Types written by Numo itself, whoever the row is stored under. */
 const NUMO_TYPES: readonly NotificationType[] = ["agent_question", "agent_failed", "numo_message"];
 
+/** News about a pull request: their actor is a member, or else the forge. */
+const PULL_REQUEST_TYPES: readonly NotificationType[] = [
+  "pr_opened", "pr_review_requested", "pr_approved", "pr_changes_requested", "pr_merged", "pr_checks_failed",
+];
+
 /**
  * Who acted, in the terms of the timeline: an MCP action is the agent's, an
  * automatic assignment Smart Fill's, and “Someone” is the last resort.
@@ -83,7 +88,7 @@ export function notificationActor(
   // Events without a minddy actor name their source rather than “Someone”.
   if (n.type === "feedback_new") return { kind: "feedback", name: labels.feedbackBoard };
   if (isInstanceAlertNotification(n.type)) return { kind: "instance", name: labels.instance };
-  if (n.type === "pr_opened") {
+  if (PULL_REQUEST_TYPES.includes(n.type) && !n.actor_name) {
     const forge = n.pull_request_provider ? FORGE_NAMES[n.pull_request_provider] : undefined;
     if (forge) return { kind: "forge", name: forge };
   }
@@ -155,6 +160,11 @@ export const NOTIFICATION_TITLE_KEYS: Record<
   agent_failed: "titleAgentFailed",
   feedback_new: "titleFeedbackNew",
   pr_opened: "titlePrOpened",
+  pr_review_requested: "titlePrReviewRequested",
+  pr_approved: "titlePrApproved",
+  pr_changes_requested: "titlePrChangesRequested",
+  pr_merged: "titlePrMerged",
+  pr_checks_failed: "titlePrChecksFailed",
   instance_config_changed: "titleInstanceConfigChanged",
   page_mention: "titleMention",
   page_comment: "titleComment",
@@ -238,7 +248,7 @@ export function notificationOwnTitle(n: MyNotification): string | null {
 
 /** Sentences that do not go on from the actor's name: they name their own subject. */
 const STANDALONE_SENTENCES: readonly NotificationType[] = [
-  "feedback_new", "pr_opened", "agent_question", "numo_message", "instance_alert", "instance_alert_resolved",
+  "feedback_new", ...PULL_REQUEST_TYPES, "agent_question", "numo_message", "instance_alert", "instance_alert_resolved",
 ];
 
 /**

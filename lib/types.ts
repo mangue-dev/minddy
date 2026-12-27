@@ -225,8 +225,16 @@ export type NotificationType =
   /** A new feedback post arrived on the project's board. */
   | "feedback_new"
   /** A pull request has just opened on a repository linked to one of my
-      projects — from Numo or a human, it is waiting for eyes in both cases. */
+      projects, or an agent of mine opened one under my own account. */
   | "pr_opened"
+  /** My review was requested on a pull request (MIN-1341). */
+  | "pr_review_requested"
+  /** What happened to a pull request of mine: reviewed, merged by someone
+      else or by auto-merge, or its CI failed and no agent is fixing it. */
+  | "pr_approved"
+  | "pr_changes_requested"
+  | "pr_merged"
+  | "pr_checks_failed"
   /** An administrator changed an instance variable from the admin dashboard
       (MIN-847): sent to every administrator, the actor named, no target —
       the change itself is read in the Variables tab's history. */

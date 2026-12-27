@@ -403,6 +403,10 @@ export async function insertNotifications(
     replaceUnread?: boolean;
     /** Atomically retain one opening announcement per recipient and pull request. */
     deduplicatePullRequestOpened?: boolean;
+    /** The rows are news about one pull request: each takes the place of what
+        its recipient has not read about it, so a merge does not leave the
+        opening and the approval behind it in the inbox. */
+    replacePullRequestLine?: boolean;
   } = {}
 ): Promise<number> {
   if (rows.length === 0) return 0;
@@ -472,12 +476,28 @@ export async function insertNotifications(
     );
   }
 
+  if (opts.replacePullRequestLine) {
+    await Promise.all(kept.map((r) => {
+      // The unique index keeps one row per person, type and pull request, read
+      // or not: the older one of this type makes room. Red CI is the exception:
+      // each failing suite of a commit reports, so an unread line stands and
+      // the insert below adds nothing.
+      const displaced = r.type === "pr_checks_failed"
+        ? `and(read_at.is.null,type.neq.${r.type}),and(read_at.not.is.null,type.eq.${r.type})`
+        : `read_at.is.null,type.eq.${r.type}`;
+      return service.from("notifications").delete()
+        .eq("user_id", r.user_id).eq("pull_request_id", r.pull_request_id).or(displaced);
+    }));
+  }
+
+  // Several deliveries can tell the same news at once: the index keeps one.
+  const upserted = opts.deduplicatePullRequestOpened || opts.replacePullRequestLine;
   let inserted = kept;
   let error: unknown = null;
   let threw = false;
   let status: number | undefined;
   try {
-    if (opts.deduplicatePullRequestOpened) {
+    if (upserted) {
       // `ignoreDuplicates` relies on the matching database unique index. Unlike a
       // read-then-insert guard, it remains correct when the agent and a forge
       // webhook announce the same opening at the same time. PostgREST returns
@@ -505,7 +525,7 @@ export async function insertNotifications(
   if (error || threw) {
     console.error("[notifications] insert_failed", {
       correlation_id: randomUUID(),
-      operation: opts.deduplicatePullRequestOpened ? "upsert_notifications" : "insert_notifications",
+      operation: upserted ? "upsert_notifications" : "insert_notifications",
       row_count: kept.length,
       notification_types: [...new Set(kept.map((row) => row.type))],
       routine_ids: idsOf(kept, (row) => row.routine_id),

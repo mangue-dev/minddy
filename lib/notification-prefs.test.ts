@@ -28,8 +28,12 @@ describe("categoryOfNotification", () => {
     expect(categoryOfNotification({ type: "agent_question", routine_id: null })).toBe("agent");
   });
 
-  it("files an opened pull request under the pull request switch", () => {
-    expect(categoryOfNotificationType("pr_opened")).toBe("pullRequest");
+  it("gives each pull request event a switch of its own (MIN-1341)", () => {
+    const types = ["pr_opened", "pr_review_requested", "pr_approved", "pr_changes_requested", "pr_merged", "pr_checks_failed"] as const;
+    for (const type of types) {
+      const prefs = resolveNotificationPrefs({ [`notif_${type}`]: false });
+      expect(types.filter((other) => !prefs[categoryOfNotificationType(other)!])).toEqual([type]);
+    }
   });
 });
 
@@ -43,7 +47,12 @@ describe("resolveNotificationPrefs", () => {
     const prefs = resolveNotificationPrefs({ notif_routine: false });
     expect(prefs.routine).toBe(false);
     expect(prefs.agent).toBe(true);
-    expect(prefs.pullRequest).toBe(true);
+    expect(prefs.prOpened).toBe(true);
+  });
+
+  it("lets the former pull request switch decide for the events never set since (MIN-1341)", () => {
+    const prefs = resolveNotificationPrefs({ notif_pull_request: false, notif_pr_checks_failed: true });
+    expect([prefs.prOpened, prefs.prMerged, prefs.prChecksFailed, prefs.comment]).toEqual([false, false, true, true]);
   });
 });
 

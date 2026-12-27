@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { useAuthOptional } from "../auth-context";
+import { resolveNotificationPrefs } from "../notification-prefs";
 import { fetchCodeNotice } from "../code-sessions-api";
 import { getDesktopBridge, type DesktopCodeBridge } from "../desktop/bridge";
 import { codeRecordersFor } from "../use-code-session";
@@ -31,6 +33,13 @@ export function useCodeSessionNotices(bridge: DesktopCodeBridge, userId: string)
     };
   }, [t]);
 
+  // The account's switch (MIN-1341), read when a banner would show.
+  const wanted = resolveNotificationPrefs(useAuthOptional()?.user?.user_metadata).codeAgent;
+  const wantedNow = useRef(wanted);
+  useLayoutEffect(() => {
+    wantedNow.current = wanted;
+  }, [wanted]);
+
   const activity = useCodeActivity();
   const latest = useRef(activity);
   const [notices, setNotices] = useState<{ notifier: CodeSessionNotifier; watcher: CodeActivityWatcher } | null>(null);
@@ -39,7 +48,9 @@ export function useCodeSessionNotices(bridge: DesktopCodeBridge, userId: string)
     const desktop = getDesktopBridge();
     if (!desktop?.notificationCapabilities?.localNativeBanners || !desktop.showLocalNotification) return;
     const notifier = new CodeSessionNotifier({
-      show: (payload) => desktop.showLocalNotification?.(payload),
+      show: (payload) => {
+        if (wantedNow.current) desktop.showLocalNotification?.(payload);
+      },
       dismiss: (id) => desktop.dismissLocalNotification?.(id),
       focused: () => document.hasFocus(),
       text: () => text.current!,

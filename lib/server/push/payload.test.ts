@@ -24,28 +24,16 @@ const PROJECT = "11111111-1111-1111-1111-111111111111";
 const ISSUE = "22222222-2222-2222-2222-222222222222";
 const ACTOR = "33333333-3333-3333-3333-333333333333";
 
-const ALL_TYPES: readonly NotificationType[] = [
-  "assigned",
-  "mention",
-  "comment",
-  "agent_question",
-  "agent_failed",
-  "feedback_new",
-  "pr_opened",
-  "page_mention",
-  "page_comment",
-  "instance_config_changed",
-  "numo_message",
-  "smart_assign_batch",
-  "instance_alert",
-  "instance_alert_resolved",
-];
-
-/** The table above must stay COMPLETE: a type added without its sentence
-    would push "Inbox.…" on a locked screen. */
-const _exhaustive: Record<NotificationType, true> = Object.fromEntries(
-  ALL_TYPES.map((type) => [type, true])
-) as Record<NotificationType, true>;
+/** COMPLETE by its type: one added without its sentence would push "Inbox.…"
+    on a locked screen. */
+const EVERY_TYPE: Record<NotificationType, true> = {
+  assigned: true, mention: true, comment: true, agent_question: true, agent_failed: true, feedback_new: true,
+  pr_opened: true, pr_review_requested: true, pr_approved: true, pr_changes_requested: true, pr_merged: true,
+  pr_checks_failed: true, page_mention: true, page_comment: true, instance_config_changed: true,
+  numo_message: true, smart_assign_batch: true, invitation_accepted: true, invitation_declined: true,
+  instance_alert: true, instance_alert_resolved: true,
+};
+const ALL_TYPES = Object.keys(EVERY_TYPE) as NotificationType[];
 
 function ctxWithIssue(actorName = "Alice"): PushContext {
   const ctx = emptyPushContext();
@@ -74,6 +62,11 @@ function rowOf(type: NotificationType): NotificationRow {
     case "feedback_new":
       return issueRow(type, { issue_id: null, feedback_post_id: "fp", actor_id: null });
     case "pr_opened":
+    case "pr_review_requested":
+    case "pr_approved":
+    case "pr_changes_requested":
+    case "pr_merged":
+    case "pr_checks_failed":
       return issueRow(type, { issue_id: null, pull_request_id: "pr", actor_id: null });
     case "page_mention":
     case "page_comment":
@@ -85,6 +78,9 @@ function rowOf(type: NotificationType): NotificationRow {
       return issueRow(type, { issue_id: null, project_id: null, actor_id: null, instance_alert: "service:auth" });
     case "numo_message":
       return issueRow(type, { numo_note_id: "note-1", actor_id: null, via_assistant: true });
+    case "invitation_accepted":
+    case "invitation_declined":
+      return issueRow(type, { issue_id: null });
     case "smart_assign_batch":
       return issueRow(type, { issue_id: null, issue_count: 3, via_smart_assign: true, actor_id: null });
     default:

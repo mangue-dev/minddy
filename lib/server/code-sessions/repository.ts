@@ -864,17 +864,19 @@ function recordOpenedPullRequests(row: Pick<CodeSessionRow, "id" | "project_id" 
 async function claimOpenedPullRequest(sessionId: string, pullRequestId: string): Promise<void> {
   const links = () => service().from("code_session_pull_requests");
   const [session, opener] = await Promise.all([
-    service().from("code_sessions").select("id, pull_request_id").eq("id", sessionId).is("archived_at", null).maybeSingle(),
+    service().from("code_sessions").select("id, user_id, pull_request_id").eq("id", sessionId).is("archived_at", null).maybeSingle(),
     links().select("session_id").eq("pull_request_id", pullRequestId).eq("opened", true).maybeSingle(),
   ]);
   if (session.error || opener.error) throw new Error("Unable to read who opened the pull request");
   if (!session.data || opener.data) return;
-  const row = session.data as Pick<CodeSessionRow, "id" | "pull_request_id">;
+  const row = session.data as Pick<CodeSessionRow, "id" | "user_id" | "pull_request_id">;
   const linked = (await linkedPullRequestIds([sessionId])).get(sessionId) ?? [];
   // The unique index refuses the second of two claims made at once.
   const { error } = await links().upsert([{ session_id: sessionId, pull_request_id: pullRequestId, opened: true }],
     { onConflict: "session_id,pull_request_id" });
   if (error) throw new Error("Unable to record who opened the pull request");
+  const { notifyPullRequestOpenedByAgent } = await import("@/lib/server/agent/pr-notify");
+  await notifyPullRequestOpenedByAgent(pullRequestId, row.user_id);
   await attachPullRequests(row, [pullRequestId], linked,
     await livePullRequestIds([pullRequestId, ...(row.pull_request_id ? [row.pull_request_id] : []), ...linked]));
   const { applyPullRequestDefaults } = await import("./pull-request-defaults");

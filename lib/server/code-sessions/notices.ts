@@ -8,6 +8,7 @@ import type { CodeEvent } from "@/lib/code-agent/events";
 import {
   CODE_NOTICE_KINDS, codeNoticePayload, lastCodeNotice, type CodeNoticeEvent,
 } from "@/lib/code-agent/session-notifications";
+import { resolveNotificationPrefs } from "@/lib/notification-prefs";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { isApnsConfigured } from "@/lib/server/push/apns";
 import { pushMessages, toPushLocale } from "@/lib/server/push/payload";
@@ -67,6 +68,7 @@ async function pushCodeNotice({ id, status, user_id: ownerId }: HandedBack & Pic
 
   const service = getServiceClient();
   const { data } = await service.auth.admin.getUserById(ownerId);
+  if (!resolveNotificationPrefs(data?.user?.user_metadata).codeAgent) return;
   const preferred: unknown = data?.user?.user_metadata?.locale;
   const locale = toPushLocale(typeof preferred === "string" ? preferred : null);
   const t = createTranslator({ locale, messages: pushMessages(locale), namespace: "CodeAgent" });

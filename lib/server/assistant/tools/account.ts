@@ -251,17 +251,36 @@ export const ACCOUNT_NUMO_TOOLS = [
             notif_agent: {
               type: "boolean",
               description:
-                "Inbox: notify on code-agent activity — a run finishes, asks a question or fails,.",
+                "Inbox: notify when Numo waits for the user's answer in a comment thread.",
             },
             notif_routine: {
               type: "boolean",
               description:
-                "Inbox: notify when one of the user's scheduled routines finishes a run, opens a pull request or fails.",
+                "Inbox: notify when a run of one of the user's routines fails or cannot start.",
             },
-            notif_pull_request: {
+            notif_pr_opened: {
               type: "boolean",
-              description:
-                "Inbox: notify on pull-request activity — one opens on a project the user belongs to, or theirs is reviewed or merged.",
+              description: "Inbox: notify when a pull request opens in a project the user belongs to.",
+            },
+            notif_pr_review_requested: {
+              type: "boolean",
+              description: "Inbox: notify when someone requests the user's review on a pull request.",
+            },
+            notif_pr_approved: {
+              type: "boolean",
+              description: "Inbox: notify when the user's pull request is approved.",
+            },
+            notif_pr_changes_requested: {
+              type: "boolean",
+              description: "Inbox: notify when a reviewer requests changes on the user's pull request.",
+            },
+            notif_pr_merged: {
+              type: "boolean",
+              description: "Inbox: notify when the user's pull request is merged.",
+            },
+            notif_pr_checks_failed: {
+              type: "boolean",
+              description: "Inbox: notify when the CI fails on the user's pull request.",
             },
             notif_feedback: {
               type: "boolean",
@@ -270,12 +289,17 @@ export const ACCOUNT_NUMO_TOOLS = [
             notif_page: {
               type: "boolean",
               description:
-                "Inbox: notify on wiki-page activity — the user is mentioned in a page, someone comments on a page they wrote or on a thread they took part in, or the agent writes in one on their behalf.",
+                "Inbox: notify on wiki-page activity — the user is mentioned in a page, or someone comments on a page they wrote or on a thread they took part in.",
             },
             notif_numo: {
               type: "boolean",
               description:
                 "Inbox: receive the notes Numo writes for the user with notify_me, in conversations and routines.",
+            },
+            notif_code_agent: {
+              type: "boolean",
+              description:
+                "Banner and push: notify when a coding agent (Claude Code, Codex) finishes, fails or waits for the user in one of their conversations.",
             },
             email_onboarding: {
               type: "boolean",

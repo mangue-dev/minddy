@@ -31,7 +31,8 @@ const BOOLEAN_KEYS = [
   "smart_fill_objectives", "smart_fill_objective_name", "dictation_cleanup", "haptics",
   "theme_transparency", "code_auto_fix", "code_auto_merge", "code_auto_open_pr",
   "notif_assigned", "notif_mention", "notif_comment", "notif_agent", "notif_routine",
-  "notif_pull_request", "notif_feedback", "notif_page", "notif_numo",
+  "notif_pr_opened", "notif_pr_review_requested", "notif_pr_approved", "notif_pr_changes_requested", "notif_pr_merged", "notif_pr_checks_failed",
+  "notif_feedback", "notif_page", "notif_numo", "notif_code_agent",
   "cycles_enabled", "cycle_auto_capture_started", "cycle_auto_capture_completed",
 ] as const;
 

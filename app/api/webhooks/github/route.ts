@@ -40,6 +40,7 @@ import {
   type PullRequestUpsertOutcome,
 } from "@/lib/server/agent/pull-requests";
 import { handleForgePullRequestEvent } from "@/lib/server/git/pull-request-webhook";
+import { notifyPullRequestChecksFailed, notifyPullRequestOwners } from "@/lib/server/agent/pr-notify";
 import { recordPrCommentEditQuiet } from "@/lib/server/agent/pr-comment-edits";
 import {
   FAILED_CHECK_CONCLUSIONS,
@@ -182,6 +183,8 @@ interface PullRequestPayload {
   number?: number;
   merged?: boolean;
   merged_at?: string | null;
+  /** Set while auto-merge is on, and kept on the pull request it merged. */
+  auto_merge?: object | null;
   /** Before the merge this is GitHub's test merge commit: only read once merged. */
   merge_commit_sha?: string | null;
   html_url?: string;
@@ -388,7 +391,8 @@ async function handlePullRequest(payload: PullRequestEvent): Promise<void> {
       };
     },
     opened: action === "opened",
-    actorIsApp: async () => bot,
+    openedByBot: bot,
+    autoMerged: merged && !!pull?.auto_merge,
     actor: { accountId: actorAccountId(sender), login: sender?.login ?? null },
     pushedCommits: action === "synchronize",
     state,
@@ -484,11 +488,20 @@ async function handlePullRequestReview(
     });
   }
   if (payload.action !== "submitted") return;
+  const type = prActionForReview(payload.review ?? {});
+  const reviewer = payload.review?.user ?? payload.sender;
+  if ((type === "pr_approved" || type === "pr_changes_requested") &&
+    payload.repository?.full_name && payload.pull_request?.number != null) {
+    // A review bot's verdict counts too: it holds the merge like anyone's.
+    await notifyPullRequestOwners(await findPullRequestByNumber({
+      provider: "github", repoFullName: payload.repository.full_name, number: payload.pull_request.number,
+    }), type, { accountId: actorAccountId(reviewer), login: reviewer?.login ?? null });
+  }
   await recordGithubGesture({
-    type: prActionForReview(payload.review ?? {}),
+    type,
     number: payload.pull_request?.number,
     repoFullName: payload.repository?.full_name,
-    actor: payload.review?.user ?? payload.sender,
+    actor: reviewer,
     occurredAt: payload.review?.submitted_at ?? null,
   });
 }
@@ -741,10 +754,11 @@ function autoFixChecks(repoFullName: string | undefined, headSha: string | undef
 }
 
 /**
- * Failing CI is the one CI fact background Numo hears (MIN-926), for the PRs
- * at that head. Deduplicated per head in SQL.
+ * Failing CI is the one CI fact told outside the PR's page, for the PRs at
+ * that head: to background Numo (MIN-926), deduplicated per head in SQL, and
+ * to the people the PR belongs to (MIN-1341).
  */
-async function journalChecksFailed(
+async function announceChecksFailed(
   repoFullName: string | undefined,
   headSha: string | undefined,
   numbers: number[],
@@ -754,6 +768,7 @@ async function journalChecksFailed(
     // A suite reporting on an older commit says nothing about the PR now.
     if (pr.head_sha && pr.head_sha !== headSha) continue;
     await journalPullRequestSignal({ provider: "github", pullRequest: pr, type: "pr_checks_failed", headSha });
+    await notifyPullRequestChecksFailed(pr);
   }
 }
 
@@ -776,7 +791,7 @@ async function handleCheckSuite(payload: CheckSuiteEvent): Promise<void> {
     autoFixChecks(payload.repository?.full_name, payload.check_suite?.head_sha, numbers);
   }
   if (payload.action === "completed" && FAILED_CHECK_CONCLUSIONS.has(payload.check_suite?.conclusion ?? "")) {
-    await journalChecksFailed(payload.repository?.full_name, payload.check_suite?.head_sha, numbers);
+    await announceChecksFailed(payload.repository?.full_name, payload.check_suite?.head_sha, numbers);
   }
 }
 
@@ -801,7 +816,7 @@ async function handleStatus(payload: StatusEvent): Promise<void> {
   await broadcastChecksChanged(payload.repository?.full_name, payload.sha, []);
   if (payload.state !== "pending") autoFixChecks(payload.repository?.full_name, payload.sha, []);
   if (FAILED_STATUS_STATES.has(payload.state ?? "")) {
-    await journalChecksFailed(payload.repository?.full_name, payload.sha, []);
+    await announceChecksFailed(payload.repository?.full_name, payload.sha, []);
   }
 }
 
