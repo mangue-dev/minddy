@@ -1,3 +1,5 @@
+"use client";
+
 import { usePrInPanel } from "@/components/pull-requests/pr-compact";
 import type { ComponentProps } from "react";
 import { Skeleton as BaseSkeleton } from "@/components/ui/skeleton";
