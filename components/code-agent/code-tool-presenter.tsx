@@ -14,7 +14,7 @@ import {
 import {
   CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL, isCodeCompactionCall,
 } from "@/lib/code-agent/to-assistant-messages";
-import { TOOL_ICON_CLASS, toolCallIcon } from "@/components/assistant/tool-call-display";
+import { McpToolCallFigure, TOOL_ICON_CLASS, toolCallIcon, toolCallMcpConnectionId } from "@/components/assistant/tool-call-display";
 import { McpServiceLogo } from "@/components/mcp-service-logo";
 import { MinddyLogo } from "@/components/minddy-logo";
 import { MetaList } from "@/components/ui/meta-list";
@@ -90,6 +90,8 @@ export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
     family: (item) => {
       if (thread.subagents.has(item.id)) return "other";
       const minddy = minddyToolCall(item, codeToolOf(item));
+      // What a connected service's tool did is unknown, as in Numo's lines.
+      if (minddy?.name === "call_mcp_tool") return "other";
       if (minddy) return readsMinddy(minddy) ? "lookup" : "update";
       return codeToolCallFamily(item);
     },
@@ -107,7 +109,11 @@ export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
     figure: (item) => {
       const tool = codeToolOf(item);
       if (tool?.kind !== "mcp" || thread.subagents.has(item.id)) return null;
-      if (minddyToolCall(item, tool)) return <MinddyLogo className={cn(TOOL_ICON_CLASS, "h-4")} />;
+      const minddy = minddyToolCall(item, tool);
+      // Through minddy to a service the person connected there: that service is where it went.
+      const connectionId = minddy && toolCallMcpConnectionId(minddy);
+      if (connectionId) return <McpToolCallFigure connectionId={connectionId} />;
+      if (minddy) return <MinddyLogo className={cn(TOOL_ICON_CLASS, "h-4")} />;
       const service = mcpServiceForServerName(tool.server);
       return service ? <McpServiceLogo service={service} className={TOOL_ICON_CLASS} /> : null;
     },

@@ -850,7 +850,10 @@ export function AccountMcpClients() {
 
   const content = (
     <section className="space-y-5" aria-label={t("title")}>
-      <p className="text-sm text-muted-foreground">{t("routines")}</p>
+      <p className="text-sm text-muted-foreground">
+        {t("routines")}
+        {data?.connections.length ? ` ${t("codeAgents")}` : null}
+      </p>
       {finishing && (
         <p className="text-sm text-muted-foreground" role="status">
           {t("finishingSignIn")}

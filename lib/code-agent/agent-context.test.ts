@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { codeAgentContext } from "./agent-context";
+import { codeCliText } from "./cli-message";
 import { mentionLinks } from "@/lib/mention-link";
 import type { CodeWorkspaceRequest } from "./desktop";
 
@@ -43,6 +44,16 @@ describe("codeAgentContext", () => {
       worktree: true, git: true, project: true, ownFolder: null, branch: "minddy-3f2a9c81", minddy: true });
     expect(free).toContain("made for this conversation");
     expect(free).not.toContain("minddy issue 6");
+  });
+
+  it("points at the services the person connected in minddy, only with minddy's tools (MIN-1365)", () => {
+    const text = (minddy: boolean) => codeAgentContext({
+      workspace: null, worktree: false, git: true, project: true, ownFolder: null, branch: "main", minddy,
+    });
+    expect(text(true)).toContain("minddy_list_mcp_tools");
+    // The words a mention of a connection becomes for the CLI (cli-message.ts).
+    expect(text(true).replaceAll("<id>", ISSUE)).toContain(codeCliText(`[@](mention:mcp/${ISSUE})`));
+    expect(text(false)).not.toContain("minddy_list_mcp_tools");
   });
 
   it("asks for typed mentions the conversation can draw, only where minddy's tools give the ids (MIN-1325)", () => {

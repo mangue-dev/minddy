@@ -84,6 +84,12 @@ describe("minddyCallLabel", () => {
       .toBe("Project created: “Shop”");
   });
 
+  it("names the tool of a connected service rather than minddy's relay", () => {
+    const args = { connection_id: PAGE, tool: "search_issues", arguments: { q: "crash" } };
+    expect(label("minddy_call_mcp_tool", args, "2 errors")).toContain("search_issues");
+    expect(label("minddy_call_mcp_tool", args, "no", { ok: false })).toContain("search_issues");
+  });
+
   it("says in French how many issues a project gave, and which list could not be read", () => {
     const said = (output: unknown, ok = true) =>
       label("minddy_list_issues", { project_id: PROJECT }, output, { earlier: inWebsite, french: true, ok });

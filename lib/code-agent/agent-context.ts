@@ -53,6 +53,9 @@ const MENTIONS_INSTRUCTIONS = `In your messages, always name a minddy record by 
  */
 const PULL_REQUEST_OPTIONS = `In minddy, the person sets for each pull request whether it merges once ready (auto-merge) and whether you fix its failing CI (auto-fix). This comes before the repository's instructions and your habits. After a push, do not turn on auto-merge, do not wait for the CI, watch it or schedule a check, nor say you will, unless they ask for it in this conversation: with auto-fix on, minddy messages you if it fails.`;
 
+/** The services the person connected in minddy (MIN-1365), which the CLI's own list of servers does not show. */
+const MCP_CONNECTIONS_INSTRUCTIONS = "The person may have connected other services in minddy, such as an error tracker or a wiki. When a request needs a service you have no tool for, or a message names a \"minddy MCP server <id>\", look with minddy_list_mcp_tools and call its tools with minddy_call_mcp_tool; that id is the connection_id. Prefer your own server for a service you already have.";
+
 /** A routine's run (MIN-1362): what it would ask is answered without anyone reading it. */
 const ROUTINE_INSTRUCTIONS = "This conversation is a run of a routine: minddy started it on a schedule, and nobody is following it. Do not ask questions and do not wait for a confirmation or an approval: whatever you ask is answered automatically. When something is unclear, take the most reasonable option and say so. When a step cannot be done, or would destroy something the instructions do not mention, leave it out and carry on with the rest. End with a short message on what you did and what is left to do: the person reads it later, in the routine's history.";
 
@@ -128,7 +131,7 @@ export function codeAgentContext({ workspace, project, ownFolder, worktree, git,
       ? `This conversation is about minddy issue ${workspace.issueId}. Read its description, plan and comments with minddy's MCP tools (minddy_get_issue) when the request depends on them.`
       : `This conversation is about minddy issue ${workspace.issueId}.`);
   }
-  if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.", MENTIONS_INSTRUCTIONS);
+  if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.", MCP_CONNECTIONS_INSTRUCTIONS, MENTIONS_INSTRUCTIONS);
   if (git && ownFolder === null) lines.push(
     "When you open a pull request, open it from the branch you committed its work on: minddy finds it by its head branch and shows it in the conversation, which can have several.",
     PULL_REQUEST_OPTIONS,

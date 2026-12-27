@@ -34,6 +34,9 @@ function impactSummary(annotations: DiscoveryAnnotations): string {
       ? "Read-only in Minddy; may read a connected service."
       : "Read-only; does not change Minddy data.";
   }
+  if (annotations.destructiveHint && annotations.openWorldHint) {
+    return "Acts on a connected service and may change or remove data there.";
+  }
   if (annotations.destructiveHint) {
     return "Changes Minddy data and may revoke or remove the target.";
   }

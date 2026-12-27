@@ -839,7 +839,7 @@ export function toolCallMcpConnectionId(item: Pick<ToolCallItem, "name" | "argum
 /** The figure of an MCP line: the connection's own logo (its catalog mark or
  * its site's favicon, MIN-1036), the plug while connections load or when the
  * connection is gone. */
-function McpToolCallFigure({ connectionId }: { connectionId: string }) {
+export function McpToolCallFigure({ connectionId }: { connectionId: string }) {
   const userId = useAuthOptional()?.user?.id;
   const { data } = useMcpConnections(userId);
   const connection = data?.connections.find((candidate) => candidate.id === connectionId);

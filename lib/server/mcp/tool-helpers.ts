@@ -91,6 +91,15 @@ export function getUserId(extra: ToolExtra): string | null {
   return typeof userId === "string" ? userId : null;
 }
 
+/**
+ * The caller's own computer, when minddy started the agent there (MIN-1292):
+ * null for any other MCP client, and for a teammate's agent on a shared runner.
+ */
+export function machineIdOf(extra: ToolExtra): string | null {
+  const machineId = extra.http?.authInfo?.extra?.machineId;
+  return typeof machineId === "string" && machineId ? machineId : null;
+}
+
 const RATE_LIMIT = { limit: 120, windowMs: 60_000 };
 
 /** Auth and rate limit, called at the top of each tool. keyId is the acting

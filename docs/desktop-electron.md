@@ -815,6 +815,18 @@ own permission settings in each CLI apply to these tools. Without a token or a
 connection, the session still runs and the conversation says that minddy's
 tools are missing.
 
+The same server gives the agent the person's MCP connections (Settings → MCP →
+MCP for Numo, MIN-1365), with `minddy_list_mcp_tools` and
+`minddy_call_mcp_tool`
+([mcp-connection-tools.ts](../lib/server/mcp/mcp-connection-tools.ts)). minddy's
+server makes the call through the executor Numo uses, so no credential of the
+service reaches the computer and an installed app or runner needs no update.
+The two tools answer only a token that names one of the person's own computers
+(`oauth_grants.machine_id`) and is not limited to a project: an external MCP
+client, a teammate's conversation and a computer that was ever shared are
+refused. A CLI sees one tool whatever the service does with the call, hence its
+destructive annotation: a CLI that asks before a write asks for it.
+
 OpenCode runs as one `opencode serve` process on 127.0.0.1, shared by every
 OpenCode session of the app.
 
