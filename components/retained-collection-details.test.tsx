@@ -127,6 +127,8 @@ vi.mock("@/components/issue-indicators", () => ({ ObjectiveStatusIndicator: () =
 
 let root: Root; let host: HTMLDivElement; let client: QueryClient; let routine: Routine; let objective: Objective;
 beforeEach(() => {
+  // The routine's mode tabs measure their indicator, which jsdom cannot do.
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true); state.reset.mockClear(); state.toast.mockClear(); state.push.mockClear(); state.runs = [];
   routine = { id: "routine", project_id: "project", title: "Saved routine", prompt: "Saved instruction", enabled: true, prompt_mentions: [],
     frequency: "daily", hour: 9, minute: 0, weekdays: [], days_of_month: [], timezone: "UTC", next_run_at: null, max_spend_percent: 15, owner_id: "owner", base_branch: null, last_run_at: null, last_error: null,
