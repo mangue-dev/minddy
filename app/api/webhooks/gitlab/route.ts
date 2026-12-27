@@ -35,6 +35,7 @@ import {
   type PullRequestUpsertOutcome,
 } from "@/lib/server/agent/pull-requests";
 import { handleForgePullRequestEvent } from "@/lib/server/git/pull-request-webhook";
+import { notifyPullRequestChecksFailed } from "@/lib/server/agent/pr-notify";
 import { handleForgeNumoMention } from "@/lib/server/agent/pr-mention";
 import { syncPrCommentToIssues } from "@/lib/server/agent/pr-comment-sync";
 import { mirrorFromGitlabNote, type GitlabNoteSource } from "@/lib/pr-comment-mirror";
@@ -145,6 +146,8 @@ interface MergeRequestAttributes {
   /** THE TIME of the transition — present when the action carried it out. */
   merged_at?: string | null;
   closed_at?: string | null;
+  /** Auto-merge is on, or was when it merged. */
+  merge_when_pipeline_succeeds?: boolean;
   /** The commits a merge produced on the target branch. */
   merge_commit_sha?: string | null;
   squash_commit_sha?: string | null;
@@ -309,7 +312,9 @@ async function handleMergeRequest(
       return { pullRequest: ingestion.row, reviewerLogins: newReviewers };
     },
     opened: action === "open",
-    actorIsApp: actorIsServiceAccount,
+    // The account that linked the repository is a person's: only they are left out.
+    openedByBot: false,
+    autoMerged: attrs.merge_when_pipeline_succeeds === true,
     actor: { accountId: actorAccountId(payload.user), login: payload.user?.username ?? null },
     // `oldrev` is the only `update` that carries a push.
     pushedCommits: !!attrs.oldrev,
@@ -503,11 +508,13 @@ async function handlePipeline(
     });
   }
   // Failing CI on a merge request reaches background Numo (MIN-926), once
-  // per head commit. A pipeline on an older commit says nothing about the MR.
+  // per head commit, and the people it belongs to (MIN-1341). A pipeline on an
+  // older commit says nothing about the MR.
   if (status !== "failed" || iid == null || !sha) return;
   const pr = await findPullRequestByNumber({ provider: "gitlab", repoFullName, number: iid });
   if (pr && (!pr.head_sha || pr.head_sha === sha)) {
     await journalPullRequestSignal({ provider: "gitlab", pullRequest: pr, type: "pr_checks_failed", headSha: sha });
+    await notifyPullRequestChecksFailed(pr);
   }
 }
 

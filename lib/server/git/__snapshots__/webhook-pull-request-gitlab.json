@@ -62,13 +62,13 @@
           "head_sha": "sha-head"
         },
         {
-          "actor": {
-            "accountId": "3",
-            "login": "jdoe"
-          }
+          "accountId": "3",
+          "login": "jdoe"
         }
       ]
     ],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "gitlab",
@@ -144,7 +144,25 @@
       }
     ],
     "journal": [],
-    "opened": [],
+    "opened": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04 11:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        {
+          "accountId": "900",
+          "login": "minddy-service"
+        }
+      ]
+    ],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "gitlab",
@@ -220,6 +238,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "gitlab",
@@ -298,6 +318,125 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04 12:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        "pr_merged",
+        {
+          "accountId": "3",
+          "login": "jdoe"
+        },
+        {
+          "automatic": false
+        }
+      ]
+    ],
+    "ticketSync": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": "pr_accepted",
+        "accountId": "3",
+        "login": "jdoe",
+        "occurredAt": "2026-10-04 12:00:00 UTC"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "merged by auto-merge": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 12:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04 12:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "updated_at": "2026-10-04 12:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "reviewRequested": [],
+    "owners": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04 12:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        "pr_merged",
+        {
+          "accountId": "3",
+          "login": "jdoe"
+        },
+        {
+          "automatic": true
+        }
+      ]
+    ],
     "ticketSync": [
       {
         "provider": "gitlab",
@@ -375,6 +514,28 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04 12:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        "pr_merged",
+        {
+          "accountId": "900",
+          "login": "minddy-service"
+        },
+        {
+          "automatic": false
+        }
+      ]
+    ],
     "ticketSync": [
       {
         "provider": "gitlab",
@@ -450,6 +611,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "gitlab",
@@ -525,6 +688,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "gitlab",
@@ -601,6 +766,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "gitlab",
@@ -693,6 +860,27 @@
       }
     ],
     "opened": [],
+    "reviewRequested": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04 16:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        [
+          "asked"
+        ],
+        {
+          "accountId": "3",
+          "login": "jdoe"
+        }
+      ]
+    ],
+    "owners": [],
     "ticketSync": [],
     "liveById": [
       [
@@ -757,6 +945,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [],
     "liveById": [
       [
@@ -777,6 +967,23 @@
     "backfills": [],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open"
+        },
+        "pr_approved",
+        {
+          "accountId": "3",
+          "login": "jdoe"
+        }
+      ]
+    ],
     "ticketSync": [
       {
         "provider": "gitlab",
@@ -810,6 +1017,8 @@
     "backfills": [],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [],
     "liveById": [],
     "liveByNumber": [
@@ -857,6 +1066,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [],
     "liveById": [],
     "liveByNumber": [],
@@ -894,6 +1105,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [],
     "liveById": [],
     "liveByNumber": [],

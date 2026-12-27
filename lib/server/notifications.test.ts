@@ -85,12 +85,22 @@ function stubService(opts: {
 }) {
   const inserted: unknown[] = [];
   const upserted: unknown[] = [];
+  const deleted: Record<string, unknown>[] = [];
   const projectOwners = opts.projectOwners ?? { p1: ALICE };
   const memberships = opts.memberships ?? [{ project_id: "p1", user_id: BOB }];
   const service = {
     from: (table: string) => {
       if (table === "notifications") {
         return {
+          delete: () => {
+            const filters: Record<string, unknown> = {};
+            deleted.push(filters);
+            const chain = {
+              eq: (column: string, value: unknown) => { filters[column] = value; return chain; },
+              or: (filter: string) => { filters.or = filter; return Promise.resolve({ error: null }); },
+            };
+            return chain;
+          },
           insert: (rows: unknown[]) => {
             inserted.push(...rows);
             if (opts.insertThrow) return Promise.reject(opts.insertThrow);
@@ -160,7 +170,7 @@ function stubService(opts: {
       },
     },
   } as unknown as SupabaseClient;
-  return { service, inserted, upserted };
+  return { service, inserted, upserted, deleted };
 }
 
 const pageMentionRow = (userId: string) => ({
@@ -315,6 +325,39 @@ describe("insertNotifications — volet push (MIN-183)", () => {
     ]);
     expect(H.after).not.toHaveBeenCalled();
     expect(H.sendPushToUser).not.toHaveBeenCalled();
+  });
+
+  it("lets news about a pull request take the place of what was not read about it", async () => {
+    const { service, upserted, deleted } = stubService({});
+    const merged = { ...pullRequestOpenedRow(ALICE), type: "pr_merged" as const };
+
+    await insertNotifications(service, [merged], { replacePullRequestLine: true });
+    await runScheduledWork();
+
+    expect(deleted).toEqual([
+      { user_id: ALICE, pull_request_id: "pr-1", or: "read_at.is.null,type.eq.pr_merged" },
+    ]);
+    expect(upserted).toEqual([expect.objectContaining({ rows: [merged] })]);
+    expect(H.sendPushToUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an unread CI failure as it is: every failing suite of a commit reports", async () => {
+    const { service, deleted } = stubService({ upsertedRows: [] });
+
+    await insertNotifications(service, [{ ...pullRequestOpenedRow(ALICE), type: "pr_checks_failed" }],
+      { replacePullRequestLine: true });
+    await runScheduledWork();
+
+    expect(deleted[0].or).toBe(
+      "and(read_at.is.null,type.neq.pr_checks_failed),and(read_at.not.is.null,type.eq.pr_checks_failed)");
+    expect(H.sendPushToUser).not.toHaveBeenCalled();
+  });
+
+  it("leaves the earlier lines of someone who turned that pull request event off", async () => {
+    const { service, upserted, deleted } = stubService({ prefs: { [ALICE]: { notif_pr_merged: false } } });
+    await insertNotifications(service, [{ ...pullRequestOpenedRow(ALICE), type: "pr_merged" }],
+      { replacePullRequestLine: true });
+    expect([deleted, upserted]).toEqual([[], []]);
   });
 
   it("rechecks access before a deferred push reaches a removed member", async () => {

@@ -87,6 +87,8 @@ const spies = vi.hoisted(() => ({
   backfill: vi.fn(),
   journal: vi.fn(),
   notifyOpened: vi.fn(),
+  notifyReviewRequested: vi.fn(),
+  notifyOwners: vi.fn(),
   apply: vi.fn(),
   broadcastById: vi.fn(),
   broadcastByNumber: vi.fn(),
@@ -112,7 +114,12 @@ vi.mock("@/lib/server/agent/pr-comment-sync", () => ({
   syncPrCommentToIssues: async () => {},
 }));
 vi.mock("@/lib/server/agent/pr-comment-edits", () => ({ recordPrCommentEditQuiet: spies.commentEdit }));
-vi.mock("@/lib/server/agent/pr-opened-notify", () => ({ notifyPullRequestOpened: spies.notifyOpened }));
+vi.mock("@/lib/server/agent/pr-notify", () => ({
+  notifyPullRequestOpened: spies.notifyOpened,
+  notifyPullRequestReviewRequested: spies.notifyReviewRequested,
+  notifyPullRequestOwners: spies.notifyOwners,
+  notifyPullRequestChecksFailed: async () => {},
+}));
 vi.mock("@/lib/server/agent/pr-activity", () => ({
   applyForgePrToIssue: spies.apply,
   isPrActionEcho: async () => false,
@@ -149,15 +156,20 @@ function answerUpserts(outcome: Outcome) {
 
 function effects() {
   const calls = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((call) => call[0] ?? null);
+  // Copied: a mock not called yet keeps its array across a clear, and a later
+  // scenario would write into the effects of this one.
+  const allCalls = (spy: { mock: { calls: unknown[][] } }) => [...spy.mock.calls];
   return {
     upserts: calls(spies.upsert),
-    reconciles: spies.reconcile.mock.calls,
-    follows: spies.follow.mock.calls,
+    reconciles: allCalls(spies.reconcile),
+    follows: allCalls(spies.follow),
     backfills: calls(spies.backfill),
     journal: calls(spies.journal),
-    opened: spies.notifyOpened.mock.calls,
+    opened: allCalls(spies.notifyOpened),
+    reviewRequested: allCalls(spies.notifyReviewRequested),
+    owners: allCalls(spies.notifyOwners),
     ticketSync: calls(spies.apply),
-    liveById: spies.broadcastById.mock.calls,
+    liveById: allCalls(spies.broadcastById),
     liveByNumber: calls(spies.broadcastByNumber),
     commentEdits: calls(spies.commentEdit),
   };
@@ -210,6 +222,7 @@ const GITHUB_SCENARIOS: Record<string, { body: unknown; stale?: boolean; storedU
   "opened by the App bot": { body: ghEvent("opened", {}, { sender: botSender }) },
   "closed without merging": { body: ghEvent("closed", { state: "closed", closed_at: "2026-10-04T12:00:00Z", updated_at: "2026-10-04T12:00:00Z" }) },
   "closed by a merge": { body: ghEvent("closed", { state: "closed", merged: true, merged_at: "2026-10-04T12:00:00Z", closed_at: "2026-10-04T12:00:00Z", updated_at: "2026-10-04T12:00:00Z" }) },
+  "closed by auto-merge": { body: ghEvent("closed", { state: "closed", merged: true, merged_at: "2026-10-04T12:00:00Z", updated_at: "2026-10-04T12:00:00Z", auto_merge: { merge_method: "squash" } }) },
   "closed by the App bot": { body: ghEvent("closed", { state: "closed", merged: true, merged_at: "2026-10-04T12:00:00Z", updated_at: "2026-10-04T12:00:00Z" }, { sender: botSender }) },
   "reopened": { body: ghEvent("reopened", { updated_at: "2026-10-04T13:00:00Z" }) },
   "synchronize": { body: ghEvent("synchronize", { head: { ref: "min-5-search", sha: "sha-head-2" }, updated_at: "2026-10-04T14:00:00Z" }) },
@@ -253,6 +266,7 @@ const GITLAB_SCENARIOS: Record<string, { body: unknown; stale?: boolean; storedU
   "opened by the service account": { body: glEvent({}, serviceUser) },
   "closed": { body: glEvent({ action: "close", state: "closed", closed_at: "2026-10-04 12:00:00 UTC", updated_at: "2026-10-04 12:00:00 UTC" }) },
   "merged by a person": { body: glEvent({ action: "merge", state: "merged", merged_at: "2026-10-04 12:00:00 UTC", updated_at: "2026-10-04 12:00:00 UTC", merge_commit_sha: "sha-merge", squash_commit_sha: "sha-squash" }) },
+  "merged by auto-merge": { body: glEvent({ action: "merge", state: "merged", merged_at: "2026-10-04 12:00:00 UTC", updated_at: "2026-10-04 12:00:00 UTC", merge_when_pipeline_succeeds: true }) },
   "merged by the service account": { body: glEvent({ action: "merge", state: "merged", merged_at: "2026-10-04 12:00:00 UTC", updated_at: "2026-10-04 12:00:00 UTC", merge_commit_sha: "sha-merge" }, serviceUser) },
   "reopened": { body: glEvent({ action: "reopen", updated_at: "2026-10-04 13:00:00 UTC" }) },
   "updated by a push (oldrev)": { body: glEvent({ action: "update", oldrev: "sha-old", last_commit: { id: "sha-head-2" }, updated_at: "2026-10-04 14:00:00 UTC" }) },

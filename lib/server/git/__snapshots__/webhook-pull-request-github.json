@@ -64,13 +64,13 @@
           "head_sha": "sha-head"
         },
         {
-          "actor": {
-            "accountId": "41",
-            "login": "octocat"
-          }
+          "accountId": "41",
+          "login": "octocat"
         }
       ]
     ],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "github",
@@ -149,6 +149,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "github",
@@ -227,6 +229,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "github",
@@ -307,6 +311,130 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04T12:00:00Z",
+          "head_sha": "sha-head"
+        },
+        "pr_merged",
+        {
+          "accountId": "41",
+          "login": "octocat"
+        },
+        {
+          "automatic": false
+        }
+      ]
+    ],
+    "ticketSync": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": "pr_accepted",
+        "accountId": "41",
+        "login": "octocat",
+        "occurredAt": "2026-10-04T12:00:00Z"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "closed by auto-merge": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": "2026-10-04T12:00:00Z",
+        "updatedAt": "2026-10-04T12:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04T12:00:00Z",
+          "head_sha": "sha-head"
+        },
+        [
+          "sha-merge"
+        ]
+      ]
+    ],
+    "follows": [
+      [
+        "github",
+        "acme/app",
+        1
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "updated_at": "2026-10-04T12:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "reviewRequested": [],
+    "owners": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04T12:00:00Z",
+          "head_sha": "sha-head"
+        },
+        "pr_merged",
+        {
+          "accountId": "41",
+          "login": "octocat"
+        },
+        {
+          "automatic": true
+        }
+      ]
+    ],
     "ticketSync": [
       {
         "provider": "github",
@@ -387,6 +515,28 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04T12:00:00Z",
+          "head_sha": "sha-head"
+        },
+        "pr_merged",
+        {
+          "accountId": "99",
+          "login": "minddy[bot]"
+        },
+        {
+          "automatic": false
+        }
+      ]
+    ],
     "ticketSync": [
       {
         "provider": "github",
@@ -465,6 +615,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "github",
@@ -543,6 +695,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "github",
@@ -622,6 +776,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "github",
@@ -700,6 +856,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [
       {
         "provider": "github",
@@ -778,6 +936,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [],
     "liveById": [
       [
@@ -870,6 +1030,25 @@
       }
     ],
     "opened": [],
+    "reviewRequested": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open"
+        },
+        [
+          "reviewer"
+        ],
+        {
+          "accountId": "41",
+          "login": "octocat"
+        }
+      ]
+    ],
+    "owners": [],
     "ticketSync": [],
     "liveById": [
       [
@@ -937,6 +1116,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [],
     "liveById": [
       [
@@ -957,6 +1138,8 @@
     "backfills": [],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [],
     "liveById": [],
     "liveByNumber": [
@@ -1007,6 +1190,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [],
     "liveById": [],
     "liveByNumber": [],
@@ -1047,6 +1232,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [],
     "liveById": [],
     "liveByNumber": [],
@@ -1102,6 +1289,25 @@
       }
     ],
     "opened": [],
+    "reviewRequested": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open"
+        },
+        [
+          "reviewer"
+        ],
+        {
+          "accountId": "41",
+          "login": "octocat"
+        }
+      ]
+    ],
+    "owners": [],
     "ticketSync": [],
     "liveById": [],
     "liveByNumber": [],
@@ -1142,6 +1348,8 @@
     ],
     "journal": [],
     "opened": [],
+    "reviewRequested": [],
+    "owners": [],
     "ticketSync": [],
     "liveById": [],
     "liveByNumber": [],

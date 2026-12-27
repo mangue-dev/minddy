@@ -3,6 +3,7 @@ import "server-only";
 import { buildAutoFixMessage } from "@/lib/code-agent/auto-fix-message";
 import { CODE_AUTO_FIX_MAX_ATTEMPTS } from "@/lib/code-agent/sessions";
 import { prIdentifier } from "@/lib/repo-providers";
+import { notifyPullRequestChecksFailed } from "@/lib/server/agent/pr-notify";
 import { resolvePrScope, type PrScope } from "@/lib/server/agent/pr-scope";
 import { findPullRequest, rowProvider, type PullRequestRow } from "@/lib/server/agent/pull-requests";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -171,7 +172,12 @@ async function runAutoFix(userId: string, link: AutoFixLink, pullRequest: PullRe
   const attempt = resend ? link.auto_fix_attempts : link.auto_fix_attempts + 1;
   const claimed = { auto_fix_attempts: attempt, auto_fix_head_sha: headSha, auto_fix_command_id: null };
   // Several events tell the same red CI: the first one to write it sends the message.
-  if (!(await moveAutoFix(link, claimed)) || attempt > CODE_AUTO_FIX_MAX_ATTEMPTS) return;
+  if (!(await moveAutoFix(link, claimed))) return;
+  if (attempt > CODE_AUTO_FIX_MAX_ATTEMPTS) {
+    // It gives up: from here the red CI is its owner's to know.
+    await notifyPullRequestChecksFailed(pullRequest);
+    return;
+  }
 
   const release = () => moveAutoFix({ ...link, ...claimed }, {
     auto_fix_attempts: link.auto_fix_attempts, auto_fix_head_sha: link.auto_fix_head_sha,

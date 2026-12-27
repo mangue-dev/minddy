@@ -8,7 +8,9 @@ import type { RepoProviderId } from "@/lib/repo-providers";
 import { applyForgePrToIssue } from "@/lib/server/agent/pr-activity";
 import { backfillPendingPrComments } from "@/lib/server/agent/pr-comment-sync";
 import { broadcastPrChanged, broadcastPrChangedByNumber } from "@/lib/server/agent/pr-live";
-import { notifyPullRequestOpened } from "@/lib/server/agent/pr-opened-notify";
+import {
+  notifyPullRequestOpened, notifyPullRequestOwners, notifyPullRequestReviewRequested,
+} from "@/lib/server/agent/pr-notify";
 import {
   findPullRequestByNumber,
   type PullRequestUpsertOutcome,
@@ -47,8 +49,10 @@ export interface ForgePullRequestEvent {
   } | null>;
   /** The delivery opened the pull request. */
   opened: boolean;
-  /** The actor is minddy's own account: its gestures are already traced. */
-  actorIsApp: () => Promise<boolean>;
+  /** A bot opened it (GitHub): its pull requests are not announced. */
+  openedByBot: boolean;
+  /** The forge merged it by itself once it was ready. */
+  autoMerged: boolean;
   actor: { accountId: string | null; login: string | null };
   /** The delivery carried new commits: the commits tab moves too. */
   pushedCommits: boolean;
@@ -102,14 +106,20 @@ export async function handleForgePullRequestEvent(event: ForgePullRequestEvent):
       type: "pr_review_requested",
       reviewerLogins: request.reviewerLogins,
     });
+    await notifyPullRequestReviewRequested(request.pullRequest, request.reviewerLogins, event.actor);
   }
 
   if (stale) return;
 
-  // Inbox: a human pull request has no run, so the author-of-a-run
-  // notifications never reach it; it is the one nobody knew about.
-  if (event.opened && !(await event.actorIsApp())) {
-    await notifyPullRequestOpened(ingested, { actor: event.actor });
+  // Inbox. Before the echo guards: whoever acts from minddy acts under their
+  // own forge account, and hears nothing of their own gesture.
+  if (event.opened && !event.openedByBot) {
+    await notifyPullRequestOpened(ingested, event.actor);
+  } else if (event.actionType === "pr_accepted") {
+    await notifyPullRequestOwners(ingested, "pr_merged", event.actor, { automatic: event.autoMerged });
+  } else if (event.actionType === "pr_approved") {
+    await notifyPullRequestOwners(ingested ?? await findPullRequestByNumber({ provider, repoFullName, number }),
+      "pr_approved", event.actor);
   }
 
   // Direct: the header moved. The conversation moves with it, since it carries

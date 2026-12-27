@@ -127,8 +127,13 @@ vi.mock("@/lib/server/agent/pr-activity", () => ({
   recordForgePrGesture,
   notifyForgePrAction: async () => {},
 }));
-vi.mock("@/lib/server/agent/pr-opened-notify", () => ({
+const notifyPullRequestOwners = vi.fn(async (..._args: unknown[]) => {});
+const notifyPullRequestChecksFailed = vi.fn(async (..._args: unknown[]) => {});
+vi.mock("@/lib/server/agent/pr-notify", () => ({
   notifyPullRequestOpened: async () => {},
+  notifyPullRequestReviewRequested: async () => {},
+  notifyPullRequestOwners,
+  notifyPullRequestChecksFailed,
 }));
 const findPullRequestByNumber = vi.fn(async (): Promise<Record<string, unknown> | null> => null);
 const upsertPullRequestWithOutcome = vi.fn(
@@ -673,6 +678,25 @@ describe("POST /api/webhooks/github", () => {
     }));
   });
 
+  it("tells the people a pull request belongs to about a verdict, a bot's included, not about a remark", async () => {
+    const row = { id: "pr-1", number: 7 };
+    findPullRequestByNumber.mockResolvedValue(row);
+    notifyPullRequestOwners.mockClear();
+    const review = (state: string, type = "User") => githubPOST(githubRequest({
+      event: "pull_request_review",
+      body: { action: "submitted", review: { id: 78, state, body: "Text", user: { id: 41, login: "octocat", type } },
+        pull_request: { number: 7 }, repository: { full_name: "acme/app" } },
+    }));
+    await review("commented");
+    expect(notifyPullRequestOwners).not.toHaveBeenCalled();
+    await review("approved");
+    await review("changes_requested", "Bot");
+    const reviewer = { accountId: "41", login: "octocat" };
+    expect(notifyPullRequestOwners.mock.calls).toEqual([
+      [row, "pr_approved", reviewer], [row, "pr_changes_requested", reviewer],
+    ]);
+  });
+
   it("synchronizes a GitHub blocking dependency", async () => {
     const response = await githubPOST(
       githubRequest({
@@ -911,8 +935,9 @@ describe("forge signals for background Numo (MIN-926)", () => {
     expect(journalPullRequestSignal).not.toHaveBeenCalled();
   });
 
-  it("journals a failed check suite on the PR's current head only", async () => {
+  it("journals and announces a failed check suite on the PR's current head only", async () => {
     findPullRequestByNumber.mockResolvedValue(pr);
+    notifyPullRequestChecksFailed.mockClear();
     const suite = (conclusion: string, headSha: string) => githubRequest({
       event: "check_suite",
       body: { action: "completed", repository, check_suite: { head_sha: headSha, conclusion, pull_requests: [{ number: 7 }] } },
@@ -924,6 +949,7 @@ describe("forge signals for background Numo (MIN-926)", () => {
     await vi.waitFor(() => expect(journalPullRequestSignal).toHaveBeenCalledWith(expect.objectContaining({
       type: "pr_checks_failed", headSha: "head-2", pullRequest: expect.objectContaining({ id: "pr-1" }),
     })));
+    await vi.waitFor(() => expect(notifyPullRequestChecksFailed).toHaveBeenCalledExactlyOnceWith(pr));
   });
 
   it("finds the PR of a failed commit status by its SHA", async () => {

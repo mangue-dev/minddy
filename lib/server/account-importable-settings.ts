@@ -15,7 +15,9 @@ import {
 import { DICTATION_CLEANUP_META_KEY } from "@/lib/dictation-context";
 import { DICTATION_VOCABULARY_META_KEY } from "@/lib/dictation-vocabulary";
 import { HAPTICS_META_KEY } from "@/lib/mobile/haptics";
-import { NOTIFICATION_CATEGORIES, NOTIFICATION_CATEGORY_META_KEYS } from "@/lib/notification-prefs";
+import {
+  FORMER_PULL_REQUEST_SWITCH, NOTIFICATION_CATEGORIES, NOTIFICATION_CATEGORY_META_KEYS,
+} from "@/lib/notification-prefs";
 import { PRODUCT_EMAIL_CATEGORIES, PRODUCT_EMAIL_CATEGORY_META_KEYS } from "@/lib/product-email-prefs";
 import { NUMO_BACKGROUND_META_KEY } from "@/lib/numo-background";
 import { NUMO_DEFAULT_STATUS_OPTIONS } from "@/lib/numo-default-status";
@@ -74,6 +76,8 @@ export const IMPORTABLE_ACCOUNT_SETTINGS: readonly ImportableSetting[] = [
     SMART_FILL_OBJECTIVES_META_KEY, SMART_FILL_OBJECTIVE_NAME_META_KEY, ISSUE_INDEXING_META_KEY,
     CYCLES_ENABLED_META_KEY, CYCLE_AUTO_CAPTURE_STARTED_META_KEY, CYCLE_AUTO_CAPTURE_COMPLETED_META_KEY,
     ...NOTIFICATION_CATEGORIES.map((category) => NOTIFICATION_CATEGORY_META_KEYS[category]),
+    // Read, no longer written: an older archive says it for all six pull request switches.
+    FORMER_PULL_REQUEST_SWITCH,
     ...PRODUCT_EMAIL_CATEGORIES.map((category) => PRODUCT_EMAIL_CATEGORY_META_KEYS[category]),
     NUMO_MEMORY_META_KEY, NUMO_BACKGROUND_META_KEY,
     DICTATION_CLEANUP_META_KEY, HAPTICS_META_KEY, THEME_TRANSPARENCY_META_KEY,

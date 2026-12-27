@@ -263,6 +263,10 @@ vi.mock("@/lib/server/project-access", () => ({
 }));
 // A routine's instruction is read as saved, and its owner's inbox is a list.
 vi.mock("@/lib/server/routine-occurrences", () => ({ withLatestInstruction: async (routine: unknown) => routine }));
+const prNotify = vi.hoisted(() => ({ openedByAgent: vi.fn(), checksFailed: vi.fn() }));
+vi.mock("@/lib/server/agent/pr-notify", () => ({
+  notifyPullRequestOpenedByAgent: prNotify.openedByAgent, notifyPullRequestChecksFailed: prNotify.checksFailed,
+}));
 vi.mock("@/lib/server/routine-hooks", () => ({
   notifyRoutineLaunchFailure: (routine: { id: string }) => { state.routineFailures.push(routine.id); },
 }));
@@ -1831,12 +1835,16 @@ describe("fixing a pull request's CI without being asked (MIN-1252)", () => {
     await ciEnded(red, "sha-1");
     await ciEnded(red, "sha-2");
     await ciEnded({ state: "success", checks: [] }, "sha-3");
+    prNotify.checksFailed.mockClear();
     for (const sha of ["sha-4", "sha-5", "sha-6"]) await ciEnded(red, sha);
     expect(commands()).toHaveLength(5);
     expect(await shown(id)).toBe("on");
+    expect(prNotify.checksFailed).not.toHaveBeenCalled();
 
     await ciEnded(red, "sha-7");
     expect(await shown(id)).toBe("stopped");
+    // Nothing fixes it any more: its owner hears of the red CI.
+    expect(prNotify.checksFailed).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: PULL_REQUEST }));
     await ciEnded({ state: "success", checks: [] }, "sha-8");
     await ciEnded(red, "sha-9");
     expect(commands()).toHaveLength(5);
@@ -2081,8 +2089,11 @@ describe("the account's preferences for the pull requests its agents open (MIN-1
       await vi.waitFor(() => expect(link(other)).toMatchObject({ auto_fix: true }));
 
       // The command and its result come in two batches, before the end of the turn.
+      prNotify.openedByAgent.mockClear();
       await send(opener, [finished(1, 0)]);
       await vi.waitFor(() => expect(link(opener)).toMatchObject({ opened: true, auto_fix: true }));
+      // The forge named the owner's own account: only this tells them it is there.
+      expect(prNotify.openedByAgent).toHaveBeenCalledExactlyOnceWith(PULL_REQUEST, OWNER);
       expect(link(other)).toMatchObject({ opened: false, auto_fix: false, auto_merge_head_sha: null });
       expect(state.db.tables.code_sessions.find((item) => item.id === opener)!.pull_request_id).toBe(PULL_REQUEST);
       await settle();
@@ -2590,6 +2601,12 @@ describe("an agent that hands its conversation back (MIN-1304)", () => {
   it("carries the question it asks", async () => {
     await handBack([finished[0], question], { status: "waiting_input" });
     expect(state.pushed.map(({ payload }) => payload.body)).toEqual(["Which parser?"]);
+  });
+
+  it("stays silent for an owner who turned code agents off", async () => {
+    state.preferences = { notif_code_agent: false };
+    await handBack(finished);
+    expect(state.pushed).toEqual([]);
   });
 
   it("leaves it to a desktop app that is online", async () => {

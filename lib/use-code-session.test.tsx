@@ -28,6 +28,7 @@ const h = vi.hoisted(() => ({
   working: vi.fn(async (_deviceId: string) => [] as unknown[]),
   bridge: null as null | Record<string, ReturnType<typeof vi.fn>>,
   userId: "owner",
+  metadata: {} as Record<string, unknown>,
   listener: null as null | ((message: CodeEventMessage) => void),
   devices: vi.fn(async () => [] as unknown[]),
   command: vi.fn(),
@@ -63,7 +64,7 @@ vi.mock("./code-sessions-api", async (original) => ({
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("./desktop/bridge", () => ({ getDesktopBridge: () => h.desktop }));
-vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: h.userId } }) }));
+vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: h.userId, user_metadata: h.metadata } }) }));
 vi.mock("./code-agent/use-code-desktop", async (original) => ({
   ...await original<typeof import("./code-agent/use-code-desktop")>(), useCodeBridge: () => h.bridge,
   useCodeCapabilities: () => h.capabilities,
@@ -103,6 +104,7 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   h.userId = "owner";
+  h.metadata = {};
   h.listener = null;
   h.fetch.mockResolvedValue({ session: SESSION, events: saved });
   // Like the server, each change dates the session after the copy read before it.
@@ -676,6 +678,20 @@ describe("CodeSessionKeeper", () => {
       { seq: 6, at: new Date().toISOString(), type: "turn_finished", turnId: "t2", reason: "done" },
     ] }));
     expect(show).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "code:s1:6", body: "noticeFinished" }));
+  });
+
+  it("shows none once the account turned code agents off (MIN-1341)", async () => {
+    const show = vi.fn();
+    h.metadata = { notif_code_agent: false };
+    h.desktop = { notificationCapabilities: { localNativeBanners: true }, showLocalNotification: show };
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    h.bridge!.live.mockResolvedValue(["s1"]);
+    await keep();
+    await vi.waitFor(() => expect(h.bridge?.attach).toHaveBeenCalledWith("s1", 2));
+    await act(async () => h.listener?.({ sessionId: "s1", events: [
+      { seq: 6, at: new Date().toISOString(), type: "turn_finished", turnId: "t2", reason: "done" },
+    ] }));
+    expect(show).not.toHaveBeenCalled();
   });
 
   describe("banners of the account's conversations (MIN-1304)", () => {
