@@ -2232,7 +2232,7 @@
   },
   "Push": {
     "devicesTitle": "Notificaciones push",
-    "devicesDesc": "Recibe una alerta en el teléfono o el ordenador cuando llegue algo a tu bandeja de entrada. Hay una entrada por dispositivo; puedes desactivar cualquiera o eliminar los que ya no uses.",
+    "devicesDesc": "Cada notificación llega a un solo dispositivo. Entre los que estás usando, la aplicación de escritorio va primero, luego tu teléfono y luego tu navegador. Cuando no usas ninguno, llega a tu teléfono. Desactiva un dispositivo para excluirlo o elimina los que ya no uses.",
     "enableLabel": "Notificar en este dispositivo",
     "enableDesc": "Tu navegador te pedirá permiso.",
     "enableDescNative": "La aplicación para macOS recibe estas alertas incluso después de cerrarla. Si no aparecen, comprueba también el permiso de minddy en macOS.",

@@ -25,13 +25,16 @@ const H = vi.hoisted(() => ({
   after: vi.fn<(fn: () => void | Promise<void>) => void>(),
   // Explicit signatures: without them, `mock.calls` is typed on an empty tuple
   // and reading `c[1]` doesn't compile.
-  sendPushToUser: vi.fn<
+  sendPushToDevices: vi.fn<
     (
       service: unknown,
-      userId: string,
-      payloadFor: unknown
+      devices: { subscription: { id: string } | null }[],
+      payload: unknown
     ) => Promise<{ sent: number; gone: number; failed: number }>
   >(async () => ({ sent: 1, gone: 0, failed: 0 })),
+  notificationDevicesOf: vi.fn<
+    (service: unknown, userId: string, channel: string) => Promise<unknown[]>
+  >(),
   loadPushContext: vi.fn<(service: unknown, rows: unknown) => Promise<never>>(
     async () => ({}) as never
   ),
@@ -58,7 +61,8 @@ const H = vi.hoisted(() => ({
 }));
 
 vi.mock("next/server", () => ({ after: H.after }));
-vi.mock("./push/send", () => ({ sendPushToUser: H.sendPushToUser }));
+vi.mock("./push/send", () => ({ sendPushToDevices: H.sendPushToDevices }));
+vi.mock("./push/routing", () => ({ notificationDevicesOf: H.notificationDevicesOf }));
 vi.mock("./push/payload", () => ({
   loadPushContext: H.loadPushContext,
   buildPushPayload: H.buildPushPayload,
@@ -209,18 +213,20 @@ const routineRow = (userId: string) => ({
   actor_id: null,
 });
 
+/** A phone per account, named after it. */
+const phoneOf = (userId: string) => ({ id: `device-${userId}`, showsItself: false, subscription: { id: userId } });
+/** The accounts whose device was pushed to. */
+const pushedTo = () => H.sendPushToDevices.mock.calls.map(([, devices]) => devices[0].subscription?.id);
+
 /** Executes what `afterOrNow` has queued. */
 async function runScheduledWork() {
   for (const fn of H.after.mock.calls.map((c) => c[0])) await fn();
 }
 
 beforeEach(() => {
-  vi.unstubAllEnvs();
-  vi.stubEnv("MINDDY_PUBLIC_VAPID_PUBLIC_KEY", "public");
-  vi.stubEnv("VAPID_PRIVATE_KEY", "private");
-  vi.stubEnv("VAPID_SUBJECT", "mailto:push@example.test");
   H.after.mockReset();
-  H.sendPushToUser.mockClear();
+  H.sendPushToDevices.mockClear();
+  H.notificationDevicesOf.mockReset().mockImplementation(async (_service, userId) => [phoneOf(userId)]);
   H.loadPushContext.mockClear();
   H.buildPushPayload.mockClear();
   H.toPushLocale.mockClear();
@@ -239,11 +245,11 @@ describe("insertNotifications — volet push (MIN-183)", () => {
 
     expect(inserted).toHaveLength(2);
     // Deferred, not on critical path.
-    expect(H.sendPushToUser).not.toHaveBeenCalled();
+    expect(H.sendPushToDevices).not.toHaveBeenCalled();
     expect(H.after).toHaveBeenCalledTimes(1);
 
     await runScheduledWork();
-    expect(H.sendPushToUser.mock.calls.map((c) => c[1])).toEqual([ALICE, BOB]);
+    expect(pushedTo()).toEqual([ALICE, BOB]);
     expect(H.buildPushPayload.mock.calls.map((call) => call[2])).toEqual([
       "fr",
       "de",
@@ -260,7 +266,7 @@ describe("insertNotifications — volet push (MIN-183)", () => {
     await runScheduledWork();
 
     expect(H.after).not.toHaveBeenCalled();
-    expect(H.sendPushToUser).not.toHaveBeenCalled();
+    expect(H.sendPushToDevices).not.toHaveBeenCalled();
   });
 
   // A single rocker, two surfaces: “Comments” cut at Bob must him
@@ -274,8 +280,8 @@ describe("insertNotifications — volet push (MIN-183)", () => {
     await runScheduledWork();
 
     expect(inserted).toHaveLength(1);
-    expect(H.sendPushToUser).toHaveBeenCalledTimes(1);
-    expect(H.sendPushToUser.mock.calls[0][1]).toBe(ALICE);
+    expect(H.sendPushToDevices).toHaveBeenCalledTimes(1);
+    expect(pushedTo()).toEqual([ALICE]);
   });
 
   // MIN-278: the two signals from the wiki pass through the same door, therefore through the
@@ -290,12 +296,25 @@ describe("insertNotifications — volet push (MIN-183)", () => {
     await runScheduledWork();
 
     expect(inserted).toHaveLength(1);
-    expect(H.sendPushToUser).toHaveBeenCalledTimes(1);
-    expect(H.sendPushToUser.mock.calls[0][1]).toBe(ALICE);
+    expect(H.sendPushToDevices).toHaveBeenCalledTimes(1);
+    expect(pushedTo()).toEqual([ALICE]);
   });
 
-  it("schedules nothing without VAPID keys", async () => {
-    vi.stubEnv("VAPID_PRIVATE_KEY", "");
+  it("leaves the banner to an open desktop app, and pushes nothing", async () => {
+    const { service, inserted } = stubService({});
+    H.notificationDevicesOf.mockImplementation(async (_service, userId) => userId === ALICE
+      ? [{ id: "windows", showsItself: true, subscription: null }, phoneOf(ALICE)]
+      : [phoneOf(BOB)]);
+
+    await insertNotifications(service, [commentRow(ALICE), commentRow(BOB)]);
+    await runScheduledWork();
+
+    expect(inserted).toEqual([{ ...commentRow(ALICE), banner_device_id: "windows" }, commentRow(BOB)]);
+    expect(pushedTo()).toEqual([BOB]);
+  });
+
+  it("schedules nothing for an account no device can reach", async () => {
+    H.notificationDevicesOf.mockResolvedValue([]);
     const { service, inserted } = stubService({});
 
     await insertNotifications(service, [commentRow(ALICE)]);
@@ -324,7 +343,7 @@ describe("insertNotifications — volet push (MIN-183)", () => {
       },
     ]);
     expect(H.after).not.toHaveBeenCalled();
-    expect(H.sendPushToUser).not.toHaveBeenCalled();
+    expect(H.sendPushToDevices).not.toHaveBeenCalled();
   });
 
   it("lets news about a pull request take the place of what was not read about it", async () => {
@@ -338,7 +357,7 @@ describe("insertNotifications — volet push (MIN-183)", () => {
       { user_id: ALICE, pull_request_id: "pr-1", or: "read_at.is.null,type.eq.pr_merged" },
     ]);
     expect(upserted).toEqual([expect.objectContaining({ rows: [merged] })]);
-    expect(H.sendPushToUser).toHaveBeenCalledTimes(1);
+    expect(H.sendPushToDevices).toHaveBeenCalledTimes(1);
   });
 
   it("keeps an unread CI failure as it is: every failing suite of a commit reports", async () => {
@@ -350,7 +369,7 @@ describe("insertNotifications — volet push (MIN-183)", () => {
 
     expect(deleted[0].or).toBe(
       "and(read_at.is.null,type.neq.pr_checks_failed),and(read_at.not.is.null,type.eq.pr_checks_failed)");
-    expect(H.sendPushToUser).not.toHaveBeenCalled();
+    expect(H.sendPushToDevices).not.toHaveBeenCalled();
   });
 
   it("leaves the earlier lines of someone who turned that pull request event off", async () => {
@@ -369,7 +388,7 @@ describe("insertNotifications — volet push (MIN-183)", () => {
     await runScheduledWork();
 
     expect(H.loadPushContext).not.toHaveBeenCalled();
-    expect(H.sendPushToUser).not.toHaveBeenCalled();
+    expect(H.sendPushToDevices).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -415,7 +434,7 @@ describe("insertNotifications — volet push (MIN-183)", () => {
     await runScheduledWork();
 
     expect(H.loadPushContext).not.toHaveBeenCalled();
-    expect(H.sendPushToUser).not.toHaveBeenCalled();
+    expect(H.sendPushToDevices).not.toHaveBeenCalled();
   });
 
   it("sanitizes foreign actor and API-key attribution without dropping the push", async () => {
@@ -438,7 +457,7 @@ describe("insertNotifications — volet push (MIN-183)", () => {
     expect(H.loadPushContext).toHaveBeenCalledWith(service, [
       expect.objectContaining({ actor_id: null, api_key_id: null }),
     ]);
-    expect(H.sendPushToUser).toHaveBeenCalledTimes(1);
+    expect(H.sendPushToDevices).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -458,7 +477,7 @@ describe("notification failure diagnostics", () => {
     }));
     expect(inserted.length + upserted.length).toBe(1);
     expect(H.after).not.toHaveBeenCalled();
-    expect(H.sendPushToUser).not.toHaveBeenCalled();
+    expect(H.sendPushToDevices).not.toHaveBeenCalled();
     expect(JSON.stringify(log.mock.calls)).not.toContain("Private notification row");
     log.mockRestore();
   });

@@ -7,13 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDesktopNotifications } from "./use-desktop-notifications";
 import type { DesktopBridge } from "./desktop/bridge";
 import type { MyNotification } from "./types";
-import type { PushTransportCapabilities } from "./push-devices-api";
 
 const state = vi.hoisted(() => ({
   userId: "first-user" as string | null,
   initialized: false,
   rows: [] as MyNotification[],
-  capabilities: null as PushTransportCapabilities | null,
+  deviceId: null as string | null,
 }));
 const shell = vi.hoisted(() => ({
   showLocalNotification: vi.fn(),
@@ -31,9 +30,7 @@ vi.mock("./use-notifications", () => ({
     initialized: state.initialized,
   }),
 }));
-vi.mock("./use-push-devices-query", () => ({
-  usePushDevicesQuery: () => ({ capabilities: state.capabilities }),
-}));
+vi.mock("./push/presence", () => ({ useNotificationDeviceId: () => state.deviceId }));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
@@ -68,6 +65,7 @@ function notification(id: string): MyNotification {
     via_smart_assign: false,
     via_automation: false,
     comment_excerpt: null,
+    banner_device_id: "this-mac",
     numo_note_title: null,
     numo_note_body: null,
     issue_count: null,
@@ -92,7 +90,7 @@ beforeEach(() => {
   state.userId = "first-user";
   state.initialized = false;
   state.rows = [];
-  state.capabilities = null;
+  state.deviceId = "this-mac";
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean })
     .IS_REACT_ACT_ENVIRONMENT = true;
   window.minddy = {
@@ -111,74 +109,34 @@ afterEach(async () => {
 });
 
 describe("desktop notification lifecycle", () => {
-  it.each(["apns", "wns"] as const)("does not replay notifications after %s is disabled on the server", async (transport) => {
-    window.minddy = { ...window.minddy!, notificationCapabilities: { ...window.minddy!.notificationCapabilities!, backgroundTransport: transport } };
+  it("shows only the notifications the server left to this device", async () => {
     state.initialized = true;
-    state.capabilities = { web: false, apns: transport === "apns", wns: transport === "wns" };
     await render();
-    state.rows = [notification("native-delivery")];
+    state.rows = [
+      { ...notification("pushed"), banner_device_id: null },
+      { ...notification("elsewhere"), banner_device_id: "office-pc" },
+      notification("here"),
+    ];
     await render();
-    state.capabilities = { web: false, apns: false, wns: false };
-    await render();
-    expect(shell.showLocalNotification).not.toHaveBeenCalled();
-
-    state.rows = [notification("new-local"), ...state.rows];
-    await render();
-    expect(shell.showLocalNotification).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "new-local" }));
+    expect(shell.showLocalNotification).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "here" }));
   });
 
-  it.each([true, null])("dismisses read local banners even when APNs availability becomes %s", async (available) => {
-    window.minddy = { ...window.minddy!, notificationCapabilities: { ...window.minddy!.notificationCapabilities!, backgroundTransport: "apns" } };
-    state.initialized = true;
-    state.capabilities = { web: false, apns: false, wns: false };
-    await render();
-    state.rows = [notification("local-banner")];
-    await render();
-    expect(shell.showLocalNotification).toHaveBeenCalledOnce();
-    state.capabilities = available === null ? null : { web: false, apns: available, wns: false };
-    state.rows = [{ ...notification("local-banner"), read_at: "2026-10-12T10:00:00Z" }];
-    await render();
-    expect(shell.dismissLocalNotification).toHaveBeenCalledExactlyOnceWith("local-banner");
-  });
-
-  it.each(["apns", "wns"] as const)("retains fresh notifications received while %s capabilities are pending", async (transport) => {
-    window.minddy = { ...window.minddy!, notificationCapabilities: { ...window.minddy!.notificationCapabilities!, backgroundTransport: transport } };
+  it("keeps what arrives before this device has its id, and dismisses read banners without it", async () => {
     state.initialized = true;
     state.rows = [notification("historical")];
+    state.deviceId = null;
     await render();
-    state.rows = [notification("during-discovery"), ...state.rows];
+    state.rows = [notification("early"), ...state.rows];
     await render();
     expect(shell.showLocalNotification).not.toHaveBeenCalled();
+    state.deviceId = "this-mac";
+    await render();
+    expect(shell.showLocalNotification).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "early" }));
 
-    state.capabilities = { web: false, apns: false, wns: false };
+    state.deviceId = null;
+    state.rows = [{ ...notification("early"), read_at: "2026-10-12T10:00:00Z" }];
     await render();
-    expect(shell.showLocalNotification).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "during-discovery" }));
-    await render();
-    expect(shell.showLocalNotification).toHaveBeenCalledTimes(1);
-  });
-
-  it("silently seeds macOS local banners once the server confirms APNs is unavailable", async () => {
-    window.minddy = { ...window.minddy!, notificationCapabilities: { ...window.minddy!.notificationCapabilities!, backgroundTransport: "apns" } };
-    state.initialized = true;
-    state.rows = [notification("old")];
-    await render();
-    expect(shell.showLocalNotification).not.toHaveBeenCalled();
-    state.capabilities = { web: false, apns: false, wns: false };
-    await render();
-    expect(shell.showLocalNotification).not.toHaveBeenCalled();
-    state.rows = [notification("new"), ...state.rows];
-    await render();
-    expect(shell.showLocalNotification).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "new" }));
-  });
-
-  it("does not duplicate macOS banners delivered by a configured APNs server", async () => {
-    window.minddy = { ...window.minddy!, notificationCapabilities: { ...window.minddy!.notificationCapabilities!, backgroundTransport: "apns" } };
-    state.initialized = true;
-    state.capabilities = { web: false, apns: true, wns: false };
-    await render();
-    state.rows = [notification("new")];
-    await render();
-    expect(shell.showLocalNotification).not.toHaveBeenCalled();
+    expect(shell.dismissLocalNotification).toHaveBeenCalledExactlyOnceWith("early");
   });
 
   it("waits for the initial inbox snapshot before relaying fresh notifications", async () => {

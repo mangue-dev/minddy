@@ -523,6 +523,7 @@ export async function readInboxNotifications({
           : null,
         issue_count: typeof n.issue_count === "number" ? n.issue_count : null,
         instance_alert: typeof n.instance_alert === "string" ? n.instance_alert : null,
+        banner_device_id: typeof n.banner_device_id === "string" ? n.banner_device_id : null,
         project_name:
           (isProjectWideNotification(n.type) || n.feedback_post_id) && n.project_id
             ? batchProjectNames.get(n.project_id) ?? null

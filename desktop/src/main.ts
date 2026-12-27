@@ -204,6 +204,8 @@ import { grantDesktopMicrophoneAccess } from "./microphone-access";
 
 let pendingOpenPath: string | null = null;
 let mainWindow: BrowserWindow | null = null;
+/** The computer is going to sleep: it still answers for a moment, with nobody in front of it. */
+let asleep = false;
 let localRuntimeGeneration = 0;
 const authLinkDelivery = createDesktopAuthLinkDelivery({
   currentRenderer: () => mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()
@@ -1216,13 +1218,27 @@ function createWindow(
   // in Electron's typings, and a union of names satisfies none of them (`tsc`
   // keeps the last overload and rejects everything). A loop would need a cast,
   // which turns off the only check of these names.
-  const onSuspend = () => trace("power:suspend");
+  // A lock or a wake changes which device should be notified (MIN-1341).
+  const useChanged = () => sendDesktopEvent(window.webContents, "minddy:computer-use:changed");
+  const onSuspend = () => {
+    trace("power:suspend");
+    asleep = true;
+    useChanged();
+  };
   const onResume = () => {
     trace("power:resume");
+    asleep = false;
     sendDesktopEvent(window.webContents, "minddy:notification:wake");
+    useChanged();
   };
-  const onLock = () => trace("power:lock-screen");
-  const onUnlock = () => trace("power:unlock-screen");
+  const onLock = () => {
+    trace("power:lock-screen");
+    useChanged();
+  };
+  const onUnlock = () => {
+    trace("power:unlock-screen");
+    useChanged();
+  };
   powerMonitor.on("suspend", onSuspend);
   powerMonitor.on("resume", onResume);
   powerMonitor.on("lock-screen", onLock);
@@ -1414,6 +1430,8 @@ function registerIpc(): void {
         setBannersAvailable: setNativeNotificationsAvailable,
         setDockBadge: (text) => app.dock?.setBadge(text),
         setWindowsBadge: (count) => void runWnsHelper(["badge", String(count)]),
+        idleSeconds: () => powerMonitor.getSystemIdleTime(),
+        away: () => asleep || powerMonitor.getSystemIdleState(60) === "locked",
         linuxBackgroundState: currentLinuxBackgroundState,
         setLinuxBackground: (enabled) => {
           writeLinuxBackgroundPreference(app.getPath("userData"), enabled);

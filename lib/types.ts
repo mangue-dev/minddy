@@ -327,6 +327,9 @@ export interface MyNotification {
   issue_count: number | null;
   /** The measure an instance alert is about (MIN-1294); null for every other line. */
   instance_alert?: string | null;
+  /** The desktop app that shows this one as a banner of its own (MIN-1341).
+      Null when it was pushed to another device, or when no device could show it. */
+  banner_device_id?: string | null;
   project_name: string | null;
 }
 

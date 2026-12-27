@@ -7,7 +7,7 @@ import { getDesktopBridge } from "./desktop/bridge";
 import { notificationTargetPath } from "./notification-target";
 import { useNotificationPlainText } from "./use-notification-text";
 import { useNotifications } from "./use-notifications";
-import { usePushDevicesQuery } from "./use-push-devices-query";
+import { useNotificationDeviceId } from "./push/presence";
 import type { MyNotification } from "./types";
 
 /**
@@ -17,8 +17,11 @@ import type { MyNotification } from "./types";
  * the user and refreshes `["notifications"]` at each writing: the list
  * that we read here therefore arrives by itself, without table, without key, without issuer.
  * The renderer formats inbox rows, while the main process validates the payload
- * and owns Electron's native `Notification` objects. Platforms with an active
- * background transport skip this relay so one event cannot produce two banners.
+ * and owns Electron's native `Notification` objects.
+ *
+ * Only the rows the server left to this device (`banner_device_id`) become
+ * banners (MIN-1341): the others were pushed, here or to the device the person
+ * is using, so one event never produces two.
  *
  * ## Silent boot
  *
@@ -29,7 +32,7 @@ export function useDesktopNotifications(): void {
   const { notifications, unreadCount, initialized } = useNotifications();
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const { capabilities: pushCapabilities } = usePushDevicesQuery();
+  const deviceId = useNotificationDeviceId();
   const plainText = useNotificationPlainText();
 
   /** `null` until the first list has arrived (see seeding). */
@@ -65,8 +68,8 @@ export function useDesktopNotifications(): void {
     const capabilities = bridge.notificationCapabilities;
     if (!capabilities?.localNativeBanners || !bridge.showLocalNotification) return;
 
-    // Existing local banners must follow read/deleted rows even if discovery is
-    // pending or the server now delivers new notifications through native push.
+    // Existing local banners must follow read/deleted rows even while this
+    // device waits for its id.
     const byId = new Map(notifications.map((n) => [n.id, n]));
     for (const id of shown.current) {
       const row = byId.get(id);
@@ -76,28 +79,17 @@ export function useDesktopNotifications(): void {
     }
 
     if (seen.current === null) {
-      // The inbox snapshot defines history even while push discovery is pending.
-      // Later arrivals remain fresh until the selected transport is known.
+      // The inbox snapshot defines history even before this device has its id.
+      // Later arrivals remain fresh until then.
       seen.current = new Set(notifications.map((n) => n.id));
       return;
     }
-    if (capabilities.backgroundTransport) {
-      // Shell support does not imply that the selected server can send native
-      // push. Wait for its capability response, then retain the local relay
-      // when APNs or WNS credentials are intentionally absent on that instance.
-      if (!pushCapabilities) return;
-      if (pushCapabilities[capabilities.backgroundTransport]) {
-        // These arrivals belong to the active native transport. If credentials
-        // are later removed, only subsequent arrivals should use local banners.
-        seen.current = new Set(byId.keys());
-        return;
-      }
-    }
+    if (!deviceId) return;
 
     const fresh: MyNotification[] = [];
     for (const n of notifications) {
       if (seen.current.has(n.id)) continue;
-      if (!n.read_at) fresh.push(n);
+      if (!n.read_at && n.banner_device_id === deviceId) fresh.push(n);
     }
 
     // The list goes from newest to oldest; the banners are stacking up
@@ -119,5 +111,5 @@ export function useDesktopNotifications(): void {
     // The register follows the list rather than growing indefinitely: one line
     // deleted leaves it, and it won't come back.
     seen.current = new Set(byId.keys());
-  }, [notifications, initialized, userId, pushCapabilities, plainText]);
+  }, [notifications, initialized, userId, deviceId, plainText]);
 }

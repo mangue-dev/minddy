@@ -39,6 +39,7 @@ import { FirstRunCoverScript } from "@/components/first-run/first-run-cover-scri
 import { SignInHandoff } from "@/components/auth/sign-in-handoff";
 import { AssistantFab } from "@/components/assistant-fab";
 import { AnalyticsProjectGroup } from "@/components/analytics-project-group";
+import { DevicePresence } from "@/components/device-presence";
 import { PushServiceWorker } from "@/components/push-service-worker";
 import { DesktopNotifications } from "@/components/desktop-notifications";
 import { DesktopCodeSessions } from "@/components/desktop-code-sessions";
@@ -218,6 +219,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                           <CommentShortcut />
                           <AnalyticsProjectGroup />
                           <PushServiceWorker />
+                          {/* Says when this device is used: a notification
+                              goes to one device only (MIN-1341). */}
+                          <DevicePresence />
                           {/* The desktop app's native banners (MIN-291), fed by
                               the realtime bridge (MIN-89). */}
                           <DesktopNotifications />

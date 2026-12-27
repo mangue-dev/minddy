@@ -2232,7 +2232,7 @@
   },
   "Push": {
     "devicesTitle": "Notifications push",
-    "devicesDesc": "Soyez prévenu sur votre téléphone ou votre ordinateur quand quelque chose arrive dans votre inbox. Une entrée par appareil. Coupez-en un, ou retirez celui que vous n'utilisez plus.",
+    "devicesDesc": "Chaque notification arrive sur un seul appareil. Parmi ceux que vous utilisez, l'app de bureau passe en premier, puis votre téléphone, puis votre navigateur. Quand vous n'en utilisez aucun, elle arrive sur votre téléphone. Coupez un appareil pour l'écarter, ou retirez celui que vous n'utilisez plus.",
     "enableLabel": "Prévenir cet appareil",
     "enableDesc": "Votre navigateur va demander l'autorisation.",
     "enableDescNative": "L'app macOS reçoit ces alertes même après l'avoir quittée. Si elles restent silencieuses, vérifiez aussi l'autorisation de minddy dans macOS.",

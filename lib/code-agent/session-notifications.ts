@@ -9,8 +9,8 @@ import type { CodeSession, CodeSessionActivity } from "./sessions";
  * its turn ended, or the CLI waits for an answer or a permission. The desktop
  * app shows it as a banner while its window does not have the focus, for the
  * sessions it runs and for those of the owner's other machines (MIN-1304).
- * With no desktop app online, the server pushes the same words to the phone
- * (`lib/server/code-sessions/notices.ts`).
+ * When the person is not at that computer, the server pushes the same words to
+ * the device they are using (`lib/server/code-sessions/notices.ts`).
  */
 
 /** Past this age an event is history, replayed after a reload or a reconnection. */

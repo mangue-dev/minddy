@@ -7,6 +7,7 @@ import { useAuthOptional } from "../auth-context";
 import { resolveNotificationPrefs } from "../notification-prefs";
 import { fetchCodeNotice } from "../code-sessions-api";
 import { getDesktopBridge, type DesktopCodeBridge } from "../desktop/bridge";
+import { isAgentNoticeHere } from "../push/presence";
 import { codeRecordersFor } from "../use-code-session";
 import { isCodeSessionOnScreen, useCodeActivity, watchCodeSessionsOnScreen } from "./code-activity";
 import { CodeActivityWatcher, CodeSessionNotifier, type CodeNoticeText } from "./session-notifications";
@@ -18,9 +19,10 @@ const NOTICE_RETRIES_MS = [2_000, 5_000];
  * The desktop app's banners about the account's code conversations, while its
  * window does not have the focus: those this computer runs, from their events
  * (MIN-1132), and those of a runner or another computer, from the account's
- * activity (MIN-1304). The server pushes nothing while this app is online. A
- * banner goes away once its conversation is on screen in the focused window,
- * or read on another device.
+ * activity (MIN-1304). A banner shows only while this computer is the device to
+ * notify; otherwise the server pushes to the one that is (MIN-1341). It goes
+ * away once its conversation is on screen in the focused window, or read on
+ * another device.
  */
 export function useCodeSessionNotices(bridge: DesktopCodeBridge, userId: string): void {
   const t = useTranslations("CodeAgent");
@@ -47,11 +49,20 @@ export function useCodeSessionNotices(bridge: DesktopCodeBridge, userId: string)
   useEffect(() => {
     const desktop = getDesktopBridge();
     if (!desktop?.notificationCapabilities?.localNativeBanners || !desktop.showLocalNotification) return;
+    // Banners whose place is still being asked: one dismissed meanwhile never shows.
+    const asking = new Set<string>();
     const notifier = new CodeSessionNotifier({
       show: (payload) => {
-        if (wantedNow.current) desktop.showLocalNotification?.(payload);
+        if (!wantedNow.current) return;
+        asking.add(payload.id);
+        void isAgentNoticeHere().then((here) => {
+          if (asking.delete(payload.id) && here) desktop.showLocalNotification?.(payload);
+        });
       },
-      dismiss: (id) => desktop.dismissLocalNotification?.(id),
+      dismiss: (id) => {
+        asking.delete(id);
+        desktop.dismissLocalNotification?.(id);
+      },
       focused: () => document.hasFocus(),
       text: () => text.current!,
     });

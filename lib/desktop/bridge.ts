@@ -137,6 +137,13 @@ export interface DesktopNativePushRegistration {
   installationId: string;
 }
 
+export interface DesktopComputerUse {
+  /** Time without a key press or a pointer move, in any app. */
+  idleMs: number;
+  /** The session is locked, or the computer is going to sleep. */
+  away: boolean;
+}
+
 export interface DesktopBridge {
   /** Actual frame mode; older shells do not negotiate this capability. */
   readonly integratedWindowChrome?: boolean;
@@ -218,6 +225,13 @@ export interface DesktopBridge {
   onLinuxBackgroundNotificationsChanged?(
     handler: (state: LinuxBackgroundNotificationState) => void
   ): () => void;
+  /**
+   * When the person last used this computer, in any app (MIN-1341). Optional
+   * for shells released before it existed, whose open app counts as used.
+   */
+  computerUse?(): Promise<DesktopComputerUse>;
+  /** The computer was locked, unlocked, put to sleep or woken; returns the unsubscriber. */
+  onComputerUseChange?(handler: () => void): () => void;
   /** Wake the renderer's realtime connection after the desktop resumes. */
   onNotificationTransportWake?(handler: () => void): () => void;
   /**

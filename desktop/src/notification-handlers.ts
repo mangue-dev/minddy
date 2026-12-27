@@ -30,6 +30,10 @@ interface NotificationDependencies {
   setBannersAvailable: (available: boolean) => void;
   setDockBadge: (text: string) => void;
   setWindowsBadge: (count: number) => void;
+  /** Seconds without a key press or a pointer move, in any app. */
+  idleSeconds: () => number;
+  /** The session is locked, or the computer is going to sleep. */
+  away: () => boolean;
   /** `null` outside a Linux background session. */
   linuxBackgroundState: () => LinuxBackgroundNotificationState | null;
   /** Saves the preference and installs or removes the autostart entry. */
@@ -40,6 +44,7 @@ type NotificationChannel =
   | "minddy:set-badge"
   | "minddy:notification:show"
   | "minddy:notification:dismiss"
+  | "minddy:computer-use:get"
   | "minddy:linux-background:get"
   | "minddy:linux-background:set"
   | "minddy:linux-background:changed";
@@ -80,6 +85,7 @@ export function notificationHandlers<E extends { sender: DesktopIpcTarget }>(
     "minddy:notification:dismiss": (_event, id) => {
       deps.banners.dismiss(id);
     },
+    "minddy:computer-use:get": () => ({ idleMs: Math.max(0, deps.idleSeconds()) * 1000, away: deps.away() }),
     "minddy:linux-background:get": () => deps.linuxBackgroundState(),
     "minddy:linux-background:set": (_event, enabled) => {
       if (!linuxSession()) return null;

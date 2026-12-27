@@ -11,15 +11,14 @@ import {
   type NotificationPrefs,
 } from "@/lib/notification-prefs";
 import { afterOrNow } from "@/lib/server/after-safe";
-import { isPushConfigured } from "@/lib/server/push/vapid";
-import { isApnsConfigured } from "@/lib/server/push/apns";
 import {
   buildPushPayload,
   loadPushContext,
   toPushLocale,
   type PushLocale,
 } from "@/lib/server/push/payload";
-import { sendPushToUser } from "@/lib/server/push/send";
+import { notificationDevicesOf, type NotificationDevice } from "@/lib/server/push/routing";
+import { sendPushToDevices } from "@/lib/server/push/send";
 
 export interface NotificationRow {
   user_id: string;
@@ -72,6 +71,8 @@ export interface NotificationRow {
   /** The measure an `instance_alert` or `instance_alert_resolved` line is
       about (MIN-1294, `lib/instance-alerts.ts`). */
   instance_alert?: string | null;
+  /** The desktop app that shows this one itself (MIN-1341), set at the insert. */
+  banner_device_id?: string | null;
 }
 
 /** The agent types displace each other: a routine's failure or question
@@ -437,7 +438,7 @@ export async function insertNotifications(
       }
     })
   );
-  const kept = rows.filter((r) => {
+  let kept = rows.filter((r) => {
     const prefs = prefsById.get(r.user_id);
     // The LINE, not just its type: a routine borrows the types of
     // the agent, and only its `routine_id` places it under the correct toggle.
@@ -445,6 +446,22 @@ export async function insertNotifications(
     return !prefs || category === null || prefs[category];
   });
   if (kept.length === 0) return 0;
+
+  // One device per notification (MIN-1341), chosen before the insert: when it
+  // is a desktop app that shows its own banners, the row says so and nothing is
+  // pushed. The choice is made once, here, so two devices never both show it.
+  const devicesByUserId = new Map<string, NotificationDevice[]>();
+  await Promise.all([...new Set(kept.map((r) => r.user_id))].map(async (uid) => {
+    devicesByUserId.set(uid, await notificationDevicesOf(service, uid, "inbox"));
+  }));
+  const bannerDeviceOf = (uid: string) => {
+    const first = devicesByUserId.get(uid)?.[0];
+    return first?.showsItself ? first.id : null;
+  };
+  kept = kept.map((r) => {
+    const banner = bannerDeviceOf(r.user_id);
+    return banner ? { ...r, banner_device_id: banner } : r;
+  });
 
   // replaceUnread: the fresh notification displaces its unread predecessor for
   // the same recipient/target (agent runs — a long session must not stack one
@@ -535,15 +552,9 @@ export async function insertNotifications(
     return 0;
   }
 
-  // Web Push (MIN-183): the same lines go to system notification, on
-  // the devices that the recipient has registered. Here, and not elsewhere, for
-  // deux raisons :
-  // • this is the ONLY insertion point — thirteen producers converge there, so
-  // plug in here covers everything that falls into the inbox, today and
-  // tomorrow, without any of them having to know it;
-  // • the preferences filter (MIN-82) is already set to `kept`. Only one
-  // seesaw governs both surfaces, there is nothing to refilter — and therefore
-  // no second filter to keep in phase with the first.
+  // The system notification (MIN-183). Here because this is the only insertion
+  // point: every producer funnels through it, and the preferences filter
+  // (MIN-82) already ran, so one switch governs the inbox and the devices.
   //
   // After the insert and ONLY if it was successful: a notification that we don't have
   // writing should not ring on a phone leaving the inbox empty.
@@ -553,7 +564,7 @@ export async function insertNotifications(
   // detached would die with the response, in “TypeError: fetch failed” (cf.
   // lib/server/after-safe.ts).
   if (inserted.length > 0) {
-    pushNotifications(service, inserted, localeByUserId);
+    pushNotifications(service, inserted, localeByUserId, devicesByUserId);
   }
   return inserted.length;
 }
@@ -564,19 +575,21 @@ function pushNotifications(
   service: SupabaseClient,
   kept: NotificationRow[],
   localeByUserId: ReadonlyMap<string, PushLocale>,
+  devicesByUserId: ReadonlyMap<string, readonly NotificationDevice[]>,
 ): void {
-  if (!isPushConfigured() && !isApnsConfigured()) return;
+  const pushed = kept.filter((row) => !row.banner_device_id
+    && devicesByUserId.get(row.user_id)?.some(({ subscription }) => subscription));
+  if (pushed.length === 0) return;
   afterOrNow(async () => {
-    const authorized = await currentlyPushableRows(service, kept);
+    const authorized = await currentlyPushableRows(service, pushed);
     if (authorized.length === 0) return;
     const ctx = await loadPushContext(service, authorized);
-    // Sequential by recipient: `sendPushToUser` already parallelizes by
-    // device, and an insert is rarely aimed at more than a handful of people.
+    // Sequential: an insert is rarely aimed at more than a handful of people.
     for (const row of authorized) {
       const locale = localeByUserId.get(row.user_id) ?? "en";
-      await sendPushToUser(
+      await sendPushToDevices(
         service,
-        row.user_id,
+        devicesByUserId.get(row.user_id) ?? [],
         buildPushPayload(ctx, row, locale),
       );
     }

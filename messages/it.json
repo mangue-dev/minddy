@@ -2232,7 +2232,7 @@
   },
   "Push": {
     "devicesTitle": "Notifiche push",
-    "devicesDesc": "Ricevi un avviso sul telefono o sul computer quando arriva qualcosa nella tua Posta in arrivo. Una voce per dispositivo: disattivane una o rimuovi quella che non usi più.",
+    "devicesDesc": "Ogni notifica arriva su un solo dispositivo. Tra quelli che stai usando, l'app desktop viene per prima, poi il telefono, poi il browser. Quando non ne usi nessuno, arriva sul telefono. Disattiva un dispositivo per escluderlo o rimuovi quello che non usi più.",
     "enableLabel": "Avvisa questo dispositivo",
     "enableDesc": "Il browser chiederà il permesso.",
     "enableDescNative": "L'app macOS riceve questi avvisi anche dopo che l'hai chiusa. Se non arrivano, controlla anche il permesso di minddy in macOS.",

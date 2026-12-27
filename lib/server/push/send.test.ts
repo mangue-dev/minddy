@@ -31,7 +31,11 @@ vi.mock("./apns", async (importOriginal) => ({
 vi.mock("./wns", () => ({ sendWnsNotification: H.sendWns }));
 vi.mock("./web", () => ({ sendPinnedWebPushNotification: H.send }));
 
-const { sendPushToUser } = await import("./send");
+const { activeSubscriptionsOf, sendPushToDevices } = await import("./send");
+
+/** Pushes to the account's active subscriptions, in their order. */
+const sendToAll = async (service: SupabaseClient, payload: PushPayload | null) =>
+  sendPushToDevices(service, (await activeSubscriptionsOf(service, "u1")).map((subscription) => ({ subscription })), payload);
 
 /** Error such as `web-push` raises: a `statusCode` on the object. */
 const webPushError = (statusCode: number) =>
@@ -93,7 +97,7 @@ beforeEach(() => {
   H.sendWns.mockReset();
 });
 
-describe("sendPushToUser", () => {
+describe("sendPushToDevices", () => {
   it.each(["web", "apns", "wns"])("does not log private %s delivery errors in production", async (transport) => {
     const sentinel = "MIN591_PRIVATE_PUSH_SENTINEL";
     vi.stubEnv("NODE_ENV", "production");
@@ -103,7 +107,7 @@ describe("sendPushToUser", () => {
     H.sendWns.mockResolvedValue({ status: 503, reason: sentinel });
     const { service } = stubService([{ ...ONE_DEVICE[0], transport }]);
     try {
-      expect(await sendPushToUser(service, "user", { ...PAYLOAD, body: sentinel }))
+      expect(await sendToAll(service, { ...PAYLOAD, body: sentinel }))
         .toEqual({ sent: 0, gone: 0, failed: 1 });
       expect(log).toHaveBeenCalled();
       expect(log.mock.calls.flat().map(String).join("\n")).not.toContain(sentinel);
@@ -113,7 +117,7 @@ describe("sendPushToUser", () => {
     H.send.mockResolvedValue(undefined);
     const { service, ops } = stubService(ONE_DEVICE);
 
-    const tally = await sendPushToUser(service, "u1", PAYLOAD);
+    const tally = await sendToAll(service, PAYLOAD);
 
     expect(tally).toEqual({ sent: 1, gone: 0, failed: 0 });
     expect(H.send).toHaveBeenCalledTimes(1);
@@ -142,7 +146,7 @@ describe("sendPushToUser", () => {
       },
     ]);
 
-    const tally = await sendPushToUser(service, "u1", PAYLOAD);
+    const tally = await sendToAll(service, PAYLOAD);
 
     expect(tally).toEqual({ sent: 1, gone: 0, failed: 0 });
     // A row from before the iOS app: the macOS app in production.
@@ -173,7 +177,7 @@ describe("sendPushToUser", () => {
       },
     ]);
 
-    await sendPushToUser(service, "u1", PAYLOAD);
+    await sendToAll(service, PAYLOAD);
 
     expect(H.sendApns).toHaveBeenCalledWith(`apns:${"ef".repeat(32)}`, PAYLOAD, {
       platform: "ios",
@@ -181,25 +185,16 @@ describe("sendPushToUser", () => {
     });
   });
 
-  it("reaches the phones first, and the other devices only when no phone took it (MIN-1304)", async () => {
-    const iphone = { id: "iphone", endpoint: "apns:ios", transport: "apns", apns_platform: "ios" };
-    const mac = { id: "mac", endpoint: "apns:mac", transport: "apns", apns_platform: "macos" };
-    const web = (id: string, user_agent: string) => ({ ...ONE_DEVICE[0], id, endpoint: `https://push.example/${id}`, user_agent });
-    const android = web("android", "Mozilla/5.0 (Linux; Android 16) Chrome/140 Mobile");
-    const laptop = web("laptop", "Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/140");
-    const reached = () => [...H.sendApns.mock.calls.map(([endpoint]) => endpoint),
-      ...H.send.mock.calls.map(([sub]) => (sub as { endpoint: string }).endpoint)];
-    H.send.mockResolvedValue(undefined);
-    H.sendApns.mockResolvedValue({ status: 200, reason: null });
+  it("stops at the first device that takes it, and passes over those that refuse or show their own banners", async () => {
+    const device = (id: string) => ({ subscription: { ...ONE_DEVICE[0], id, endpoint: `https://push.example/${id}` } });
+    H.send.mockRejectedValueOnce(webPushError(410)).mockRejectedValueOnce(webPushError(503)).mockResolvedValue(undefined);
 
-    await sendPushToUser(stubService([mac, laptop, iphone, android]).service, "u1", PAYLOAD, { mobileFirst: true });
-    expect(reached()).toEqual(["apns:ios", "https://push.example/android"]);
+    const tally = await sendPushToDevices(stubService([]).service,
+      [{ subscription: null }, device("gone"), device("down"), device("phone"), device("laptop")], PAYLOAD);
 
-    H.send.mockClear();
-    H.sendApns.mockReset().mockImplementation(async (endpoint: string) =>
-      (endpoint === "apns:ios" ? { status: 410, reason: "Unregistered" } : { status: 200, reason: null }));
-    await sendPushToUser(stubService([mac, laptop, iphone]).service, "u1", PAYLOAD, { mobileFirst: true });
-    expect(reached()).toEqual(["apns:ios", "apns:mac", "https://push.example/laptop"]);
+    expect(tally).toEqual({ sent: 1, gone: 1, failed: 1 });
+    expect(H.send.mock.calls.map(([sub]) => (sub as { endpoint: string }).endpoint))
+      .toEqual(["https://push.example/gone", "https://push.example/down", "https://push.example/phone"]);
   });
 
   it("purges a revoked APNs token", async () => {
@@ -215,7 +210,7 @@ describe("sendPushToUser", () => {
       },
     ]);
 
-    expect(await sendPushToUser(service, "u1", PAYLOAD)).toEqual({
+    expect(await sendToAll(service, PAYLOAD)).toEqual({
       sent: 0,
       gone: 1,
       failed: 0,
@@ -237,7 +232,7 @@ describe("sendPushToUser", () => {
       },
     ]);
 
-    expect(await sendPushToUser(service, "u1", PAYLOAD)).toEqual({
+    expect(await sendToAll(service, PAYLOAD)).toEqual({
       sent: 0,
       gone: 1,
       failed: 0,
@@ -259,7 +254,7 @@ describe("sendPushToUser", () => {
       },
     ]);
 
-    expect(await sendPushToUser(service, "u1", PAYLOAD)).toEqual({
+    expect(await sendToAll(service, PAYLOAD)).toEqual({
       sent: 0,
       gone: 0,
       failed: 1,
@@ -275,7 +270,7 @@ describe("sendPushToUser", () => {
     H.send.mockRejectedValue(webPushError(status));
     const { service, ops } = stubService(ONE_DEVICE);
 
-    const tally = await sendPushToUser(service, "u1", PAYLOAD);
+    const tally = await sendToAll(service, PAYLOAD);
 
     expect(tally).toEqual({ sent: 0, gone: 1, failed: 0 });
     expect(ops).toEqual([{ table: "push_subscriptions", op: "delete", args: null }]);
@@ -288,7 +283,7 @@ describe("sendPushToUser", () => {
     H.send.mockRejectedValue(webPushError(403));
     const { service, ops } = stubService(ONE_DEVICE);
 
-    const tally = await sendPushToUser(service, "u1", PAYLOAD);
+    const tally = await sendToAll(service, PAYLOAD);
 
     expect(tally).toEqual({ sent: 0, gone: 0, failed: 1 });
     expect(ops).toEqual([]);
@@ -299,7 +294,7 @@ describe("sendPushToUser", () => {
     H.send.mockRejectedValue(webPushError(status));
     const { service, ops } = stubService(ONE_DEVICE);
 
-    const tally = await sendPushToUser(service, "u1", PAYLOAD);
+    const tally = await sendToAll(service, PAYLOAD);
 
     expect(tally).toEqual({ sent: 0, gone: 0, failed: 1 });
     expect(ops).toEqual([
@@ -307,43 +302,9 @@ describe("sendPushToUser", () => {
     ]);
   });
 
-  it("uses one account-localized payload across devices with stale locale values", async () => {
-    H.send.mockResolvedValue(undefined);
-    const { service } = stubService([
-      { id: "d1", endpoint: "https://push.example/1", p256dh: "k", auth: "a", locale: "fr" },
-      { id: "d2", endpoint: "https://push.example/2", p256dh: "k", auth: "a", locale: "fr-FR" },
-      { id: "d3", endpoint: "https://push.example/3", p256dh: "k", auth: "a", locale: "en" },
-    ]);
-    const tally = await sendPushToUser(service, "u1", PAYLOAD);
-
-    expect(tally.sent).toBe(3);
-    expect(H.send.mock.calls.map((call) => JSON.parse(call[1]))).toEqual([
-      PAYLOAD,
-      PAYLOAD,
-      PAYLOAD,
-    ]);
-  });
-
-  it("sends only to the device selected by its persisted id", async () => {
-    H.send.mockResolvedValue(undefined);
-    const { service } = stubService([
-      { id: "d1", endpoint: "https://push.example/1", p256dh: "k", auth: "a", locale: "fr" },
-      { id: "d2", endpoint: "https://push.example/2", p256dh: "k", auth: "a", locale: "fr" },
-    ]);
-
-    const tally = await sendPushToUser(service, "u1", PAYLOAD, {
-      onlyDeviceId: "d2",
-    });
-
-    expect(tally.sent).toBe(1);
-    expect(H.send.mock.calls[0][0]).toMatchObject({
-      endpoint: "https://push.example/2",
-    });
-  });
-
   it("does not push when the payload is null", async () => {
     const { service, ops } = stubService(ONE_DEVICE);
-    const tally = await sendPushToUser(service, "u1", null);
+    const tally = await sendToAll(service, null);
     expect(tally).toEqual({ sent: 0, gone: 0, failed: 0 });
     expect(H.send).not.toHaveBeenCalled();
     expect(ops).toEqual([]);
@@ -354,7 +315,7 @@ describe("sendPushToUser", () => {
     vi.stubEnv("VAPID_PRIVATE_KEY", "");
     const { service, ops } = stubService(ONE_DEVICE);
 
-    const tally = await sendPushToUser(service, "u1", PAYLOAD);
+    const tally = await sendToAll(service, PAYLOAD);
 
     expect(tally).toEqual({ sent: 0, gone: 0, failed: 0 });
     expect(H.send).not.toHaveBeenCalled();

@@ -340,6 +340,7 @@ export function AccountPushDevicesSection() {
       <SettingsGroup
         anchor={SETTINGS_SECTIONS.accountPushDevices}
         title={t("devicesTitle")}
+        help={t("devicesDesc")}
       >
         <SettingsRow
           htmlFor="push-this-device"

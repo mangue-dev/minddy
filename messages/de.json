@@ -2232,7 +2232,7 @@
   },
   "Push": {
     "devicesTitle": "Push-Benachrichtigungen",
-    "devicesDesc": "Erhalte eine Benachrichtigung auf deinem Telefon oder Desktop, wenn etwas in deinem Posteingang landet. Ein Eintrag pro Gerät; schalte einzelne aus oder entferne eines, das du nicht mehr verwendest.",
+    "devicesDesc": "Jede Benachrichtigung geht an ein einziges Gerät. Unter denen, die du gerade benutzt, kommt die Desktop-App zuerst, dann dein Smartphone, dann dein Browser. Benutzt du keines, geht sie an dein Smartphone. Schalte ein Gerät aus, um es auszunehmen, oder entferne eines, das du nicht mehr verwendest.",
     "enableLabel": "Dieses Gerät benachrichtigen",
     "enableDesc": "Dein Browser wird dich um Erlaubnis bitten.",
     "enableDescNative": "Die macOS-App empfängt diese Benachrichtigungen auch nach dem Beenden. Wenn sie stumm bleiben, prüfe auch die Berechtigung von minddy in macOS.",

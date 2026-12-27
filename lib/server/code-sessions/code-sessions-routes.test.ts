@@ -199,7 +199,9 @@ const state = vi.hoisted(() => ({
   preferences: {} as Record<string, unknown>,
   /** Whether the instance can push, and what it pushed. */
   canPush: false,
-  pushed: [] as Array<{ userId: string; payload: { title: string; body: string; url: string }; options: unknown }>,
+  pushed: [] as Array<{ devices: unknown; payload: { title: string; body: string; url: string } }>,
+  /** The owner's devices, the best one first. */
+  devices: [] as Array<{ id: string; showsItself: boolean }>,
   /** What was sent to private realtime topics. */
   broadcasts: [] as Array<{ topic: string; event: string; payload: unknown }>,
   provider: "github",
@@ -243,9 +245,13 @@ vi.mock("@/lib/server/agent/live", () => ({
 vi.mock("@/lib/server/push/vapid", () => ({ isPushConfigured: () => state.canPush }));
 vi.mock("@/lib/server/push/apns", () => ({ isApnsConfigured: () => false }));
 vi.mock("@/lib/server/push/send", () => ({
-  sendPushToUser: async (_client: unknown, userId: string, payload: (typeof state.pushed)[number]["payload"], options: unknown) => {
-    state.pushed.push({ userId, payload, options });
+  sendPushToDevices: async (_client: unknown, devices: unknown, payload: (typeof state.pushed)[number]["payload"]) => {
+    state.pushed.push({ devices, payload });
   },
+}));
+vi.mock("@/lib/server/push/routing", () => ({
+  notificationDevicesOf: async (_client: unknown, userId: string, channel: string) =>
+    userId === OWNER && channel === "agents" ? state.devices : [],
 }));
 // The limiter counts a whole minute, which this file's tests share.
 vi.mock("@/lib/server/session-rate-limit", () => ({ rateLimitRefusal: () => null }));
@@ -400,6 +406,7 @@ beforeEach(() => {
   state.revoked = [];
   state.canPush = false;
   state.pushed = [];
+  state.devices = [];
   state.routineFailures = [];
   state.db.tables.issues.push(
     { id: ISSUE, project_id: PROJECT, deleted_at: null },
@@ -2553,11 +2560,12 @@ describe("linking a conversation to an issue (MIN-1355)", () => {
 });
 
 describe("an agent that hands its conversation back (MIN-1304)", () => {
-  const RUNNER = "eeeeeeee-0000-4000-8000-0000000000aa";
+  const PHONE = { id: "phone", showsItself: false };
   const question = event(3, { type: "question", requestId: "q", questions: [{ question: "Which parser?", header: "", multiSelect: false, options: [] }] });
 
   beforeEach(() => {
     state.canPush = true;
+    state.devices = [PHONE];
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   });
   afterEach(() => {
@@ -2582,18 +2590,11 @@ describe("an agent that hands its conversation back (MIN-1304)", () => {
     return id;
   }
   const finished = [event(1, { type: "turn_started", turnId: "t" }), event(2, { type: "turn_finished", turnId: "t", reason: "done" })];
-  const desktop = (values: Row = {}) => state.db.tables.code_devices.push({
-    id: RUNNER, user_id: OWNER, kind: "desktop", clis: [], seen_at: new Date().toISOString(), offline_at: null, ...values,
-  });
 
-  it("reaches its owner's phone, in their language, when no desktop app is online", async () => {
+  it("reaches the device its owner is using, in their language", async () => {
     state.preferences = { locale: "fr" };
-    desktop({ kind: "runner" });
-    desktop({ offline_at: new Date().toISOString() });
-    desktop({ seen_at: new Date(Date.now() - 3_600_000).toISOString() });
-    desktop({ user_id: MEMBER });
     const id = await handBack(finished);
-    expect(state.pushed).toEqual([{ userId: OWNER, options: { mobileFirst: true }, payload: expect.objectContaining({
+    expect(state.pushed).toEqual([{ devices: [PHONE], payload: expect.objectContaining({
       title: "Tidy the parser", body: "Claude Code a terminé.", url: `/agents?session=${id.slice(0, 8)}`,
     }) }]);
   });
@@ -2609,10 +2610,16 @@ describe("an agent that hands its conversation back (MIN-1304)", () => {
     expect(state.pushed).toEqual([]);
   });
 
-  it("leaves it to a desktop app that is online", async () => {
-    desktop();
+  it("leaves it to the desktop app its owner is using, which shows it itself", async () => {
+    state.devices = [{ id: "mac", showsItself: true }, PHONE];
     await handBack(finished);
     expect(state.pushed).toEqual([]);
+  });
+
+  it("goes to the phone when the desktop app is open but its owner left", async () => {
+    state.devices = [PHONE, { id: "mac", showsItself: true }];
+    await handBack(finished);
+    expect(state.pushed).toHaveLength(1);
   });
 
   it("says nothing once it was read, works again, or was interrupted", async () => {

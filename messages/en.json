@@ -2232,7 +2232,7 @@
   },
   "Push": {
     "devicesTitle": "Push notifications",
-    "devicesDesc": "Get an alert on your phone or desktop when something lands in your inbox. One entry per device; turn any of them off, or remove one you no longer use.",
+    "devicesDesc": "Each notification goes to one device. Among those you are using, the desktop app comes first, then your phone, then your browser. When you aren't using any, it goes to your phone. Turn off a device to leave it out, or remove one you no longer use.",
     "enableLabel": "Notify this device",
     "enableDesc": "Your browser will ask for permission.",
     "enableDescNative": "The macOS app receives these alerts even after you quit it. If they stay silent, also check minddy's permission in macOS.",

@@ -103,6 +103,8 @@ function setup() {
       setBannersAvailable: vi.fn(),
       setDockBadge: vi.fn(),
       setWindowsBadge: vi.fn(),
+      idleSeconds: vi.fn(() => 42),
+      away: vi.fn(() => false),
       linuxBackgroundState: vi.fn(() =>
         capabilities.backgroundSession === "linux"
           ? { enabled: true, autostartInstalled: true, nativeBannersAvailable: true }
@@ -391,6 +393,11 @@ describe("updates", () => {
 });
 
 describe("notifications", () => {
+  it("tells the server's page when the computer was last used", () => {
+    const { call } = setup();
+    expect(call("minddy:computer-use:get", page)).toEqual({ idleMs: 42_000, away: false });
+  });
+
   it("sets the badge the platform has, with a whole non-negative count", () => {
     const { deps, call } = setup();
     call("minddy:set-badge", page, 3);
