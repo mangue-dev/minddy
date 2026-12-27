@@ -3510,21 +3510,21 @@
     "file": "lib/server/code-sessions/pull-request-defaults.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 96,
+    "line": 98,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/pull-request-defaults.ts",
     "operation": "from",
     "resource": "code_session_pull_requests",
-    "line": 153,
+    "line": 155,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/pull-request-defaults.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 158,
+    "line": 160,
     "storage": false
   },
   {
@@ -8445,21 +8445,21 @@
     "file": "lib/server/integration-auth.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 70,
+    "line": 71,
     "storage": false
   },
   {
     "file": "lib/server/integration-auth.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 79,
+    "line": 80,
     "storage": false
   },
   {
     "file": "lib/server/integration-auth.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 91,
+    "line": 92,
     "storage": false
   },
   {
@@ -8508,7 +8508,14 @@
     "file": "lib/server/integrations.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 319,
+    "line": 331,
+    "storage": false
+  },
+  {
+    "file": "lib/server/integrations.ts",
+    "operation": "from",
+    "resource": "integrations",
+    "line": 358,
     "storage": false
   },
   {

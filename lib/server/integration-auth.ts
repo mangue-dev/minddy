@@ -67,10 +67,11 @@ export async function authenticateIntegrationKey(
   }
 
   const service = getServiceClient();
+  const keyHash = hashIntegrationKey(key);
   const { data: integration } = await service
     .from("integrations")
     .select("id, project_id, name, kind, objective_id")
-    .eq("key_hash", hashIntegrationKey(key))
+    .eq("key_hash", keyHash)
     .is("revoked_at", null)
     .maybeSingle();
   // Unknown key and revoked key are intentionally indistinguishable.
@@ -91,7 +92,9 @@ export async function authenticateIntegrationKey(
     const { error } = await service
       .from("integrations")
       .update({ last_used_at: usedAt })
-      .eq("id", integration.id);
+      .eq("id", integration.id)
+      // A key replaced since then must not pass its last use on to the new one.
+      .eq("key_hash", keyHash);
     if (error) console.error("[integration-auth] last_used_at:", error.message);
   });
 

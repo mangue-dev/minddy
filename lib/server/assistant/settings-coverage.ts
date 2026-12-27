@@ -207,7 +207,7 @@ export const PROJECT_TAB_COVERAGE: Readonly<Record<string, TabCoverage>> = {
   },
   integrations: {
     tools: ["create_integration", "update_integration_webhook", "update_integration_objective", "revoke_integration"],
-    humanOnly: "Choosing where a webhook delivers stays the owner's (see webhookHumanOnly).",
+    humanOnly: "Choosing where a webhook delivers stays the owner's (see webhookHumanOnly), and so does replacing a key in use, which cuts off the app that holds it.",
   },
   shares: {
     tools: [],

@@ -306,6 +306,45 @@ export async function revokeIntegration({
   return { ok: true };
 }
 
+/**
+ * Give a live integration a new key. The hash is replaced in place, so the old
+ * key is refused as soon as this write lands, while the name, the webhook, the
+ * default objective and the issues already created stay attached. Webhook
+ * signatures are keyed by that same hash and change with it. `last_used_at`
+ * describes the current key, so it starts over.
+ */
+export async function regenerateIntegrationKey({
+  projectId,
+  integrationId,
+}: {
+  projectId: string;
+  integrationId: string;
+}): Promise<
+  | { ok: true; integration: IntegrationSummary; key: string }
+  | {
+      ok: false;
+      status: number;
+      errorKey: "integrationNotFound" | "databaseError";
+    }
+> {
+  const { key, hash, prefix } = generateIntegrationKey();
+  const { data, error } = await getServiceClient()
+    .from("integrations")
+    .update({ key_hash: hash, key_prefix: prefix, last_used_at: null })
+    .eq("id", integrationId)
+    .eq("project_id", projectId)
+    .is("revoked_at", null)
+    .select(INTEGRATION_SUMMARY_SELECT)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[integrations] key regeneration failed:", error.message);
+    return { ok: false, status: 500, errorKey: "databaseError" };
+  }
+  if (!data) return { ok: false, status: 404, errorKey: "integrationNotFound" };
+  return { ok: true, integration: await toSummary(data), key };
+}
+
 /** Change the objective for future submissions; existing feedback is unchanged. */
 export async function updateIntegrationObjective(params: {
   projectId: string; integrationId: string; objectiveId: unknown;
