@@ -12,7 +12,8 @@ import type { CodeEvent } from "@/lib/code-agent/events";
 import { queuedCodeMessages, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
 import { codeStartMessage, forgetCodeStart, rememberCodeStart, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession, CodeTurnKind } from "@/lib/code-agent/sessions";
-import { codeActivity, codeBackgroundCommands } from "@/lib/code-agent/session-state";
+import { codeBackgroundCommands } from "@/lib/code-agent/background-commands";
+import { codeActivity } from "@/lib/code-agent/session-state";
 import { STEADY_ACTION_MS } from "@/lib/use-steady-actions";
 import type { CodeSessionController } from "@/lib/use-code-session";
 import { CodeChat } from "./code-chat";
@@ -120,7 +121,7 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
     busy: false, cloning: false, agentLive: false, remote: false, checking: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
     send: h.send, markTurn: h.markTurn, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel, changeFast: h.changeFast,
     changePermissionMode: h.changePermissionMode, livePermissionMode: true,
-    backgroundCommands: codeBackgroundCommands(list, over.agentLive ?? false), stopCommand: h.stopCommand,
+    backgroundCommands: codeBackgroundCommands(list, over.agentLive ?? false), stopCommand: h.stopCommand, runsHere: true, deviceName: null, serverPages: true,
     ...over,
   };
 }
@@ -583,16 +584,16 @@ describe("CodeChat", () => {
 
   describe("a command left in the background (MIN-1334)", () => {
     const launch: Body[] = [
-      { type: "user_message", text: "Start the app" },
+      { type: "user_message", text: "Start the worker" },
       { type: "turn_started", turnId: "t1" },
       { type: "tool_started", toolId: "r0", name: "Read", tool: { kind: "read", path: "package.json" } },
       { type: "tool_finished", toolId: "r0", ok: true },
-      { type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command: "npm run dev" } },
+      { type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command: "npm run worker" } },
       { type: "tool_finished", toolId: "dev", ok: true, output: "Command running in background" },
       { type: "background_command", toolId: "dev", state: "running" },
     ];
     const answered: Body[] = [
-      { type: "text", messageId: "m1", text: "The app runs." },
+      { type: "text", messageId: "m1", text: "The worker runs." },
       { type: "turn_finished", turnId: "t1", reason: "done" },
     ];
     const stopButton = () => [...host.querySelectorAll("button")].find((node) => node.textContent === "Stop");
@@ -600,23 +601,23 @@ describe("CodeChat", () => {
     it("has its own row while the agent goes on, and unfolds what the CLI reports", async () => {
       h.controller = controller(events(...launch), { busy: true, agentLive: true });
       await render();
-      expect(text()).toContain("Command running in the backgroundnpm run dev");
+      expect(text()).toContain("Command running in the backgroundnpm run worker");
       // The agent does not wait for it.
       expect(text()).toContain("Thinking…");
 
       h.controller = controller(events(...launch,
-        { type: "background_command", toolId: "dev", state: "error", output: "Port in use" }), { busy: true, agentLive: true });
+        { type: "background_command", toolId: "dev", state: "error", output: "Queue unreachable" }), { busy: true, agentLive: true });
       await render();
-      expect(text()).not.toContain("Port in use");
+      expect(text()).not.toContain("Queue unreachable");
       await act(async () => button("Background command failed").click());
-      expect(text()).toContain("Port in use");
+      expect(text()).toContain("Queue unreachable");
       expect(stopButton()?.closest("[data-composer]")).toBeTruthy();
     });
 
     it("stands between the work and the answer while it runs, where it can be stopped, and folds once it ended", async () => {
       h.controller = controller(events(...launch, ...answered), { agentLive: true });
       await render();
-      expect(text()).toMatch(/Worked for.*Command running in the backgroundnpm run dev.*The app runs\./);
+      expect(text()).toMatch(/Worked for.*Command running in the backgroundnpm run worker.*The worker runs\./);
       h.stopCommand.mockResolvedValue(true);
       await act(async () => stopButton()!.click());
       expect(h.stopCommand).toHaveBeenCalledExactlyOnceWith("dev");
@@ -625,16 +626,16 @@ describe("CodeChat", () => {
       h.controller = controller(events(...launch, ...answered, { type: "background_command", toolId: "dev", state: "interrupted" }),
         { agentLive: true });
       await render();
-      expect(text()).not.toContain("npm run dev");
+      expect(text()).not.toContain("npm run worker");
       await act(async () => button("Worked for").click());
-      expect(text()).toContain("Background command stoppednpm run dev");
+      expect(text()).toContain("Background command stoppednpm run worker");
     });
 
     it("offers no button to who cannot stop it, and another try after a failure", async () => {
       const list = events(...launch, ...answered);
       h.controller = controller(list, { agentLive: true, stopCommand: null });
       await render();
-      expect(text()).toContain("npm run dev");
+      expect(text()).toContain("npm run worker");
       expect(stopButton()).toBeUndefined();
 
       h.controller = controller(list, { agentLive: true });
@@ -642,6 +643,96 @@ describe("CodeChat", () => {
       h.stopCommand.mockResolvedValue(false);
       await act(async () => stopButton()!.click());
       expect(stopButton()!.disabled).toBe(false);
+    });
+  });
+
+  describe("a local server left in the background (MIN-1375)", () => {
+    const launch: Body[] = [
+      { type: "user_message", text: "Start the app" },
+      { type: "turn_started", turnId: "t1" },
+      { type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command: "npm run dev -- --port 4000" } },
+      { type: "tool_finished", toolId: "dev", ok: true, output: "Command running in background" },
+      { type: "background_command", toolId: "dev", state: "running" },
+      { type: "text", messageId: "m1", text: "The app runs." },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    ];
+    const PREVIEW = "data:image/jpeg;base64,AAAA";
+    const page = (value: { title?: string; preview?: string }): Body =>
+      ({ type: "background_command", toolId: "dev", state: "running", page: value });
+    const link = () => host.querySelector<HTMLAnchorElement>("[data-dev-server] a");
+    const picture = () => host.querySelector<HTMLImageElement>("[data-dev-server] img");
+    const card = () => host.querySelector("[data-dev-server]")?.textContent;
+    const items = async () => {
+      await act(async () => host.querySelector("[data-dev-server] [aria-haspopup=menu]")!
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+      return [...document.querySelectorAll<HTMLElement>("[role=menu][data-state=open] [role=menuitem]")];
+    };
+    const choose = async (label: string) => {
+      const item = (await items()).find((node) => node.textContent === label);
+      expect(item, label).toBeDefined();
+      await act(async () => item!.click());
+      // The closed menu gives the focus back a task later, which closes one opened meanwhile.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    };
+
+    it("shows its page over its address, which opens on the computer that runs it", async () => {
+      h.controller = controller(events(...launch), { agentLive: true });
+      await render();
+      expect(card()).toContain("Preparing the preview…Dev serverlocalhost:4000");
+      expect(link()?.href).toBe("http://localhost:4000/");
+      expect(link()?.target).toBe("_blank");
+
+      h.controller = controller(events(...launch, page({ title: "minddy", preview: PREVIEW })), { agentLive: true });
+      await render();
+      expect(card()).toContain("minddylocalhost:4000");
+      expect(picture()?.src).toBe(PREVIEW);
+      expect(picture()?.alt).toBe("Preview of localhost:4000");
+
+      h.controller = controller(events(...launch, page({})), { agentLive: true });
+      await render();
+      expect(card()).toContain("Dev serverlocalhost:4000");
+      expect(card()).not.toContain("Preparing");
+      expect(picture()).toBeNull();
+    });
+
+    it("names the computer that runs it on another device, where it does not open", async () => {
+      const away = { agentLive: true, runsHere: false, deviceName: "MacBook Pro", serverPages: false };
+      h.controller = controller(events(...launch), away);
+      await render();
+      // Nothing says that a picture will come.
+      expect(card()).toContain("Dev serverlocalhost:4000 on MacBook Pro");
+      expect(card()).not.toContain("Preparing");
+
+      h.controller = controller(events(...launch, page({ title: "minddy", preview: PREVIEW })), away);
+      await render();
+      expect(picture()?.src).toBe(PREVIEW);
+      expect(link()).toBeNull();
+      expect((await items()).map((item) => item.textContent)).toEqual(["Show command", "Stop server"]);
+    });
+
+    it("shows its command and stops it from its menu", async () => {
+      h.controller = controller(events(...launch, page({ title: "minddy", preview: PREVIEW })), { agentLive: true });
+      await render();
+      expect(text()).not.toContain("npm run dev");
+      await choose("Show command");
+      expect(text()).toContain("npm run dev -- --port 4000");
+      await choose("Hide command");
+      expect(text()).not.toContain("npm run dev");
+      h.stopCommand.mockResolvedValue(true);
+      await choose("Stop server");
+      expect(h.stopCommand).toHaveBeenCalledExactlyOnceWith("dev");
+    });
+
+    it("no longer shows a page or an address once it ended", async () => {
+      for (const [state, title] of [["interrupted", "Dev server stopped"], ["error", "Dev server failed"]] as const) {
+        h.controller = controller(events(...launch, page({ title: "minddy", preview: PREVIEW }),
+          { type: "background_command", toolId: "dev", state }), { agentLive: true });
+        await render();
+        if (!text().includes(title)) await act(async () => button("Worked for").click());
+        expect(card()).toContain(`${title}npm run dev -- --port 4000`);
+        expect(picture()).toBeNull();
+        expect(link()).toBeNull();
+      }
     });
   });
 

@@ -94,9 +94,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * unminified). Raised again for MIN-1327: the adapters report how full the
  * context is while a turn runs (about 3 KB unminified). Raised again for
  * MIN-1334: each adapter tells which commands its CLI left in the background
- * and stops one on request (about 9 KB unminified for the four).
+ * and stops one on request (about 9 KB unminified for the four). Raised again
+ * for MIN-1375: the shell recognizes the local servers among them, finds their
+ * address and draws their page (about 19 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 653_000;
+const MAX_BUNDLE_BYTES = 675_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

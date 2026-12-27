@@ -133,6 +133,7 @@ import { codeFilesStore } from "@/lib/code-agent/engine/files";
 import { codeOwnFolders } from "@/lib/code-agent/engine/own-folder";
 import { codeFolderSessionId } from "@/lib/code-agent/desktop";
 import { codeImagePreview } from "./code-agent/image-preview";
+import { isServerPageWindow, readServerPage } from "./code-agent/server-page";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
 import { createPushBanners } from "./push-banners";
@@ -246,7 +247,7 @@ const appliedWindowMaterial = new WeakMap<BrowserWindow, DesktopWindowMaterialSt
 function applyWindowMaterial(): void {
   const global = currentWindowMaterial();
   for (const window of BrowserWindow.getAllWindows()) {
-    if (window.isDestroyed()) continue;
+    if (window.isDestroyed() || isServerPageWindow(window)) continue;
     const state = windowMaterialForWindow(global, window.isFullScreen());
     const changed = state.kind !== (appliedWindowMaterial.get(window) ?? "none");
     appliedWindowMaterial.set(window, state.kind);
@@ -1322,6 +1323,7 @@ const codeSessions = new CodeSessionManager({
   git: { isRepository: isGitFolder, head: gitHead, uncommitted: uncommittedFiles, worked: workedBranches, snapshot: snapshotTree, diff: treeDiff },
   files: codeFiles,
   preview: codeImagePreview,
+  serverPage: readServerPage,
   deliver: (message) => {
     if (!ownCodeSession(message.sessionId)) return;
     const contents = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;

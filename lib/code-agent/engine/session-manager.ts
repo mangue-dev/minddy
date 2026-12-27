@@ -11,7 +11,8 @@ import type {
 import { codeAgentContext } from "@/lib/code-agent/agent-context";
 import { codeCliText } from "@/lib/code-agent/cli-message";
 import { codeCommandOf } from "@/lib/code-agent/commands";
-import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
+import type { CodeEvent, CodeImage, CodeServerPage } from "@/lib/code-agent/events";
+import { codeBackgroundCommands } from "@/lib/code-agent/background-commands";
 import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import {
   CODE_IMAGES_MAX, codeFilesText, fileNameOf, imageMimeOfPath, imageReferences, localImagePath, namedImagePaths, type CodeCliFile, type CodeFoundImage,
@@ -97,6 +98,12 @@ export interface CodeSessionManagerDeps {
    * already checked is inside the session's folders.
    */
   preview?(source: { dataUrl: string } | { path: string }): Promise<CodeImagePreview>;
+  /**
+   * The home page of a local server the agent left running (MIN-1375): waits
+   * for the server to answer, then reads its title and a picture of it. Null
+   * when it shows no page. Absent where nothing can draw one: the runner.
+   */
+  serverPage?(url: string, signal: AbortSignal): Promise<CodeServerPage | null>;
   /** The working folder's git state, read at the end of each turn. */
   git?: {
     /** Whether the folder is in git at all (MIN-1291). Absent: it is. */
@@ -158,6 +165,8 @@ interface LiveSession {
   subagents: Set<string>;
   /** The commands left in the background and still running, by the call that started each. */
   commands: Set<string>;
+  /** The page read, or being read, of each local server among them, by the same call. */
+  serverPages: Map<string, { url: string; abort: AbortController }>;
   /** What the turn's tools named, to recognize the worktrees the agent made. */
   traces: CodeWorktreeTraces;
   /** Where the repository folder was when the running turn started. */
@@ -312,7 +321,7 @@ export class CodeSessionManager {
     const session: LiveSession = {
       cli: input.cli, cwd, input, nativeSessionId: input.resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
       requests: new Map(), pickedMode: null, turnId: null, closing: false, branch: null, inRepository, ownFolder,
-      worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), commands: new Set(), traces: new CodeWorktreeTraces(), turnHead: null, reportedFiles: false, files: new Map(),
+      worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), commands: new Set(), serverPages: new Map(), traces: new CodeWorktreeTraces(), turnHead: null, reportedFiles: false, files: new Map(),
       filesDir: null, reads: new Map(), knownImages: new Set(), writing: new Map(), opening: copies, notesSent: 0, turnOptions: null, minddy: false, queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
@@ -525,6 +534,28 @@ export class CodeSessionManager {
     return session.run.stopCommand(toolId).catch(() => false);
   }
 
+  /** Reads the page of each local server whose address is new. */
+  private readServerPages(sessionId: string, session: LiveSession): void {
+    if (!this.deps.serverPage || session.commands.size === 0) return;
+    for (const [toolId, { state, server }] of codeBackgroundCommands(session.buffer, true)) {
+      if (state !== "running" || !server?.url || session.serverPages.get(toolId)?.url === server.url) continue;
+      void this.readServerPage(sessionId, session, toolId, server.url);
+    }
+  }
+
+  private async readServerPage(sessionId: string, session: LiveSession, toolId: string, url: string): Promise<void> {
+    session.serverPages.get(toolId)?.abort.abort();
+    const reading = { url, abort: new AbortController() };
+    session.serverPages.set(toolId, reading);
+    const page = await this.deps.serverPage?.(url, reading.abort.signal).catch(() => null) ?? {};
+    // In its turn: the end of the command may wait in the queue, and nothing follows it.
+    this.later(session, () => {
+      // Aborted by a newer address, the end of the command or that of the conversation.
+      if (reading.abort.signal.aborted) return;
+      this.stamp(sessionId, session, { type: "background_command", toolId, state: "running", page });
+    });
+  }
+
   async respond(input: CodeRespondInput): Promise<boolean> {
     const session = this.sessions.get(input.sessionId);
     if (!session?.running || !session.run) return false;
@@ -556,6 +587,7 @@ export class CodeSessionManager {
     if (session) {
       this.sessions.delete(sessionId);
       session.closing = true;
+      for (const { abort } of session.serverPages.values()) abort.abort();
       await session.run?.close();
     }
     await starting?.result;
@@ -763,7 +795,15 @@ export class CodeSessionManager {
     if (event.type === "subagent_finished") session.subagents.delete(event.subagentId);
     if (event.type === "background_command") {
       if (event.state === "running") session.commands.add(event.toolId);
-      else session.commands.delete(event.toolId);
+      else {
+        session.commands.delete(event.toolId);
+        session.serverPages.get(event.toolId)?.abort.abort();
+        session.serverPages.delete(event.toolId);
+      }
+    }
+    // What may give a server's address (dev-server.ts).
+    if (event.type === "background_command" || event.type === "tool_finished" || event.type === "text") {
+      this.readServerPages(sessionId, session);
     }
     if (event.type === "tool_started") {
       if (event.tool.kind === "command") session.traces.add(event.tool.command, event.tool.cwd);

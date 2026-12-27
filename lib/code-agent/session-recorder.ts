@@ -1,10 +1,11 @@
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
+import { hasBackgroundCommand } from "./background-commands";
 import type { CodeEventMessage } from "./desktop";
 import { CodeEventPersister } from "./event-persister";
 import type { CodeEvent } from "./events";
 import { CodeLiveTextPublisher, type CodeLiveItem, type CodeLivePublishResult } from "./live-text";
 import type { CodeSession, CodeSessionDetail, CodeSessionStatus, UpdateCodeSessionInput } from "./sessions";
-import { codeActivity, codeSessionPatch, codeSessionStatusOf, hasBackgroundCommand, interruptedCodeTurn, lastCodeSeq, mergeCodeEvents } from "./session-state";
+import { codeActivity, codeSessionPatch, codeSessionStatusOf, interruptedCodeTurn, lastCodeSeq, mergeCodeEvents } from "./session-state";
 
 /**
  * Records the sessions this computer runs (MIN-1132). A recorder takes one

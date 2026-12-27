@@ -11,6 +11,8 @@
 export const CODE_IMAGE_PREVIEW_MAX_CHARS = 120_000;
 /** Image previews one event carries; `moreImages` counts the rest. */
 export const CODE_IMAGES_MAX = 8;
+/** Characters kept of the title of a local server's page. */
+export const CODE_SERVER_PAGE_TITLE_MAX = 200;
 /** Files one message of the person carries. */
 export const CODE_ATTACHMENTS_MAX = 5;
 

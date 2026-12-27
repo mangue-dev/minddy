@@ -6,6 +6,7 @@ import {
   type CodeEvent,
   type CodeEventOf,
 } from "./events";
+import { orderedCodeEvents } from "./event-order";
 import type { CodeSessionStatus, UpdateCodeSessionInput } from "./sessions";
 import type { CodeTurnSummary } from "./to-assistant-messages";
 
@@ -15,18 +16,6 @@ import type { CodeTurnSummary } from "./to-assistant-messages";
  * what a batch persists. Pure and client-safe; `lib/use-code-session.ts`
  * runs it on every event.
  */
-
-/** Events in `seq` order, a repeated `seq` keeping its first event. */
-function ordered(events: readonly CodeEvent[]): CodeEvent[] {
-  const seen = new Set<number>();
-  const unique: CodeEvent[] = [];
-  for (const event of events) {
-    if (seen.has(event.seq)) continue;
-    seen.add(event.seq);
-    unique.push(event);
-  }
-  return unique.sort((a, b) => a.seq - b.seq);
-}
 
 /**
  * Adds events to a session's list, in `seq` order, each `seq` once. Live
@@ -38,7 +27,7 @@ export function mergeCodeEvents(current: readonly CodeEvent[], incoming: readonl
   const known = new Set(current.map((event) => event.seq));
   const added = incoming.filter((event) => !known.has(event.seq));
   if (added.length === 0) return current as CodeEvent[];
-  const merged = ordered([...current, ...added]);
+  const merged = orderedCodeEvents([...current, ...added]);
   const finished = new Set(merged.flatMap((event) => (event.type === "text" ? [event.messageId] : [])));
   return finished.size === 0
     ? merged
@@ -91,7 +80,7 @@ export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
   const approvals = new Map<string, CodeOpenApproval>();
   const background = new Set<string>();
 
-  for (const event of ordered(events)) {
+  for (const event of orderedCodeEvents(events)) {
     switch (event.type) {
       case "user_message":
         failed = false;
@@ -178,7 +167,7 @@ export function codeSessionStatusOf(activity: CodeActivity): CodeSessionStatus {
 export function interruptedCodeTurn(events: readonly CodeEvent[],
   heartbeatAt: string | null): CodeEventOf<"turn_finished"> | null {
   if (!codeActivity(events).turnActive) return null;
-  const list = ordered(events);
+  const list = orderedCodeEvents(events);
   const opened = list.findLast((event) => event.type === "turn_started" && !event.parent);
   const last = list.at(-1);
   if (opened?.type !== "turn_started" || !last) return null;
@@ -196,7 +185,7 @@ export function interruptedCodeTurn(events: readonly CodeEvent[],
  * workflow, a compaction under way. Every other call without a result was cut short.
  */
 export function codeOpenCallIds(events: readonly CodeEvent[]): Set<string> {
-  const list = ordered(events);
+  const list = orderedCodeEvents(events);
   const finishedTools = new Set<string>();
   const finishedSubagents = new Set<string>();
   const workflows = new Map<string, CodeEventOf<"workflow">["status"]>();
@@ -245,48 +234,6 @@ export function codeOpenCallIds(events: readonly CodeEvent[]): Set<string> {
   return open;
 }
 
-/** A command the agent left in the background, as its row shows it (MIN-1334). */
-export interface CodeBackgroundCommand {
-  command: string;
-  state: CodeEventOf<"background_command">["state"];
-  /** What it printed, once it ended, when the CLI reports it. */
-  output?: string;
-  truncated?: boolean;
-}
-
-/**
- * The commands left in the background, by the call that started each. A
- * turn that is stopped does not end them: only their own end does, or that of
- * the CLI (`alive` is false, or it started again since).
- */
-export function codeBackgroundCommands(events: readonly CodeEvent[], alive: boolean): Map<string, CodeBackgroundCommand> {
-  const commands = new Map<string, CodeBackgroundCommand>();
-  if (!events.some((event) => event.type === "background_command")) return commands;
-  const started = new Map<string, string>();
-  const stopAll = () => {
-    for (const command of commands.values()) if (command.state === "running") command.state = "interrupted";
-  };
-  for (const event of ordered(events)) {
-    if (event.type === "tool_started") {
-      const { tool } = event;
-      started.set(event.toolId, tool.kind === "command" ? tool.command
-        : tool.kind === "read" ? tool.path : tool.kind === "search" ? tool.query : event.name);
-    } else if (event.type === "background_command") {
-      commands.set(event.toolId, {
-        command: started.get(event.toolId) ?? "", state: event.state,
-        ...(event.output ? { output: event.output } : {}), ...(event.truncated ? { truncated: true } : {}),
-      });
-    } else if (event.type === "resumed") stopAll();
-  }
-  if (!alive) stopAll();
-  return commands;
-}
-
-/** Whether a command left in the background still runs, assuming the CLI does. */
-export function hasBackgroundCommand(events: readonly CodeEvent[]): boolean {
-  return [...codeBackgroundCommands(events, true).values()].some((command) => command.state === "running");
-}
-
 const fits = (value: string | null | undefined, max: number): value is string =>
   typeof value === "string" && value.trim().length > 0 && value.trim().length <= max;
 
@@ -298,7 +245,7 @@ const fits = (value: string | null | undefined, max: number): value is string =>
  */
 export function codeSessionPatch(events: readonly CodeEvent[]): UpdateCodeSessionInput | null {
   const patch: UpdateCodeSessionInput = {};
-  for (const event of ordered(events)) {
+  for (const event of orderedCodeEvents(events)) {
     if (event.type === "session") {
       if (fits(event.nativeSessionId, 200)) patch.nativeSessionId = event.nativeSessionId.trim();
       if (fits(event.cliVersion, 100)) patch.cliVersion = event.cliVersion.trim();
@@ -322,7 +269,7 @@ export function codeEventBatches(events: readonly CodeEvent[]): CodeEvent[][] {
   const batches: CodeEvent[][] = [];
   let batch: CodeEvent[] = [];
   let size = 0;
-  for (const event of ordered(events)) {
+  for (const event of orderedCodeEvents(events)) {
     if (!isPersistedCodeEvent(event)) continue;
     const length = JSON.stringify(event).length + 1;
     if (batch.length > 0 && (batch.length >= CODE_EVENT_BATCH_MAX || size + length > CODE_EVENT_BATCH_CHARS)) {
