@@ -88,6 +88,7 @@ const agentStatus = () => ({
   disk: { path: "/var/lib/minddy", availableBytes: 40e9, totalBytes: 80e9 },
   backup: { ok: true, finishedAt: new Date().toISOString(), archive: "a.tar.age", bytes: 1e8, scope: "full", error: null, warnings: [] },
   verify: null, jobs: [], schedulerReportedAt: null, doctor: null, operations: [], canOperate: true,
+  alerts: { enabled: true, email: true },
 });
 const job = (path: string, fields: Record<string, unknown> = {}) => ({
   path, schedule: "0 * * * *", lastRunAt: null, status: null, ok: null, durationMs: null, error: null,
@@ -136,6 +137,7 @@ beforeEach(async () => {
     if (String(url) === "/api/admin/capabilities") return json({ capabilities, instanceOverrides: "enabled" });
     if (String(url) === "/api/admin/instance/status") return json(instanceStatus);
     if (String(url).startsWith("/api/admin/instance/measures")) return json({ measures: instanceMeasures });
+    if (String(url) === "/api/admin/instance/alerts") return json({ ...JSON.parse(String(init!.body)), email: true });
     if (String(url) === "/api/admin/instance/operations") return json({ id: "op", requestedAt: "2026-12-12T10:00:00Z" }, 202);
     return !init?.method || init.method === "GET" ? json({ status: "enabled", variables }) : json({ key: "x" });
   });
@@ -333,6 +335,25 @@ describe("Instance health (MIN-1146, MIN-1185)", () => {
     // Nothing to edit, so no variable is linked.
     expect(email.querySelector("a")).toBeNull();
     expect(host.querySelector('input[type="search"]')).toBeNull();
+  });
+
+  it("turns the alerts off for every administrator, and says what needs the agent (MIN-1294)", async () => {
+    const row = () => Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.startsWith("Alert administrators"))!;
+    const toggle = () => row().querySelector('[role="switch"]')!;
+    expect(row().textContent).toContain("By notification and email, when the disk");
+    expect(toggle().getAttribute("aria-checked")).toBe("true");
+    await flush(() => (toggle() as HTMLButtonElement).click());
+    await flush();
+    const call = fetchMock.mock.calls.find(([url]) => url === "/api/admin/instance/alerts")!;
+    expect(call[1]).toMatchObject({ method: "PUT", body: JSON.stringify({ enabled: false }) });
+    expect(toggle().getAttribute("aria-checked")).toBe("false");
+
+    instanceStatus = { ...agentStatus(), transport: "none", generatedAt: null, services: [], alerts: { enabled: true, email: false } };
+    await flush(() => root.unmount());
+    root = createRoot(host);
+    await flush(renderDashboard);
+    await flush();
+    expect(row().textContent).toContain("By notification, when the scheduled jobs stop. The other alerts need the host agent.");
   });
 
   it("asks the agent for a backup", async () => {

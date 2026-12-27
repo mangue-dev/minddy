@@ -111,6 +111,11 @@ export function categoryOfNotificationType(
     // no switch can mute it.
     case "instance_config_changed":
       return null;
+    // The server's health (MIN-1294) has one switch for every administrator,
+    // in Administration → Instance.
+    case "instance_alert":
+    case "instance_alert_resolved":
+      return null;
     // The answer to an invitation the user sent (MIN-1105): rare, and the
     // reply to their own gesture, so no switch hides it.
     case "invitation_accepted":

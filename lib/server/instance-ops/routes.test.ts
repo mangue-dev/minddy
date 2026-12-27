@@ -35,6 +35,7 @@ vi.mock("@/lib/server/admin", async () => {
   };
 });
 vi.mock("@/lib/env", () => ({ getDeploymentEdition: h.edition }));
+vi.mock("@/lib/server/instance-admin-email", () => ({ instanceEmailConfigured: () => false }));
 vi.mock("@/lib/server/app-config", () => ({
   getAppConfigValue: async (key: string) => h.config.get(key) ?? null,
   setAppConfigValue: async (key: string, value: string) => void h.config.set(key, value),

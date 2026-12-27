@@ -7,7 +7,7 @@ import "server-only";
 import { decodeRoutineTitle } from "@/lib/server/routine-content";
 import { decodePageProjection } from "@/lib/server/page-content";
 import { readProjectNames } from "@/lib/server/project-content";
-import { isProjectWideNotification } from "@/lib/notification-target";
+import { isInstanceAlertNotification, isProjectWideNotification } from "@/lib/notification-target";
 import { readNumoNotes, type NumoNoteContent } from "@/lib/server/numo-note-content";
 
 import { createTranslator } from "next-intl";
@@ -296,7 +296,7 @@ function notificationOf(ctx: PushContext, row: NotificationRow): MyNotification 
     if (!ctx.pages.has(row.page_id)) return null;
   } else if (row.issue_id) {
     if (!issue) return null;
-  } else if (row.type !== "instance_config_changed") {
+  } else if (row.type !== "instance_config_changed" && !isInstanceAlertNotification(row.type)) {
     return null;
   }
   const keyActor = row.via_mcp && row.api_key_id ? ctx.apiKeyActors.get(row.api_key_id) : undefined;
@@ -340,8 +340,15 @@ function notificationOf(ctx: PushContext, row: NotificationRow): MyNotification 
     numo_note_title: note?.title ?? null,
     numo_note_body: note?.body ?? null,
     issue_count: row.issue_count ?? null,
+    instance_alert: row.instance_alert ?? null,
     project_name: projectName ?? null,
   };
+}
+
+function bannerTag(row: NotificationRow, url: string): string {
+  if (row.type === "numo_message") return `numo-note:${row.numo_note_id}`;
+  if (row.instance_alert) return `instance-alert:${row.instance_alert}`;
+  return url;
 }
 
 /**
@@ -370,6 +377,7 @@ export function buildPushPayload(
     someIssueFallback: t("someIssueFallback", { entity: tIssue("entity").toLowerCase() }),
     automation: t("actorAutomation"),
     feedbackBoard: t("actorFeedbackBoard"),
+    instance: t("actorInstance"),
     guest: (name) => tCommon("guestName", { name }),
   };
   const text = notificationPlainText(n, labels, (key, values) => t(key, values));
@@ -380,7 +388,8 @@ export function buildPushPayload(
     lang: intlLocaleByLocale[locale],
     url,
     // Each note is its own banner; any other burst on one target replaces
-    // the previous banner instead of stacking.
-    tag: row.type === "numo_message" ? `numo-note:${row.numo_note_id}` : url,
+    // the previous banner instead of stacking. The alerts of an instance open
+    // one page: each measure keeps its own banner, replaced by its recovery.
+    tag: bannerTag(row, url),
   };
 }

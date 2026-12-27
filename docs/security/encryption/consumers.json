@@ -8414,6 +8414,27 @@
     "storage": false
   },
   {
+    "file": "lib/server/instance-ops/alert-settings.ts",
+    "operation": "from",
+    "resource": "instance_alerts",
+    "line": 27,
+    "storage": false
+  },
+  {
+    "file": "lib/server/instance-ops/alerts.ts",
+    "operation": "from",
+    "resource": "instance_alerts",
+    "line": 69,
+    "storage": false
+  },
+  {
+    "file": "lib/server/instance-ops/alerts.ts",
+    "operation": "from",
+    "resource": "instance_alerts",
+    "line": 80,
+    "storage": false
+  },
+  {
     "file": "lib/server/instance-storage-policy.ts",
     "operation": "from",
     "resource": "instance_storage_policy",
@@ -8459,14 +8480,14 @@
     "file": "lib/server/instance-variables.ts",
     "operation": "rpc",
     "resource": "get_admin_account",
-    "line": 349,
+    "line": 351,
     "storage": false
   },
   {
     "file": "lib/server/instance-variables.ts",
     "operation": "rpc",
     "resource": "get_role_admin_accounts",
-    "line": 354,
+    "line": 356,
     "storage": false
   },
   {
@@ -9222,35 +9243,35 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 907,
+    "line": 908,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1402,
+    "line": 1404,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1412,
+    "line": 1414,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "rpc",
     "resource": "objective_issue_tally",
-    "line": 2193,
+    "line": 2195,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3659,
+    "line": 3661,
     "storage": false
   },
   {
@@ -9537,77 +9558,77 @@
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 118,
+    "line": 121,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 126,
+    "line": 129,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": null,
-    "line": 175,
+    "line": 178,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 193,
+    "line": 196,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 205,
+    "line": 208,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 211,
+    "line": 214,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 448,
+    "line": 451,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 483,
+    "line": 486,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 494,
+    "line": 497,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 569,
+    "line": 572,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 570,
+    "line": 573,
     "storage": false
   },
   {

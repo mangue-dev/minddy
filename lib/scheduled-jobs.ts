@@ -44,6 +44,8 @@ export const SCHEDULED_JOBS: readonly ScheduledJob[] = [
   // Commits pushed straight to the default branch, when no webhook brought them.
   { path: "/api/cron/default-branch-commits", schedule: "*/15 * * * *" },
   { path: "/api/cron/routines", schedule: "*/5 * * * *" },
+  // The alerts about the server itself, sent to its administrators.
+  { path: "/api/cron/instance-alerts", schedule: "*/5 * * * *" },
   { path: "/api/cron/billing-sync", schedule: "15 * * * *" },
   // After 4 p.m. CET, when the ECB publishes the rate of the day.
   { path: "/api/cron/fx-rate", schedule: "30 15 * * *" },

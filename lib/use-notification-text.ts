@@ -21,6 +21,7 @@ export function useNotificationLabels(): NotificationLabels {
     someIssueFallback: t("someIssueFallback", { entity: tIssue("entity").toLowerCase() }),
     automation: t("actorAutomation"),
     feedbackBoard: t("actorFeedbackBoard"),
+    instance: t("actorInstance"),
     guest: (name: string) => tCommon("guestName", { name }),
   }), [t, tIssue, tTimeline, tCommon]);
 }

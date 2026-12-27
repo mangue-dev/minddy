@@ -24,6 +24,7 @@ import { CopyStateIcon } from "@/components/ui/copy-state-icon";
 import { MetaList } from "@/components/ui/meta-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import { InstanceMeasuresGroup } from "@/components/admin/admin-instance-measures";
 import { ReauthDialog, SaveError, useGuardedWrite, type ErrorKeys } from "@/components/admin/admin-guarded-write";
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
@@ -37,12 +38,14 @@ import {
   ARCHIVE_LATE_MS,
   INSTANCE_AGENT_COMMAND,
   INSTANCE_OPERATION_COMMANDS,
+  instanceServiceCondition,
+  LOW_SHARE,
   operationInFlight,
   releaseNotesUrl,
+  type InstanceAlertsView,
   type InstanceJobView,
   type InstanceOperation,
   type InstanceOperationView,
-  type InstanceServiceView,
   type InstanceStatusView,
   type InstanceUpdateView,
 } from "@/lib/instance-ops";
@@ -245,18 +248,6 @@ function useBytes() {
   }, [format]);
 }
 
-type ServiceCondition = "running" | "starting" | "restarting" | "unhealthy" | "stopped";
-
-function serviceCondition(service: InstanceServiceView): ServiceCondition {
-  if (service.state === "running") {
-    if (service.health === "unhealthy") return "unhealthy";
-    if (service.health === "starting") return "starting";
-    return "running";
-  }
-  if (service.state === "restarting") return "restarting";
-  return "stopped";
-}
-
 export function AdminInstanceStatus({ ops }: { ops: InstanceOperations }) {
   const t = useTranslations("Admin");
   const { status, failed } = ops;
@@ -280,6 +271,7 @@ export function AdminInstanceStatus({ ops }: { ops: InstanceOperations }) {
   return (
     <>
       <HealthGroup status={status} local={ops.local} />
+      {status.alerts ? <AlertsGroup alerts={status.alerts} hasAgent={status.transport !== "none"} /> : null}
       <InstanceMeasuresGroup />
       {cloud ? null : <UpdatesGroup status={status} ops={ops} />}
       <ServicesGroup />
@@ -302,9 +294,9 @@ function HealthGroup({ status, local }: { status: InstanceStatusView; local: boo
   const relative = useRelative();
   const bytes = useBytes();
   const hasState = status.generatedAt !== null;
-  const problems = status.services.filter((service) => serviceCondition(service) !== "running");
-  const diskLow = status.disk?.totalBytes ? status.disk.availableBytes / status.disk.totalBytes < 0.1 : false;
-  const memoryLow = status.memory ? status.memory.availableBytes / status.memory.totalBytes < 0.1 : false;
+  const problems = status.services.filter((service) => instanceServiceCondition(service) !== "running");
+  const diskLow = status.disk?.totalBytes ? status.disk.availableBytes / status.disk.totalBytes < LOW_SHARE : false;
+  const memoryLow = status.memory ? status.memory.availableBytes / status.memory.totalBytes < LOW_SHARE : false;
   const noAgent = status.transport === "none" && !local;
   // The desktop app's local instance has no agent: its health is its features.
   if (!hasState && !noAgent) return null;
@@ -341,7 +333,7 @@ function HealthGroup({ status, local }: { status: InstanceStatusView; local: boo
           {problems.length > 0 ? (
             <ul className="flex flex-col gap-1 text-xs">
               {problems.map((service) => {
-                const condition = serviceCondition(service);
+                const condition = instanceServiceCondition(service);
                 return (
                   <li key={service.name} className="flex items-center justify-between gap-3">
                     <code className="font-mono text-foreground/80">{service.name}</code>
@@ -387,6 +379,54 @@ function HealthGroup({ status, local }: { status: InstanceStatusView; local: boo
           }
         />
       ) : null}
+    </SettingsGroup>
+  );
+}
+
+/**
+ * The one switch of the alerts about this server (MIN-1294), for every
+ * administrator. Without a host agent only the scheduler can be watched.
+ */
+function AlertsGroup({ alerts, hasAgent }: { alerts: InstanceAlertsView; hasAgent: boolean }) {
+  const t = useTranslations("Admin");
+  const queryClient = useQueryClient();
+  const [saving, setSaving] = useState(false);
+  const channel = alerts.email ? "email" : "inbox";
+
+  const save = async (enabled: boolean) => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/instance/alerts", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const next = (await res.json()) as InstanceAlertsView;
+      queryClient.setQueryData<InstanceStatusView>(INSTANCE_STATUS_QUERY_KEY, (current) =>
+        current ? { ...current, alerts: next } : current);
+    } catch {
+      toast.error(t("alerts.saveError"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <SettingsGroup id={adminSectionAnchor(ADMIN_SECTIONS.instanceAlerts)} title={t("alerts.title")}>
+      <SettingsRow
+        htmlFor="instance-alerts"
+        label={t("alerts.label")}
+        hint={hasAgent ? t("alerts.hint", { channel }) : t("alerts.hintNoAgent", { channel })}
+        control={
+          <Switch
+            id="instance-alerts"
+            checked={alerts.enabled}
+            disabled={saving}
+            onCheckedChange={(enabled) => void save(enabled)}
+          />
+        }
+      />
     </SettingsGroup>
   );
 }

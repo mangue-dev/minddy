@@ -16,6 +16,7 @@ import {
   MailOpen01Icon,
   Delete02Icon,
   Megaphone01Icon,
+  ServerStack01Icon,
   UserIcon,
   UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
@@ -103,6 +104,8 @@ export function NotificationAvatar({
       return <McpAvatar agent={notification.api_key_agent} className={disc} iconClassName={small ? "size-3" : "size-4"} />;
     case "feedback":
       return <IconDisc icon={Megaphone01Icon} className={disc} iconClassName={glyph} />;
+    case "instance":
+      return <IconDisc icon={ServerStack01Icon} className={disc} iconClassName={glyph} />;
     case "forge":
       return <IconDisc icon={notification.pull_request_provider === "gitlab" ? GitlabIcon : GithubIcon} className={disc} iconClassName={glyph} />;
     case "person":

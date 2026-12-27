@@ -3,14 +3,11 @@ import "server-only";
 import { getTranslations } from "next-intl/server";
 
 import { getServiceClient } from "@/lib/supabase-service";
-import { capability } from "@/lib/server/capabilities";
+import { emailInstanceAdmins } from "@/lib/server/instance-admin-email";
 import { insertNotifications } from "@/lib/server/notifications";
 import { instanceAdminRecipients } from "@/lib/server/instance-variables";
 import { displayName } from "@/lib/display-name";
 import { SITE_URL } from "@/lib/site";
-import { defaultLocale, supportedLocaleForTag, type Locale } from "@/i18n/config";
-
-const RESEND_URL = "https://api.resend.com/emails";
 
 /**
  * Tells every administrator that an instance variable changed (MIN-847): an
@@ -44,34 +41,16 @@ export async function notifyInstanceConfigChange(actorId: string, previousAdminE
 }
 
 async function emailRecipients(actorId: string, recipients: Array<{ id: string; email: string | null }>): Promise<void> {
-  const provider = process.env.EMAIL_PROVIDER?.trim();
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.INVITATION_EMAIL_FROM?.trim();
-  if (!capability("transactionalEmail").configured || provider !== "resend" || !apiKey || !from) return;
-
-  const service = getServiceClient();
-  const actor = (await service.auth.admin.getUserById(actorId)).data?.user;
+  const actor = (await getServiceClient().auth.admin.getUserById(actorId)).data?.user;
   const actorName = displayName({
     full_name: (actor?.user_metadata?.display_name ?? actor?.user_metadata?.full_name) as string | undefined,
     email: actor?.email,
   }, "—");
-  for (const recipient of recipients) {
-    if (!recipient.email) continue;
-    const metadata = (await service.auth.admin.getUserById(recipient.id)).data?.user?.user_metadata;
-    const locale: Locale = supportedLocaleForTag(typeof metadata?.locale === "string" ? metadata.locale : null) ?? defaultLocale;
+  await emailInstanceAdmins(recipients, async (locale) => {
     const t = await getTranslations({ locale, namespace: "Admin" });
-    const link = `${SITE_URL}/admin?tab=variables`;
-    const response = await fetch(RESEND_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from,
-        to: [recipient.email],
-        subject: t("instance.emailSubject"),
-        text: t("instance.emailBody", { actor: actorName, link }),
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) console.error("[instance-variables] provider_request_refused", { status: response.status });
-  }
+    return {
+      subject: t("instance.emailSubject"),
+      text: t("instance.emailBody", { actor: actorName, link: `${SITE_URL}/admin?tab=variables` }),
+    };
+  }, "instance-variables");
 }
