@@ -4011,7 +4011,6 @@
     "pullRequestOptions": "Options for {reference}",
     "pullRequests": "{count, plural, one {# pull request} other {# pull requests}}",
     "readOnlyOtherMember": "Only {name} can write in this conversation.",
-    "noMachineHint": "None of your computers is online, so your conversations are read-only here.",
     "launch": "Launch",
     "launchInstructionsPlaceholder": "What should the agent do?",
     "noComputerToLaunch": "None of your computers can run the agent right now. Open the desktop app or start a runner.",

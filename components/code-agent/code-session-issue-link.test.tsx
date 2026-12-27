@@ -31,7 +31,9 @@ vi.mock("@/lib/code-sessions-api", () => ({
   updateCodeSessionApi: vi.fn(),
   deleteCodeSessionApi: vi.fn(),
 }));
-vi.mock("./code-new-session", () => ({ CodeNewSession: () => null }));
+vi.mock("./code-new-session", () => ({
+  CodeNewSession: ({ children }: { children: (folderMissing: boolean) => React.ReactNode }) => <div data-composer>{children(false)}</div>,
+}));
 vi.mock("./code-session-row", () => ({ CodeSessionRow: ({ session }: { session: CodeSession }) => <span>{session.title}</span> }));
 
 const session = (change: Partial<CodeSession> = {}) => ({
@@ -59,9 +61,9 @@ async function render(node: React.ReactNode) {
   ));
   await settle();
 }
-const tab = (sessions: CodeSession[], canLink = true) => render(
+const tab = (sessions: CodeSession[], canWrite = true) => render(
   <IssueCodeSessions
-    state={{ sessions, canStart: false, canLink, openSession: vi.fn() } as unknown as IssueCodeSessionsState}
+    state={{ sessions, canWrite, openSession: vi.fn() } as unknown as IssueCodeSessionsState}
     projectId="p1" issueId="i1" identifier="WEB-1" title="Fix the login page" branch="web-1"
   />,
 );
@@ -158,4 +160,6 @@ it("offers neither to a reader of the project", async () => {
   await tab([session(linked)], false);
   expect(button(messages.AgentsPage.unlinkIssue)).toBeUndefined();
   expect(button(messages.AgentsPage.linkConversation)).toBeUndefined();
+  expect(host.querySelector("[data-composer]")).toBeNull();
+  expect(host.textContent).toContain("Login loop");
 });

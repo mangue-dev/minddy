@@ -8,19 +8,12 @@ import type { CodeSession } from "./code-agent/sessions";
 import { useIssueCodeSessions, type IssueCodeSessionsState } from "./use-issue-code-sessions";
 
 const h = vi.hoisted(() => ({
-  bridge: null as null | Record<string, ReturnType<typeof vi.fn>>,
   list: vi.fn(),
   openAssistant: vi.fn(),
-  machine: false,
 }));
 
 vi.mock("./code-sessions-api", () => ({
   fetchIssueCodeSessions: h.list, codeSessionQueryKey: (id: string) => ["code-session", id],
-}));
-vi.mock("./code-agent/use-code-desktop", () => ({ useCodeBridge: () => h.bridge }));
-vi.mock("./code-agent/use-code-machines", () => ({
-  useCodeMachines: ({ enabled }: { enabled?: boolean }) => ({ devices: [], available: Boolean(enabled) && h.machine,
-    loaded: true, online: () => null }),
 }));
 vi.mock("./assistant-panel-context", () => ({ useOptionalAssistantPanelActions: () => ({ open: h.openAssistant }) }));
 
@@ -51,13 +44,7 @@ async function mount(props: Partial<Props> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  h.machine = false;
   h.list.mockResolvedValue([]);
-  h.bridge = {
-    clis: vi.fn(async () => [{ cli: "claude", installed: true, version: "2.1", signedIn: true }]),
-    repo: vi.fn(async () => ({ folderName: "repo" })),
-    capabilities: vi.fn(async () => null),
-  };
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   host = document.createElement("div");
   document.body.append(host);
@@ -70,28 +57,23 @@ afterEach(async () => {
 });
 
 describe("useIssueCodeSessions", () => {
-  it("shows the tab on the web only to read existing conversations", async () => {
-    h.bridge = null;
+  it("always shows the tab to whoever writes in the project (MIN-1355)", async () => {
     await mount();
-    expect(current).toMatchObject({ visible: false, canStart: false });
+    expect(current).toMatchObject({ visible: true, canWrite: true });
+  });
+
+  it("shows it to a project reader once there is a conversation to read", async () => {
+    await mount({ canWrite: false });
+    expect(current).toMatchObject({ visible: false, canWrite: false });
     h.list.mockResolvedValue([session()]);
     await act(() => client.invalidateQueries());
-    await mount();
-    expect(current).toMatchObject({ visible: true, canStart: false });
+    await mount({ canWrite: false });
+    expect(current).toMatchObject({ visible: true, canWrite: false });
   });
 
-  it("starts from the web while a computer of the account can run an agent (MIN-1212)", async () => {
-    h.bridge = null;
-    h.machine = true;
-    await mount();
-    expect(current).toMatchObject({ visible: true, canStart: true });
-    await mount({ canWrite: false });
-    expect(current).toMatchObject({ visible: false, canStart: false });
-  });
-
-  it("offers nothing to start to a project reader", async () => {
-    await mount({ canWrite: false });
-    expect(current).toMatchObject({ visible: false, canStart: false });
+  it("has no tab for a viewer who may not read conversations", async () => {
+    await mount({ issueId: null });
+    expect(current).toMatchObject({ visible: false, canWrite: false });
   });
 
   it("opens the conversation a link names by its short code in the assistant, once", async () => {

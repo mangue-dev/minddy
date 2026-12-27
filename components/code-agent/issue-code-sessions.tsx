@@ -24,9 +24,9 @@ const PANEL_COLUMN = "px-6";
  * one, which stays at the bottom. A conversation opens in the assistant's
  * Code mode; one sent from here starts there at once, so it is followed
  * where it goes on rather than in this panel. Starting one needs a machine of
- * the viewer's online (MIN-1212); without one the tab lists them, and says
- * the viewer's own wait for their machine (MIN-1200). The viewer takes their
- * own conversations off the issue here, and puts others on it (MIN-1355).
+ * the viewer's online (MIN-1212); without one the composer gives way to what
+ * is missing. A reader of the project has the list alone. The viewer takes
+ * their own conversations off the issue here, and puts others on it (MIN-1355).
  */
 export default function IssueCodeSessions({ state, projectId, issueId, identifier, title, branch }: {
   state: IssueCodeSessionsState;
@@ -42,7 +42,7 @@ export default function IssueCodeSessions({ state, projectId, issueId, identifie
   const tAssistant = useTranslations("Assistant");
   const tAgents = useTranslations("AgentsPage");
   const userId = useAuthOptional()?.user?.id ?? null;
-  const { sessions, canStart, canLink, openSession } = state;
+  const { sessions, canWrite, openSession } = state;
   const assistant = useOptionalAssistantPanelActions();
   // A fresh composer after each conversation it started.
   const [round, setRound] = useState(0);
@@ -53,7 +53,7 @@ export default function IssueCodeSessions({ state, projectId, issueId, identifie
   const pageContext = useMemo(() => issueCodeContext({ issueId, projectId, identifier, title }),
     [issueId, projectId, identifier, title]);
 
-  const linkButton = canLink ? (
+  const linkButton = canWrite ? (
     <Button type="button" variant="ghost" size="sm" aria-haspopup="dialog" className="text-muted-foreground" onClick={() => setPicking(true)}>
       <HugeiconsIcon icon={Link02Icon} className="size-3.5" />
       {tAgents("linkConversation")}
@@ -67,7 +67,7 @@ export default function IssueCodeSessions({ state, projectId, issueId, identifie
           {sessions.map((session) => (
             <li key={session.id} className="group/session relative">
               <CodeSessionRow session={session} onOpen={() => openSession(session.id)} />
-              {canLink && session.owner.id === userId ? (
+              {canWrite && session.owner.id === userId ? (
                 // On the row's last line, whose left holds the model alone.
                 <Button
                   type="button"
@@ -112,17 +112,7 @@ export default function IssueCodeSessions({ state, projectId, issueId, identifie
     </>
   );
 
-  if (!canStart) {
-    const hasOwn = sessions?.some((session) => session.owner.id === userId) ?? false;
-    const hint = hasOwn ? t("noMachineHint") : null;
-    return (
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {list()}
-        {hint ? <p className={`${PANEL_COLUMN} py-3 text-sm text-muted-foreground`}>{hint}</p> : null}
-        {linking}
-      </div>
-    );
-  }
+  if (!canWrite) return <div className="min-h-0 flex-1 overflow-y-auto">{list()}</div>;
 
   return (<>
     <CodeNewSession

@@ -4011,7 +4011,6 @@
     "pullRequestOptions": "Opzioni di {reference}",
     "pullRequests": "{count, plural, one {# pull request} other {# pull request}}",
     "readOnlyOtherMember": "Solo {name} può scrivere in questa conversazione.",
-    "noMachineHint": "Nessuno dei tuoi computer è online, quindi qui le tue conversazioni sono di sola lettura.",
     "launch": "Avvia",
     "launchInstructionsPlaceholder": "Cosa deve fare l'agente?",
     "noComputerToLaunch": "Nessuno dei tuoi computer può eseguire l'agente ora. Apri l'app desktop o avvia un runner.",
