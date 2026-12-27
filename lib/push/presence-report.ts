@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * What a device tells the server about its use (MIN-1341), so that a
  * notification reaches the one device the person has in front of them
@@ -13,18 +11,17 @@ export const DEVICE_OPEN_MS = 150_000;
 /** Unused for longer, a device no longer has its owner in front of it. */
 export const DEVICE_AWAY_MS = 5 * 60_000;
 
-export const deviceReportSchema = z.object({
+/** Checked by the route: a schema here would put its library in every page's first load. */
+export interface DeviceReport {
   /** How long ago the person last used the device; null when they left it (locked, closed). */
-  idleMs: z.number().min(0).nullable(),
+  idleMs: number | null;
   /** The desktop app shows the inbox's banners itself: the server has no push for it. */
-  showsInbox: z.boolean(),
+  showsInbox: boolean;
   /** The desktop app shows the banners of code agents itself. */
-  showsAgents: z.boolean(),
+  showsAgents: boolean;
   /** Asks whether a code agent's notice belongs on this device now. */
-  ask: z.literal("agents").optional(),
-});
-
-export type DeviceReport = z.infer<typeof deviceReportSchema>;
+  ask?: "agents";
+}
 
 export interface DeviceReportAnswer {
   /** Names this device in `banner_device_id`. */

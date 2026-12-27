@@ -1,10 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
+import { z } from "zod";
 
-import { deviceReportSchema, type DeviceReportAnswer } from "@/lib/push/presence-report";
+import type { DeviceReport, DeviceReportAnswer } from "@/lib/push/presence-report";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { notificationDevicesOf, recordDeviceReport } from "@/lib/server/push/routing";
 import { getServiceClient } from "@/lib/supabase-service";
+
+const deviceReportSchema: z.ZodType<DeviceReport> = z.object({
+  idleMs: z.number().min(0).nullable(),
+  showsInbox: z.boolean(),
+  showsAgents: z.boolean(),
+  ask: z.literal("agents").optional(),
+});
 
 /**
  * POST: this device says when it was last used (MIN-1341), so the account's
