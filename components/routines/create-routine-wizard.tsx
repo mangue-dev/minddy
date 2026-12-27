@@ -41,6 +41,8 @@ import {
   describeSchedule,
   nextRunAt,
   weekdayName,
+  WEEKLY_CADENCE,
+  type RoutineCadence,
   type RoutineSchedule,
 } from "@/lib/routine-schedule";
 import type { AssistantMention } from "@/lib/assistant-types";
@@ -51,7 +53,8 @@ import type { ShownWorkflow } from "@/lib/workflows/use-workflows";
 
 /**
  * Set up a ROUTINE (MIN-185), by hand: where, what, and on what schedule.
- * The routines home opens it with "Start from scratch" (MIN-983); describing
+ * The routines home opens it with "Start from scratch" (MIN-983), or filled in
+ * from a code example or a workflow (MIN-1377); describing
  * the routine to Numo there is the other way in. It is the only way to a
  * routine that runs a code agent (MIN-1362): the agent has full access to the
  * person's computer, so no model sets one up. Choosing Code adds a step for
@@ -74,15 +77,23 @@ import type { ShownWorkflow } from "@/lib/workflows/use-workflows";
  * and replaying it to change an hour would take you through four screens.
  */
 
+/** What the wizard starts filled in with; everything stays editable. */
+export interface RoutineStart {
+  /** The instruction of an example, for the `job` step. */
+  prompt?: string;
+  mode?: RoutineMode;
+  schedule?: RoutineCadence;
+  /** The workflow the routine follows (MIN-1284): a code agent runs it, and nothing else can. */
+  workflow?: ShownWorkflow | null;
+}
+
 type StepId = "project" | "job" | "agent" | "schedule" | "done";
 
 export function CreateRoutineWizard({
   open,
   onOpenChange,
   initialProjectId,
-  initialPrompt,
-  initialFrequency = "weekly",
-  workflow = null,
+  start = NOTHING_FILLED_IN,
   onCreated,
 }: {
   open: boolean;
@@ -90,11 +101,7 @@ export function CreateRoutineWizard({
   /** Opened from the header of a project: this project is already chosen, and its
    * step disappears from the route. */
   initialProjectId?: string | null;
-  /** An example's instruction from the routines home, to start the `job` step with. */
-  initialPrompt?: string;
-  initialFrequency?: "weekly" | "monthly";
-  /** The workflow the routine follows (MIN-1284): a code agent runs it, and nothing else can. */
-  workflow?: ShownWorkflow | null;
+  start?: RoutineStart;
   /** The created routine — the caller selects it and refreshes its list. */
   onCreated: (routine: Routine) => void;
 }) {
@@ -117,11 +124,13 @@ export function CreateRoutineWizard({
   const [chosenProjectId, setChosenProjectId] = useState(
     initialProjectId ?? "",
   );
+  const { workflow = null, schedule: firstCadence = WEEKLY_CADENCE } = start;
+  const firstMode: RoutineMode = workflow ? "code" : start.mode ?? "chat";
   // What a workflow does is an instruction already: the person makes it narrower.
-  const firstPrompt = initialPrompt?.trim() || workflow?.summary || "";
+  const firstPrompt = start.prompt?.trim() || workflow?.summary || "";
   const [prompt, setPrompt] = useState(firstPrompt);
   const [promptMentions, setPromptMentions] = useState<AssistantMention[]>([]);
-  const [mode, setMode] = useState<RoutineMode>(workflow ? "code" : "chat");
+  const [mode, setMode] = useState<RoutineMode>(firstMode);
   /** The agent's settings once touched; until then, those the person last used. */
   const [chosenCode, setChosenCode] = useState<CodeRoutineSettings | null>(null);
   /** What a passage is allowed to spend, as a % of the monthly budget. */
@@ -130,7 +139,7 @@ export function CreateRoutineWizard({
   // The cadence holds in ONE state, the same as the calculation and the sentence
   // readable wait: nothing to recompose between the screen and the server.
   const [trigger, setTrigger] = useState<RoutineTrigger>({ type: "schedule" });
-  const [schedule, setSchedule] = useState<RoutineSchedule>(() => firstSchedule(initialFrequency));
+  const [schedule, setSchedule] = useState<RoutineSchedule>(() => ({ ...firstCadence, timezone: browserTimezone() }));
   const [stepIndex, setStepIndex] = useState(0);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -179,11 +188,11 @@ export function CreateRoutineWizard({
     setChosenProjectId(initialProjectId ?? "");
     setPrompt(firstPrompt);
     setPromptMentions([]);
-    setMode(workflow ? "code" : "chat");
+    setMode(firstMode);
     setChosenCode(null);
     setSpendCap(DEFAULT_MAX_SPEND_PERCENT);
     setTrigger({ type: "schedule" });
-    setSchedule(firstSchedule(initialFrequency));
+    setSchedule({ ...firstCadence, timezone: browserTimezone() });
     setStepIndex(0);
     setError(null);
     setCreated(null);
@@ -544,15 +553,7 @@ export function CreateRoutineWizard({
   );
 }
 
-/** Morning on the first day of the week, or of the month. */
-function firstSchedule(frequency: "weekly" | "monthly"): RoutineSchedule {
-  return {
-    frequency, hour: 9, minute: 0,
-    weekdays: frequency === "weekly" ? [1] : [],
-    daysOfMonth: frequency === "monthly" ? [1] : [],
-    timezone: browserTimezone(),
-  };
-}
+const NOTHING_FILLED_IN: RoutineStart = {};
 
 /** The refusals that the screen knows how to name. The rest is displayed as is. */
 const ROUTINE_ERROR_KEYS = new Set([

@@ -14,8 +14,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 1,
-  "sourceRevision": 1,
+  "revision": 2,
+  "sourceRevision": 2,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-27",
   "compatibility": {
@@ -44,9 +44,9 @@
     ]
   },
   "review": {
-    "revision": 1,
-    "fact": "agent:claude-code (MIN-1284: new article, checked against the listed evidence and walked through on a local build against the preview database: use, result cards, creation by Claude Code, undo, share, import, revocation, routine and its new version; both figures captured from that build with example data; agent review, not human acceptance)",
-    "language": "agent:claude-code (it MIN-1284 article written with the locale glossary and register, UI labels taken from messages/it.json; self-reviewed; agent review, not human acceptance)",
+    "revision": 2,
+    "fact": "agent:claude-code (MIN-1377: workflows offered on the Routines page, checked against components/routines/routines-home.tsx; covered by tests, not walked through in a browser; figures unaffected, not recaptured; agent review, not human acceptance); agent:claude-code (MIN-1284: new article, checked against the listed evidence and walked through on a local build against the preview database: use, result cards, creation by Claude Code, undo, share, import, revocation, routine and its new version; both figures captured from that build with example data; agent review, not human acceptance)",
+    "language": "agent:claude-code (it MIN-1377 sentence self-written with catalog UI labels in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-1284 article written with the locale glossary and register, UI labels taken from messages/it.json; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-27"
   },
   "related": [
@@ -65,7 +65,7 @@
       "src": "/documentation/it/workflows-collection.webp",
       "alt": "Raccolta dei workflow del progetto Aurora: prima il suo, poi i nove forniti da minddy.",
       "caption": "La raccolta, con dati di esempio.",
-      "revision": 1,
+      "revision": 2,
       "reviewed": true,
       "capturedAt": "2026-12-27",
       "viewport": [
@@ -82,7 +82,7 @@
       "src": "/documentation/it/workflows-result.webp",
       "alt": "Scheda del risultato di un workflow: un parere, due argomenti a favore, uno contro, una proposta e i pulsanti per creare un ticket o salvare una pagina.",
       "caption": "Una scheda del risultato, con dati di esempio.",
-      "revision": 1,
+      "revision": 2,
       "reviewed": true,
       "capturedAt": "2026-12-27",
       "viewport": [
@@ -153,7 +153,7 @@ Un workflow importato dà istruzioni a un agente che agisce sul tuo computer, co
 
 ## Seguire un workflow in una routine {#workflow-routine}
 
-Il proprietario di un progetto può far seguire un workflow a orari fissi: apri il menu accanto a **Usa**, poi **Trasforma in routine**. Il resto si configura come qualsiasi [routine che esegue un agente di codice](/docs/scheduled-routines#code-agent-routines).
+Il proprietario di un progetto può far seguire un workflow a orari fissi: apri il menu accanto a **Usa**, poi **Trasforma in routine**. Il resto si configura come qualsiasi [routine che esegue un agente di codice](/docs/scheduled-routines#code-agent-routines). I workflow che vale la pena ripetere sono proposti anche nella pagina **Routine** del progetto, in **Workflows**.
 
 Durante un’esecuzione non c’è nessuno a rispondere, quindi l’agente non fa mai domande: sceglie l’opzione più prudente e annota nella scheda ciò che resta da decidere a te.
 

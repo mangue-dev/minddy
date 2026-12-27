@@ -25,6 +25,7 @@ import { createIssueApi } from "@/lib/issues-api";
 import { refreshResolvedMention, useResolvedMentionLabel } from "@/lib/mention-resolution";
 import { createPageApi } from "@/lib/pages-api";
 import { projectWorkflowsKey } from "@/lib/query-keys";
+import { MONTHLY_CADENCE } from "@/lib/routine-schedule";
 import { useRoutinesQuery } from "@/lib/use-routines-query";
 import { buildWorkflowPrompt, type WorkflowUse } from "@/lib/workflow-prompt";
 import { undoWorkflowApi } from "@/lib/workflows-api";
@@ -244,7 +245,7 @@ function ResultButtons({ result, followed, savedWorkflow, issue, page }: {
         </Button>
       ))}
       {scheduling && followed ? (
-        <CreateRoutineWizard open initialProjectId={projectId} workflow={followed} initialPrompt={request} initialFrequency="monthly"
+        <CreateRoutineWizard open initialProjectId={projectId} start={{ workflow: followed, prompt: request, schedule: MONTHLY_CADENCE }}
           onOpenChange={setScheduling}
           onCreated={(created) => router.push(routineHref(created.id, created.project_id))} />
       ) : null}
