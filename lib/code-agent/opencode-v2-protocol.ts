@@ -127,7 +127,7 @@ export interface OpenCodeV2ClientOptions extends OpenCodeClientOptions {
 }
 
 export class OpenCodeV2Client {
-  private readonly translator: OpenCodeV2Translator;
+  readonly translator: OpenCodeV2Translator;
   private readonly newId: () => string;
   private sessionId: string | null = null;
   /** The model and variant last given to the session, as `provider/model` and variant. */
@@ -322,11 +322,6 @@ export class OpenCodeV2Client {
     const switched = this.switching.then(() => this.applyPermissionMode(sessionId, mode));
     this.switching = switched;
     return switched;
-  }
-
-  /** The mode the session's rules make; null when they were set elsewhere. */
-  get permissionMode(): string | null {
-    return this.translator.currentPermissionMode;
   }
 
   private async applyPermissionMode(sessionId: string, mode: string | null): Promise<boolean> {

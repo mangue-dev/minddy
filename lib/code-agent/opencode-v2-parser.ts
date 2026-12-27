@@ -3,7 +3,10 @@ import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } f
 import { ContextReadings } from "./context-reading";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, fileNameOf, imageNameOf, type CodeFoundImage } from "./images";
-import { asRecord, asString, contextWindowOf, openCodeModelOf, openCodeTitle, opencodeCommands, stepContext } from "./opencode-parser";
+import {
+  asRecord, asString, contextWindowOf, count, EDIT_TOOLS, openCodeModelOf, openCodeTitle, opencodeCommands, RETRY_SAID_MS, short, stepContext,
+  TEXT_MAX_CHARS, TOOL_OUTPUT_MAX_CHARS,
+} from "./opencode-parser";
 import { codeTodoList } from "./todos";
 
 /**
@@ -26,21 +29,7 @@ import { codeTodoList } from "./todos";
  * Only type imports from `./events`: the desktop shell bundles this file.
  */
 
-/** Same value as `CODE_TOOL_OUTPUT_MAX_CHARS` in `./events`, copied to keep zod out of the shell bundle. */
-const TOOL_OUTPUT_MAX_CHARS = 16_000;
-/** Same value as `CODE_TEXT_MAX_CHARS` in `./events`. */
-const TEXT_MAX_CHARS = 200_000;
-const SHORT_MAX_CHARS = 2_000;
-/** A wait this long before the next attempt is worth telling the person. */
-const RETRY_SAID_MS = 30_000;
-
 type Json = Record<string, unknown>;
-
-function count(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.round(value) : undefined;
-}
-
-const short = (text: string) => text.slice(0, SHORT_MAX_CHARS);
 
 /** A field of a form OpenCode opened, kept to turn the person's answers back into its values. */
 export interface OpenCodeV2FormField {
@@ -91,9 +80,6 @@ interface Turn {
   /** Reasons already given for a long wait. */
   retries: Set<string>;
 }
-
-/** Tools whose name says what they do; the rest are shown by their input. */
-const EDIT_TOOLS = new Set(["edit", "write", "multiedit", "apply_patch", "patch"]);
 
 export class OpenCodeV2Translator {
   private root: string | null = null;

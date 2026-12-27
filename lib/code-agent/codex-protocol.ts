@@ -92,7 +92,7 @@ export class CodexClient {
   private fast = false;
   private fastApplied = false;
   private stopped = false;
-  /** Full access was picked: what the running turn still asks is allowed, although Codex only takes the preset with the next one. */
+  /** Full access was picked, which Codex itself only takes with the next turn. */
   private fullAccess = false;
   /** minddy's own MCP server was added to the thread, so its failure is worth saying, once. */
   private givesMinddy = false;
@@ -348,16 +348,11 @@ export class CodexClient {
     }
   }
 
-  /** The mode in force: full access once picked, else the thread's as Codex last reported it. */
   get permissionMode(): string | null {
     return this.fullAccess ? CODEX_FULL_ACCESS : this.translator.permissionMode;
   }
 
-  /**
-   * Codex takes a preset with a turn only. Full access still holds for the
-   * running one, whose requests are then all allowed; a stricter mode cannot,
-   * since a turn that never asks would go on without asking.
-   */
+  /** Full access holds for the running turn, whose requests are all allowed; a stricter mode cannot, if it never asks. */
   setPermissionMode(mode: string): true | "next_turn" {
     this.fullAccess = mode === CODEX_FULL_ACCESS && this.translator.activeTurnId !== null;
     return this.fullAccess || "next_turn";

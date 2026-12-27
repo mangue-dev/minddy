@@ -1,4 +1,4 @@
-import { claudeCapabilities, type ClaudeStreamParser, type ClaudeTurnSettings } from "./claude-parser";
+import { claudeCapabilities, record, type ClaudeStreamParser, type ClaudeTurnSettings } from "./claude-parser";
 import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
@@ -87,10 +87,6 @@ export interface ClaudeProtocolOptions {
   timeoutMs?: number;
 }
 
-function record(value: unknown): Json | null {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Json) : null;
-}
-
 function label(value: unknown): string | null {
   return typeof value === "string" && value ? value : null;
 }
@@ -102,11 +98,7 @@ export class ClaudeProtocol {
   private readonly permissions = new Map<string, PermissionRequest>();
   /** The model and effort last asked for; null is the CLI's default. */
   private requested: ClaudeTurnSettings = { model: null, effort: null };
-  /**
-   * The permission mode the person's choice left the session in, else the one
-   * it started in. Unlike the parser's, it stays when the agent enters plan
-   * mode by itself.
-   */
+  /** The mode picked, else the one it started in: the agent entering plan mode by itself leaves it. */
   permissionMode: string | null = null;
   /** The last permission mode change, which the next one waits for. */
   private switching: Promise<unknown> = Promise.resolve();
@@ -233,14 +225,12 @@ export class ClaudeProtocol {
   }
 
   private async applyPermissionMode(mode: string): Promise<boolean> {
-    if (mode === this.options.parser.currentPermissionMode) {
-      this.permissionMode = mode;
-      return true;
-    }
     try {
-      const response = await this.request({ subtype: "set_permission_mode", mode });
-      this.permissionMode = label(response.mode) ?? mode;
-      this.options.parser.setPermissionMode(this.permissionMode);
+      if (mode !== this.options.parser.currentPermissionMode) {
+        const response = await this.request({ subtype: "set_permission_mode", mode });
+        this.options.parser.setPermissionMode(label(response.mode) ?? mode);
+      }
+      this.permissionMode = this.options.parser.currentPermissionMode;
       return true;
     } catch (error) {
       if (!this.closed) this.options.emit({ type: "error", message: error instanceof Error ? error.message : String(error) });

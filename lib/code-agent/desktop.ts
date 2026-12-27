@@ -299,7 +299,7 @@ function label(value: unknown, max: number): string | null | undefined {
   return trimmed.length <= max ? trimmed : undefined;
 }
 
-function record(value: unknown): Record<string, unknown> | null {
+export function record(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
