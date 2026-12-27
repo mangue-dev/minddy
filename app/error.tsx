@@ -1,35 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
-import { useTranslations } from "next-intl";
-import { Alert01Icon } from "@hugeicons/core-free-icons";
-import { captureClientException } from "@/lib/analytics";
-import { ServerUnavailableState } from "@/components/server-unavailable-state";
-import { crashDetail } from "@/lib/crash-detail";
+import { CrashReport } from "@/components/crash-report";
 
 /**
- * A render error, not an unreachable server (MIN-945): it used to borrow the
- * "Can't reach the server" screen, which sent the report toward the network.
- * The detail line names the error, so a screenshot is enough to trace it.
+ * A render error, not an unreachable server (MIN-945). The signed-in app
+ * catches its own crashes closer to where they happen
+ * (`components/app-crash-boundary.tsx`); this one covers every other route,
+ * where the reader may have no account to send a report from.
  */
-export default function Error({ error }: { error: Error & { digest?: string } }) {
-  const t = useTranslations("AppCrash");
-
-  useEffect(() => {
-    console.error("[app] Unhandled render error:", error);
-    // Error-boundary errors never reach the window-level exception
-    // autocapture (React catches them), so report explicitly (MIN-542).
-    captureClientException(error);
-  }, [error]);
-
-  return (
-    <ServerUnavailableState
-      icon={Alert01Icon}
-      title={t("title")}
-      description={t("description")}
-      detail={crashDetail(error)}
-      retryLabel={t("reload")}
-      onRetry={() => window.location.reload()}
-    />
-  );
+export default function Error({ error }: { error: unknown }) {
+  return <CrashReport error={error} placement="screen" />;
 }

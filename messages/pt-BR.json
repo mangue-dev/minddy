@@ -34,9 +34,15 @@
     "retry": "Tentar novamente"
   },
   "AppCrash": {
-    "title": "O minddy encontrou um erro",
-    "description": "Recarregue a página para continuar. Se acontecer de novo, inclua a linha abaixo ao relatar o problema.",
-    "reload": "Recarregar"
+    "title": "Não foi possível mostrar esta página",
+    "description": "O minddy encontrou um erro. Seus dados salvos estão preservados. Recarregue a página para tentar de novo.",
+    "reload": "Recarregar",
+    "page": "Página",
+    "time": "Horário",
+    "version": "Versão",
+    "versionInApp": "{version}, app {platform}",
+    "error": "Erro",
+    "report": "Relatar o problema"
   },
   "Activity": {
     "created": "criou o ticket",

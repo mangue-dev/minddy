@@ -34,9 +34,15 @@
     "retry": "Try again"
   },
   "AppCrash": {
-    "title": "minddy ran into an error",
-    "description": "Reload the page to continue. If it happens again, include the line below when you report it.",
-    "reload": "Reload"
+    "title": "Can't show this page",
+    "description": "minddy ran into an error. Your saved data is safe. Reload the page to try again.",
+    "reload": "Reload",
+    "page": "Page",
+    "time": "Time",
+    "version": "Version",
+    "versionInApp": "{version}, {platform} app",
+    "error": "Error",
+    "report": "Report the problem"
   },
   "Activity": {
     "created": "created the issue",

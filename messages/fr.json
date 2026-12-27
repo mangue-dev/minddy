@@ -34,9 +34,15 @@
     "retry": "Réessayer"
   },
   "AppCrash": {
-    "title": "minddy a rencontré une erreur",
-    "description": "Rechargez la page pour continuer. Si l'erreur revient, joignez la ligne ci-dessous à votre signalement.",
-    "reload": "Recharger"
+    "title": "Impossible d'afficher cette page",
+    "description": "minddy a rencontré une erreur. Vos données enregistrées sont conservées. Rechargez la page pour réessayer.",
+    "reload": "Recharger",
+    "page": "Page",
+    "time": "Heure",
+    "version": "Version",
+    "versionInApp": "{version}, app {platform}",
+    "error": "Erreur",
+    "report": "Signaler le problème"
   },
   "Activity": {
     "created": "a créé le ticket",

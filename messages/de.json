@@ -34,9 +34,15 @@
     "retry": "Erneut versuchen"
   },
   "AppCrash": {
-    "title": "minddy ist auf einen Fehler gestoßen",
-    "description": "Lade die Seite neu, um weiterzumachen. Wenn der Fehler wieder auftritt, füge deiner Meldung die Zeile unten bei.",
-    "reload": "Neu laden"
+    "title": "Diese Seite kann nicht angezeigt werden",
+    "description": "minddy ist auf einen Fehler gestoßen. Deine gespeicherten Daten sind erhalten. Lade die Seite neu, um es noch einmal zu versuchen.",
+    "reload": "Neu laden",
+    "page": "Seite",
+    "time": "Uhrzeit",
+    "version": "Version",
+    "versionInApp": "{version}, {platform}-App",
+    "error": "Fehler",
+    "report": "Problem melden"
   },
   "Activity": {
     "created": "hat das Ticket erstellt",

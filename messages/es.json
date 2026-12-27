@@ -34,9 +34,15 @@
     "retry": "Intentar de nuevo"
   },
   "AppCrash": {
-    "title": "minddy ha encontrado un error",
-    "description": "Recarga la página para continuar. Si vuelve a pasar, incluye la línea de abajo al informar del error.",
-    "reload": "Recargar"
+    "title": "No se puede mostrar esta página",
+    "description": "minddy ha encontrado un error. Tus datos guardados se conservan. Recarga la página para intentarlo de nuevo.",
+    "reload": "Recargar",
+    "page": "Página",
+    "time": "Hora",
+    "version": "Versión",
+    "versionInApp": "{version}, app de {platform}",
+    "error": "Error",
+    "report": "Informar del problema"
   },
   "Activity": {
     "created": "ha creado la incidencia",
