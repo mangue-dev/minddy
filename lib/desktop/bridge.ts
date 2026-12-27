@@ -84,6 +84,8 @@ export interface DesktopCodeBridge {
   setPermissionMode?(input: CodePermissionModeInput): Promise<CodePermissionModeOutcome>;
   /** Stops one command the agent left in the background (MIN-1334); false when it no longer runs. Absent in shells that predate it. */
   stopCommand?(input: CodeStopCommandInput): Promise<boolean>;
+  /** The shell reads the page of each local server the agent starts (MIN-1375). Absent in shells whose events never carry one. */
+  serverPages?: true;
   /** The sessions whose CLI runs in this app. */
   live(): Promise<string[]>;
   attach(sessionId: string, afterSeq: number): Promise<CodeAttachResult | null>;

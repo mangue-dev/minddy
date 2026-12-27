@@ -264,6 +264,14 @@ function portOf(url: string): string {
   return /:(\d+)/.exec(url)?.[1] ?? "";
 }
 
+/** Whether an address is a web page of this computer. */
+export function isLoopbackPage(address: string): boolean {
+  if (!URL.canParse(address)) return false;
+  const { protocol, hostname } = new URL(address);
+  return (protocol === "http:" || protocol === "https:")
+    && (hostname === "localhost" || hostname.endsWith(".localhost") || hostname === "[::1]" || /^127(?:\.\d{1,3}){3}$/.test(hostname));
+}
+
 /** An address as a person reads it: `localhost:3000`. */
 export function devServerLabel(url: string): string {
   return url.replace(/^https?:\/\//, "");

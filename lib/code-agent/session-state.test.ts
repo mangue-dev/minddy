@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CodeEvent } from "./events";
+import { codeBackgroundCommands, hasBackgroundCommand } from "./background-commands";
 import {
-  codeActivity, codeBackgroundCommands, codeEventBatches, codeOpenCallIds, codeSessionPatch,
-  codeSessionStatusOf, codeTurnsByUserMessage, hasBackgroundCommand, lastCodeSeq, mergeCodeEvents,
+  codeActivity, codeEventBatches, codeOpenCallIds, codeSessionPatch, codeSessionStatusOf, codeTurnsByUserMessage, lastCodeSeq, mergeCodeEvents,
 } from "./session-state";
 import { codeTurnSummaries } from "./to-assistant-messages";
 
@@ -201,6 +201,12 @@ describe("codeBackgroundCommands (MIN-1334)", () => {
     expect(server({ type: "turn_started", turnId: "t1" }, dev, { type: "tool_finished", toolId: "dev", ok: true, output: banner }, state("running")))
       .toEqual({ url: "http://localhost:3000" });
     expect(server(...turn, { type: "text", messageId: "m", text: "Open http://localhost:3000/login" })).toEqual({ url: "http://localhost:3000" });
+
+    // Its page comes with a repeated `running`, which starts nothing again; the last one read shows.
+    const page = (title: string): Body => ({ type: "background_command", toolId: "dev", state: "running", page: { title } });
+    const named: Body = { type: "text", messageId: "m", text: "Open http://localhost:3000" };
+    expect(server(...turn, named, page("Home"), page("New home"))).toEqual({ url: "http://localhost:3000", page: { title: "New home" } });
+    expect(codeBackgroundCommands(session(...turn, named, page("Home"), state("done")), true).get("dev")?.state).toBe("done");
 
     const build: Body = { type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command: "npm run build" } };
     expect(server({ type: "turn_started", turnId: "t1" }, build, state("running"))).toBeUndefined();

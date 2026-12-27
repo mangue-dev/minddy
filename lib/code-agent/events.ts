@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import {
-  CODE_ATTACHMENTS_MAX, CODE_IMAGE_PREVIEW_MAX_CHARS, CODE_IMAGES_MAX, type CodeFoundImage,
+  CODE_ATTACHMENTS_MAX, CODE_IMAGE_PREVIEW_MAX_CHARS, CODE_IMAGES_MAX, CODE_SERVER_PAGE_TITLE_MAX, type CodeFoundImage,
 } from "./images";
 import { CODE_REPLIES_MAX, CODE_REPLY_MAX_CHARS } from "./next-replies";
 import { parseCodePageContext } from "./page-context";
@@ -65,6 +65,14 @@ export const codeImageSchema = z.object({
 });
 
 export type CodeImage = z.infer<typeof codeImageSchema>;
+
+/** The home page of a local server the agent left running (MIN-1375): its title and a small picture of its top. */
+export const codeServerPageSchema = z.object({
+  title: z.string().max(CODE_SERVER_PAGE_TITLE_MAX).optional(),
+  preview: z.string().max(CODE_IMAGE_PREVIEW_MAX_CHARS).regex(CODE_IMAGE_PREVIEW_PATTERN).optional(),
+});
+
+export type CodeServerPage = z.infer<typeof codeServerPageSchema>;
 
 /**
  * A file the person sent with a message, as Numo's chat stores one: the
@@ -193,11 +201,14 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
    * A command the agent left running while it went on (MIN-1334): `running`
    * once it is in the background, then how it ended. `toolId` is the call that
    * started it. `output`: what it printed, when the CLI reports it at the end;
-   * that call then has no `tool_finished`.
+   * that call then has no `tool_finished`. `page`: the home page of a local
+   * server that runs (MIN-1375), empty when it has none to show. A field of a
+   * repeated `running`, so that an instance that predates it still stores it.
    */
   z.object({ type: z.literal("background_command"), toolId: id,
     state: z.enum(["running", "done", "error", "interrupted"]),
-    output: z.string().max(CODE_TOOL_OUTPUT_MAX_CHARS).optional(), truncated: z.boolean().optional() }),
+    output: z.string().max(CODE_TOOL_OUTPUT_MAX_CHARS).optional(), truncated: z.boolean().optional(),
+    page: codeServerPageSchema.optional() }),
   /** Claude Code workflows, when the stream lets the adapter recognize one. */
   z.object({ type: z.literal("workflow"), workflowId: id, name: shortText,
     status: z.enum(["running", "done", "error"]) }),

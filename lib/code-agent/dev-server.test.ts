@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isLoopbackPage,
   announcedServerUrls, DevServerAddresses, devServerCommandUrl, isDevServerCommand, mayPrintServerUrl, mentionedServerUrl,
 } from "./dev-server";
 
@@ -138,5 +139,17 @@ describe("DevServerAddresses", () => {
     servers.ended("web");
     servers.announced(["http://localhost:3000"]);
     expect(urls(servers)).toEqual({ web: null });
+  });
+});
+
+describe("isLoopbackPage", () => {
+  it("accepts web pages of this computer alone", () => {
+    for (const url of ["http://localhost:3000", "https://127.0.0.1:8443/login", "http://[::1]:5173/"]) {
+      expect(isLoopbackPage(url), url).toBe(true);
+    }
+    for (const url of ["https://example.com", "http://localhost.example.com", "http://127.0.0.1.example.com", "http://localhost@example.com",
+      "http://192.168.1.50:3000", "file:///etc/hosts", "chrome-error://chromewebdata/", "about:blank", ""]) {
+      expect(isLoopbackPage(url), url).toBe(false);
+    }
   });
 });

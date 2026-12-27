@@ -3,7 +3,7 @@
 import { createContext, useContext } from "react";
 import type { CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type { CodeImage } from "@/lib/code-agent/events";
-import type { CodeBackgroundCommand } from "@/lib/code-agent/session-state";
+import type { CodeBackgroundCommand } from "@/lib/code-agent/background-commands";
 import type { CodeSubagentView } from "@/lib/code-agent/to-assistant-messages";
 import type { ToolCallResult } from "@/lib/tool-call-view";
 import type { MinddyNames } from "./minddy-call-label";
@@ -25,6 +25,10 @@ export interface CodeThread {
   stopCommand: ((callId: string) => Promise<boolean>) | null;
   /** The commands run on this computer, where the address of a local server answers. */
   runsHere: boolean;
+  /** The name of the computer of the person that runs them, when it is another one. */
+  deviceName: string | null;
+  /** The app reads the page of each local server: one without a page yet will say. */
+  serverPages: boolean;
   /** Shows the conversation of the sub-agent a call started, by call id. */
   openSubagent: (callId: string) => void;
   /**

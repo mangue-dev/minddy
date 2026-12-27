@@ -49,6 +49,7 @@ const codeBridge: Pick<DesktopBridge, "code"> = isPrivateHttpOrigin(location.ori
     withoutFolder: true,
     sideChat: true,
     neverAsks: true,
+    serverPages: true,
     start: (input) => ipc.invoke("minddy:code:start", input),
     send: (input) => ipc.invoke("minddy:code:send", input),
     interrupt: (sessionId) => ipc.invoke("minddy:code:interrupt", sessionId),

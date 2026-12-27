@@ -6,7 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon, ComputerTerminal01Icon } from "@hugeicons/core-free-icons";
 import { AgentOrb } from "@/components/agent-orb";
 import { GROUP_SURFACE } from "@/components/ui/card";
-import type { CodeBackgroundCommand as CodeBackgroundCommandView } from "@/lib/code-agent/session-state";
+import type { CodeBackgroundCommand as CodeBackgroundCommandView } from "@/lib/code-agent/background-commands";
 import { cn } from "@/lib/utils";
 import { CommandDetails } from "./code-command-details";
 import { CommandStopButton } from "./code-command-stop";

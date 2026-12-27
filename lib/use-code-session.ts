@@ -13,8 +13,9 @@ import type { CodeCommandFailure, CodeCommandInput } from "./code-agent/remote";
 import { isCodeSessionFresh } from "./code-agent/running-agents";
 import { codeSessionRecorders, type CodeSessionRecorder } from "./code-agent/session-recorder";
 import type { CodeSession, CodeSessionDetail, CodeTurnKind } from "./code-agent/sessions";
+import { codeBackgroundCommands, hasBackgroundCommand, type CodeBackgroundCommand } from "./code-agent/background-commands";
 import {
-  codeActivity, codeBackgroundCommands, hasBackgroundCommand, lastCodeSeq, mergeCodeEvents, type CodeActivity, type CodeBackgroundCommand,
+  codeActivity, lastCodeSeq, mergeCodeEvents, type CodeActivity,
 } from "./code-agent/session-state";
 import { workingSessionsPoll } from "./code-agent/code-activity";
 import { useCodeBridge, useCodeCapabilities } from "./code-agent/use-code-desktop";
@@ -147,6 +148,10 @@ export interface CodeSessionController {
   stopCommand: ((toolId: string) => Promise<boolean>) | null;
   /** This computer runs the session, and so its commands. */
   runsHere: boolean;
+  /** The name of the computer of the person that runs it, when it is another one. */
+  deviceName: string | null;
+  /** The app reads the page of each local server the agent starts (MIN-1375): one without a page yet will say. */
+  serverPages: boolean;
   /** The permission mode shown holds for the running turn, not only from the next one. */
   livePermissionMode: boolean;
 }
@@ -513,5 +518,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     backgroundCommands,
     stopCommand: canStopCommand ? stopCommand : null,
     runsHere: live,
+    deviceName: holderDevice?.name ?? null,
+    serverPages: live && bridge?.serverPages === true,
   };
 }

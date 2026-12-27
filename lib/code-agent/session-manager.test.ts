@@ -977,6 +977,66 @@ describe("code session manager", () => {
     expect(failing.delivered.flatMap((delivery) => delivery.events)).toEqual([]);
   });
 
+  describe("the page of a local server (MIN-1375)", () => {
+    const PAGE = { title: "minddy", preview: "data:image/jpeg;base64,AAAA" };
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+    async function serve(serverPage: NonNullable<CodeSessionManagerDeps["serverPage"]>, command = "npm run dev -- --port 4000") {
+      const harness = setup({ serverPage });
+      await harness.start();
+      harness.options().emit({ type: "turn_started", turnId: "t1" });
+      harness.options().emit({ type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command } });
+      harness.options().emit({ type: "tool_finished", toolId: "dev", ok: true });
+      harness.options().emit({ type: "background_command", toolId: "dev", state: "running" });
+      await settle();
+      const pages = () => harness.delivered.flatMap((message) => message.events)
+        .flatMap((event) => (event.type === "background_command" && event.page ? [event.page] : []));
+      return { ...harness, pages };
+    }
+
+    it("is read once its address is known, and again when the address changes", async () => {
+      const serverPage = vi.fn(async () => PAGE);
+      const { options, pages } = await serve(serverPage, "npm run dev");
+      expect(serverPage).not.toHaveBeenCalled();
+
+      options().emit({ type: "text", messageId: "m1", text: "It runs on http://localhost:4000." });
+      options().emit({ type: "text", messageId: "m2", text: "Tell me what you think." });
+      await settle();
+      expect(serverPage).toHaveBeenCalledExactlyOnceWith("http://localhost:4000", expect.any(AbortSignal));
+      expect(pages()).toEqual([PAGE]);
+
+      options().emit({ type: "tool_started", toolId: "log", name: "Bash", tool: { kind: "command", command: "cat dev.log" } });
+      options().emit({ type: "tool_finished", toolId: "log", ok: true, output: "- Local: http://localhost:4001" });
+      await settle();
+      expect(serverPage).toHaveBeenLastCalledWith("http://localhost:4001", expect.any(AbortSignal));
+      expect(pages()).toHaveLength(2);
+    });
+
+    it("says that a server has no page to show", async () => {
+      const { pages } = await serve(async () => { throw new Error("The window is gone"); });
+      expect(pages()).toEqual([{}]);
+    });
+
+    it("is dropped once the server ended or the conversation closed", async () => {
+      for (const end of ["command", "session"] as const) {
+        let finish: (page: typeof PAGE) => void = () => {};
+        let signal: AbortSignal | null = null;
+        const { manager, options, pages, delivered } = await serve((_url, given) => {
+          signal = given;
+          return new Promise((resolve) => { finish = resolve; });
+        });
+        if (end === "command") options().emit({ type: "background_command", toolId: "dev", state: "done" });
+        else await manager.close(SESSION);
+        expect(signal!.aborted).toBe(true);
+        const count = delivered.length;
+        finish(PAGE);
+        await settle();
+        expect(pages()).toEqual([]);
+        expect(delivered).toHaveLength(count);
+      }
+    });
+  });
+
   it("previews the images a call read inside the worktree, and keeps the events in order", async () => {
     let finish: (value: { preview: string; width: number; height: number }) => void = () => {};
     const preview = vi.fn((source: { dataUrl: string } | { path: string }) =>

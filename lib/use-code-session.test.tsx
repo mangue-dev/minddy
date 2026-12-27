@@ -328,7 +328,7 @@ describe("useCodeSession", () => {
   });
 
   describe("from another device of its owner, while its computer is online", () => {
-    const online = { id: "device-1", clis: ["claude"], seenAt: new Date().toISOString(), capabilities: {
+    const online = { id: "device-1", name: "MacBook", clis: ["claude"], seenAt: new Date().toISOString(), capabilities: {
       claude: { models: [{ id: "opus", label: "Opus", efforts: ["high"] }], defaultModel: "opus", interrupt: true,
         resume: true, questions: true, approvals: true, subagents: true, workflows: false },
     } };
@@ -383,6 +383,8 @@ describe("useCodeSession", () => {
       expect(current.readOnly).toBeNull();
       expect(current.remote).toBe(true);
       expect(current.runsHere).toBe(false);
+      expect(current.deviceName).toBe("MacBook");
+      expect(current.serverPages).toBe(false);
       expect(current.capabilities?.models.map((model) => model.id)).toEqual(["opus"]);
       await act(async () => {
         expect(await current.send("Continue", [], { afterTurn: true })).toBe(true);

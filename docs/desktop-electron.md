@@ -564,6 +564,17 @@ or log read shows it, else the port written in the command, else the address
 the agent names in a message while a single server lacks one. Only loopback
 addresses count, and the link shows only on the computer that runs the session.
 
+The shell shows the server's page in that box: once the address is known, the
+session manager asks for it and
+`desktop/src/code-agent/server-page.ts` draws it in a hidden window, then keeps
+its title and a JPEG of its top. The result travels in the `page` field of a
+repeated `running` event, so the other devices show it, and an empty `page`
+says that there is nothing to show: an error, an API, a blank page, a page
+elsewhere. The page is the repository's code, so the window is sandboxed, has
+no preload, and uses a session of its own, in memory and without cache, that
+has none of the app's cookies and denies every permission, download, dialog and
+new window. It only navigates to loopback addresses. A headless runner draws none.
+
 Codex alone reports what the command printed when it ends. Interrupting a Codex
 turn also ends its background commands (`thread/backgroundTerminals/clean`).
 OpenCode's server serves several conversations, so closing one stops its shells.
