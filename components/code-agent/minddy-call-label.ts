@@ -173,6 +173,7 @@ const MCP_ONLY = {
   get_resource: ["readingResource", "resourceRead", "readResourceFailed"],
   upload_image: ["uploadingImage", "imageUploaded", "uploadImageFailed"],
   delete_routine: ["deletingRoutine", "routineDeleted", "deleteRoutineFailed"],
+  regenerate_integration_key: ["regeneratingIntegrationKey", "integrationKeyRegenerated", "regenerateIntegrationKeyFailed"],
 } as const;
 
 /** The calls about one record other than an issue, and the argument that gives its id. */
@@ -203,6 +204,7 @@ const RECORD_ARGUMENT: Record<string, string> = {
   link_feedback_to_issue: "feedback_post_id",
   link_feedback_to_objective: "feedback_post_id",
   promote_feedback_to_issue: "feedback_post_id",
+  regenerate_integration_key: "integration_id",
   revoke_integration: "integration_id",
   update_integration_webhook: "integration_id",
   update_integration_objective: "integration_id",

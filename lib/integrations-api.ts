@@ -107,6 +107,20 @@ export async function updateIntegrationWebhookApi(
   );
 }
 
+/** Replaces the key: the old one stops working. Returns the new plaintext key,
+    shown once like the one from creation. */
+export async function regenerateIntegrationKeyApi(
+  projectId: string,
+  integrationId: string,
+): Promise<{ integration: Integration; key: string }> {
+  return parseJson(
+    await fetch(
+      `/api/projects/${projectId}/integrations/${encodeURIComponent(integrationId)}/key`,
+      { method: "POST" },
+    ),
+  );
+}
+
 export async function revokeIntegrationApi(
   projectId: string,
   integrationId: string,

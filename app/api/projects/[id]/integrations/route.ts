@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 }
 
 /** POST /api/projects/[id]/integrations — owner creates a named API key.
-    The 201 response is the ONLY time the plaintext key ever leaves the server. */
+    The 201 response is the ONLY time this plaintext key leaves the server. */
 export async function POST(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   const auth = await getAuthedUser(request);

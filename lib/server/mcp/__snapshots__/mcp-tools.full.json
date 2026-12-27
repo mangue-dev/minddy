@@ -4955,6 +4955,38 @@
     }
   },
   {
+    "name": "minddy_regenerate_integration_key",
+    "title": "Regenerate integration key",
+    "description": "Replace an integration's API key, e.g. one that leaked or was lost. OWNER ONLY. The old key stops working immediately, for every app still using it, and cannot be restored: call it only when the user asks for it. The integration keeps its name, issues, objective and webhook. The result carries the new plaintext key ONCE — it is never readable again, so write it to the server-side environment (`env_var` names the usual variable; never client-side, never committed) before doing anything else, then have the app redeployed. When `webhook` is not null, its signatures are now computed with the new key, so the receiver needs it too. A revoked integration cannot get a new key: create another one. Get the id from minddy_list_integrations.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "Project UUID. Use minddy_list_projects to discover ids."
+        },
+        "integration_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "From minddy_list_integrations."
+        }
+      },
+      "required": [
+        "project_id",
+        "integration_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "minddy_revoke_integration",
     "title": "Revoke integration",
     "description": "Revoke an integration's API key: it stops working immediately, for every app still using it. OWNER ONLY and IRREVERSIBLE — there is no un-revoke, and a new key means redeploying whatever held the old one. Use it to clean up a key you just created by mistake; otherwise confirm with the user first. Get the id from minddy_list_integrations.",

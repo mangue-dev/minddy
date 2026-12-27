@@ -286,7 +286,9 @@ export const MCP_FULL_USAGE_GUIDE =
       "the result of minddy_configure_webhook, carry the receiver contract: " +
       "headers, HMAC verification, payload, delivery guarantees. " +
       "minddy_list_integrations shows what already exists (never a key, but the " +
-      "webhook setup and its last delivery status), minddy_revoke_integration " +
+      "webhook setup and its last delivery status), " +
+      "minddy_regenerate_integration_key replaces a key that leaked or was lost " +
+      "(the old one stops at once), minddy_revoke_integration " +
       "kills one for good. When the created key's `usage` or the board setup " +
       "carries a `reachability` object, this instance only answers on one " +
       "computer or a private network: tell the user before wiring an app that " +

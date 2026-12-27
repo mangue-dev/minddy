@@ -140,6 +140,7 @@ export const MCP_TOOL_CAPABILITIES = {
   minddy_create_routine: "admin",
   minddy_update_routine: "admin",
   minddy_delete_routine: "admin",
+  minddy_regenerate_integration_key: "admin",
   minddy_revoke_integration: "admin",
   minddy_link_repository: "admin",
   minddy_unlink_repository: "admin",

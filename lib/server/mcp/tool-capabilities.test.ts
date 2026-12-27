@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   deleteComment: vi.fn(),
   addRelation: vi.fn(),
   listIntegrations: vi.fn(),
+  regenerateKey: vi.fn(),
   boardConfig: vi.fn(),
 }));
 
@@ -45,6 +46,7 @@ vi.mock("@/lib/server/issue-relations", async (importOriginal) => ({
 vi.mock("@/lib/server/integrations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/integrations")>()),
   listIntegrations: h.listIntegrations,
+  regenerateIntegrationKey: h.regenerateKey,
 }));
 vi.mock("@/lib/server/feedback/board-config", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/feedback/board-config")>()),
@@ -188,10 +190,36 @@ describe("MCP tool capabilities", () => {
 
   it("keeps owner-only tools away from members", async () => {
     h.access.mockResolvedValue(accessFor("member"));
-    const { body } = await call("minddy_revoke_integration", {
-      integration_id: "22222222-2222-4222-8222-222222222222",
+    for (const name of ["minddy_revoke_integration", "minddy_regenerate_integration_key"]) {
+      const { body } = await call(name, { integration_id: COMMENT });
+      expect(body.error.code, name).toBe("forbidden");
+    }
+    expect(h.regenerateKey).not.toHaveBeenCalled();
+  });
+
+  it("hands the owner a new integration key, where it goes and the webhook it signs (MIN-1238)", async () => {
+    h.access.mockResolvedValue(accessFor("owner"));
+    h.regenerateKey.mockResolvedValue({
+      ok: true,
+      key: "mdy_new",
+      integration: {
+        id: COMMENT, name: "Site", kind: "issues", key_prefix: "mdy_new", webhook_url: "https://app.example.com/hook",
+        webhook_events: ["issue.created"], webhook_scope: "integration", webhook_last_status: null, webhook_last_at: null,
+      },
     });
-    expect(body.error.code).toBe("forbidden");
+    const { body } = await call("minddy_regenerate_integration_key", { integration_id: COMMENT });
+    expect(h.regenerateKey).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT, integrationId: COMMENT });
+    expect(body).toMatchObject({
+      integration: { id: COMMENT, name: "Site", kind: "issues" }, key: "mdy_new", env_var: "MINDDY_API_KEY",
+      webhook: { url: "https://app.example.com/hook" },
+    });
+  });
+
+  it("finds no key to replace on a revoked integration (MIN-1238)", async () => {
+    h.access.mockResolvedValue(accessFor("owner"));
+    h.regenerateKey.mockResolvedValue({ ok: false, status: 404, errorKey: "integrationNotFound" });
+    const { body } = await call("minddy_regenerate_integration_key", { integration_id: COMMENT });
+    expect(body.error.code).toBe("not_found");
   });
 });
 
@@ -222,7 +250,8 @@ describe("a connection limited to one project (MIN-1215)", () => {
   it("administers nothing, even its own project as its owner (MIN-1275)", async () => {
     h.access.mockResolvedValue(accessFor("owner"));
     for (const [name, args] of [
-      ["minddy_revoke_integration", { integration_id: COMMENT }], ["minddy_delete_routine", { routine_id: COMMENT }],
+      ["minddy_revoke_integration", { integration_id: COMMENT }],
+      ["minddy_regenerate_integration_key", { integration_id: COMMENT }], ["minddy_delete_routine", { routine_id: COMMENT }],
     ] as const) {
       const { body } = await limitedCall(name, { project_id: PROJECT, ...args });
       expect(body.error, name).toMatchObject({ code: "forbidden", message: expect.stringContaining("administration") });

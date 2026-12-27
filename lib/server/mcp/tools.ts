@@ -129,6 +129,7 @@ import {
   FEEDBACK_REVIEW_STATES,
 } from "@/lib/feedback/types";
 import {
+  INTEGRATION_ENV_VAR,
   integrationUsage,
   integrationWebhookDoc,
 } from "@/lib/feedback/integration-contract";
@@ -139,6 +140,7 @@ import {
 import {
   createIntegration,
   listIntegrations,
+  regenerateIntegrationKey,
   revokeIntegration,
   updateIntegrationWebhook,
   updateIntegrationObjective,
@@ -6124,6 +6126,66 @@ export function registerMinddyTools(
       });
       if (!result.ok) return routineFailure(result);
       return ok({ deleted: true, routine_id: args.routine_id });
+    },
+  );
+
+  server.registerTool(
+    "minddy_regenerate_integration_key",
+    {
+      title: "Regenerate integration key",
+      description:
+        "Replace an integration's API key, e.g. one that leaked or was lost. OWNER " +
+        "ONLY. The old key stops working immediately, for every app still using it, " +
+        "and cannot be restored: call it only when the user asks for it. The " +
+        "integration keeps its name, issues, objective and webhook. The result " +
+        "carries the new plaintext key ONCE — it is never readable again, so write " +
+        "it to the server-side environment (`env_var` names the usual variable; " +
+        "never client-side, never committed) before doing anything else, then have " +
+        "the app redeployed. When `webhook` is not null, its signatures are now " +
+        "computed with the new key, so the receiver needs it too. A revoked " +
+        "integration cannot get a new key: create another one. Get the id from " +
+        "minddy_list_integrations.",
+      inputSchema: z.object({
+        project_id: PROJECT_ID,
+        integration_id: z
+          .string()
+          .uuid()
+          .describe("From minddy_list_integrations."),
+      }),
+      annotations: { ...WRITE, destructiveHint: true },
+    },
+    async (args, extra) => {
+      const scope = await requireProject(extra, args.project_id);
+      if ("error" in scope) return scope.error;
+      if (!scope.access.isOwner) {
+        return fail(
+          "forbidden",
+          "Only the project owner can regenerate an integration key.",
+        );
+      }
+      const result = await regenerateIntegrationKey({
+        projectId: scope.access.project.id,
+        integrationId: args.integration_id,
+      });
+      if (!result.ok) {
+        return result.errorKey === "integrationNotFound"
+          ? fail(
+              "not_found",
+              "No active integration with that id in this project.",
+            )
+          : fail("database_error", "Could not regenerate the integration key.");
+      }
+      const { integration, key } = result;
+      return ok({
+        integration: {
+          id: integration.id,
+          name: integration.name,
+          kind: integration.kind,
+        },
+        key,
+        env_var: INTEGRATION_ENV_VAR[integration.kind],
+        webhook: agentIntegrationWebhook(integration),
+      });
     },
   );
 

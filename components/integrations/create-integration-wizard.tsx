@@ -10,12 +10,9 @@ import { useRef, useState } from "react";
 import { BuildButton } from "@/components/agent/build-button";
 import { useProjectBuild } from "@/components/agent/use-project-build";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
-import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { type SceneIcon } from "@/components/illustrations/iso-icon";
 
 function sceneIcon(icon: IconSvgElement): SceneIcon {
@@ -41,13 +38,13 @@ import {
   type WebhookConfig,
   type WebhookStepId,
 } from "@/components/integrations/webhook-steps";
+import { IntegrationKeyLine } from "@/components/integrations/integration-key-line";
 import { normalizeWebhookUrl } from "@/lib/webhook-url";
 import {
   createIntegrationApi,
   fetchIntegrationPromptApi,
   updateIntegrationWebhookApi,
 } from "@/lib/integrations-api";
-import { integrationKeyEnvLine } from "@/lib/feedback/integration-contract";
 import type { IntegrationKind } from "@/lib/types";
 
 /**
@@ -108,8 +105,6 @@ export function CreateIntegrationWizard({
   const [creating, setCreating] = useState(false);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
-  // The key is shown once: a copy that silently failed would lose it.
-  const keyCopy = useCopyFeedback();
   /** One number per opening of the wizard, bumped by `reset()`. The close
       button stays live while the key is being created: a result that comes
       back after the wizard was closed must not write into the fresh one. */
@@ -219,12 +214,6 @@ export function CreateIntegrationWizard({
     onChange: setWebhook,
     urlRequired: true,
   });
-
-  // The key only exists in plain text here: `kind` is that of the form which comes
-  // to create it, so the displayed variable name is always its own.
-  const createdEnvLine = createdKey
-    ? integrationKeyEnvLine(kind, createdKey)
-    : null;
 
   const stepDefs: Record<CreateStepId, WizardStep<CreateStepId>> = {
     kind: {
@@ -383,25 +372,7 @@ export function CreateIntegrationWizard({
       submitLabel: t("integrationKeyDone"),
       content: (
         <div className="flex flex-col gap-3 text-left">
-          <div className="flex items-center gap-2 rounded-2xl border border-primary/25 bg-primary/5 p-4">
-            <code className="min-w-0 flex-1 overflow-x-auto rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs whitespace-nowrap">
-              {createdEnvLine}
-            </code>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("copyKey")}
-              onClick={async () => {
-                if (!createdEnvLine) return;
-                if (!(await keyCopy.copy(createdEnvLine))) toast.error(tCommon("copyFailed"));
-              }}
-            >
-              <CopyStateIcon copied={keyCopy.copied} checkClassName="text-emerald-500" />
-            </Button>
-            {/* Inside the dialog: the modal hides the toaster from screen readers. */}
-            <CopyStatus state={keyCopy.state} copiedLabel={t("keyCopied")} failedLabel={tCommon("copyFailed")} />
-          </div>
+          {createdKey && <IntegrationKeyLine kind={kind} apiKey={createdKey} />}
 
           {/* The prompt: what transforms a key into written integration. He
               missing when his generation failed — the key is there. */}

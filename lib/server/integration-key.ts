@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 /**
  * Integration keys (API Feedback): "mdy_" + 24 random bytes en
- * base64url. Only the sha256 hex is stored — the plaintext is only shown once, upon creation. key_prefix keeps the first characters so that
+ * base64url. Only the sha256 hex is stored — the plaintext is only shown once, when the key is created or regenerated. key_prefix keeps the first characters so that
  * the owner recognizes his key in the settings list.
  */
 

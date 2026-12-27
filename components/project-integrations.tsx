@@ -4,16 +4,26 @@ import { ObjectiveValue } from "@/components/issue-property-fields";
 import { useObjectivesQuery } from "@/lib/use-objectives-query";
 import { updateIntegrationObjectiveApi } from "@/lib/integrations-api";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, Delete02Icon, Target02Icon, MessageMultiple01Icon, MoreHorizontalIcon, Plug01Icon, WebhookIcon, Unlink04Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Delete02Icon, Target02Icon, MessageMultiple01Icon, MoreHorizontalIcon, Plug01Icon, WebhookIcon, Unlink04Icon, Key02Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 import { useTranslations, useFormatter } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
+  regenerateIntegrationKeyApi,
   revokeIntegrationApi,
   updateIntegrationWebhookApi,
 } from "@/lib/integrations-api";
@@ -31,6 +41,7 @@ import {
 } from "@/components/settings/settings-ui";
 import { WizardDialog } from "@/components/wizard/wizard-dialog";
 import { CreateIntegrationWizard } from "@/components/integrations/create-integration-wizard";
+import { IntegrationKeyLine } from "@/components/integrations/integration-key-line";
 import {
   DEFAULT_WEBHOOK,
   useWebhookSteps,
@@ -150,6 +161,38 @@ function WebhookDialog({
   );
 }
 
+interface NewKey {
+  name: string;
+  kind: IntegrationKind;
+  key: string;
+}
+
+/** The key an integration just received, readable until this closes. A click
+    outside does not close it: the key cannot be shown again. */
+function NewKeyDialog({ newKey, onClose }: { newKey: NewKey | null; onClose: () => void }) {
+  const t = useTranslations("Settings");
+  return (
+    <Dialog open={!!newKey} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="sm:max-w-lg"
+        data-sheet-keeps-description
+        onInteractOutside={(event) => event.preventDefault()}
+      >
+        <DialogHeader icon={Key02Icon}>
+          <DialogTitle>{t("integrationRegeneratedTitle", { name: newKey?.name ?? "" })}</DialogTitle>
+          <DialogDescription>{t("integrationKeyNotice")}</DialogDescription>
+        </DialogHeader>
+        {newKey && <IntegrationKeyLine kind={newKey.kind} apiKey={newKey.key} />}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button">{t("integrationKeyDone")}</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** The last webhook delivery, said in words next to a colored dot (green
     accepted, red refused, gray nothing sent yet) — the dot alone used to be
     the only signal, behind a tooltip. */
@@ -228,6 +271,8 @@ export function ProjectIntegrations({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [toRevoke, setToRevoke] = useState<Integration | null>(null);
+  const [toRegenerate, setToRegenerate] = useState<Integration | null>(null);
+  const [newKey, setNewKey] = useState<NewKey | null>(null);
   const [webhookFor, setWebhookFor] = useState<Integration | null>(null);
 
   const invalidate = () =>
@@ -244,6 +289,19 @@ export function ProjectIntegrations({
     } catch (err) {
       toast.error((err as Error).message);
     }
+  };
+
+  const handleRegenerate = async () => {
+    if (!toRegenerate) return;
+    try {
+      const { integration, key } = await regenerateIntegrationKeyApi(projectId, toRegenerate.id);
+      setToRegenerate(null);
+      setNewKey({ name: integration.name, kind: integration.kind, key });
+    } catch (err) {
+      toast.error((err as Error).message);
+    }
+    // After a failure too: the integration may have been revoked meanwhile.
+    invalidate();
   };
 
   // Working keys first; revoked ones stay listed below, dimmed, as a record.
@@ -367,14 +425,16 @@ export function ProjectIntegrations({
                       <DropdownMenuContent align="end">
                         {/* Webhooks follow issue events: reserved for issue keys. */}
                         {integration.kind === "issues" && (
-                          <>
-                            <DropdownMenuItem onSelect={() => setWebhookFor(integration)}>
-                              <HugeiconsIcon icon={WebhookIcon} />
-                              {t("webhookConfigure")}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                          </>
+                          <DropdownMenuItem onSelect={() => setWebhookFor(integration)}>
+                            <HugeiconsIcon icon={WebhookIcon} />
+                            {t("webhookConfigure")}
+                          </DropdownMenuItem>
                         )}
+                        <DropdownMenuItem onSelect={() => setToRegenerate(integration)}>
+                          <HugeiconsIcon icon={RefreshIcon} />
+                          {t("integrationRegenerate")}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem
                           variant="destructive"
                           onSelect={() => setToRevoke(integration)}
@@ -438,6 +498,24 @@ export function ProjectIntegrations({
         onOpenChange={(open) => !open && setWebhookFor(null)}
         onSaved={invalidate}
       />
+
+      <ConfirmDeleteDialog
+        icon={RefreshIcon}
+        open={!!toRegenerate}
+        onOpenChange={(open) => !open && setToRegenerate(null)}
+        title={t("integrationRegenerateTitle", { name: toRegenerate?.name ?? "" })}
+        description={t(
+          toRegenerate?.webhook_url
+            ? "integrationRegenerateWebhookDescription"
+            : "integrationRegenerateDescription",
+        )}
+        confirmLabel={t("integrationRegenerate")}
+        cancelLabel={tc("cancel")}
+        closeOnConfirm={false}
+        onConfirm={handleRegenerate}
+      />
+
+      <NewKeyDialog newKey={newKey} onClose={() => setNewKey(null)} />
 
       <ConfirmDeleteDialog icon={Unlink04Icon}
         open={!!toRevoke}
