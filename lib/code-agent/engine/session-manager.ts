@@ -859,17 +859,16 @@ export class CodeSessionManager {
     const git = this.gitIn(session.cwd, session.ownFolder);
     if (!git) return;
     const reported = session.reportedFiles;
-    const { turnHead, turnSince, traces } = session;
+    const { turnHead, turnSince, traces, shared } = session;
     session.turnHead = null;
     session.turnSince = null;
-    if (session.subagents.size > 0 && !session.shared) session.carriedSince = turnSince;
+    if (session.subagents.size > 0 && !shared) session.carriedSince = turnSince;
     // Another conversation worked in the folder meanwhile: nothing tells whose commits are whose.
-    const attributable = turnSince !== null && !session.shared;
     const [before, head, files, worked] = await Promise.all([
       turnHead,
       git.head(session.cwd).catch(() => null),
       git.uncommitted(session.cwd).catch(() => null),
-      attributable && git.worked
+      turnSince && !shared && git.worked
         ? git.worked(session.cwd, turnSince, (worktree) => this.ownsWorktree(session, traces, worktree)).catch((): string[] => [])
         : [] as string[],
     ]);
@@ -881,7 +880,9 @@ export class CodeSessionManager {
         for (const change of changes) this.emit(sessionId, session, { type: "file_changed", ...change });
       }
     }
-    const current = head?.branch && (!session.inRepository || workedOn(before, head)) ? head.branch : null;
+    // Then the branch of the folder may be that conversation's too, unless this turn's commands named it (MIN-1363).
+    const current = head?.branch && (!session.inRepository
+      || (workedOn(before, head) && (!shared || traces.names(head.branch)))) ? head.branch : null;
     // In a worktree, the branch is the folder's; in the repository, the one of the work.
     const branch = current && (!session.inRepository || worked.length === 0 || worked.includes(current)) ? current
       : worked[0] ?? null;

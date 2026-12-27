@@ -804,7 +804,8 @@ describe("code session manager", () => {
       function working() {
         const worked = vi.fn(async (_cwd: string, _since: Date, _owns: (worktree: string) => boolean): Promise<string[]> => []);
         const now = vi.fn(() => new Date("2026-12-17T10:00:00.000Z"));
-        return { worked, now, ...setup({ now, git: { head: vi.fn(async () => at("main")), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []), worked } }) };
+        const git = { head: vi.fn(async () => at("main")), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []), worked };
+        return { worked, now, git, ...setup({ now, git }) };
       }
       const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -868,6 +869,26 @@ describe("code session manager", () => {
         emit({ type: "turn_finished", turnId: "t1", reason: "done" });
         await settled();
         expect(worked).not.toHaveBeenCalled();
+      });
+
+      it("leaves a branch switched to meanwhile to the conversation whose commands name it (MIN-1363)", async () => {
+        for (const named of [false, true]) {
+          const { start, manager, delivered, options, git } = working();
+          await start();
+          const { emit } = options();
+          await manager.start({ sessionId: OTHER_SESSION, projectId: PROJECT, cli: "claude", model: null, effort: null,
+            resumeId: null, nextSeq: 0, workspace: null });
+          emit({ type: "turn_started", turnId: "t1" });
+          options().emit({ type: "turn_started", turnId: "other" });
+          await settled();
+          (named ? emit : options().emit)({ type: "tool_started", toolId: "c1", name: "Bash",
+            tool: { kind: "command", command: "git switch --no-track -c fix-login origin/main" } });
+          git.head.mockResolvedValue(at("fix-login"));
+          emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+          await settled();
+          expect(events(delivered.filter((message) => message.sessionId === SESSION)))
+            .toEqual(named ? [{ branch: "fix-login", worked: undefined }] : []);
+        }
       });
 
       it("forgets what its sub-agents did once another conversation had a turn in the folder", async () => {

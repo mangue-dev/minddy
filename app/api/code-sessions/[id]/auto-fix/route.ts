@@ -32,7 +32,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: access.status === 404 ? "not_found" : "forbidden" }, { status: access.status });
   }
   const { pullRequestId, enabled } = parsed.data;
-  const result = await setCodeAutoFix(access.row, pullRequestId, enabled);
+  const result = await setCodeAutoFix(access.row, pullRequestId, enabled, true);
   if (!result.ok) return NextResponse.json({ error: result.reason }, { status: result.status });
 
   if (enabled) {

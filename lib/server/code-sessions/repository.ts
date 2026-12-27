@@ -15,6 +15,7 @@ import {
   type CodeAutoFix, type CodeSession, type CodeSessionActivity, type CodeSessionOrigin, type CodeSessionStatus, type CodeTurnKind, type CodeSideChatOf, type CreateCodeSessionInput,
   type CodeSessionPullRequest, type ListCodeSessionsQuery, type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
+import { namesPullRequest, openedPullRequests } from "@/lib/code-agent/opened-pull-request";
 import { CODE_WORKED_BRANCHES_MAX } from "@/lib/code-agent/worked-branches";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "@/lib/code-agent/worktree-cleanup";
 import { displayName } from "@/lib/display-name";
@@ -775,7 +776,8 @@ export async function readCodeEventsBackward(row: Pick<CodeSessionRow, "id" | "p
 /**
  * Appends a batch of events. An event whose `seq` is already stored is left
  * as it is, so a batch sent twice after a lost response changes nothing.
- * The branches a turn wrote to are kept with the session (MIN-1307).
+ * The branches a turn wrote to are kept with the session (MIN-1307), and the
+ * pull requests its commands opened are its own (MIN-1363).
  * Returns how many events were new.
  */
 export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project_id" | "user_id" | "without_folder">,
@@ -806,7 +808,70 @@ export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project
   }
   // For a batch sent again too: the first one may have stopped before this.
   await recordWorkedBranches(row, events.flatMap((event) => (event.type === "branch" ? event.worked ?? [] : [])));
+  recordOpenedPullRequests(row, events);
   return added;
+}
+
+/**
+ * Links a session to the pull requests its agent's commands opened, before
+ * the end of the turn tells its branches: another conversation may be known
+ * on that branch already. The command and its result may come in two batches.
+ * One that works without the project's folder has none (`recordWorkedBranches`).
+ * Best effort, off the response path.
+ */
+function recordOpenedPullRequests(row: Pick<CodeSessionRow, "id" | "project_id" | "user_id" | "without_folder">,
+  events: readonly CodeEvent[]): void {
+  const { project_id: projectId } = row;
+  if (!projectId || row.without_folder) return;
+  const printed = events.flatMap((event) =>
+    (event.type === "tool_finished" || event.type === "background_command") && event.output && namesPullRequest(event.output)
+      ? [{ seq: event.seq, toolId: event.toolId, output: event.output, truncated: event.truncated }] : []);
+  if (printed.length === 0) return;
+  afterOrNow(async () => {
+    try {
+      // Imported lazily: the forge clients are only needed here.
+      const { findOpenedPullRequest } = await import("./opened-pull-requests");
+      for (const { seq, toolId, output, truncated } of printed) {
+        let started: CodeEvent | undefined = events.findLast((event) =>
+          event.type === "tool_started" && event.toolId === toolId && event.seq < seq);
+        if (!started) {
+          await readCodeEventsBackward(row, row.user_id, { beforeSeq: seq, kinds: ["tool_started"], take: (event) => {
+            if (event.type !== "tool_started" || event.toolId !== toolId) return true;
+            started = event;
+            return false;
+          } });
+        }
+        if (started?.type !== "tool_started" || started.tool.kind !== "command") continue;
+        for (const opened of openedPullRequests(started.tool.command, output, truncated)) {
+          const pullRequest = await findOpenedPullRequest(projectId, opened, started.at);
+          if (pullRequest) await claimOpenedPullRequest(row.id, pullRequest.id);
+        }
+      }
+    } catch {
+      console.error("[code-sessions] opened_pull_request_failed");
+    }
+  });
+}
+
+/** Marks a session as the one that opened a pull request, once and unless another one is. */
+async function claimOpenedPullRequest(sessionId: string, pullRequestId: string): Promise<void> {
+  const links = () => service().from("code_session_pull_requests");
+  const [session, opener] = await Promise.all([
+    service().from("code_sessions").select("id, pull_request_id").eq("id", sessionId).is("archived_at", null).maybeSingle(),
+    links().select("session_id").eq("pull_request_id", pullRequestId).eq("opened", true).maybeSingle(),
+  ]);
+  if (session.error || opener.error) throw new Error("Unable to read who opened the pull request");
+  if (!session.data || opener.data) return;
+  const row = session.data as Pick<CodeSessionRow, "id" | "pull_request_id">;
+  const linked = (await linkedPullRequestIds([sessionId])).get(sessionId) ?? [];
+  // The unique index refuses the second of two claims made at once.
+  const { error } = await links().upsert([{ session_id: sessionId, pull_request_id: pullRequestId, opened: true }],
+    { onConflict: "session_id,pull_request_id" });
+  if (error) throw new Error("Unable to record who opened the pull request");
+  await attachPullRequests(row, [pullRequestId], linked,
+    await livePullRequestIds([pullRequestId, ...(row.pull_request_id ? [row.pull_request_id] : []), ...linked]));
+  const { applyPullRequestDefaults } = await import("./pull-request-defaults");
+  await applyPullRequestDefaults(sessionId, [pullRequestId]);
 }
 
 /**

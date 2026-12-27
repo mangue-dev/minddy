@@ -30,10 +30,11 @@ export async function enableMergeFlow(scope: PrScope, call: PrScope["call"],
 
 /**
  * Someone set auto-merge on this pull request by hand: the account preference
- * still waiting to be applied to it (MIN-1315) no longer is.
+ * still waiting to be applied to it (MIN-1315) no longer is, nor is it asked
+ * for again when the conversation that opened it is found (MIN-1363).
  */
 export async function forgetPendingAutoMerge(pullRequestId: string): Promise<void> {
-  const { error } = await getServiceClient().from("code_session_pull_requests").update({ auto_merge_head_sha: null })
-    .eq("pull_request_id", pullRequestId).not("auto_merge_head_sha", "is", null);
+  const { error } = await getServiceClient().from("code_session_pull_requests").update({ auto_merge_head_sha: null, auto_merge_by_hand: true })
+    .eq("pull_request_id", pullRequestId);
   if (error) throw new Error("Unable to forget the pending auto-merge");
 }
