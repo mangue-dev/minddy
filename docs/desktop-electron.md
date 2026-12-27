@@ -734,7 +734,9 @@ shows on its summary line every image its calls read, in order, and the reader
 moves through all of them (`groupTrailing` of the tool presenter). It draws a text's
 references with their preview, or the file name alone when there is none;
 one reader per answer moves through its previews in their order
-([markdown-cited-images.ts](../lib/markdown-cited-images.ts)).
+([markdown-cited-images.ts](../lib/markdown-cited-images.ts)). An image stored
+in minddy (`/api/attachments/file?…` or a page file) is not a local reference:
+it is drawn from its own address.
 
 The recorder that hears every session also asks for the native banners
 ([session-notifications.ts](../lib/code-agent/session-notifications.ts)): when

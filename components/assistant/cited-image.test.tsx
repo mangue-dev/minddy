@@ -53,6 +53,14 @@ describe("CitedMarkdownImg", () => {
     expect(host.textContent).not.toContain("blocked");
   });
 
+  it("draws an image stored in minddy from its own address (MIN-1353)", async () => {
+    const src = "/api/attachments/file?path=projects%2Fp1%2Fshot.png";
+    await render(`![Upload](${src})\n\n![Login](docs/shot.png)`);
+    expect(host.querySelector("img[alt='Upload']")?.getAttribute("src")).toBe(src);
+    expect(host.querySelector("img[alt='Login']")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
+    expect(host.querySelector('[role="img"]')).toBeNull();
+  });
+
   it("opens one reader for the answer, which moves through its previews", async () => {
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
     HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
