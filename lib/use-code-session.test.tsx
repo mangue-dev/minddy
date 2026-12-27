@@ -492,6 +492,26 @@ describe("useCodeSession", () => {
         { permissionMode: "bypassPermissions" }, { permissionMode: "default" }]);
     });
 
+    it("sends its running turn full access when only that mode holds at once (MIN-1360)", async () => {
+      const now = new Date().toISOString();
+      h.fetch.mockResolvedValue({ session: { ...SESSION, status: "running", heartbeatAt: now, permissionMode: "default" },
+        events: [...saved, { seq: 3, at: now, type: "turn_started", turnId: "t2" }] });
+      h.update.mockImplementation(async (_id: string, patch: Partial<CodeSession>) =>
+        ({ ...SESSION, status: "running", heartbeatAt: now, ...patch }));
+      const [device] = await h.devices() as Array<Record<string, unknown>>;
+      h.devices.mockResolvedValue([{ ...device, capabilities: { claude: { models: [], liveFullAccess: true,
+        permissionModes: [{ id: "default", kind: "ask" }, { id: "bypassPermissions", kind: "full_access" }] } } }]);
+      await open();
+      expect(current.livePermissionMode).toBe(false);
+      await act(async () => current.changePermissionMode("bypassPermissions"));
+      expect(h.command).toHaveBeenLastCalledWith("s1", { kind: "permission_mode", mode: "bypassPermissions" });
+      expect(current.livePermissionMode).toBe(true);
+      // That computer has to stop allowing the turn's requests, although the mode itself waits.
+      await act(async () => current.changePermissionMode("default"));
+      expect(h.command).toHaveBeenLastCalledWith("s1", { kind: "permission_mode", mode: "default" });
+      expect(current.livePermissionMode).toBe(false);
+    });
+
     it("stays working from the send until the turn the other computer saved starts (MIN-1212)", async () => {
       let ran!: () => void;
       h.wait.mockImplementation(() => new Promise((resolve) => {

@@ -215,6 +215,7 @@ describe("OpenCodeV2Client", () => {
     expect(await client.setPermissionMode("full-access")).toBe(true);
     expect(sent.slice(before).filter(({ method }) => method !== "GET")).toEqual([{ method: "PATCH", path: `/api/session/${SESSION}`,
       body: { permissions: [{ action: "*", resource: "*", effect: "allow" }] } }]);
+    expect(client.permissionMode).toBe("full-access");
   });
 
   it("switches every sub-agent with it, finished ones and their own included (MIN-1317)", async () => {

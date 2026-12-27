@@ -102,6 +102,12 @@ export class ClaudeProtocol {
   private readonly permissions = new Map<string, PermissionRequest>();
   /** The model and effort last asked for; null is the CLI's default. */
   private requested: ClaudeTurnSettings = { model: null, effort: null };
+  /**
+   * The permission mode the person's choice left the session in, else the one
+   * it started in. Unlike the parser's, it stays when the agent enters plan
+   * mode by itself.
+   */
+  permissionMode: string | null = null;
   /** The last permission mode change, which the next one waits for. */
   private switching: Promise<unknown> = Promise.resolve();
   /** Fast mode as last asked: at start (`claudeArgs`), then on a turn. */
@@ -150,7 +156,8 @@ export class ClaudeProtocol {
     const init = await this.request({ subtype: "initialize" });
     const version = label(init.claude_code_version);
     this.options.parser.setCliVersion(version);
-    this.options.parser.setPermissionMode(label(init.current_permission_mode));
+    this.permissionMode = label(init.current_permission_mode);
+    this.options.parser.setPermissionMode(this.permissionMode);
     await this.readSettings();
     return { capabilities: claudeCapabilities(init), version };
   }
@@ -226,10 +233,14 @@ export class ClaudeProtocol {
   }
 
   private async applyPermissionMode(mode: string): Promise<boolean> {
-    if (mode === this.options.parser.currentPermissionMode) return true;
+    if (mode === this.options.parser.currentPermissionMode) {
+      this.permissionMode = mode;
+      return true;
+    }
     try {
       const response = await this.request({ subtype: "set_permission_mode", mode });
-      this.options.parser.setPermissionMode(label(response.mode) ?? mode);
+      this.permissionMode = label(response.mode) ?? mode;
+      this.options.parser.setPermissionMode(this.permissionMode);
       return true;
     } catch (error) {
       if (!this.closed) this.options.emit({ type: "error", message: error instanceof Error ? error.message : String(error) });

@@ -80,9 +80,15 @@ export interface CodeAgentRun {
   /**
    * Switches to a mode the adapter declared, a running turn included: from its
    * next action on. False when the CLI refused it, which the run reports as an
-   * `error` event. Left out by an adapter whose CLI only takes one with a turn.
+   * `error` event; "next_turn" when this one only goes with the next turn.
+   * Left out by an adapter whose CLI only takes one with a turn.
    */
-  setPermissionMode?(mode: string): Promise<boolean>;
+  setPermissionMode?(mode: string): Promise<boolean | "next_turn">;
+  /**
+   * The mode in force: the one the CLI last took from the person, else the one
+   * it started in. In full access, the manager allows what the CLI still asks.
+   */
+  permissionMode?(): string | null;
   /** Stops the running turn, keeping the session. */
   interrupt(): Promise<void>;
   /**

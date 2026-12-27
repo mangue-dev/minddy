@@ -85,6 +85,11 @@ export interface CodeAgentCapabilities {
    * (an older desktop app) or false: it holds from the next turn.
    */
   livePermissionMode?: boolean;
+  /**
+   * Full access picked while a turn runs holds at once, although the other
+   * modes wait for the next turn (Codex). Absent: `livePermissionMode` says all.
+   */
+  liveFullAccess?: boolean;
   /** The mode a new session starts in, when the CLI says before one starts. */
   defaultPermissionMode?: string | null;
   /** The model the CLI uses when none is chosen; null when it does not say. */

@@ -324,6 +324,11 @@ export class OpenCodeV2Client {
     return switched;
   }
 
+  /** The mode the session's rules make; null when they were set elsewhere. */
+  get permissionMode(): string | null {
+    return this.translator.currentPermissionMode;
+  }
+
   private async applyPermissionMode(sessionId: string, mode: string | null): Promise<boolean> {
     if (!isOpenCodeV2PermissionMode(mode)) return true;
     if (mode === this.translator.currentPermissionMode && !this.missedSubagent) return true;

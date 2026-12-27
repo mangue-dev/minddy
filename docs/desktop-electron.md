@@ -373,13 +373,24 @@ from the next action, whichever way it goes, sub-agents included. An OpenCode
 one has its own copy of the rules and can be sent more work once finished, so
 minddy changes every session OpenCode lists under the conversation's, and says
 so in the conversation when it cannot. A request already
-shown keeps waiting for its answer, full access included: minddy never answers
-one in the person's place. Codex has no such request (`turn/settings/update`
-takes neither an approval policy nor a sandbox): its running turn ends in the
-mode it started in, the pick goes with the next `turn/start`, and the popover
-says so. So it does for an app or a runner that predates the
+shown keeps waiting for its answer, unless the pick is full access. Codex has no
+such request (`turn/settings/update` takes neither an approval policy nor a
+sandbox): its running turn ends in the mode it started in, the pick goes with
+the next `turn/start`, and the popover says so. Full access is the exception
+(`liveFullAccess`): minddy allows what the running turn still asks. The popover
+also says "next turn" for an app or a runner that predates the
 `minddy:code:permission-mode` channel. A mode picked while a message is on its
 way wins over the message's own.
+
+In full access, the CLI may still ask: Claude Code to start on a plan it wrote,
+Codex in a turn that started in another mode. The session manager answers for
+the person (MIN-1360): it allows the request without recording or showing it,
+so the conversation never waits and nobody is notified; the tool call itself
+shows as usual. Picking full access also allows the requests on screen, with
+their `approval_resolved`. It goes by the mode the run reports
+(`permissionMode` in [adapter.ts](../lib/code-agent/engine/adapter.ts)), which
+an agent that enters plan mode by itself does not change. The agent's questions
+still wait for the person.
 
 A mode the CLI refuses shows in the CLI's words, and the session goes back to
 the mode it had; a message sent with one starts no turn;
@@ -1378,7 +1389,7 @@ rights. The boundary that holds it:
 | Reach another person's computer | A session's CLI runs only on the installation that started it (`device_id`). Another device sends commands through the server, accepted from the session's owner only and only while that installation is online; each command is claimed once and one nobody took within a minute is dropped. |
 | Read the CLI's credentials | Sign-in happens in the system terminal, through the CLI's own command. Claude Code's `get_settings` answer is reduced to its `applied` field and OpenCode's `key` and `options` are removed in the main process, because both carry the person's secrets. |
 | Have a repository run its own programs | Not prevented by the app: a repository can carry settings that start hooks, plugins and MCP servers before any approval, and a CLI loads them as it would in a terminal. The person chooses the folder in a native dialog or the app's folder list, and the app never asks about its settings (MIN-1299). A runner loads them too (MIN-1345). Nobody is there to accept a folder in a terminal, so the engine does (`trustFolders` in [adapter.ts](../lib/code-agent/engine/adapter.ts)): it records the repository in Claude Code's `.claude.json` ([claude-trust.ts](../lib/code-agent/engine/claude-trust.ts)), without which its allowed commands are ignored, and trusts the folder for the Codex process alone, hooks included. In the desktop app the person's own answer to each CLI counts. |
-| Hide what an approval covers | A request is shown as the CLI will run it, whole; one too long to show can only be denied ([approval-summary.ts](../lib/code-agent/approval-summary.ts)). |
+| Hide what an approval covers | A request is shown as the CLI will run it, whole; one too long to show can only be denied. In full access nothing is asked, so requests are allowed without being shown ([approval-summary.ts](../lib/code-agent/approval-summary.ts)). |
 | Leave CLIs running for someone else | Signing out, a session that ends by itself, another account and a lost access all stop the conversations of the account that started them. |
 | Hand minddy's token to a command | The MCP token stays in the main process's memory and reaches the CLI in the message that configures it, never as an argument, an environment variable or a file that the agent's commands could read. |
 

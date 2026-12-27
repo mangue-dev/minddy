@@ -198,7 +198,7 @@ export interface CodePermissionModeInput {
 /**
  * What became of a permission mode picked in a conversation (MIN-1317):
  * `applied` to its CLI, the running turn included; `next_turn` when the CLI
- * does not run or only takes a mode with a turn; `refused` by the CLI, which
+ * does not run or only takes this mode with a turn; `refused` by the CLI, which
  * keeps the mode it had.
  */
 export type CodePermissionModeOutcome = "applied" | "next_turn" | "refused";

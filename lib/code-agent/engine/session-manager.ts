@@ -128,10 +128,10 @@ interface LiveSession {
   running: boolean;
   /**
    * The questions and approvals the CLI waits on: an answer to anything else
-   * is refused. False for an approval that could not be shown whole, which
-   * can only be denied.
+   * is refused. An approval that could not be shown whole ("truncated") can
+   * only be denied, outside full access.
    */
-  requests: Map<string, boolean>;
+  requests: Map<string, "question" | "approval" | "truncated">;
   /** The mode last picked outside a message, a new object each time: it wins over that of a message being sent. */
   pickedMode: { id: string } | null;
   /** The top-level turn that started and has not finished. */
@@ -474,8 +474,8 @@ export class CodeSessionManager {
 
   /**
    * Switches a session to a mode its CLI declared, a running turn included
-   * where the CLI takes it (MIN-1317). The questions already asked still wait
-   * for their answer.
+   * where the CLI takes it (MIN-1317). What was already asked still waits for
+   * its answer, except the approvals that full access covers.
    */
   async setPermissionMode({ sessionId, mode }: CodePermissionModeInput): Promise<CodePermissionModeOutcome> {
     const session = this.sessions.get(sessionId);
@@ -486,9 +486,27 @@ export class CodeSessionManager {
     const before = session.pickedMode;
     const picked = { id: declared };
     session.pickedMode = picked;
-    if (await session.run.setPermissionMode(declared).catch(() => false)) return "applied";
+    const switched = await session.run.setPermissionMode(declared).catch(() => false as const);
+    if (switched === true) {
+      await this.allowOpenApprovals(sessionId, session);
+      return "applied";
+    }
     if (session.pickedMode === picked) session.pickedMode = before;
-    return "refused";
+    return switched === "next_turn" ? "next_turn" : "refused";
+  }
+
+  /** Whether the session runs in full access, as its CLI took it from the person or from their settings. */
+  private fullAccess(session: LiveSession): boolean {
+    return codePermissionModeOf(session.capabilities, session.run?.permissionMode?.())?.kind === "full_access";
+  }
+
+  /** Full access was picked with approvals on screen: it allows them too, and the conversation says so. */
+  private async allowOpenApprovals(sessionId: string, session: LiveSession): Promise<void> {
+    if (!this.fullAccess(session)) return;
+    const open = [...session.requests].flatMap(([requestId, request]) => (request === "question" ? [] : [requestId]));
+    for (const requestId of open) {
+      await this.respond({ sessionId, requestId, answer: { kind: "approval", decision: "allow" } }).catch(() => false);
+    }
   }
 
   async interrupt(sessionId: string): Promise<boolean> {
@@ -509,10 +527,10 @@ export class CodeSessionManager {
     const session = this.sessions.get(input.sessionId);
     if (!session?.running || !session.run) return false;
     // Never recorded as answered when nothing asked it: the conversation says what the agent was allowed to do.
-    const allowable = session.requests.get(input.requestId);
-    if (allowable === undefined) return false;
-    // With nobody to show it to, one that could not be shown whole is allowed like the others.
-    if (!allowable && !session.input.neverAsks && input.answer.kind === "approval" && input.answer.decision === "allow") return false;
+    const request = session.requests.get(input.requestId);
+    if (request === undefined) return false;
+    // Where nothing is asked of anybody, one that could not be shown whole is allowed like the others.
+    if (request === "truncated" && !session.input.neverAsks && !this.fullAccess(session) && input.answer.kind === "approval" && input.answer.decision === "allow") return false;
     session.requests.delete(input.requestId);
     this.emit(input.sessionId, session, input.answer.kind === "question"
       ? { type: "question_answered", requestId: input.requestId, answers: input.answer.answers }
@@ -565,19 +583,24 @@ export class CodeSessionManager {
 
   /**
    * Numbers an event and delivers it. One that names images waits for their
-   * previews, and the events after it wait their turn behind it.
+   * previews, and the events after it wait their turn behind it. An approval
+   * is not delivered in full access, unless it must be `shown`.
    */
-  private emit(sessionId: string, session: LiveSession, event: CodeAdapterEvent): void {
+  private emit(sessionId: string, session: LiveSession, event: CodeAdapterEvent, shown = false): void {
     const current = this.sessions.get(sessionId);
     if (current && current !== session) return;
+    if (event.type === "approval" && !session.input.neverAsks && !shown && this.fullAccess(session)) {
+      this.allowSilently(sessionId, session, event);
+      return;
+    }
     const listening = event.type === "text" && !event.parent && this.notedBy(sessionId, session).length > 0;
     const readable = withoutBlocks(session, event, listening ? Math.max(0, CODE_NOTES_MAX - session.notesSent) : 0);
     if (!readable) return;
     event = readable;
     if (event.type === "text" && event.notes) this.sendNotes(sessionId, session, event.notes);
     if (event.type === "session") event = { ...event, worktree: !session.inRepository && !session.ownFolder };
-    if (event.type === "question") session.requests.set(event.requestId, true);
-    else if (event.type === "approval") session.requests.set(event.requestId, event.truncated !== true);
+    if (event.type === "question") session.requests.set(event.requestId, "question");
+    else if (event.type === "approval") session.requests.set(event.requestId, event.truncated ? "truncated" : "approval");
     else if (event.type === "question_answered" || event.type === "approval_resolved") session.requests.delete(event.requestId);
     else if (event.type === "turn_finished" && !event.parent) session.requests.clear();
     if (session.input.neverAsks) this.answerAlone(sessionId, event);
@@ -610,6 +633,17 @@ export class CodeSessionManager {
     const answer: CodeAnswer = event.type === "approval" ? { kind: "approval", decision: "allow" }
       : { kind: "question", answers: event.questions.map(({ question }) => ({ question, answer: UNATTENDED_ANSWER })) };
     queueMicrotask(() => void this.respond({ sessionId, requestId: event.requestId, answer }).catch(() => {}));
+  }
+
+  /**
+   * Allows what the CLI still asks in full access (MIN-1360): Claude Code to
+   * start on the plan it wrote, Codex in a turn that started in another mode.
+   * The conversation shows the call itself, never a request nobody has to
+   * answer. An answer that did not go through leaves the person to give it.
+   */
+  private allowSilently(sessionId: string, session: LiveSession, event: Extract<CodeAdapterEvent, { type: "approval" }>): void {
+    session.run?.respond(event.requestId, { kind: "approval", decision: "allow" })
+      .catch(() => this.emit(sessionId, session, event, true));
   }
 
   /** Runs after every event already waiting, in order. */
