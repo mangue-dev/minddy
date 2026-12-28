@@ -883,8 +883,9 @@ async function resolveFeedbackPost(
 }
 
 /** The last 20 activity events of an issue or an objective, oldest first, with
- actors resolved to readable labels (member, "Numo", "key (mcp)", integration),
- to answer "what happened here?". `issue_events` is polymorphic since the
+ actors resolved to readable labels (member, "GitHub (sync)", "Smart Fill",
+ "Automation", "Numo", "key (mcp)", integration), to answer "what happened
+ here?". `issue_events` is polymorphic since the
  objective activity migration (20260728091000_objective_activity.sql): a row
  belongs to an issue or an objective, never both. */
 async function recentActivity(
@@ -927,16 +928,21 @@ async function recentActivity(
     const forge = isForgePrEvent(e as { type: string; actor_id: string | null })
       ? forgePrActor(e.from_value as string | null)
       : null;
+    // Automated writes carry a member's id because they need an account behind
+    // them, so their marks are read before `actor_id`, in the order of the app
+    // timeline (`EventRow` in components/issue-timeline.tsx).
+    const actorLabel = (): string => {
+      if (e.forge_sync) return `${getRepoProvider(e.forge_sync).displayName} (sync)`;
+      if (e.via_smart_fill || e.via_smart_assign) return "Smart Fill";
+      if (e.via_automation) return "Automation";
+      if (forge) return `${forge.login ?? getRepoProvider(forge.provider).displayName} (${forge.provider})`;
+      if (e.via_assistant) return "Numo";
+      if (e.via_mcp) return `${keyActors.get(e.api_key_id as string)?.name ?? "Agent"} (mcp)`;
+      if (e.integration_id) return `${integrationNames.get(e.integration_id) ?? "Integration"} (integration)`;
+      return displayName(toNamed(users.get(e.actor_id as string)), "User");
+    };
     return {
-      actor: forge
-        ? `${forge.login ?? getRepoProvider(forge.provider).displayName} (${forge.provider})`
-        : e.via_assistant
-          ? "Numo"
-          : e.via_mcp
-            ? `${keyActors.get(e.api_key_id as string)?.name ?? "Agent"} (mcp)`
-            : e.integration_id
-              ? `${integrationNames.get(e.integration_id) ?? "Integration"} (integration)`
-              : displayName(toNamed(users.get(e.actor_id as string)), "User"),
+      actor: actorLabel(),
       type: e.type,
       field: e.field,
       from_value: forge ? forge.login : e.from_value,
