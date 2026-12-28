@@ -92,6 +92,17 @@ it("keeps menu actions inside the modal, supports keyboard navigation and remove
   expect(document.querySelector("dialog")).toBeNull();
 });
 
+it.each([
+  ["server.log", "application/octet-stream"],
+  ["server.log", "text/x-log"],
+  ["config.yaml", "application/x-yaml"],
+  ["index.ts", "video/mp2t"],
+])("reads %s typed %s as text", async (fileName, mimeType) => {
+  await render(fileName, mimeType);
+  expect(document.querySelector("pre")?.textContent).toContain("Meeting notes");
+  expect(document.querySelector("iframe")).toBeNull();
+});
+
 it("offers download without removal in a read-only reader and closes on native cancel", async () => {
   await render("report.csv", "text/plain");
   const iframe = document.querySelector("iframe")!;

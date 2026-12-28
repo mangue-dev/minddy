@@ -4,6 +4,7 @@ import {
   attachmentPreviewKind,
   isCsvAttachment,
   isMarkdownFileName,
+  isPlainTextAttachment,
   withAttachmentPreviewTheme,
 } from "@/lib/attachment-preview";
 
@@ -58,14 +59,34 @@ describe("attachmentPreviewKind", () => {
     expect(attachmentPreviewKind(mimeType)).toBeNull();
   });
 
-  it.each(["notes.txt", "notes.TEXT", " notes.text "])(
+  it.each(["notes.txt", "notes.TEXT", " notes.text ", "server.log", "server.LOG"])(
     "previews plain text %s with generic MIME metadata", (name) => {
       expect(attachmentPreviewKind("application/octet-stream", name)).toBe("document");
     },
   );
 
+  it.each([
+    ["config.yaml", "application/x-yaml"],
+    ["events.jsonl", ""],
+    [".env", null],
+    ["index.ts", "video/mp2t"],
+    ["schema.sql", "application/octet-stream"],
+    ["fix.patch", "text/x-patch"],
+    ["meeting.ics", "text/calendar"],
+    ["contact.vcf", "text/vcard"],
+  ])("reads %s announced as %s in the text reader", (name, mimeType) => {
+    expect(attachmentPreviewKind(mimeType, name)).toBe("document");
+    expect(isPlainTextAttachment(mimeType, name)).toBe(true);
+  });
+
+  it("keeps Rich Text download-only", () => {
+    expect(attachmentPreviewKind("text/rtf", "letter.rtf")).toBeNull();
+    expect(attachmentPreviewKind("application/octet-stream", "letter.rtf")).toBeNull();
+  });
+
   it("does not infer text from an embedded extension", () => {
     expect(attachmentPreviewKind("application/octet-stream", "notes.txt.exe")).toBeNull();
+    expect(attachmentPreviewKind("application/octet-stream", "server.log.gz")).toBeNull();
   });
 
   it("recognizes Markdown by filename when its MIME type is generic", () => {
@@ -83,14 +104,14 @@ describe("attachmentPreviewKind", () => {
 });
 
 describe("isCsvAttachment", () => {
-  it.each(["text/csv", "TEXT/CSV; charset=utf-8", "text/x-csv", "application/csv", "application/x-csv"])(
+  it.each(["text/csv", "TEXT/CSV; charset=utf-8", "text/x-csv", "application/csv", "application/x-csv", "text/tab-separated-values"])(
     "recognizes %s without a filename",
     (mimeType) => {
       expect(isCsvAttachment(mimeType)).toBe(true);
     },
   );
 
-  it.each(["export.csv", "export.CSV", " export.csv "])(
+  it.each(["export.csv", "export.CSV", " export.csv ", "export.tsv"])(
     "recognizes %s with a generic MIME type",
     (fileName) => {
       expect(isCsvAttachment("application/octet-stream", fileName)).toBe(true);
