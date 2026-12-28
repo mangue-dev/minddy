@@ -71,6 +71,11 @@ least one step before it may hand off. Handoff is armed only on Vercel with
 the turn to the end in-process, and minddy Cloud has done so since it left Vercel
 on 2026-12-24.
 
+The scheduler of a server waits 300 seconds for a job's answer. A
+`/api/cron/numo-turns` pass whose turn runs longer answers `202` with
+`running: true` after 240 seconds (`NUMO_CRON_ANSWER_MS`) and keeps working, so
+a long turn is not recorded as a failed job (MIN-1391).
+
 The executor then calls `hand_off_numo_turn`, which moves the turn from
 `running` back to `queued`, due at once, clears the claim and returns the
 attempt the claim took: changing jobs never counts toward the three-attempt

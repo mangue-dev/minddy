@@ -15,6 +15,13 @@ export const NUMO_JOB_DURATION_MS = 300_000;
 export const NUMO_JOB_FINISH_RESERVE_MS = 15_000;
 
 /**
+ * When the minute clock answers a pass that is still running, in milliseconds.
+ * A minute under the scheduler's own limit (`JOB_TIMEOUT_MS` in
+ * `deploy/self-hosted/scheduler.mjs`), so a busy server still answers in time.
+ */
+export const NUMO_CRON_ANSWER_MS = 240_000;
+
+/**
  * The time a step needs before the job's deadline. A round of the weekly
  * routines averages about 16 s, but one generation may stream for well over a
  * minute, and an external MCP call has no timeout of its own.
