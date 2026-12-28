@@ -11,7 +11,7 @@ import { useSemanticSearchAvailable } from "@/lib/use-ai-availability";
  * the picker intersects with its own eligible candidates and appends AFTER its
  * lexical rows — the highlighted row never moves when they arrive.
  *
- * - Debounced (350 ms), and only for queries `isSemanticQuery` accepts: an
+ * - Debounced (250 ms, MIN-1366), and only for queries `isSemanticQuery` accepts: an
  *   identifier or a short prefix never leaves the browser.
  * - Out of order: each request is aborted when the query changes, and a
  *   response is applied only if it still answers the CURRENT query, so a slow
@@ -22,7 +22,7 @@ import { useSemanticSearchAvailable } from "@/lib/use-ai-availability";
  *   every miss.
  */
 
-const DEBOUNCE_MS = 350;
+const DEBOUNCE_MS = 250;
 const CACHE_MAX = 200;
 const cache = new Map<string, string[]>();
 

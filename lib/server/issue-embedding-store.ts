@@ -304,3 +304,63 @@ export async function listProjectEmbeddings(
   }
   return rows;
 }
+
+/** Rows per manifest page: PostgREST's default response cap. */
+const MANIFEST_PAGE = 1_000;
+
+/**
+ * Which vectors of one index version a project holds, without any content:
+ * issue ids with their content version, most recently written first and at
+ * most `maxRows`. Search compares it with the vectors it already holds
+ * (`issue-vector-cache.ts`) and reads only the ones that changed.
+ */
+export async function listProjectEmbeddingVersions(
+  service: SupabaseClient,
+  projectId: string,
+  indexVersion: string,
+  maxRows: number,
+): Promise<{ issue_id: string; content_version: string }[]> {
+  const rows: { issue_id: string; content_version: string }[] = [];
+  while (rows.length < maxRows) {
+    const wanted = Math.min(MANIFEST_PAGE, maxRows - rows.length);
+    const { data, error } = await service
+      .from("issue_embeddings")
+      .select("issue_id, content_version")
+      .eq("project_id", projectId)
+      .eq("index_version", indexVersion)
+      .order("updated_at", { ascending: false })
+      .order("issue_id", { ascending: true })
+      .range(rows.length, rows.length + wanted - 1);
+    if (error) throw new Error("Unable to list issue embedding versions");
+    const page = (data ?? []) as { issue_id: string; content_version: string }[];
+    rows.push(...page);
+    if (page.length < wanted) break;
+  }
+  return rows;
+}
+
+/** The decoded rows of these issues in one project and index version. Undecodable rows are skipped. */
+export async function readProjectEmbeddings(
+  service: SupabaseClient,
+  projectId: string,
+  indexVersion: string,
+  issueIds: string[],
+): Promise<IssueEmbeddingRow[]> {
+  if (issueIds.length === 0) return [];
+  const { data, error } = await service
+    .from("issue_embeddings")
+    .select(SELECT_COLUMNS)
+    .eq("project_id", projectId)
+    .eq("index_version", indexVersion)
+    .in("issue_id", issueIds);
+  if (error) throw new Error("Unable to read issue embeddings");
+  const rows: IssueEmbeddingRow[] = [];
+  for (const row of data ?? []) {
+    try {
+      rows.push(await decodeIssueEmbedding(row as Row));
+    } catch {
+      // An undecodable row is left to the encryption maintenance.
+    }
+  }
+  return rows;
+}

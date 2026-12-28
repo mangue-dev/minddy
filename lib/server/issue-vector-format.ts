@@ -24,13 +24,26 @@ export interface CompactVector {
   d: string;
 }
 
-export function quantizeVector(vector: readonly number[]): CompactVector {
+function quantize(vector: readonly number[]): { scale: number; bytes: Int8Array } {
   let scale = 0;
   for (const value of vector) scale = Math.max(scale, Math.abs(value));
   const bytes = new Int8Array(vector.length);
   if (scale > 0) {
     for (let i = 0; i < vector.length; i++) bytes[i] = Math.round((vector[i] / scale) * 127);
   }
+  return { scale, bytes };
+}
+
+/**
+ * The int8 values alone, one byte per dimension: all cosine similarity needs,
+ * since the scale cancels out. A dequantized vector gives back its stored values.
+ */
+export function int8Vector(vector: readonly number[]): Int8Array {
+  return quantize(vector).bytes;
+}
+
+export function quantizeVector(vector: readonly number[]): CompactVector {
+  const { scale, bytes } = quantize(vector);
   return { f: "i8", s: scale, d: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64") };
 }
 

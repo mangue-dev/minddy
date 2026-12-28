@@ -366,7 +366,7 @@ export function parseStoredEmbedding(value: unknown): number[] | null {
 }
 
 /** Cosine similarity of two equal-length vectors; `null` for a zero vector. Pure. */
-export function cosineSimilarity(a: number[], b: number[]): number | null {
+export function cosineSimilarity(a: ArrayLike<number>, b: ArrayLike<number>): number | null {
   if (a.length !== b.length) return null;
   let dot = 0, aa = 0, bb = 0;
   for (let i = 0; i < a.length; i++) {

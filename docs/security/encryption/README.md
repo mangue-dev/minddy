@@ -2656,7 +2656,13 @@ index version, for projects the searching user can read, and ranks them in
 the server; the route returns issue ids and project ids only, never titles or
 fingerprints. The query vector, derived from the user's own typed text, is
 kept in process memory for 15 minutes, keyed by user and embedding target.
-Decrypted issue vectors are not cached. Migration `20270109200053` only
+Since MIN-1366, `lib/server/issue-vector-cache.ts` also keeps the decrypted
+issue vectors in process memory, as int8 values without titles, fingerprints
+or keys: at most 48 MB per server process, dropped after 10 minutes without a
+search of that project. Every search first reads the stored issue ids and
+content versions, so a changed or removed vector is never ranked, and the
+readable projects are still resolved per request before the cache is used.
+Nothing is written to disk, logs or the client. Migration `20270109200053` only
 widens `ai_usage_feature_check` with `issue_search`; it was applied to the
 production database on 2026-10-17 after a dry run and verified there.
 

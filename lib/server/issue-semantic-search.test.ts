@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
   vectors: [] as { issue_id: string; project_id: string; index_version: string; embedding: number[] }[],
   deleted: new Set<string>(),
   requestEmbeddings: vi.fn(),
-  listProjectEmbeddings: vi.fn(),
+  loadProjectVectors: vi.fn(),
   signals: [] as AbortSignal[],
 }));
 vi.mock("@/lib/server/supabase-fetch", () => ({
@@ -34,7 +34,7 @@ vi.mock("@/lib/server/embeddings", () => ({
   },
   requestEmbeddings: h.requestEmbeddings,
 }));
-vi.mock("@/lib/server/issue-embedding-store", () => ({ listProjectEmbeddings: h.listProjectEmbeddings }));
+vi.mock("@/lib/server/issue-vector-cache", () => ({ loadProjectVectors: h.loadProjectVectors }));
 vi.mock("@/lib/server/issue-store", () => ({
   issueStore: () => {
     let ids: string[] = [];
@@ -76,7 +76,7 @@ beforeEach(() => {
   h.requestEmbeddings.mockReset().mockImplementation(async () => ({
     vectors: [[0.9, 0.1, 0]], provider: h.runtime!.provider, model: h.runtime!.model, keyMode: "platform",
   }));
-  h.listProjectEmbeddings.mockReset().mockImplementation(async (_s: unknown, projectId: string, version: string) =>
+  h.loadProjectVectors.mockReset().mockImplementation(async (_s: unknown, projectId: string, version: string) =>
     h.vectors.filter((row) => row.project_id === projectId && row.index_version === version));
 });
 
@@ -84,7 +84,7 @@ describe("searchIssuesSemantically", () => {
   it("ranks issues of the query's own index version only, and bills the searching user", async () => {
     const result = await search();
     expect(result).toEqual({ status: "ok", hits: [{ id: "sso", project_id: "p1", score: expect.any(Number) }] });
-    expect(h.listProjectEmbeddings).toHaveBeenCalledWith(expect.anything(), "p1", VERSION, expect.any(Number));
+    expect(h.loadProjectVectors).toHaveBeenCalledWith(expect.anything(), "p1", VERSION, expect.any(Number));
     expect(h.requestEmbeddings.mock.calls[0][1]).toMatchObject({
       modelKey: "issue_embedding_model", feature: "issue_search", billedUserId: "u1",
       record: { billTo: { userId: "u1" } },
@@ -128,6 +128,40 @@ describe("searchIssuesSemantically", () => {
     setup();
     expect(await search()).toEqual({ status, hits: [] });
     expect(h.requestEmbeddings).not.toHaveBeenCalled();
+  });
+
+  it("reads the vectors while the query is embedded, once the index version is known", async () => {
+    await search();
+    let release: (value: unknown) => void = () => {};
+    h.loadProjectVectors.mockClear();
+    h.requestEmbeddings.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    const pending = search("password reset breaks login");
+    await vi.waitFor(() => expect(h.requestEmbeddings).toHaveBeenCalledTimes(2));
+    expect(h.loadProjectVectors).toHaveBeenCalledWith(expect.anything(), "p1", VERSION, expect.any(Number));
+    release({ vectors: [[0.9, 0.1, 0]], provider: "openrouter", model: "openai/text-embedding-3-small", keyMode: "platform" });
+    expect((await pending).hits.map((hit) => hit.id)).toEqual(["sso"]);
+    // The early read is the one that answers.
+    expect(h.loadProjectVectors).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the version the model really answered in when it is not the expected one", async () => {
+    await search();
+    h.vectors.push({ issue_id: "wide", project_id: "p1", index_version: VERSION.replace(/3$/, "2"), embedding: [1, 0] });
+    h.requestEmbeddings.mockResolvedValueOnce({
+      vectors: [[1, 0]], provider: "openrouter", model: "openai/text-embedding-3-small", keyMode: "platform",
+    });
+    expect((await search("password reset breaks login")).hits.map((hit) => hit.id)).toEqual(["wide"]);
+  });
+
+  it.each([
+    ["opted_out", () => { h.meta = { issue_indexing: false }; }],
+    ["budget_exhausted", () => { h.budget = false; }],
+  ] as const)("reads no vector for a search refused as %s", async (status, setup) => {
+    await search();
+    h.loadProjectVectors.mockClear();
+    setup();
+    expect((await search("password reset breaks login")).status).toBe(status);
+    expect(h.loadProjectVectors).not.toHaveBeenCalled();
   });
 
   it("stops at its deadline", async () => {
