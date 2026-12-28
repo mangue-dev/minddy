@@ -226,6 +226,22 @@ export const USAGE_SEGMENTS: UsageSegment[] = [
   { id: "automations", features: featuresOfSegment("automations"), barClass: "bg-fuchsia-500" },
 ];
 
+/**
+ * What common AI work costs, in gross USD: the production averages of December
+ * 2026 (about 0.014 per question to Numo; about 0.0008 per issue created with
+ * Smart Fill, its relations and assignee included), rounded up so that a plan
+ * never promises more than it covers. Measure again when the models change.
+ */
+const TYPICAL_COST_USD = { numoQuestion: 0.02, filledIssue: 0.001 };
+
+/** What the monthly AI budget of a plan pays for, if spent on one kind of work. */
+export function typicalMonthlyAiUse(plan: BillingPlan): { issues: number; questions: number } {
+  return {
+    issues: Math.round(plan.includedUsageUsd / TYPICAL_COST_USD.filledIssue),
+    questions: Math.round(plan.includedUsageUsd / TYPICAL_COST_USD.numoQuestion),
+  };
+}
+
 /** Multiple usage of a plan vs. Free (“10× more usage”) — for the UI, which
     speaks in percentages and multiples, never in USD amounts. */
 export function usageMultiplierVsFree(plan: BillingPlan): number {

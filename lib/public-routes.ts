@@ -74,7 +74,7 @@ export const PUBLIC_ROUTES = [
     localized: { de: "/de", "pt-BR": "/pt-br", it: "/it", es: "/es" },
     namespace: "Landing",
     titleIsAbsolute: true,
-    lastModified: "2026-12-28",
+    lastModified: "2026-12-29",
     priority: 1,
   },
   {
@@ -88,7 +88,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/precios",
     },
     namespace: "Pricing",
-    lastModified: "2026-12-28",
+    lastModified: "2026-12-29",
     priority: 0.8,
   },
   {

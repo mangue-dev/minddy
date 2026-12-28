@@ -101,6 +101,9 @@ export function PricingPlans({ prices, headingLevel = 3, header }: {
                 >
                   {tl(isFree ? "heroCtaPrimary" : "priceCloudCta")}
                 </Link>
+                <p className="mt-3 text-center text-sm text-pretty text-muted-foreground lg:text-[15px]">
+                  {tl(isFree ? "priceFreeAssurance" : "priceCloudAssurance")}
+                </p>
                 {/* One line where the four fit in every language, two by two otherwise. */}
                 <ul className="mt-6 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-4 border-b border-border pb-7 text-[16px] font-medium whitespace-nowrap @[30rem]:flex @[30rem]:justify-between @[30rem]:gap-x-3 lg:mt-10">
                   <li className="flex items-center gap-2"><AgentsIcon className="w-7 shrink-0" />{tl("navMenu_agents_title")}</li>

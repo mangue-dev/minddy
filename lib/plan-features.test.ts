@@ -13,6 +13,21 @@ const UNITS: Record<Locale, [megabyte: string, gigabyte: string]> = {
 /** The space Intl puts before a unit differs between locales. */
 const plain = (text: string) => text.replace(/\s/gu, " ");
 
+describe("the AI a plan includes", () => {
+  it.each(locales)("reads as issues and questions, grouped for %s", async (locale) => {
+    const messages = (await import(`../messages/${locale}.json`)).default;
+    const t = createTranslator({ locale, messages, namespace: "Billing" }) as unknown as PlanFeatureTranslator;
+    const [free, cloud] = BILLING_PLANS.map((plan) => plain(planLimitLabels(plan, t, locale)[0]));
+    const number = (value: number) => plain(new Intl.NumberFormat(locale).format(value));
+
+    expect(free).toContain(` ${number(500)} `);
+    expect(free).toContain(` ${number(25)} `);
+    expect(cloud).toContain(` ${number(15000)} `);
+    expect(cloud).toContain(` ${number(750)} `);
+    expect(`${free}${cloud}`).not.toMatch(/[$€]|USD/);
+  });
+});
+
 describe("the storage a plan includes", () => {
   it.each(locales)("carries the unit that fits it in %s", async (locale) => {
     const messages = (await import(`../messages/${locale}.json`)).default;
