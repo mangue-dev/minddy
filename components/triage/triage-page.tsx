@@ -673,7 +673,7 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
               <ProjectShareButton projectId={project.id} className={readOnly ? "ml-auto" : undefined} />
             </AppContentHeader>
 
-            <PageScroll className={PAGE_SCROLL}>
+            <PageScroll data-above-dock={canComment || undefined} className={PAGE_SCROLL}>
               <div className="mx-auto flex max-w-content flex-col gap-6">
                 {/* Title + description */}
                 <div className={cn("flex flex-col", PAGE_HEADING_GAP)}>

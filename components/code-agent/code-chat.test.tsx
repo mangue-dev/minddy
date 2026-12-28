@@ -181,6 +181,38 @@ describe("CodeChat", () => {
     { type: "file_changed", path: "lib/a.ts", change: "modified", additions: 3, deletions: 1 },
   );
 
+  it("draws a finished turn again only when something it shows changed (MIN-1383)", async () => {
+    const list = (...more: Body[]) => events(
+      { type: "user_message", text: "Fix the tests" },
+      { type: "turn_started", turnId: "t1" },
+      { type: "tool_started", toolId: "bg", name: "Bash", tool: { kind: "command", command: "npm run dev" } },
+      { type: "background_command", toolId: "bg", state: "running" },
+      { type: "text", messageId: "m1", text: "The tests pass." },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+      { type: "user_message", text: "Now the linter" },
+      { type: "turn_started", turnId: "t2" },
+      { type: "tool_started", toolId: "read", name: "Read", tool: { kind: "read", path: "a.ts" } },
+      ...more,
+    );
+    const live = { busy: true, agentLive: true };
+    h.controller = controller(list(), live);
+    await render();
+    const drawnAfter = async (next: CodeEvent[], over: Partial<CodeSessionController> = {}) => {
+      h.drawn.length = 0;
+      h.controller = controller(next, { ...live, ...over });
+      await render();
+      return h.drawn.map(({ message }) => (message as AssistantMessage).content).filter(Boolean);
+    };
+    // `ChatMessage` is not memoized here: it is drawn whenever its turn is.
+    const read: Body = { type: "tool_finished", toolId: "read", ok: true, output: "line" };
+    expect(await drawnAfter(list(read))).not.toContain("The tests pass.");
+    expect(text()).toContain("The tests pass.");
+    // The command it left in the background ends: its row says so.
+    const ended: Body = { type: "background_command", toolId: "bg", state: "done" };
+    expect(await drawnAfter(list(read, ended))).toContain("The tests pass.");
+    expect(await drawnAfter(list(read, ended, { type: "text", messageId: "m2", text: "Linting" }))).not.toContain("The tests pass.");
+  });
+
   it("hands the messages an event did not change over as they were, so none is drawn again (MIN-1384)", async () => {
     const list = events(
       { type: "user_message", text: "First" }, { type: "turn_started", turnId: "t1" },

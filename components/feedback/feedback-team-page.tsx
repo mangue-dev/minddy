@@ -1908,7 +1908,7 @@ function FeedbackDetail({
       </AppContentHeader>
 
       {/* Scrolling body, centered like the yard. */}
-      <PageScroll className={PAGE_SCROLL}>
+      <PageScroll data-above-dock={canComment || undefined} className={PAGE_SCROLL}>
         <div className="mx-auto flex max-w-content flex-col gap-6">
         {post.suggested_merge_into_id && post.suggested_title && (
           // The card of the app's other in-page proposals (a pending

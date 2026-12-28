@@ -43,6 +43,24 @@ describe("mobile navigation bar clearance", () => {
     );
   });
 
+  it("the column above a docked composer says so, and keeps no room of its own", () => {
+    expect(read(GLOBALS)).toMatch(
+      /\.app-shell main :is\(\[data-above-dock\], \[data-above-dock\] \*\):is\(\.overflow-y-auto, \.overflow-auto\)::after \{\s*display: none;/,
+    );
+    // Each surface that docks a composer in the shell's <main>.
+    for (const path of [
+      "components/assistant/assistant-shell.tsx",
+      "components/code-agent/code-chat.tsx",
+      "components/code-agent/code-new-session.tsx",
+      "components/feedback/feedback-team-page.tsx",
+      "components/objective-detail.tsx",
+      "components/triage/triage-page.tsx",
+    ]) {
+      expect(read(join(REPO, path)), path).toContain("data-keyboard-dock");
+      expect(read(join(REPO, path)), path).toContain("data-above-dock");
+    }
+  });
+
   it("keeps a 1024px width fallback for dependency chrome", () => {
     expect(read(GLOBALS)).toMatch(
       /@theme \{\s*--breakpoint-desktop: 1024px;/,

@@ -16,7 +16,7 @@ import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Button } from "@/components/ui/button";
 import { MetaList } from "@/components/ui/meta-list";
 import { matchAskUserAnswers } from "@/lib/ask-user";
-import { buildAssistantBlocks, copyableMessageIds } from "@/lib/assistant-turns";
+import { buildAssistantBlocks, copyableMessageIds, type AssistantTurn } from "@/lib/assistant-turns";
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput, Project } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
@@ -52,7 +52,7 @@ import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
 import { useCodeMachineName } from "./code-machine";
 import { CodePlacePicker } from "./code-place-picker";
 import { useLingeringCalls, useSteadyResults } from "@/lib/use-steady-actions";
-import { useStructuralSharing } from "@/lib/use-structural-sharing";
+import { useSharedMap, useStructuralSharing } from "@/lib/use-structural-sharing";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { useComposerFocusOnOpen, useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
@@ -77,7 +77,7 @@ import { useMainSettings } from "./code-side-chat";
 import { CodeSubagentPanel, useSubagentPanel } from "./code-subagent-panel";
 import { CodeThreadProvider, type CodeThread } from "./code-thread-context";
 import { useCodeToolPresenter } from "./code-tool-presenter";
-import { CodeTurn } from "./code-turn";
+import { CodeTurn, codeTurnReads, SettledCodeTurn } from "./code-turn";
 import { minddyNames, unnamedMinddyTargets, withResolvedNames } from "./minddy-call-label";
 import { useResolvedMentionLabels } from "@/lib/mention-resolution";
 
@@ -328,18 +328,22 @@ export function CodeChat({
   }, [events, agentLive, activity.openApprovals]);
   const recordedThread = useMemo(() => codeThreadOf(messages, events, openCalls), [messages, events, openCalls]);
   // An action that ends at once stays on screen long enough to be read.
-  const results = useSteadyResults(recordedThread.results, useLingeringCalls([...openCalls], working));
+  const results = useSharedMap(useSteadyResults(recordedThread.results, useLingeringCalls([...openCalls], working)));
+  // Read again from every event: what did not change stays the same object, and so do the turns that show it.
+  const images = useSharedMap(recordedThread.images);
+  const tests = useSharedMap(recordedThread.tests);
   const issueId = session?.issueId ?? null;
   const issueRef = session?.issueRef ?? null;
   const spokenNames = useMemo(() => minddyNames(events, issueId && issueRef ? { id: issueId, ref: issueRef } : null),
     [events, issueId, issueRef]);
   const unnamed = useMemo(() => unnamedMinddyTargets(events, spokenNames), [events, spokenNames]);
   const resolvedNames = useResolvedMentionLabels(unnamed);
-  const names = useMemo(() => withResolvedNames(spokenNames, unnamed, resolvedNames), [spokenNames, unnamed, resolvedNames]);
+  const names = useSharedMap(useMemo(() => withResolvedNames(spokenNames, unnamed, resolvedNames), [spokenNames, unnamed, resolvedNames]));
   const subagentPanel = useSubagentPanel();
   const openSubagent = subagentPanel.open;
   const cli = session?.cli ?? "claude";
-  const { backgroundCommands, stopCommand, runsHere, deviceName, serverPages } = controller;
+  const { stopCommand, runsHere, deviceName, serverPages } = controller;
+  const backgroundCommands = useSharedMap(controller.backgroundCommands);
   const threadProjectId = session?.projectId ?? null;
   const routineId = session?.routineId ?? null;
   const request = useMemo(() => {
@@ -350,8 +354,8 @@ export function CodeChat({
     sessionId, projectId: threadProjectId, routineId, request, startWorkflow: onStartWorkflow ?? null,
   }), [sessionId, threadProjectId, routineId, request, onStartWorkflow]);
   const thread = useMemo(() => ({
-    ...recordedThread, conversation, cli, results, minddyNames: names, openSubagent, commands: backgroundCommands, stopCommand, runsHere, deviceName, serverPages,
-  }), [recordedThread, conversation, cli, results, names, openSubagent, backgroundCommands, stopCommand, runsHere, deviceName, serverPages]);
+    subagents: recordedThread.subagents, images, tests, conversation, cli, results, minddyNames: names, openSubagent, commands: backgroundCommands, stopCommand, runsHere, deviceName, serverPages,
+  }), [recordedThread.subagents, images, tests, conversation, cli, results, names, openSubagent, backgroundCommands, stopCommand, runsHere, deviceName, serverPages]);
   const presenter = useCodeToolPresenter(thread);
 
   const canAnswer = readOnly === null && agentLive;
@@ -558,6 +562,15 @@ export function CodeChat({
   const asksForPullRequest = readOnly === null && !session.withoutFolder
     && summaries.some((turn) => turn.fileChanges.length > 0)
     && !working && !waitsForPerson && queued.length === 0;
+  /** What `renderMessage` and `CodeTurn` read besides the thread, for the messages of a turn. */
+  const turnReads = (block: AssistantTurn): unknown[] => [
+    ...codeTurnReads(block, thread),
+    t, tAgent, cliName, openQuestionMessageId, session.sideChatOf !== null, session.deviceUserId === session.owner.id,
+    block.active && waitsForPerson, block.active && cloning,
+    ...(block.summary ? [...block.work, block.summary] : block.work).flatMap(({ id }) => [
+      askUserReplies.byMessageId.get(id), askUserReplies.hiddenBubbleIds.has(id), copyIds.has(id), id === latestCopyId,
+    ]),
+  ];
   const nodes: ReactNode[] = [exchangeHeader(-1)];
   let exchange = -1;
   for (const block of blocks) {
@@ -568,15 +581,16 @@ export function CodeChat({
       nodes.push(renderMessage(block.message));
     } else {
       nodes.push(
-        <CodeTurn
-          key={block.key}
-          block={block}
-          renderMessage={renderMessage}
-          hiddenMessageIds={askUserReplies.hiddenBubbleIds}
-          openQuestionMessageId={openQuestionMessageId}
-          waitsForPerson={waitsForPerson}
-          cloning={cloning && block.active}
-        />,
+        <SettledCodeTurn key={block.key} reads={turnReads(block)} thread={thread} presenter={presenter}>
+          <CodeTurn
+            block={block}
+            renderMessage={renderMessage}
+            hiddenMessageIds={askUserReplies.hiddenBubbleIds}
+            openQuestionMessageId={openQuestionMessageId}
+            waitsForPerson={waitsForPerson}
+            cloning={cloning && block.active}
+          />
+        </SettledCodeTurn>,
       );
     }
   }
@@ -600,6 +614,7 @@ export function CodeChat({
         <CodeThreadProvider value={thread}>
           <ToolCallPresenterProvider value={presenter}>
             <Conversation
+              data-above-dock
               className="min-h-0 flex-1"
               conversationId={sessionId}
               sentCount={userMessages.length - replyCount}
