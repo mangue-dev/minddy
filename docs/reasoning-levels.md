@@ -369,7 +369,7 @@ whatever the model (MIN-1001):
   tokens are billed, so a ceiling never costs on a short reply, but a cut
   reply is paid and thrown away: every decision answered by the language model
   allows 4,096 tokens (`DECISION_MAX_TOKENS`), as does a `forcedToolCall` that
-  sets no ceiling. A Numo round starts at
+  sets no ceiling; only the Auto router's one-word answer keeps 256. A Numo round starts at
   4,096 plus the level's headroom; when a reply is cut off or its tool call arguments are not valid JSON, the
   correction doubles that base (8,192, then 16,384, kept for the rest of the
   job and stored in the turn checkpoint) and tells the model to split long
