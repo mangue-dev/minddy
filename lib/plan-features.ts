@@ -1,6 +1,6 @@
 import type { useTranslations } from "next-intl";
 
-import { usageMultiplierVsFree, type BillingPlan } from "@/lib/billing-plans";
+import { typicalMonthlyAiUse, type BillingPlan } from "@/lib/billing-plans";
 import { formatStorageSize } from "@/lib/storage-usage";
 
 /**
@@ -9,8 +9,8 @@ import { formatStorageSize } from "@/lib/storage-usage";
  * and by those on the public site (`components/marketing/pricing-plans`, MIN-73),
  * so that the two cannot say different things.
  *
- * AI usage is stated in MULTIPLES of the Free plan, never in amounts (see the
- * header comment of `lib/billing-plans.ts`).
+ * AI usage is stated as the WORK the budget pays for (`typicalMonthlyAiUse`),
+ * never in amounts (see the header comment of `lib/billing-plans.ts`).
  */
 /** The namespace translator `Billing` (TYPE import: nothing enters the
  * bundle). Typed from source rather than rewritten by hand — a
@@ -21,9 +21,7 @@ export type PlanFeatureTranslator = ReturnType<typeof useTranslations<"Billing">
 /** What the plans differ in: the AI budget and the quantities. */
 export function planLimitLabels(plan: BillingPlan, t: PlanFeatureTranslator, locale: string): string[] {
   return [
-    plan.id === "free"
-      ? t("featureBaseUsage")
-      : t("featureUsageMultiplier", { n: usageMultiplierVsFree(plan) }),
+    t("featureAiUsage", typicalMonthlyAiUse(plan)),
     plan.maxProjects == null
       ? t("featureUnlimitedProjects")
       : t("featureMaxProjects", { n: plan.maxProjects }),
