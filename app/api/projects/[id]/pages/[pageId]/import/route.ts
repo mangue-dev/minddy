@@ -29,6 +29,7 @@ const optionsSchema = z.object({
           "people",
           "checkbox",
         ]),
+        dateOrder: z.enum(["dmy", "mdy"]).optional(),
       }),
     )
     .max(100),

@@ -178,7 +178,12 @@ describe("database import request limits", () => {
       read: { timeZone: "Europe/Paris", emptyUnreadable: true },
     },
     { sent: { timeZone: "Mars/Olympus" }, status: 400, read: null },
-  ])("reads the importer's zone and agreement from $sent", async ({ sent, status, read }) => {
+    {
+      sent: { columns: [{ name: "Name", type: "title" }, { name: "Start", type: "date", dateOrder: "mdy" }] },
+      status: 200,
+      read: { columns: [{ name: "Name", type: "title" }, { name: "Start", type: "date", dateOrder: "mdy" }] },
+    },
+  ])("reads the importer's choices from $sent", async ({ sent, status, read }) => {
     const form = new FormData();
     form.set("file", new File(["Name\nFirst"], "entries.csv", { type: "text/csv" }));
     form.set(

@@ -6,8 +6,8 @@ import {
   type DatabaseValue,
 } from "@/lib/page-databases";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
-import { importDate, isImportDate } from "./dates";
-import type { ImportColumn, ImportColumnType, ImportSource } from "./types";
+import { importDate, isImportDate, slashedDateOrder } from "./dates";
+import type { DateOrder, ImportColumn, ImportColumnType, ImportSource } from "./types";
 
 const token = (value: string) => value.trim().toLocaleLowerCase();
 const TRUE = new Set(["true", "yes", "checked", "1", "☑", "✅"]);
@@ -48,7 +48,10 @@ export function selectionLabels(value: string): string[] {
 }
 /** Whether a column of this type can hold the cell. Types that take any text,
     and people, matched later, always can; so can an empty cell. */
-export function fitsColumn(type: ImportColumnType, value: string): boolean {
+export function fitsColumn(
+  { type, dateOrder }: Pick<ImportColumn, "type" | "dateOrder">,
+  value: string,
+): boolean {
   const cell = value.trim();
   if (!cell) return true;
   switch (type) {
@@ -57,10 +60,35 @@ export function fitsColumn(type: ImportColumnType, value: string): boolean {
     case "checkbox":
       return checkboxValue(cell) !== undefined;
     case "date":
-      return isImportDate(cell);
+      return isImportDate(cell, dateOrder);
     default:
       return true;
   }
+}
+
+/**
+ * Whether every value fits the type. Dates whose order is open fit: the person
+ * is asked. Dates in both orders do not: no single order reads them all.
+ */
+function wholeColumnFits(type: ImportColumnType, values: string[]): boolean {
+  const order = type === "date" ? slashedDateOrder(values) : null;
+  // An open order has no number above 12: either one reads the same cells.
+  const dateOrder = order === "ambiguous" ? "dmy" : order === "mixed" || !order ? undefined : order;
+  return values.every((value) => fitsColumn({ type, dateOrder }, value));
+}
+
+/** Whether the person has to say in which order the column's dates are written. */
+export function asksDateOrder(column: ImportColumn, values: string[]): boolean {
+  if (column.type !== "date") return false;
+  const order = slashedDateOrder(values);
+  return order === "ambiguous" || order === "mixed";
+}
+
+/** The column with the order its own values settle, unless one was chosen. */
+export function withDateOrder(column: ImportColumn, values: string[]): ImportColumn {
+  if (column.type !== "date" || column.dateOrder) return column;
+  const order = slashedDateOrder(values);
+  return order === "dmy" || order === "mdy" ? { ...column, dateOrder: order } : column;
 }
 
 /**
@@ -74,7 +102,7 @@ export function applySuggestedTypes(
 ): ImportColumn[] {
   return source.columns.map((column, index) => {
     const type = types[index];
-    if (source.rows.every((row) => fitsColumn(type, row[index]))) return { ...column, type };
+    if (wholeColumnFits(type, source.rows.map((row) => row[index]))) return { ...column, type };
     // The suggestion may have moved the title to another column.
     return { ...column, type: column.type === "title" ? "text" : column.type };
   });
@@ -100,12 +128,12 @@ export function inferColumns(
       type = "checkbox";
     else if (
       values.length &&
-      values.every((value) => fitsColumn("number", value))
+      wholeColumnFits("number", values)
     )
       type = "number";
     else if (
       values.length &&
-      values.every((value) => fitsColumn("date", value))
+      wholeColumnFits("date", values)
     )
       type = "date";
     else if (
@@ -163,12 +191,12 @@ export function mappedColumns(
 }
 
 /** Refuses a value its column cannot hold. `timeZone` is the zone of the times
-    written without one. */
+    written without one, `dateOrder` the order of the slashed dates. */
 export function importCell(
   value: string,
   property: DatabaseProperty,
   people: ReadonlyMap<string, string>,
-  timeZone = "UTC",
+  { timeZone = "UTC", dateOrder }: { timeZone?: string; dateOrder?: DateOrder } = {},
 ): DatabaseValue {
   if (!value.trim()) return null;
   switch (property.type) {
@@ -183,7 +211,7 @@ export function importCell(
       return checked;
     }
     case "date": {
-      const date = importDate(value, timeZone);
+      const date = importDate(value, timeZone, dateOrder);
       if (date === null) throw new Error("importInvalidMapping");
       return date;
     }

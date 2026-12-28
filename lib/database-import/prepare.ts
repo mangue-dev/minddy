@@ -1,6 +1,6 @@
 import { strFromU8 } from "fflate";
 import { archiveTitle } from "./archive";
-import { fitsColumn, importCell, mappedColumns } from "./mapping";
+import { asksDateOrder, fitsColumn, importCell, mappedColumns, withDateOrder } from "./mapping";
 import {
   MAX_IMPORT_PAGES,
   type ImportColumn,
@@ -42,7 +42,7 @@ export interface ImportReading {
 export function prepareImportPages(
   prepared: PreparedDatabaseImport,
   source: ImportSource,
-  columns: ImportColumn[],
+  chosenColumns: ImportColumn[],
   people: ReadonlyMap<string, string>,
   { timeZone, unreadable }: ImportReading = {},
 ): ImportPage[] {
@@ -61,13 +61,15 @@ export function prepareImportPages(
         parent_id: page.id === source.id ? null : page.parent_id,
       }));
   }
-  if (columns.length !== source.headers.length)
+  if (chosenColumns.length !== source.headers.length)
     throw new Error("importInvalidMapping");
+  const valuesOf = (from: ImportSource, i: number) => from.rows.map((row) => row[i]);
+  const columns = chosenColumns.map((column, i) => withDateOrder(column, valuesOf(source, i)));
   const schema = mappedColumns(columns, source.rows);
   if (unreadable) {
     source.rows.forEach((row, index) =>
       columns.forEach((column, i) => {
-        if (!fitsColumn(column.type, row[i]))
+        if (!fitsColumn(column, row[i]))
           unreadable.push({
             row: source.rowNumbers[index],
             column: column.name,
@@ -77,7 +79,7 @@ export function prepareImportPages(
     );
     const mistyped = columns.some((column, i) => {
       const filled = source.rows.filter((row) => row[i].trim());
-      return filled.length > 0 && !filled.some((row) => fitsColumn(column.type, row[i]));
+      return filled.length > 0 && !filled.some((row) => fitsColumn(column, row[i]));
     });
     if (mistyped) throw new Error("importInvalidMapping");
   }
@@ -145,9 +147,9 @@ export function prepareImportPages(
       if (column.type !== "title") {
         const property = schema[propertyIndex++];
         values[property.id] =
-          unreadable && !fitsColumn(column.type, row[i])
+          unreadable && !fitsColumn(column, row[i])
             ? null
-            : importCell(row[i], property, people, timeZone);
+            : importCell(row[i], property, people, { timeZone, dateOrder: column.dateOrder });
       }
     });
     pages.push({
@@ -197,7 +199,10 @@ export function prepareImportPages(
     const children = prepareImportPages(
       prepared,
       nested,
-      nested.columns,
+      // Nobody is asked about a nested database: dates in an open order stay text.
+      nested.columns.map((column, i) =>
+        asksDateOrder(column, valuesOf(nested, i)) ? { ...column, type: "text" as const } : column,
+      ),
       people,
       { timeZone },
     );

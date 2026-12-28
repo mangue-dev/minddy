@@ -19,9 +19,13 @@ export const MAX_IMPORT_PAGE_CONTENT_BYTES = 1_000_000;
 export type ImportColumnType =
   | Exclude<DatabasePropertyType, DatabaseMetadataType | "pages">
   | "title";
+/** Day/month/year or month/day/year. */
+export type DateOrder = "dmy" | "mdy";
 export interface ImportColumn {
   name: string;
   type: ImportColumnType;
+  /** The order of its slashed dates, when its values leave it open. */
+  dateOrder?: DateOrder;
 }
 export interface ImportPage {
   id: string;

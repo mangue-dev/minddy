@@ -7,10 +7,11 @@ import { Upload01Icon } from "@hugeicons/core-free-icons";
 import { createUuid } from "@/lib/create-uuid";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useOpenUntilClosed } from "@/components/ui/overlay-freeze";
 import { toast } from "sonner";
 import {
@@ -22,7 +23,8 @@ import { useMembersQuery } from "@/lib/use-members-query";
 import { displayName } from "@/lib/display-name";
 import { pagesKey, pageKey } from "@/lib/use-pages-query";
 import { readDatabaseArchive } from "@/lib/database-import/archive";
-import { applySuggestedTypes } from "@/lib/database-import/mapping";
+import { localeDateOrder } from "@/lib/database-import/dates";
+import { applySuggestedTypes, asksDateOrder } from "@/lib/database-import/mapping";
 import { prepareImportPages } from "@/lib/database-import/prepare";
 import {
   MAX_IMPORT_BYTES,
@@ -45,6 +47,14 @@ const TYPES: ImportColumnType[] = [
   "people",
   "checkbox",
 ];
+/** The order of the person's own dates: an English interface may be read in
+    London or in New York, which the browser's languages tell apart. */
+function readerDateOrder(locale: string) {
+  const language = locale.split("-")[0];
+  return localeDateOrder(
+    navigator.languages.find((own) => own.split("-")[0] === language) ?? locale,
+  );
+}
 /** Cells named one by one; the rest is counted. */
 const UNREADABLE_SHOWN = 5;
 export function DatabaseImportDialog({
@@ -62,6 +72,7 @@ export function DatabaseImportDialog({
   const [open, onClose] = useOpenUntilClosed(onClosed);
   const t = useTranslations("PageDatabase");
   const format = useFormatter();
+  const locale = useLocale();
   const cache = useQueryClient();
   const { members } = useMembersQuery(projectId, true);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -69,13 +80,27 @@ export function DatabaseImportDialog({
   const [file, setFile] = useState<File | null>(null);
   const [prepared, setPrepared] = useState<PreparedDatabaseImport | null>(null);
   const [sourceId, setSourceId] = useState("");
-  const [columns, setColumns] = useState<ImportColumn[]>([]);
+  const [chosenColumns, setColumns] = useState<ImportColumn[]>([]);
   const [people, setPeople] = useState<Record<string, string>>({});
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const mappingTouched = useRef(false);
   const source = prepared?.sources.find((source) => source.id === sourceId);
+  // Dates that read in either order carry one, sent with the import: the
+  // person's own until they choose.
+  const { columns, orderAsked } = useMemo(() => {
+    const asked = chosenColumns.map((column, index) =>
+      asksDateOrder(column, source?.rows.map((row) => row[index] ?? "") ?? []),
+    );
+    return {
+      orderAsked: asked,
+      columns: chosenColumns.map((column, index) => ({
+        ...column,
+        dateOrder: asked[index] ? (column.dateOrder ?? readerDateOrder(locale)) : undefined,
+      })),
+    };
+  }, [chosenColumns, source, locale]);
   // Without AI (MIN-851) the column types stay the detected ones: no request.
   const aiAvailable = useAiRoleAvailable("llm");
   useEffect(() => {
@@ -357,6 +382,24 @@ export function DatabaseImportDialog({
                       </Button>
                     }
                   />
+                  {orderAsked[index] && (
+                    <SegmentedControl
+                      className="col-span-2"
+                      label={t("importDateOrder")}
+                      options={[
+                        { value: "dmy", label: t("importDayFirst") },
+                        { value: "mdy", label: t("importMonthFirst") },
+                      ]}
+                      value={column.dateOrder ?? "dmy"}
+                      onChange={(dateOrder) =>
+                        changeColumns((current) =>
+                          current.map((column, i) =>
+                            i === index ? { ...column, dateOrder } : column,
+                          ),
+                        )
+                      }
+                    />
+                  )}
                 </div>
               ))}
             </div>

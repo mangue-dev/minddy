@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isDatabaseValue } from "@/lib/page-databases";
-import { importDate, isImportDate } from "./dates";
+import { importDate, isImportDate, localeDateOrder, slashedDateOrder } from "./dates";
 
 describe("dates read in an imported file (MIN-1374)", () => {
   it.each([
@@ -50,5 +50,51 @@ describe("dates read in an imported file (MIN-1374)", () => {
       expect(isImportDate(value)).toBe(true);
       expect(isDatabaseValue("date", importDate(value, "Europe/Paris"))).toBe(true);
     }
+  });
+});
+
+describe("dates written with slashes", () => {
+  it.each([
+    ["15/01/2026", "dmy", "2026-01-15"],
+    ["1/15/2026", "mdy", "2026-01-15"],
+    ["3/4/2026", "dmy", "2026-04-03"],
+    ["3/4/2026", "mdy", "2026-03-04"],
+    ["15/01/2026 21:52:08", "dmy", "2026-01-15T20:52:08.000Z"],
+    ["01/15/2026, 9:52 PM", "mdy", "2026-01-15T20:52:00.000Z"],
+    ["01/15/2026 9:52:08\u202fPM", "mdy", "2026-01-15T20:52:08.000Z"],
+    ["01/15/2026 12:05 am", "mdy", "2026-01-14T23:05:00.000Z"],
+    ["15/01/2026 12:05 PM", "dmy", "2026-01-15T11:05:00.000Z"],
+    ["15/01/2026 21:52 +05:00", "dmy", "2026-01-15T16:52:00.000Z"],
+  ] as const)("reads %s in the order %s", (value, order, stored) => {
+    expect(isImportDate(value, order)).toBe(true);
+    expect(importDate(value, "Europe/Paris", order)).toBe(stored);
+  });
+
+  it.each([
+    ["15/01/2026", undefined],
+    ["15/01/2026", "mdy"],
+    ["01/15/2026", "dmy"],
+    ["30/02/2026", "dmy"],
+    ["15/01/26", "dmy"],
+    ["01/15/2026 13:00 PM", "mdy"],
+    ["01/15/2026 25:00", "mdy"],
+    ["01/15/2026 later", "mdy"],
+  ] as const)("does not read %s in the order %s", (value, order) => {
+    expect(isImportDate(value, order)).toBe(false);
+    expect(importDate(value, "UTC", order)).toBeNull();
+  });
+
+  it.each([
+    [["03/04/2026", "15/01/2026", ""], "dmy"],
+    [["03/04/2026", "01/15/2026 10:00"], "mdy"],
+    [["03/04/2026", "05/06/2026"], "ambiguous"],
+    [["15/01/2026", "01/15/2026"], "mixed"],
+    [["2026-01-15", "n/a", "13/13/2026x"], null],
+  ])("finds the order of the column %j", (values, order) => {
+    expect(slashedDateOrder(values)).toBe(order);
+  });
+
+  it("follows the order of the reader's language", () => {
+    expect(["fr", "en-GB", "pt-BR", "en-US", "en"].map(localeDateOrder)).toEqual(["dmy", "dmy", "dmy", "mdy", "mdy"]);
   });
 });

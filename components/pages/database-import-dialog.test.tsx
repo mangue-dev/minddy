@@ -36,6 +36,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 async function open(csv: string) {
@@ -82,4 +83,25 @@ it("names an unreadable amount, still imports, and sends the browser's zone (MIN
   await vi.waitFor(() => expect(onImported).toHaveBeenCalled());
   const options = JSON.parse(String((send.mock.calls[0][1].body as FormData).get("options")));
   expect(options).toMatchObject({ timeZone: "Europe/Paris", emptyUnreadable: true });
+});
+
+it("asks the order of dates that read both ways, the reader's own first", async () => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB", "en"]);
+  await open("Name,Start,Settled\nFirst,03/04/2026,15/01/2026\nSecond,05/06/2026,02/01/2026");
+  const orders = document.querySelectorAll('[role="radiogroup"]');
+  expect(orders).toHaveLength(1);
+  const chosen = () => orders[0].querySelector('[aria-checked="true"]')?.textContent;
+  expect(chosen()).toBe("Day/month");
+  await act(async () => button("Month/day").click());
+  expect(chosen()).toBe("Month/day");
+
+  await act(async () => button("Continue").click());
+  await act(async () => button("Import database").click());
+  await vi.waitFor(() => expect(onImported).toHaveBeenCalled());
+  const options = JSON.parse(String((send.mock.calls[0][1].body as FormData).get("options")));
+  expect(options.columns).toEqual([
+    { name: "Name", type: "title" },
+    { name: "Start", type: "date", dateOrder: "mdy" },
+    { name: "Settled", type: "date" },
+  ]);
 });
