@@ -17,6 +17,7 @@ import { insertNotifications } from "@/lib/server/notifications";
 import { fetchAuthUsersById } from "@/lib/server/auth-users";
 import { runDecision } from "@/lib/server/decisions/runner";
 import { prepareSmartAssign } from "@/lib/server/decisions/prepare";
+import { mentionPromptBlock, readSmartFillText, type SmartFillMention } from "@/lib/server/smart-fill-mentions";
 import type { DecisionOutcome } from "@/lib/server/decisions/types";
 import { isStatus } from "@/lib/issue-validation";
 import {
@@ -269,7 +270,7 @@ async function runSmartAssignUntagged(
       const categoryIds = Promise.resolve(
         service.from("issue_categories").select("category_id").eq("issue_id", params.issueId)
       ).then(({ data }) => rowsOf(data).map((row) => row.category_id as string));
-      const [authUsers, issueCategoryIds, hints] = await Promise.all([
+      const [authUsers, issueCategoryIds, hints, read] = await Promise.all([
         fetchAuthUsersById(service, memberIds),
         categoryIds,
         loadSmartAssignHints(service, {
@@ -280,6 +281,13 @@ async function runSmartAssignUntagged(
           memberIds,
           categoryIds,
         }),
+        // The owner pays, but may not be who wrote the issue: only the
+        // project's own records are read (MIN-1350).
+        readSmartFillText(
+          { userId: ownerId, projectId: params.projectId, withinProject: true },
+          typeof issue.description === "string" ? issue.description : null,
+          service,
+        ),
       ]);
       const { data: decodedCategories, error: categoryError } = await categoryStore(service)
         .select("id, name").eq("project_id", params.projectId)
@@ -289,10 +297,11 @@ async function runSmartAssignUntagged(
         projectName: (readableProject.name as string) ?? "",
         issue: {
           title: issue.title as string,
-          description: typeof issue.description === "string" ? issue.description : null,
+          description: read.text,
           priority: (issue.priority as string) ?? null,
           effort: (issue.effort as string) ?? null,
         },
+        mentions: read.mentions,
         memberIds,
         ownerId,
         rules,
@@ -631,7 +640,8 @@ export function buildSmartAssignUserMessage(
     priority: string | null;
     effort: string | null;
   },
-  memberLines: string
+  memberLines: string,
+  mentions: readonly SmartFillMention[] = [],
 ): string {
   const description =
     issue.description && issue.description.trim()
@@ -642,7 +652,7 @@ Title: ${issue.title}
 Description: ${description}
 Categories: ${issue.categories || "None"}
 Priority: ${issue.priority ?? "none"}
-Effort: ${issue.effort ?? "—"}
+Effort: ${issue.effort ?? "—"}${mentionPromptBlock(issue.description, mentions)}
 
 ## Members
 ${memberLines}`;

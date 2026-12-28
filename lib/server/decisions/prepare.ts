@@ -44,6 +44,7 @@ import {
   type SmartAssignMember,
   type SmartAssignMemberHints,
 } from "@/lib/server/smart-assign";
+import type { SmartFillMention } from "@/lib/server/smart-fill-mentions";
 import { toNamed } from "@/lib/server/auth-users";
 import { displayName } from "@/lib/display-name";
 import type { User } from "@supabase/supabase-js";
@@ -94,6 +95,11 @@ function instructionState(
   return Object.keys(kept).length > 0 ? { project_instructions: kept } : {};
 }
 
+/** The mentioned records as the structured state carries them (MIN-1350). */
+function mentionState(mentions: readonly SmartFillMention[]): { mentioned_records?: SmartFillMention[] } {
+  return mentions.length > 0 ? { mentioned_records: [...mentions] } : {};
+}
+
 function truncate(text: string | null | undefined, max: number): string | null {
   const trimmed = text?.trim() || null;
   return trimmed ? trimmed.slice(0, max) : null;
@@ -110,15 +116,19 @@ function truncate(text: string | null | undefined, max: number): string | null {
  * `instructions` are the owner's (MIN-988): `properties` goes to the
  * priority, effort and category questions, `objectives` to the objective
  * question, and both to the LLM pass's prompt.
+ *
+ * `mentions` are the records the description mentions (MIN-1350), given to
+ * both engines beside the text; the key is absent when there is none.
  */
 export function buildSmartFillSpec(input: {
   projectName: string;
   title: string;
   description: string | null;
+  mentions?: readonly SmartFillMention[];
   ctx: SmartFillContext;
   instructions?: AiInstructions;
 }): DecisionSpec {
-  const { projectName, title, description, ctx, instructions } = input;
+  const { projectName, title, description, mentions = [], ctx, instructions } = input;
   // The decision model has no system prompt: the question is where it reads
   // the instruction, like the hint rule of Smart Assign.
   const forProperties = aiInstructionQuestionSuffix(instructions?.properties);
@@ -182,6 +192,7 @@ export function buildSmartFillSpec(input: {
       issue: {
         title: truncate(title, MAX_TITLE_CHARS),
         description: truncate(description, MAX_DESCRIPTION_CHARS),
+        ...mentionState(mentions),
       },
       categories: ctx.categories.slice(0, MAX_CONTEXT_ITEMS),
       objectives: ctx.objectives.slice(0, MAX_CONTEXT_ITEMS),
@@ -194,7 +205,7 @@ export function buildSmartFillSpec(input: {
       toolName: "fill_issue",
       parameters: fillParameters(ctx),
       systemPrompt: buildSmartFillPrompt(projectName, ctx, instructions),
-      userMessage: buildSmartFillUserMessage(title, description),
+      userMessage: buildSmartFillUserMessage(title, description, mentions),
     },
   };
 }
@@ -220,11 +231,13 @@ export function buildSmartAssignSpec(input: {
     priority: string | null;
     effort: string | null;
   };
+  /** The records the description mentions, readable by the whole project. */
+  mentions?: readonly SmartFillMention[];
   members: SmartAssignMember[];
   /** The owner's general instruction (MIN-988), next to the member rules. */
   instruction?: string | null;
 }): DecisionSpec {
-  const { projectName, issue, members, instruction } = input;
+  const { projectName, issue, mentions = [], members, instruction } = input;
   const hinted = members.some((m) => m.hints);
   const question = "Which team member is best suited to handle this issue?";
   const forAssign = aiInstructionQuestionSuffix(instruction);
@@ -238,6 +251,7 @@ export function buildSmartAssignSpec(input: {
         categories: issue.categories,
         priority: issue.priority,
         effort: issue.effort,
+        ...mentionState(mentions),
       },
       members: members.map((m) => ({
         id: m.id,
@@ -274,7 +288,7 @@ export function buildSmartAssignSpec(input: {
       toolName: "choose_assignee",
       parameters: smartAssignParameters(members.map((m) => m.id)),
       systemPrompt: buildSmartAssignSystemPrompt(projectName, instruction),
-      userMessage: buildSmartAssignUserMessage(issue, buildSmartAssignMemberLines(members)),
+      userMessage: buildSmartAssignUserMessage(issue, buildSmartAssignMemberLines(members), mentions),
     },
   };
 }
@@ -300,6 +314,8 @@ export function prepareSmartAssign(input: {
     priority: string | null;
     effort: string | null;
   };
+  /** The records the description mentions (MIN-1350), read by the caller. */
+  mentions?: readonly SmartFillMention[];
   /** Owner first, then members — the caller's team, in claim order. */
   memberIds: string[];
   ownerId: string;
@@ -334,6 +350,7 @@ export function prepareSmartAssign(input: {
       priority: input.issue.priority,
       effort: input.issue.effort,
     },
+    mentions: input.mentions,
     members,
     instruction: input.instruction,
   });

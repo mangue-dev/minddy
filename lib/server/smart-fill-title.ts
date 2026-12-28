@@ -4,6 +4,7 @@ import { forcedToolCall } from "@/lib/server/feedback/forced-tool-call";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
 import { hasUsageBudget } from "@/lib/server/usage";
 import { MAX_DESCRIPTION_CHARS } from "@/lib/server/smart-fill";
+import { mentionPromptBlock, readSmartFillText } from "@/lib/server/smart-fill-mentions";
 import { aiInstructionPromptBlock, aiLanguageName, NO_AI_GUIDANCE, type ProjectAiGuidance } from "@/lib/ai-instructions";
 import { readProjectAiGuidance } from "@/lib/server/ai-instructions";
 import { cleanIssueTitle, MAX_ACCEPTED_TITLE_CHARS, MAX_GENERATED_TITLE_CHARS } from "@/lib/issue-title-fallback";
@@ -101,9 +102,12 @@ export async function generateIssueTitle({
   if (!text) return null;
   try {
     // Read while the budget is checked: one wait, not two.
-    const [budget, guidance] = await Promise.all([
+    const [budget, guidance, read] = await Promise.all([
       hasUsageBudget(billToUserId, "automations", SMART_FILL_TITLE_MODEL_KEY),
       readProjectAiGuidance(projectId),
+      // Every member of the project reads the title: it names only records
+      // of this project (MIN-1350).
+      readSmartFillText({ userId: billToUserId, projectId, withinProject: true }, text),
     ]);
     if (!budget) return null;
     const { model } = await resolveConfiguredModel(SMART_FILL_TITLE_MODEL_KEY).catch(() => ({ model: null }));
@@ -114,7 +118,7 @@ export async function generateIssueTitle({
         language: guidance.language,
         instruction: guidance.instructions.title,
       }),
-      `## Description\n${text.slice(0, MAX_DESCRIPTION_CHARS)}`,
+      `## Description\n${(read.text ?? text).slice(0, MAX_DESCRIPTION_CHARS)}${mentionPromptBlock(read.text, read.mentions)}`,
       "set_issue_title",
       issueTitleParameters(),
       {

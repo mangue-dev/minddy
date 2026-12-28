@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * gates of the call. The model call itself is mocked.
  */
 
-const { forcedToolCall, hasUsageBudget, resolveConfiguredModel, readProjectAiGuidance } = vi.hoisted(() => ({
+const { forcedToolCall, hasUsageBudget, resolveConfiguredModel, readProjectAiGuidance, readSmartFillText } = vi.hoisted(() => ({
+  readSmartFillText: vi.fn(async (_scope: unknown, text: string | null): Promise<unknown> => ({ text, mentions: [] })),
   readProjectAiGuidance: vi.fn(),
   forcedToolCall: vi.fn(),
   hasUsageBudget: vi.fn(),
@@ -19,6 +20,10 @@ vi.mock("@/lib/server/usage", () => ({ hasUsageBudget }));
 vi.mock("@/lib/server/model-config", () => ({ resolveConfiguredModel }));
 vi.mock("@/lib/server/smart-fill", () => ({ MAX_DESCRIPTION_CHARS: 4000 }));
 vi.mock("@/lib/server/ai-instructions", () => ({ readProjectAiGuidance }));
+vi.mock("@/lib/server/smart-fill-mentions", async (original) => ({
+  ...(await original<object>()),
+  readSmartFillText,
+}));
 
 import {
   buildIssueTitlePrompt,
@@ -125,6 +130,21 @@ describe("generateIssueTitle", () => {
     forcedToolCall.mockReset();
     hasUsageBudget.mockReset().mockResolvedValue(true);
     readProjectAiGuidance.mockReset().mockResolvedValue({ language: null, instructions: {} });
+  });
+
+  it("titles a mention by its name, from this project's records only (MIN-1350)", async () => {
+    readSmartFillText.mockResolvedValueOnce({
+      text: "Do what @Billing spec says.",
+      mentions: [{ type: "page", label: "Billing spec", content: "Invoices are sent monthly." }],
+    });
+    forcedToolCall.mockResolvedValue({ title: "Send invoices monthly" });
+    await generateIssueTitle({ ...input, description: "Do what [@](mention:page/spec) says." });
+    expect(readSmartFillText).toHaveBeenLastCalledWith(
+      { userId: "user-1", projectId: "project-1", withinProject: true }, "Do what [@](mention:page/spec) says.");
+    const message = forcedToolCall.mock.calls[0]?.[2] as string;
+    expect(message).toContain("Do what @Billing spec says.");
+    expect(message).toContain("Invoices are sent monthly.");
+    expect(message).not.toContain("mention:page");
   });
 
   it("writes in the project's working language and follows its title instruction (MIN-988)", async () => {

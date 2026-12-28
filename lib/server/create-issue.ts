@@ -403,6 +403,10 @@ export async function createIssueForProject({
         billToUserId: smartFillPayer.userId,
         title: title || (fallbackTitle as string),
         description,
+        // The payer reads their own mentions across their projects, but not
+        // those of a text another author or a tool wrote on their account.
+        mentionsWithinProject:
+          actorId !== smartFillPayer.userId || !!integrationId || !!mcpKeyId || smartFillOwnerTriage === true,
       }),
       title
         ? null
