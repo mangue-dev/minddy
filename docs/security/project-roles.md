@@ -298,6 +298,7 @@ member list and do not count toward the plan's guests-per-project limit.
 | Identity | Reading takes the password. Commenting or editing also takes a name, which opens a session in `share_guests` (opaque token in an HTTP-only cookie, SHA-256 digest in the database, name encrypted under the project key). The interface shows it as "Name (guest)". |
 | Scope | The shared page, and its live descendants when the link includes sub-pages. Every route checks the branch on each request. |
 | Revocation | Changing the password, level or access, or disabling the link, moves `view_shares.generation`: unlock cookies and guest sessions of the older generation stop working on their next request. A member can also remove one guest. A session unused for 30 days ends. |
+| Membership changes | None on the link. Removing a member, their departure and a demotion to Reader leave every link open, the ones they created included: without a role they reach a link they know as any visitor does, and edit through one that grants it. This is a decision (MIN-1379): closing links on a departure would cut off the clients using them. The manual tells owners to change the password or disable the link. A personal view's link is the exception: it closes with its owner's right to write (`getPublicShareTarget`). |
 | Audit | Publishing, changing, disabling a link and adding or removing a guest write `project_permission_events`. |
 | Authorship | Rows a guest writes carry `guest_id` instead of an account id (`page_comments`, `page_versions`, `page_files`, `issue_events`, the collaboration journal, `pages.created_guest_id` and `updated_guest_id`). A CHECK keeps the two author columns exclusive. Deleting the share clears `guest_id`; the history guard treats it as attribution. |
 
@@ -337,7 +338,10 @@ members only. Mention pills resolve through
 `POST /api/mentions/resolve`, which answers a guest
 (`lib/server/share-mentions.ts`) for members and for pages of the shared
 branch only, and for the other guests of the same link; every other target
-reads as unavailable. A member's request names a mentioned guest when the
+reads as unavailable. The name an older mention stored (MIN-734) does not
+travel to a guest either: `pageForActor` empties it in bodies and database
+values, `collaborationForActor` in the live snapshot and steps, and the comment
+routes in comments. A member's request names a mentioned guest when the
 member can open the guest's project (`nameGuestMentions`). Page answers carry
 `updated_guest_name` when a guest wrote last, for the "Edited by" line.
 
@@ -410,7 +414,7 @@ the share links placed on it and, when the owner keeps it, **Feedback**, as tabs
 | Source of truth | `view_shares.on_board`, on the link itself. `lib/server/share-board.ts` is its only writer; `lib/server/feedback/public-nav.ts` is the only reader that builds tabs. The board row stores no list of tabs. |
 | Who places a link | A member who may write in the project, through `PATCH /api/projects/[id]/shares`. A personal view's link moves only for the view's owner. Numo and the MCP `configure_feedback_board` tools write the same flag. |
 | What a tab reveals | The name of the page, database or view, to anyone who has the board's address, including when the link has a password. Placing a link on the board is the decision to publish that name. A link off the board has no tab and its own page shows no navigation. |
-| What a tab does not grant | Access. The tab is the link's own URL: a protected link asks for its password there, and a disabled link or a board turned off has no tab. Changing `on_board` does not move `view_shares.generation`, so it ends no session. |
+| What a tab does not grant | Access. The tab is the link's own URL: a protected link asks for its password there, and a disabled link, a personal view whose owner left the project or became a Reader, or a board turned off has no tab. Changing `on_board` does not move `view_shares.generation`, so it ends no session. |
 | Tab order | `feedback_boards.tab_order` lists tab keys (`feedback` or a `view_shares.id`) in display order. It only orders: a key that is not a live link on the board is ignored, and a tab it does not name comes last. Owner only, through `PATCH /api/projects/[id]/feedback/settings`. |
 | Feedback is optional | `feedback_boards.enabled` turns the public address on; `feedback_boards.show_feedback` says whether it carries the **Feedback** tab. Every public feedback route (board, post, My feedback, drafts, voice, SSO, server actions) answers only when both are true, through `boardServesFeedback` (`lib/feedback/board-state.ts`). With Feedback off, `/f/<token>` redirects to the first link on the board and answers 404 when there is none. For Numo and the MCP `configure_feedback_board` tools, `enabled: false` clears `show_feedback` only, and the `enabled` they report is `boardServesFeedback`. |
 | One code path | Every share page opens through `openShareLink` (`lib/server/share-link.ts`) and unlocks through `unlockShareLink` (`lib/share-unlock-action.ts`), whether the visitor came from a tab or from the link. |

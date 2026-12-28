@@ -130,6 +130,17 @@ describe("view share board", () => {
     expect((await listGuestIssues(config("desc"))).map((item) => item.id)).toEqual(["i1", "i3", "i2"]);
   });
 
+  it("sends no label an old mention stored, in the list or the open issue", async () => {
+    // Mentions written before MIN-872 kept the name their author saw. The
+    // guest's app never shows it, so it must not travel either.
+    tables.issues = [issue("i1", {
+      description: "See [@Acquisition plan](mention:page/22222222-2222-4222-8222-222222222222) first",
+    })];
+    const expected = "See [@](mention:page/22222222-2222-4222-8222-222222222222) first";
+    expect((await listGuestIssues(guest()))[0].description).toBe(expected);
+    expect((await getGuestIssue(guest(), "i1"))?.description).toBe(expected);
+  });
+
   it("never lists a triage issue, even when the view filters on that status", async () => {
     const issues = await listGuestIssues(guest({ status: ["triage", "todo"] }));
     expect(issues.map((item) => item.id)).not.toContain("i4");

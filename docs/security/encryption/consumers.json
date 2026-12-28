@@ -6821,14 +6821,14 @@
     "file": "lib/server/feedback/public-nav.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 67,
+    "line": 79,
     "storage": false
   },
   {
     "file": "lib/server/feedback/public-nav.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 74,
+    "line": 86,
     "storage": false
   },
   {
@@ -11070,7 +11070,7 @@
     "file": "lib/server/page-actor.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 155,
+    "line": 169,
     "storage": false
   },
   {
@@ -13800,126 +13800,119 @@
     "file": "lib/server/view-share-board.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 329,
+    "line": 332,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "views",
-    "line": 186,
+    "line": 185,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 212,
+    "line": 211,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "rpc",
     "resource": "upsert_view_share_guarded_protected",
-    "line": 260,
+    "line": 259,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "rpc",
     "resource": "upsert_view_share_guarded",
-    "line": 267,
+    "line": 266,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "rpc",
     "resource": "revoke_view_share_guarded",
-    "line": 296,
+    "line": 295,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 367,
+    "line": 366,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 371,
+    "line": 370,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 392,
+    "line": 391,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 415,
+    "line": 414,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "views",
-    "line": 430,
-    "storage": false
-  },
-  {
-    "file": "lib/server/view-shares.ts",
-    "operation": "from",
-    "resource": "project_members",
-    "line": 471,
+    "line": 429,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 482,
+    "line": 468,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 535,
+    "line": 521,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 551,
+    "line": 537,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "rpc",
     "resource": "upsert_page_share_guarded",
-    "line": 663,
+    "line": 649,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 709,
+    "line": 695,
     "storage": false
   },
   {
     "file": "lib/server/view-shares.ts",
     "operation": "rpc",
     "resource": "disable_share_guarded",
-    "line": 716,
+    "line": 702,
     "storage": false
   },
   {

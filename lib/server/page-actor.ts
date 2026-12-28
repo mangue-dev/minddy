@@ -3,6 +3,8 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import type { User } from "@supabase/supabase-js";
 
+import { withoutMentionLabels } from "@/lib/mention-link";
+import { withoutStoredMentionTargets } from "@/lib/pages-mentions";
 import { getAuthedUser, type AuthedResult } from "@/lib/server/api-auth";
 import { hasProjectAccess } from "@/lib/server/project-access";
 import { getClientIp } from "@/lib/server/request-ip";
@@ -64,16 +66,28 @@ export type PageActor = MemberPageActor | ResolvedGuestActor;
 /**
  * What a share guest sees of a page row, as in the branch list: the root
  * without its parent, so nothing says where the branch hangs, and none of the
- * project's favorites or trash bookkeeping (MIN-1106).
+ * project's favorites or trash bookkeeping (MIN-1106). The body and the text
+ * of database values travel without the names old mentions stored, which may
+ * be those of pages the link excludes (MIN-1379).
  */
 export function pageForActor<T extends Record<string, unknown>>(actor: PageActor, page: T): T {
   if (actor.kind !== "guest") return page;
-  const { deleted_root_id: _root, parent_block_removed: _removed, ...rest } = page;
+  const { deleted_root_id: _root, parent_block_removed: _removed, content, ...rest } = page;
   return {
-    ...rest,
+    ...withoutMentionLabels(rest),
+    ...("content" in page ? { content: withoutStoredMentionTargets(content) } : {}),
     ...(page.id === actor.rootPageId ? { parent_id: null } : {}),
     ...("favorite" in page ? { favorite: false } : {}),
   } as unknown as T;
+}
+
+/**
+ * A live collaboration answer (a snapshot, or accepted steps) as its actor
+ * receives it: a guest's holds no name an old mention stored. The stored
+ * document keeps it; positions are the same on both sides.
+ */
+export function collaborationForActor<T>(actor: PageActor, answer: T): T {
+  return actor.kind === "guest" ? withoutStoredMentionTargets(answer) : answer;
 }
 
 export type PageActorResult =

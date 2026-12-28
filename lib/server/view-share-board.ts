@@ -12,6 +12,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { boardBlockingContext } from "@/lib/cycle";
 import { boardComparatorFactory } from "@/lib/smart-triage";
+import { withoutMentionLabels } from "@/lib/mention-link";
 import { filterIssues } from "@/lib/view-filter";
 import type { Category, Issue, IssueEvent, IssueRelation, Objective, ViewConfig } from "@/lib/types";
 
@@ -121,7 +122,9 @@ function visibleIssues(guest: ViewShareGuest): Promise<Issue[]> {
  *
  * Withheld: the implementation plan, the personal cycle, the
  * recurrence series, the duplicate link, and the number of attachments.
- * `parent_id` only survives when the parent is in the view too.
+ * `parent_id` only survives when the parent is in the view too, and a
+ * mention travels without the label an old one stored, which may name a
+ * target the view hides.
  */
 export function toGuestIssue(issue: Issue, visibleIds: ReadonlySet<string>): Issue {
   return {
@@ -129,7 +132,7 @@ export function toGuestIssue(issue: Issue, visibleIds: ReadonlySet<string>): Iss
     project_id: issue.project_id,
     number: issue.number,
     title: issue.title,
-    description: issue.description,
+    description: withoutMentionLabels(issue.description),
     plan: null,
     status: issue.status,
     priority: issue.priority,

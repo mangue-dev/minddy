@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
+import { withoutMentionLabels } from "@/lib/mention-link";
 import { resolvePageActor } from "@/lib/server/page-actor";
 import { resolvePageThread } from "@/lib/server/page-comments";
 
@@ -41,5 +42,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if (!result.ok) {
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
   }
-  return NextResponse.json(result.comment);
+  // The thread may be someone else's: a guest reads it as the list serves it.
+  return NextResponse.json(auth.actor.kind === "guest"
+    ? withoutMentionLabels(result.comment) : result.comment);
 }

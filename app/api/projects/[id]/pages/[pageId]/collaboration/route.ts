@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { resolvePageActor } from "@/lib/server/page-actor";
+import { collaborationForActor, resolvePageActor } from "@/lib/server/page-actor";
 import {
   readPageCollaborationSnapshot,
   readPageCollaborationSteps,
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     if (!result.ok) {
       return NextResponse.json({ error: t(result.errorKey) }, { status: result.status, headers: NO_STORE });
     }
-    return NextResponse.json(result.snapshot, { headers: withToken(result.token) });
+    return NextResponse.json(collaborationForActor(auth.actor, result.snapshot), { headers: withToken(result.token) });
   }
 
   const since = readCollabRevision(request.nextUrl.searchParams.get("since"));
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   if (!result.ok) {
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status, headers: NO_STORE });
   }
-  return NextResponse.json(result.catchUp, { headers: withToken(result.token) });
+  return NextResponse.json(collaborationForActor(auth.actor, result.catchUp), { headers: withToken(result.token) });
 }
 
 /**

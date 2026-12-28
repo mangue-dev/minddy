@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { resolvePageActor } from "@/lib/server/page-actor";
+import { pageForActor, resolvePageActor } from "@/lib/server/page-actor";
 import {
   convertPageDatabase,
   updatePageDatabase,
@@ -40,5 +40,7 @@ export async function PATCH(
       { error: t(result.errorKey) },
       { status: result.status },
     );
-  return NextResponse.json(result.page);
+  return NextResponse.json(
+    pageForActor(auth.actor, result.page as unknown as Record<string, unknown>),
+  );
 }

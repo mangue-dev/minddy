@@ -11,7 +11,7 @@ interface ShareRow {
   token: string;
   level: "public" | "password";
   on_board: boolean;
-  views?: { id: string; name: string; project_id: string; filters: object; display: object } | null;
+  views?: { id: string; name: string; project_id: string; user_id?: string | null; filters: object; display: object } | null;
   pages?: { id: string; title: string; project_id: string; icon?: string | null; page_is_database?: boolean } | null;
 }
 
@@ -19,6 +19,26 @@ let shares: ShareRow[] = [];
 let board: Record<string, unknown> | null = null;
 /** The `.eq()`/`.is()` filters actually installed — the guard IS the filter. */
 let filters: [string, unknown][] = [];
+/** The project's members, by account, for the owners of personal views. */
+let memberships: Record<string, { role: string; can_comment: boolean }> = {};
+
+/** `projects` and `project_members`, which answer one row. */
+function accessTable(name: string) {
+  let userId: unknown = null;
+  const api = {
+    select: () => api,
+    eq: (col: string, value: unknown) => {
+      if (col === "user_id") userId = value;
+      return api;
+    },
+    is: () => api,
+    maybeSingle: async () => ({
+      data: name === "projects" ? { owner_id: "owner" } : memberships[String(userId)] ?? null,
+      error: null,
+    }),
+  };
+  return api;
+}
 
 vi.mock("@/lib/server/feedback/boards", () => ({
   getPublicBoardForProject: async () => board,
@@ -26,7 +46,8 @@ vi.mock("@/lib/server/feedback/boards", () => ({
 
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
-    from: () => {
+    from: (name: string) => {
+      if (name !== "view_shares") return accessTable(name);
       const api = {
         select: () => api,
         eq: (col: string, value: unknown) => {
@@ -64,6 +85,7 @@ const ask = (current: Parameters<typeof getPublicSiteTabs>[0]["current"] = { kin
 
 beforeEach(() => {
   filters = [];
+  memberships = {};
   board = { enabled: true, show_feedback: true, token: "board-token" };
   shares = [
     {
@@ -99,6 +121,28 @@ describe("getPublicSiteTabs", () => {
     const payload = JSON.stringify(await ask());
     expect(payload).not.toContain("tok-direct");
     expect(payload).not.toContain("Internal");
+  });
+
+  it("drops a personal view's tab once its owner can no longer publish", async () => {
+    // The link itself is closed then (getPublicShareTarget): its tab would
+    // keep announcing the view's name, and nobody else can take it off.
+    shares[0].views!.user_id = "member";
+    const labels = async () => (await ask()).map((tab) => tab.label);
+
+    memberships = { member: { role: "member", can_comment: true } };
+    expect(await labels()).toEqual(["Feedback", "Roadmap", "Partners"]);
+    memberships = { member: { role: "reader", can_comment: true } };
+    expect(await labels()).toEqual(["Feedback", "Partners"]);
+    memberships = {};
+    expect(await labels()).toEqual(["Feedback", "Partners"]);
+
+    // The board's own address never leads to the closed link either.
+    board = { ...board, show_feedback: false };
+    filters = [];
+    expect(await boardLandingPath("proj")).toBe("/share/tok-locked");
+
+    shares[0].views!.user_id = "owner";
+    expect(await boardLandingPath("proj")).toBe("/share/tok-open");
   });
 
   it("shows no navigation on a link that is off the board", async () => {
