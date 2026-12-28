@@ -169,4 +169,73 @@ describe("PostHog consent with the installed SDK", () => {
     expect(result?.properties.$current_url).toBe("https://minddy.app/join/[token]");
     expect(result?.properties.$pathname).toBe("/share/[token]");
   });
+
+  it("cleans the page URL the SDK nests in Web Vitals and keeps the measurements", async () => {
+    await start(null);
+    const metric = {
+      name: "CLS", value: 0.071, delta: 0.071, rating: "good", id: "v5-1", navigationId: 1,
+      navigationType: "navigate", $session_id: "session-1", timestamp: 1_798_000_000_000,
+    };
+    const result = client.capture("$web_vitals", {
+      $web_vitals_CLS_value: 0.071,
+      $web_vitals_CLS_event: {
+        ...metric,
+        $current_url: "https://minddy.app/settings?tab=mcp&mcp_oauth=secret-code",
+        navigationURL: "https://minddy.app/settings?tab=mcp&mcp_oauth=secret-code",
+      },
+      $web_vitals_LCP_event: {
+        name: "LCP",
+        value: 900,
+        $current_url: "https://minddy.app/share/secret-share-token",
+        navigationURL: "https://minddy.app/join/secret-invite-token#secret-hash",
+        attribution: { target: "main>h1", url: "https://minddy.app/files/a.png?token=secret-file" },
+      },
+    });
+    expect(JSON.stringify(result?.properties)).not.toMatch(/secret-/);
+    expect(result?.properties.$web_vitals_CLS_value).toBe(0.071);
+    expect(result?.properties.$web_vitals_CLS_event).toEqual({
+      ...metric,
+      $current_url: "https://minddy.app/settings",
+      navigationURL: "https://minddy.app/settings",
+    });
+    expect(result?.properties.$web_vitals_LCP_event).toEqual({
+      name: "LCP",
+      value: 900,
+      $current_url: "https://minddy.app/share/[token]",
+      navigationURL: "https://minddy.app/join/[token]",
+      attribution: { target: "main>h1", url: "https://minddy.app/files/a.png" },
+    });
+  });
+
+  it("cleans URLs used as heatmap keys and quoted in error reports", async () => {
+    await start(null);
+    const heatmap = client.capture("$$heatmap", {
+      $heatmap_data: {
+        "https://minddy.app/settings?mcp_oauth=secret-a": [{ x: 1, y: 2 }],
+        "https://minddy.app/settings?mcp_oauth=secret-b": [{ x: 3, y: 4 }],
+      },
+    });
+    expect(heatmap?.properties.$heatmap_data).toEqual({
+      "https://minddy.app/settings": [{ x: 1, y: 2 }, { x: 3, y: 4 }],
+    });
+
+    const exception = client.capture("$exception", {
+      $exception_list: [{
+        type: "TypeError",
+        value: "Failed to load https://minddy.app/join/secret-invite-token?x=1 twice",
+        stacktrace: { frames: [
+          { filename: "https://minddy.app/_next/static/chunks/a.js", lineno: 12, in_app: true },
+          { filename: "https://minddy.app/settings?mcp_oauth=secret-code", lineno: 1, in_app: true },
+        ] },
+      }],
+    });
+    expect(exception?.properties.$exception_list).toEqual([{
+      type: "TypeError",
+      value: "Failed to load https://minddy.app/join/[token] twice",
+      stacktrace: { frames: [
+        { filename: "https://minddy.app/_next/static/chunks/a.js", lineno: 12, in_app: true },
+        { filename: "https://minddy.app/settings", lineno: 1, in_app: true },
+      ] },
+    }]);
+  });
 });

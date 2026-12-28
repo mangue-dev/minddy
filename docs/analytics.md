@@ -6,6 +6,11 @@ Vercel Web Analytics and Speed Insights are removed. Web Vitals follow the
 PostHog project setting; DOM autocapture and session replay remain disabled.
 Error tracking still requires `MINDDY_PUBLIC_ERROR_TRACKING=1`.
 
+Before an event leaves the browser, `before_send` (`lib/analytics-consent.ts`)
+reduces every URL in it to its origin and path and masks the capability token of
+a share or invitation path. It covers nested objects too, because the SDK puts
+the page URL inside each `$web_vitals_*_event`.
+
 ## Consent and anonymous visitors
 
 The device's `cookie_consent` preference is authoritative:

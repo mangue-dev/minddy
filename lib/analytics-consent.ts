@@ -13,30 +13,60 @@ export function redactCapabilityPath(pathname: string): string {
   return pathname.replace(CAPABILITY_PATH, "/$1/[token]");
 }
 
-const URL_PROPERTIES = [
+const URL_PROPERTIES = new Set([
   "$current_url", "$initial_current_url", "$referrer", "$initial_referrer",
-  "$session_entry_url", "$session_entry_referrer",
-];
-const PATH_PROPERTIES = [
+  "$session_entry_url", "$session_entry_referrer", "navigationURL",
+]);
+const PATH_PROPERTIES = new Set([
   "$pathname", "$initial_pathname", "$session_entry_pathname", "$prev_pageview_pathname",
-];
+]);
 
-/** URLs keep only their origin and path; capability tokens in a path are masked. */
-function scrubAnalyticsProperties(source: Record<string, unknown>): Record<string, unknown> {
-  const properties = { ...source };
-  for (const key of URL_PROPERTIES) {
-    const value = properties[key];
-    if (typeof value !== "string") continue;
-    try {
-      const url = new URL(value);
-      properties[key] = url.origin + redactCapabilityPath(url.pathname);
-    } catch {
-      delete properties[key];
-    }
+const EMBEDDED_URL = /https?:\/\/[^\s"'<>]+/gi;
+
+/** The origin and path of a URL, capability token masked; undefined when it cannot be read. */
+function scrubUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value);
+    return url.origin + redactCapabilityPath(url.pathname);
+  } catch {
+    return undefined;
   }
-  for (const key of PATH_PROPERTIES) {
-    const value = properties[key];
-    if (typeof value === "string") properties[key] = redactCapabilityPath(value);
+}
+
+function scrubText(value: string): string {
+  return value.replace(EMBEDDED_URL, (url) => scrubUrl(url) ?? "[url]");
+}
+
+function scrubValue(key: string, value: unknown): unknown {
+  if (typeof value === "string") {
+    if (URL_PROPERTIES.has(key)) return scrubUrl(value);
+    if (PATH_PROPERTIES.has(key)) return redactCapabilityPath(value);
+    return scrubText(value);
+  }
+  if (Array.isArray(value)) return value.map((item) => scrubValue(key, item));
+  if (value && typeof value === "object" && !(value instanceof Date)) {
+    return scrubAnalyticsProperties(value as Record<string, unknown>);
+  }
+  return value;
+}
+
+/**
+ * URLs keep only their origin and path, and capability tokens in a path are
+ * masked, at every depth: the SDK also nests the page URL inside its own
+ * objects, such as `$web_vitals_CLS_event`, uses it as a key in
+ * `$heatmap_data`, and quotes it in error messages (MIN-1395).
+ */
+function scrubAnalyticsProperties(source: Record<string, unknown>): Record<string, unknown> {
+  const properties: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(source)) {
+    const scrubbed = scrubValue(key, value);
+    if (scrubbed === undefined) continue;
+    const name = scrubText(key);
+    const existing = properties[name];
+    // Two addresses of one page become the same heatmap key: keep both sets of points.
+    properties[name] = Array.isArray(existing) && Array.isArray(scrubbed)
+      ? [...existing, ...scrubbed]
+      : scrubbed;
   }
   return properties;
 }
@@ -58,12 +88,6 @@ export function analyticsConsentConfig(
       const properties = scrubAnalyticsProperties(event.properties);
       // Document titles and auth/query fragments can contain private app data.
       delete properties.$title;
-      for (const key of ["$set", "$set_once"]) {
-        const nested: unknown = properties[key];
-        if (nested && typeof nested === "object") {
-          properties[key] = scrubAnalyticsProperties(nested as Record<string, unknown>);
-        }
-      }
       return { ...event, properties };
     },
   };
