@@ -2,9 +2,10 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { itemsPerWindow, KeepPlaceContext, MountedItems, useMountedRange } from "@/components/ai-elements/conversation-history";
 import { cn } from "@/lib/utils";
 import { useSteadyValue } from "@/lib/use-steady-actions";
 import { groupWorkEvents, workEventsRevealKey, type WorkEvent } from "@/lib/work-event-groups";
@@ -90,11 +91,27 @@ function ActionGroup({
   );
 }
 
+/** The height (px) of the shortest line with the gap under it, a little rounded
+ *  up: the composer takes some of the window. */
+const WORK_LINE_PITCH = 40;
+/** The lines each later step mounts, few enough to fit between two frames. */
+const NEXT_WORK_LINES = 4;
+/** The accordion measures its height as it opens (220 ms, `CollapsibleContent`):
+ *  a line that came during that animation would make its end jump. */
+const UNFOLD_MS = 250;
+const WHOLE = { start: 0, end: Infinity };
+
 /** Action groups live inside the turn accordion, separated only by narration.
  *  A single action stays a plain line, thinking included: the reasoning row
- *  shimmers and counts by itself, so a step around it would only add a fold. */
-export function WorkEvents({ events }: { events: WorkEvent<ReactNode>[] }) {
-  return groupWorkEvents(events).map((group) => {
+ *  shimmers and counts by itself, so a step around it would only add a fold.
+ *
+ *  A long turn mounts in steps: a finished one from its first lines, which it
+ *  unfolds on, a running one from its last, which the thread opens on. */
+export function WorkEvents({ events, active }: { events: WorkEvent<ReactNode>[]; /** The turn runs. */ active: boolean }) {
+  const inConversation = useContext(KeepPlaceContext) !== null;
+  // A one-time credential shows at once, wherever it is in the turn.
+  const reveals = workEventsRevealKey(events) !== undefined;
+  const lines = useMemo(() => groupWorkEvents(events).map((group) => {
     const content = group.events.map((event) => (
       <Fragment key={event.key}>{event.content}</Fragment>
     ));
@@ -103,5 +120,14 @@ export function WorkEvents({ events }: { events: WorkEvent<ReactNode>[] }) {
     ) : (
       <Fragment key={group.key}>{content}</Fragment>
     );
-  });
+  }), [events]);
+  const [range, setRange] = useMountedRange(lines.length, () => {
+    if (reveals) return WHOLE;
+    if (!active) return { start: 0, end: itemsPerWindow(WORK_LINE_PITCH) };
+    return inConversation ? { start: Math.max(0, lines.length - itemsPerWindow(WORK_LINE_PITCH)), end: Infinity } : WHOLE;
+  }, { step: NEXT_WORK_LINES, delay: active ? undefined : UNFOLD_MS });
+  // The turn resumed while it unfolded: its latest lines are the ones being read.
+  const partial = range.end !== Infinity || (reveals && range.start > 0);
+  if ((active || reveals) && partial) setRange(WHOLE);
+  return <MountedItems items={lines} range={range} />;
 }
