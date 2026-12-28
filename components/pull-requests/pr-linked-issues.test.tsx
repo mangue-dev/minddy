@@ -37,7 +37,28 @@ vi.mock("@/components/issue-indicators", () => ({
 }));
 vi.mock("./pr-unlink-confirmation", () => ({ usePrUnlinkConfirmation: () => ({ isPending: false, requestUnlink: vi.fn() }) }));
 
-const { PrLinkedIssues } = await import("./pr-linked-issues");
+vi.mock("@/components/ui/dropdown-menu", () => ({
+  DropdownMenuItem: ({ children }: { children: React.ReactNode }) => <div role="menuitem">{children}</div>,
+}));
+
+const { PrLinkedIssues, PrUnlinkMenuItem } = await import("./pr-linked-issues");
+const { PrCompactProvider } = await import("./pr-compact");
+
+const issue = (id: string, number: number, status = "in_review") => (
+  { id, number, title: `Issue ${number}`, project_id: "p", project_key: "MIN", status }
+);
+const itemWith = (...issues: ReturnType<typeof issue>[]) => (
+  { prId: "pr", issue: null, project: null, issues } as unknown as PullRequestListItem
+);
+const render = (children: React.ReactNode, compact = false) => {
+  const host = document.createElement("div");
+  host.innerHTML = renderToStaticMarkup(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <PrCompactProvider value={compact}>{children}</PrCompactProvider>
+    </NextIntlClientProvider>,
+  );
+  return host;
+};
 
 describe("PrLinkedIssues", () => {
   it("shows each linked issue's status in the popover, like the relations popover", () => {
@@ -56,5 +77,29 @@ describe("PrLinkedIssues", () => {
     expect(html).toContain('data-status="in_review"');
     expect(html).toContain('data-status="done"');
     expect(html).toMatch(/line-through[^>]*>Old work/);
+  });
+
+  // A narrow header has no room for both the identifier and its button: the
+  // unlink action moves to the more menu, and must not be lost (MIN-1348).
+  it("moves the single issue's unlink action to the menu in a narrow header", () => {
+    const item = itemWith(issue("a", 1));
+    const unlink = "Unlink MIN-1 from this pull request";
+    const header = <PrLinkedIssues item={item} onOpenIssue={() => {}} />;
+    expect(render(header).querySelectorAll("button")).toHaveLength(2);
+    const compact = render(header, true);
+    expect(compact.querySelectorAll("button")).toHaveLength(1);
+    expect(compact.textContent).toBe("MIN-1");
+    expect(render(<PrUnlinkMenuItem item={item} />).querySelector('[role="menuitem"]')?.textContent).toBe(unlink);
+  });
+
+  it("shortens several issues to their count in a narrow header, each unlinked from the popover", () => {
+    const item = itemWith(issue("a", 1), issue("b", 2));
+    const header = <PrLinkedIssues item={item} onOpenIssue={() => {}} />;
+    expect(render(header).querySelector("button")?.textContent).toBe("2 linked issues");
+    const compact = render(header, true);
+    expect(compact.querySelector("button")?.textContent).toBe("2");
+    // The count, then each issue's own button and its unlink button.
+    expect(compact.querySelectorAll("button")).toHaveLength(5);
+    expect(render(<PrUnlinkMenuItem item={item} />).textContent).toBe("");
   });
 });

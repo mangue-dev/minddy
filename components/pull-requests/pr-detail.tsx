@@ -2,7 +2,7 @@
 import { isTerminalPrState, type PrStateAction } from "@/lib/pull-request-contract";
 import { PAGE_HEADING_GAP, PAGE_TITLE } from "@/components/page-heading";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
-import { PrLinkedIssues, linkedIssues } from "./pr-linked-issues";
+import { PrLinkedIssues, PrUnlinkMenuItem, linkedIssues } from "./pr-linked-issues";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
@@ -1476,7 +1476,9 @@ export function PrDetail({
             className={`size-4 shrink-0 ${APP_CONTENT_HEADER_LEADING_INSET}`}
           />
         ) : null}
-        <span className={cn("flex items-center gap-1 font-mono text-sm", inPanel ? "min-w-0" : "shrink-0")}>
+        {/* This group gives way on a narrow header: the actions beside it never
+            do, and the header clips what runs past its edge (MIN-1348). */}
+        <span className="flex min-w-0 items-center gap-1 font-mono text-sm">
           {forgeUrl ? (
             <a
               href={forgeUrl}
@@ -1514,7 +1516,7 @@ export function PrDetail({
           ) : (
             // No project resolved for this repository: there is no scope of
             // tickets to offer. We tell the state rather than offering an empty menu.
-            <span className="font-sans text-xs text-muted-foreground/70">
+            <span className="min-w-0 truncate font-sans text-xs text-muted-foreground/70">
               {t("noLinkedIssue")}
             </span>
           )}
@@ -1545,6 +1547,7 @@ export function PrDetail({
                     {t(linkedIssues(item).length > 0 ? "linkAnotherIssue" : "linkIssue")}
                   </DropdownMenuItem>
                 ) : null}
+                {compact ? <PrUnlinkMenuItem item={item} /> : null}
                 {forgeUrl ? (
                   <DropdownMenuItem asChild>
                     <a
@@ -1574,7 +1577,6 @@ export function PrDetail({
           </div>
         ) : (
           // Secondary actions stay in the overflow menu at every width.
-          // The shared header remains horizontally reachable for long labels.
           <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
             {/* A merged or closed pull request has nothing left to build. The
                 longer label would push the more menu out of a narrow header. */}
@@ -1641,6 +1643,7 @@ export function PrDetail({
                     {t(linkedIssues(item).length > 0 ? "linkAnotherIssue" : "linkIssue")}
                   </DropdownMenuItem>
                 ) : null}
+                {compact ? <PrUnlinkMenuItem item={item} /> : null}
                 {forgeUrl ? (
                   <DropdownMenuItem asChild>
                     <a
