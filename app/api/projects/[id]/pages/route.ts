@@ -2,7 +2,7 @@ import { nameLastGuestWriters } from "@/lib/server/share-guests";
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { resolvePageActor } from "@/lib/server/page-actor";
+import { pageForActor, resolvePageActor } from "@/lib/server/page-actor";
 import { createPage, listPages } from "@/lib/server/pages";
 import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
@@ -26,8 +26,10 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
   }
   // A page a share guest wrote last carries their name (MIN-1065).
-  return NextResponse.json(await nameLastGuestWriters(id, result.pages,
-    auth.actor.kind === "member" ? auth.actor.id : null));
+  const named = await nameLastGuestWriters(id, result.pages,
+    auth.actor.kind === "member" ? auth.actor.id : null);
+  return NextResponse.json(named.map((page) =>
+    pageForActor(auth.actor, page as unknown as Record<string, unknown>)));
 }
 
 /**
@@ -65,5 +67,6 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if (!result.ok) {
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
   }
-  return NextResponse.json(result.page, { status: 201 });
+  return NextResponse.json(
+    pageForActor(auth.actor, result.page as unknown as Record<string, unknown>), { status: 201 });
 }

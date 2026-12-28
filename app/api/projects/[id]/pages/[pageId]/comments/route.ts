@@ -1,4 +1,5 @@
 import { commentStore } from "@/lib/server/comment-store";
+import { withoutMentionLabels } from "@/lib/mention-link";
 import { isCommentId } from "@/lib/comment-id";
 import { NextResponse, after, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -59,9 +60,10 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     const named = await nameRowAuthors(id, data ?? [], {
       accountColumn: "author_id", forGuest: true, actorId: shared.guest.id,
     });
-    // A guest sees who wrote, not which key an agent wrote through.
+    // A guest sees who wrote, not which key an agent wrote through, nor the
+    // label an old mention stored: it may name a page outside the link.
     return NextResponse.json(named.map((comment) => ({
-      ...comment, api_key_id: null, api_key_name: null, api_key_agent: null,
+      ...withoutMentionLabels(comment), api_key_id: null, api_key_name: null, api_key_agent: null,
     })));
   }
   // The RLS read overlaps the live session check, which still gates the response.

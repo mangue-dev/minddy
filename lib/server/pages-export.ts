@@ -17,7 +17,8 @@ import { getProjectAccess } from "@/lib/server/project-access";
 import { guestBranch, type GuestPageActor } from "@/lib/server/page-guest";
 import { resolvedMentionsForGuest } from "@/lib/server/share-mentions";
 import { UNAVAILABLE_MENTION_LABEL, mentionKey } from "@/lib/server/mention-access";
-import { mentionLinks, relabelMentions } from "@/lib/mention-link";
+import { mentionLinks, relabelMentions, withoutMentionLabels } from "@/lib/mention-link";
+import { withoutStoredMentionTargets } from "@/lib/pages-mentions";
 import { decodePageProjection } from "@/lib/server/page-content";
 import { materializePendingPages, materializePendingProjectPages } from "@/lib/server/pages";
 import { pageToMarkdownServer } from "@/lib/server/pages-projection";
@@ -159,7 +160,9 @@ export async function exportPage({
       }
       for (const row of listed ?? []) {
         if (reached(row.id as string)) {
-          entries.push(await decodePageProjection(row, decodeAs) as DatabaseDocumentPage);
+          const entry = await decodePageProjection(row, decodeAs) as DatabaseDocumentPage;
+          entries.push(guest
+            ? { ...entry, property_values: withoutMentionLabels(entry.property_values) } : entry);
         }
       }
       if (!listed || listed.length < LIST_BATCH) break;
@@ -283,15 +286,21 @@ export async function exportPage({
   const files = exportPagesToFiles(pages);
   let body: Uint8Array;
   if (branchPages.some((page) => page.database_schema != null)) {
+    // The native copy holds documents and values as stored: a guest's travels
+    // without the names old mentions kept (MIN-1379), like every other answer.
+    const nativeBody = (id: string) => guest
+      ? withoutStoredMentionTargets(bodies.get(id) ?? null) : bodies.get(id) ?? null;
+    const nativeValues = (values: PageRow["property_values"]) => guest
+      ? withoutMentionLabels(values ?? {}) : values ?? {};
     const nativePages: ImportPage[] = branchPages.map((page) => ({
       id: page.id,
       parent_id: page.id === rootRow.id ? null : page.parent_id,
       title: page.title,
       icon: page.icon,
-      content: bodies.get(page.id) ?? null,
+      content: nativeBody(page.id),
       database_schema: page.database_schema ?? null,
       database_title_name: page.database_title_name ?? null,
-      property_values: page.property_values ?? {},
+      property_values: nativeValues(page.property_values),
       created_at: page.created_at,
       position: page.position,
     }));

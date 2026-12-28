@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { newPageMentions, pageBlockTexts, PAGE_BLOCK_ID_ATTRIBUTE } from "./pages-mentions";
+import { newPageMentions, pageBlockTexts, PAGE_BLOCK_ID_ATTRIBUTE, withoutStoredMentionTargets } from "./pages-mentions";
 import { BLOCK_ID_ATTRIBUTE } from "@/components/pages/blocks/types";
 import type { Member } from "./types";
 
@@ -144,5 +144,44 @@ describe("newPageMentions", () => {
         actorId: "user-3",
       })
     ).toEqual([{ userId: BOB, blockId: "b1" }]);
+  });
+});
+
+describe("withoutStoredMentionTargets", () => {
+  const mention = (attrs: Record<string, unknown>) => ({ type: "mention", attrs: {
+    mentionType: "page", mentionId: "p1", mentionLabel: "Acquisition plan", meta: null,
+    seed: null, color: null, icon: "🚀", status: null, legacy: null, ...attrs,
+  } });
+  const nested = (node: unknown) => {
+    let out = node;
+    for (let depth = 0; depth < 20; depth += 1) out = { type: "blockquote", content: [out] };
+    return { type: "doc", content: [out] };
+  };
+
+  it("empties a typed mention at any depth and leaves its source alone", () => {
+    const source = nested({ type: "paragraph", content: [mention({})] });
+    const stored = JSON.stringify(source);
+    const served = JSON.stringify(withoutStoredMentionTargets(source));
+    expect(served).not.toContain("Acquisition plan");
+    expect(served).not.toContain("🚀");
+    expect(served).toContain('"mentionId":"p1"');
+    expect(JSON.stringify(source)).toBe(stored);
+  });
+
+  it("empties the mentions steps insert or relabel", () => {
+    const steps = [
+      { stepType: "replace", from: 1, to: 1, slice: { content: [mention({})] } },
+      { stepType: "attr", pos: 1, attr: "mentionLabel", value: "Acquisition plan" },
+    ];
+    expect(JSON.stringify(withoutStoredMentionTargets(steps))).not.toContain("Acquisition plan");
+  });
+
+  it("keeps what the reader sees as text, and other blocks' figures", () => {
+    const untouched = doc([["b1", "[@Acquisition plan](mention:page/p1)"]]);
+    expect(withoutStoredMentionTargets(untouched)).toEqual(untouched);
+    const legacy = mention({ legacy: true });
+    expect(withoutStoredMentionTargets(legacy)).toEqual(legacy);
+    const callout = { type: "callout", attrs: { icon: "🚀", color: "red" } };
+    expect(withoutStoredMentionTargets(callout)).toEqual(callout);
   });
 });

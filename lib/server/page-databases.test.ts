@@ -94,6 +94,17 @@ describe("protected database option edits", () => {
     expect(h.commitBatch.mock.calls[0][0].edits[0].next.property_values[propertyId]).toBe("2026-10-12T00:00:00.000Z");
     expect(h.rpc).not.toHaveBeenCalled();
   });
+  it("accepts a cell read without the label its old mention stored, and nothing staler (MIN-1379)", async () => {
+    const text = { id: "88888888-8888-4888-8888-888888888888", name: "Note", type: "text" as const };
+    const stored = { [text.id]: "See [@Acquisition plan](mention:page/hidden)" };
+    h.getPage.mockImplementation(async (id: string) => ({ ok: true, page: id === "db"
+      ? { ...protectedDatabase, database_schema: [text] } : { ...children[0], property_values: stored } }));
+    const edit = (expected: string) => updatePageDatabase("project", "entry", "guest:g1",
+      { operation: "value", propertyId: text.id, value: "Done", expected });
+    expect(await edit("See [@](mention:page/hidden)")).toMatchObject({ ok: true });
+    expect(h.commitBatch.mock.calls[0][0].edits[0].next.property_values).toEqual({ [text.id]: "Done" });
+    expect(await edit("See [@](mention:page/other)")).toMatchObject({ ok: false, status: 409 });
+  });
   it("writes every cell of a protected entry in one batch, or none when one is stale (MIN-784)", async () => {
     const input = { operation: "values",
       values: { [propertyId]: "2026-10-13", [single.id]: later.id, [multi.id]: [] },

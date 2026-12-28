@@ -4,6 +4,7 @@ import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Step } from "@tiptap/pm/transform";
 import { history, undo } from "@tiptap/pm/history";
 import { getSchema } from "@tiptap/core";
+import { withoutStoredMentionTargets } from "./pages-mentions";
 import { pageExtensions } from "@/components/pages/page-extensions";
 
 import {
@@ -218,6 +219,56 @@ const paragraph = (text: string) => canonicalBodyJSON({
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
+
+describe("CollabStream: a share guest whose document hides stored mention names", () => {
+  const mention = (id: string, label: string) => ({ type: "mention", attrs: {
+    mentionType: "page", mentionId: id, mentionLabel: label, meta: null,
+    seed: null, color: null, icon: null, status: null, legacy: null,
+  } });
+  const labels = (json: unknown) => [...JSON.stringify(json).matchAll(/"mentionLabel":"([^"]*)"/g)].map((m) => m[1]);
+
+  it("edits, deletes and undoes around a mention, and converges with a member", async () => {
+    const authority = new Authority("body", canonicalBodyJSON({ type: "doc", content: [
+      { type: "paragraph", content: [{ type: "text", text: "See " }, mention("p1", "Secret plan"), { type: "text", text: " first" }] },
+      { type: "paragraph", content: [mention("p2", "Secret budget")] },
+    ] }));
+    const schema = pageBodySchema();
+    const member = new Client(authority, schema, "member-session");
+    // What the collaboration route serves a guest.
+    const open = authority.snapshot.bind(authority);
+    authority.snapshot = () => withoutStoredMentionTargets(open());
+    const served = authority.transport();
+    const guest = new Client(authority, schema, "guest-session", {
+      ...served, steps: async (field, since) => withoutStoredMentionTargets(await served.steps(field, since)),
+    });
+    expect(labels(guest.state.doc.toJSON())).toEqual(["", ""]);
+
+    // Typing around a mention leaves its stored name to the members.
+    guest.edit((tr) => tr.insertText("now", 12));
+    member.edit((tr) => tr.insert(1, member.state.schema.nodeFromJSON(mention("p3", "Secret offer"))));
+    await settle();
+    await Promise.all([guest.stream.pull(), member.stream.pull()]);
+    await settle();
+    expect(labels(authority.doc)).toEqual(["Secret offer", "Secret plan", "Secret budget"]);
+    expect(labels(guest.state.doc.toJSON())).toEqual(["", "", ""]);
+    expect(guest.text()).toBe(member.text());
+
+    // A deletion and its undo are accepted, though the names differ.
+    guest.edit((tr) => tr.delete(1, guest.state.doc.firstChild!.nodeSize - 1));
+    await settle();
+    undo(guest.state, (tr) => { guest.state = guest.state.apply(tr); });
+    guest.stream.noteLocalChange();
+    await settle();
+    await member.stream.pull();
+    await settle();
+    expect(guest.refused).toEqual([]);
+    expect(guest.fatal).toEqual([]);
+    expect(guest.stream.hasPending()).toBe(false);
+    expect(member.text()).toBe(guest.text());
+    expect(member.text()).toContain("See ");
+    expect(labels(guest.state.doc.toJSON())).toEqual(["", "", ""]);
+  });
+});
 
 describe("CollabStream — two collaborators in the same paragraph", () => {
   it("converges when both type at the same moment", async () => {

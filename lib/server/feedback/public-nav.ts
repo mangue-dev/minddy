@@ -4,6 +4,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { getPublicBoardForProject } from "@/lib/server/feedback/boards";
 import { decodeView } from "@/lib/server/view-content";
 import { decodePageProjection } from "@/lib/server/page-content";
+import { hasProjectAccess } from "@/lib/server/project-access";
 import { decodeShareToken } from "@/lib/server/encryption/share-token-content";
 import { FEEDBACK_TAB_KEY, sortByTabOrder } from "@/lib/feedback/board-state";
 import type { PublicSiteTab } from "@/lib/feedback/types";
@@ -20,7 +21,8 @@ import { shareLinkPath } from "@/lib/share-link-path";
  * no other reason. A password-protected link on the board shows its name and
  * a lock: placing it there is the owner's choice to announce it, and opening
  * it still asks for the password. A link off the board is tied to nothing:
- * it gets no tab, and its own page shows no navigation.
+ * it gets no tab, and its own page shows no navigation. Neither does the
+ * link of a personal view whose owner can no longer publish: it is closed.
  */
 
 interface TabParams {
@@ -53,6 +55,16 @@ export async function boardLandingPath(projectId: string): Promise<string | null
     projectId, feedbackLabel: "", untitledLabel: "", current: { kind: "feedback" },
   });
   return tabs[0]?.href ?? null;
+}
+
+/** Those of `userIds` who may still publish a personal view in the project. */
+async function personalViewPublishers(
+  projectId: string,
+  userIds: readonly string[],
+): Promise<Set<string>> {
+  const ids = [...new Set(userIds)];
+  const access = await Promise.all(ids.map((id) => hasProjectAccess(id, projectId)));
+  return new Set(ids.filter((_, index) => access[index]?.canWrite));
 }
 
 /** Every tab of the board, in order, whatever the current page. */
@@ -91,9 +103,17 @@ async function boardTabs(params: TabParams): Promise<PublicSiteTab[]> {
       active: params.current.kind === "feedback",
     },
   }] : [];
+  const viewOwner = (row: { views: unknown }) => {
+    const owner = (row.views as { user_id?: unknown } | null)?.user_id;
+    return typeof owner === "string" ? owner : null;
+  };
+  const publishers = await personalViewPublishers(params.projectId,
+    (sharesRes.data ?? []).map(viewOwner).filter((id): id is string => id !== null));
   for (const row of sharesRes.data ?? []) {
     const stored = row.views as unknown as Record<string, unknown> | null;
     if (!stored) continue;
+    const owner = viewOwner(row);
+    if (owner && !publishers.has(owner)) continue;
     const view = await decodeView(stored);
     const shareToken = await decodeShareToken(row.id as string,
       row.token as string);

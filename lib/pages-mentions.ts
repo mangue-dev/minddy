@@ -167,3 +167,47 @@ export function newPageMentions(params: {
   }
   return out;
 }
+
+/** What an old mention node stored of its target, besides its reference. */
+const STORED_FIGURE = ["seed", "color", "icon", "status"] as const;
+
+/**
+ * A page document, or collaboration steps, without what the typed mentions
+ * stored of their targets (MIN-1379): the label an old one kept, and its
+ * figure. A share guest's app never shows either, but both would travel, and
+ * name a page the link excludes.
+ *
+ * Only attributes change. A mention is one atom of the document, so every
+ * position a step refers to stays valid on both sides, and the text is never
+ * touched, even where it reads like a mention. A pill rebuilt from `@Label`
+ * text (`legacy`) is that text: it stays, like the words around it.
+ */
+export function withoutStoredMentionTargets<T>(value: T): T {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => withoutStoredMentionTargets(item)) as T;
+  const out = Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, withoutStoredMentionTargets(item)]),
+  );
+  // The step that sets one attribute of a node, without the node itself.
+  if (out.stepType === "attr" && out.attr === "mentionLabel" && out.value) out.value = "";
+  const attrs = out.attrs as Record<string, unknown> | null | undefined;
+  if (out.type === "mention" && attrs && !attrs.legacy && isMentionLinkType(attrs.mentionType)) {
+    if (attrs.mentionLabel) attrs.mentionLabel = "";
+    for (const name of STORED_FIGURE) if (attrs[name]) attrs[name] = null;
+  }
+  return out as T;
+}
+
+/**
+ * Whether steps would turn a typed mention into one whose label is served as
+ * text: `legacy`, or a type that is no link. An attribute step keeps the
+ * label the document stored, which its author may never have received, so a
+ * share guest may not send one (MIN-1379). The editor never does: it replaces
+ * a mention whole.
+ */
+export function stepsExposeStoredMention(steps: readonly unknown[]): boolean {
+  return steps.some((step) => {
+    const { stepType, attr } = (step ?? {}) as { stepType?: unknown; attr?: unknown };
+    return stepType === "attr" && (attr === "legacy" || attr === "mentionType");
+  });
+}

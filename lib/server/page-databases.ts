@@ -10,6 +10,7 @@ import {
   isDatabaseSchema,
   isDatabasePropertyValue,
 } from "@/lib/page-databases";
+import { withoutMentionLabels } from "@/lib/mention-link";
 import { getServiceClient } from "@/lib/supabase-service";
 import { getPage, getStoredPage, pageWriteRefusal, type PageResult } from "@/lib/server/pages";
 import { actorGuestId, actorUserId } from "@/lib/server/page-guest";
@@ -53,6 +54,24 @@ function requestedCells(body: Record<string, unknown>): CellEdit[] | null {
       Object.keys(expected).length !== ids.length ||
       ids.some((id) => !Object.hasOwn(expected, id))) return null;
   return ids.map((id) => ({ propertyId: id, value: values[id], expected: expected[id] }));
+}
+
+/**
+ * The request with each expected value as stored when only the label of an old
+ * mention separates them: a share guest reads cells without those labels
+ * (MIN-1379), and what they were not sent is no conflict.
+ */
+function withStoredExpectations(body: Record<string, unknown>,
+  stored: DatabaseValues): Record<string, unknown> {
+  const settle = (id: string, expected: unknown) => {
+    const current = stored[id] ?? null;
+    return isDeepStrictEqual(withoutMentionLabels(current), expected) ? current : expected;
+  };
+  if (body.operation === "value") {
+    return { ...body, expected: settle(body.propertyId as string, body.expected) };
+  }
+  return { ...body, expected: Object.fromEntries(Object.entries(
+    body.expected as Record<string, unknown>).map(([id, value]) => [id, settle(id, value)])) };
 }
 
 async function databaseChildren(projectId: string, parentId: string,
@@ -168,7 +187,10 @@ export async function updatePageDatabase(
   } as const;
   if (!input || typeof input !== "object" || Array.isArray(input))
     return invalid;
-  const body = input as Record<string, unknown>;
+  let body = input as Record<string, unknown>;
+  if (requestedCells(body)) {
+    body = withStoredExpectations(body, loaded.page.property_values ?? {});
+  }
   const cells = requestedCells(body);
   let schema: NonNullable<Page["database_schema"]> = [];
   if (body.operation === "schema") {
