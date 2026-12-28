@@ -17,6 +17,7 @@ const {
   NUMO_COMPACT_BUDGET_TOKENS,
   NUMO_COMPACT_FALLBACK_TOKENS,
   NUMO_COMPACT_MIN_TOKENS,
+  compactionRetryRounds,
   compactionTranscript,
   estimatePromptTokens,
   numoCompactThreshold,
@@ -227,6 +228,34 @@ describe("compaction in the Numo loop", () => {
     expect(emitter.emit).toHaveBeenCalledWith("tool_result", expect.objectContaining({ name: "compact_context", success: false }));
     const sent = h.fetchModel.mock.calls[1]![2]("model").messages as ChatMessage[];
     expect(sent).toHaveLength(history.length + 2);
+  });
+
+  it("leaves room for the reasoning of a model that must reason (MIN-1385)", async () => {
+    const history = Array.from({ length: 10 }, (_, i) => exchange(i)).flat();
+    const { ctx, emitter } = setup(history);
+    await processChat([system, ...history, { role: "user", content: "Next." }], [], emitter, ctx);
+    expect(h.fetchModel.mock.calls[0]![2]("model").maxOutputTokens).toBeGreaterThanOrEqual(8_000);
+  });
+
+  it("waits longer after each failed compaction (MIN-1385)", () => {
+    expect([1, 2, 3, 4, 5].map(compactionRetryRounds)).toEqual([2, 4, 8, 16, 16]);
+  });
+
+  it("does not send the same transcript again before the next model call (MIN-1385)", async () => {
+    const history = Array.from({ length: 10 }, (_, i) => exchange(i)).flat();
+    const { ctx, emitter } = setup(history, null);
+    let answers = 0;
+    h.fetchModel.mockImplementation(async (_runtime: unknown, model: string, requestFor: (m: string) => { stream?: boolean }) => {
+      if (!requestFor(model).stream) return { model, response: summaryResponse(null) };
+      answers += 1;
+      // An empty answer makes the loop ask again: three model calls in one turn.
+      return { model, response: streamed(answers < 3 ? "" : "Done.") };
+    });
+    const result = await processChat([system, ...history, { role: "user", content: "Next." }], [], emitter, ctx);
+    expect(result.fullContent).toBe("Done.");
+    expect(answers).toBe(3);
+    const summaries = h.fetchModel.mock.calls.filter((call) => !call[2]("model").stream);
+    expect(summaries).toHaveLength(1);
   });
 
   it("compacts at most once before a model call", async () => {

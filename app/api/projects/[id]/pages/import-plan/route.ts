@@ -82,7 +82,6 @@ export async function POST(
         xTitle: "Database import mapping (minddy)",
         logPrefix: "[database-import-plan]",
         modelKey: IMPORT_MAP_MODEL_KEY,
-        maxTokens: 1024,
         record: {
           feature: "import_map",
           billTo: { userId: auth.user.id },

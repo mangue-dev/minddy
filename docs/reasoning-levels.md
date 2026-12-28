@@ -296,7 +296,11 @@ The **compaction** call (the summary of the history's older middle) never
 takes the conversation's reasoning level: it is a mechanical summary, and
 reflection would only be cost. It sends `reasoning: { enabled: false }`; a
 model that must reason refuses with a 400 and `fetchAiChat` replays the
-request without the field.
+request at `low` effort. Its default could be its highest level, which spent
+the whole output ceiling on some models and left no summary (MIN-1385). The
+ceiling is 8,192 tokens for the same reason. After a failed summary the turn
+goes on uncompacted, and the next attempt waits for 2 model calls, then 4, 8
+and at most 16, instead of sending the same transcript before every call.
 
 ## Prompt caching and cost
 
@@ -355,7 +359,7 @@ whatever the model (MIN-1001):
 - **One-shot calls ask for the cheapest reasoning.** `forcedToolCall` defaults
   to no optional reasoning (see [Smart Fill structured output](#smart-fill-structured-output));
   the feedback voice pass and the compaction summary send
-  `reasoning: { enabled: false }`, replayed without the field by
+  `reasoning: { enabled: false }`, replayed at `low` effort by
   `fetchAiChat` on a model that must reason; web search sends `minimal` on
   OpenRouter, as the FAQ box does, because its request has no such replay.
   Its native search on a personal key sends `enabled: false` to Claude
@@ -363,9 +367,9 @@ whatever the model (MIN-1001):
   OpenAI, whose web search tool refuses `minimal`.
 - **Output ceilings fit the answer, reasoning included.** Only generated
   tokens are billed, so a ceiling never costs on a short reply, but a cut
-  reply is paid and thrown away: issue assignment's fallback allows 1,024 tokens
-  and Feedback Review 2,048 (its verdict shares the output with the post's
-  translation). A Numo round starts at
+  reply is paid and thrown away: every decision answered by the language model
+  allows 4,096 tokens (`DECISION_MAX_TOKENS`), as does a `forcedToolCall` that
+  sets no ceiling. A Numo round starts at
   4,096 plus the level's headroom; when a reply is cut off or its tool call arguments are not valid JSON, the
   correction doubles that base (8,192, then 16,384, kept for the rest of the
   job and stored in the turn checkpoint) and tells the model to split long

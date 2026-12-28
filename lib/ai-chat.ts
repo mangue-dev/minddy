@@ -489,14 +489,20 @@ export function repairRejectedAiChatBody(
     }
   }
 
-  // "Off" sent to a model whose catalog entry did not say it must reason:
-  // replay at the model's own default rather than failing the turn.
+  // "Off" sent to a model that must reason. OpenRouter folds an effort to what
+  // the model takes, so the replay asks for the lowest: a model's own default
+  // can be its highest level, which spends a short output ceiling before the
+  // first word of the answer (MIN-1385). Elsewhere the default is the only
+  // value known to be accepted.
   if (/reasoning is mandatory|(?:reasoning|thinking)[^\n]{0,80}cannot be (?:turned off|disabled)/i.test(errorText)) {
     try {
       const body = JSON.parse(bodyText) as Record<string, unknown>;
       const reasoning = body.reasoning as { enabled?: unknown } | undefined;
-      if (reasoning?.enabled === false || body.reasoning_effort === "none") {
-        delete body.reasoning;
+      if (reasoning?.enabled === false) {
+        body.reasoning = { effort: "low" };
+        return JSON.stringify(body);
+      }
+      if (body.reasoning_effort === "none") {
         delete body.reasoning_effort;
         return JSON.stringify(body);
       }
