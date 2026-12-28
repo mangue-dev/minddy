@@ -218,6 +218,30 @@ describe("sendPushToDevices", () => {
     expect(ops).toEqual([{ table: "push_subscriptions", op: "delete", args: null }]);
   });
 
+  it("says why APNs refused a push, and keeps the device (MIN-1390)", async () => {
+    H.sendApns.mockResolvedValue({ status: 403, reason: "BadEnvironmentKeyIdInToken" });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { service, ops } = stubService([
+      {
+        id: "phone",
+        endpoint: `apns:${"ef".repeat(32)}`,
+        transport: "apns",
+        apns_platform: "ios",
+        apns_environment: "sandbox",
+        p256dh: null,
+        auth: null,
+        locale: "en",
+      },
+    ]);
+
+    expect(await sendToAll(service, PAYLOAD)).toEqual({ sent: 0, gone: 0, failed: 1 });
+    expect(errors).toHaveBeenCalledWith("[push/apns] delivery_failed", {
+      status: 403, reason: "BadEnvironmentKeyIdInToken", platform: "ios", environment: "sandbox",
+    });
+    expect(ops.map((op) => op.op)).toEqual(["update"]);
+    errors.mockRestore();
+  });
+
   it("routes WNS and removes an expired channel", async () => {
     H.sendWns.mockResolvedValue({ status: 410, reason: "ChannelExpired" });
     const endpoint = "https://db5p.notify.windows.com/?token=expired";
