@@ -34,8 +34,11 @@ function CollapsibleContent({
       // Quoted as a plain literal inside cn() on purpose: glued to a `${…}`
       // template hole, Tailwind's scanner never extracted the open-state class,
       // so the opening animation silently never played for consumers.
+      // `forwards`: Radix removes the content after the animation ended. On a
+      // busy page a frame came in between, with the content back at its full
+      // height and everything under it thrown down (MIN-1386).
       className={cn(
-        "overflow-hidden data-[state=closed]:animate-[collapsible-up_180ms_ease-out] data-[state=open]:animate-[collapsible-down_220ms_ease-out]",
+        "overflow-hidden data-[state=closed]:animate-[collapsible-up_180ms_ease-out_forwards] data-[state=open]:animate-[collapsible-down_220ms_ease-out]",
         className
       )}
       {...props}

@@ -74,8 +74,9 @@ function AccordionContent({
       data-slot="accordion-content"
       className={cn(
         "text-sm",
+        // `forwards`: see `CollapsibleContent` (collapsible.tsx).
         animated &&
-          "overflow-hidden data-[state=open]:animate-[accordion-down_0.25s_ease-out] data-[state=closed]:animate-[accordion-up_0.2s_ease-out]"
+          "overflow-hidden data-[state=open]:animate-[accordion-down_0.25s_ease-out] data-[state=closed]:animate-[accordion-up_0.2s_ease-out_forwards]"
       )}
       {...props}
     >
