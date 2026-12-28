@@ -228,7 +228,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
-    "@vercel/blob": "^2.9.0",
+    "@vercel/blob": "^3.0.0",
     "aws4fetch": "1.0.20",
     "esbuild": "^0.28.2",
     "markdown-it": "^15.1.0",
