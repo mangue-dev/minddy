@@ -131,9 +131,11 @@ export async function forcedToolCall(
      * own: a decision answered by the language model runs the simple tier.
      */
     routing?: AiRouting | null;
-    /** Default: 1024 — enough to cover a verdict or title. Note for
- * outputs that grow with the input (a correspondence plan
- * carries one line per column of the file). */
+    /** Default: 4096. A verdict or a title takes a few hundred tokens, but a
+     * model that must reason counts its reasoning in this ceiling too, and
+     * 1024 could cut the call before the answer (MIN-1392). Set it for
+     * outputs that grow with the input (a correspondence plan carries one
+     * line per column of the file). */
     maxTokens?: number;
     /**
  * Default: 45 s — the measurement of a verdict or a matching plan.
@@ -281,7 +283,7 @@ export async function forcedToolCall(
           },
         ],
         toolChoice: { type: "function", function: { name: toolName } },
-        maxOutputTokens: options?.maxTokens ?? 1024,
+        maxOutputTokens: options?.maxTokens ?? 4_096,
         ...(disableReasoning
           ? { reasoning: { enabled: false as const } }
           : { reasoning: { effort: requestedReasoning } }),

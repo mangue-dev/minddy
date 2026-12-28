@@ -37,6 +37,15 @@ interface LlmPassProfile {
   preferNonReasoning?: boolean;
 }
 
+/**
+ * The output ceiling of a decision. The answer itself takes a few hundred
+ * tokens, but a model that must reason counts its reasoning here too, even at
+ * low effort: at 1,024 it could reach the ceiling before the tool call and the
+ * decision was lost after being paid for (MIN-1392). Only generated tokens are
+ * billed, so the margin costs nothing.
+ */
+export const DECISION_MAX_TOKENS = 4_096;
+
 /** The existing pass of each use case, unchanged (model, tool, billing feature). */
 const LLM_PASSES: Record<DecisionSpec["useCase"], LlmPassProfile> = {
   smart_fill: {
@@ -46,7 +55,7 @@ const LLM_PASSES: Record<DecisionSpec["useCase"], LlmPassProfile> = {
     logPrefix: "smart-fill",
     // Reasoning tokens share the output budget with the four-field tool call.
     // Disable optional reasoning when supported; otherwise request low effort.
-    maxTokens: 2_048,
+    maxTokens: DECISION_MAX_TOKENS,
     reasoning: "low",
     preferNonReasoning: true,
     // Someone is waiting in front of their screen: the same ceiling as the pass.
@@ -57,39 +66,33 @@ const LLM_PASSES: Record<DecisionSpec["useCase"], LlmPassProfile> = {
     feature: "smart_assign",
     xTitle: "Smart Fill assignment (minddy)",
     logPrefix: "[smart-assign]",
-    // One member id, but a model that must reason counts its reasoning in
-    // this ceiling: at 256 a low effort could still cut the call and waste
-    // the request (MIN-1001). Only generated tokens are billed.
-    maxTokens: 1_024,
+    maxTokens: DECISION_MAX_TOKENS,
   },
   feedback_review: {
     modelKey: "feedback_analysis_model",
     feature: "feedback_classify",
     xTitle: "Feedback Review (minddy)",
     logPrefix: "[feedback-review]",
-    // The verdict and the post's translation share the output (MIN-1001).
-    maxTokens: 2_048,
+    maxTokens: DECISION_MAX_TOKENS,
   },
   // Smart Fill relations (MIN-717): runs after the save, nobody waits on it.
-  // One enum per candidate (at most five), so the output stays small.
   issue_relations: {
     modelKey: "issue_relation_model",
     feature: "issue_relation",
     xTitle: "minddy Smart-fill relations",
     logPrefix: "[issue-relations]",
-    maxTokens: 1_024,
+    maxTokens: DECISION_MAX_TOKENS,
     reasoning: "low",
     preferNonReasoning: true,
     timeoutMs: 30_000,
   },
   // Background Numo (MIN-928): one call per due batch of events, nobody waits.
-  // Three small fields, so a low output budget is enough.
   numo_wake: {
     modelKey: "numo_wake_model",
     feature: "numo_wake",
     xTitle: "minddy Numo wake",
     logPrefix: "[numo-wake]",
-    maxTokens: 1_024,
+    maxTokens: DECISION_MAX_TOKENS,
     reasoning: "low",
     preferNonReasoning: true,
     timeoutMs: 30_000,

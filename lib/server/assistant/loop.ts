@@ -43,6 +43,7 @@ import { AssistantReasoningStream } from "./reasoning-stream";
 import {
   COMPACTION_TOOL_NAME,
   compactionModel,
+  compactionRetryRounds,
   estimatePromptTokens,
   numoCompactThreshold,
   numoContextWindow,
@@ -607,8 +608,10 @@ export async function processChat(
   let contextSummary = compaction?.summary ?? null;
   if (baseSystem && contextSummary) messages[0] = withContextSummary(baseSystem, contextSummary);
   let compactThreshold: number | null = null;
+  let compactionFailures = 0;
+  let nextCompactionRound = 0;
   const compactIfNeeded = async (): Promise<void> => {
-    if (!compaction || !baseSystem) return;
+    if (!compaction || !baseSystem || roundCount < nextCompactionRound) return;
     compactThreshold ??= numoCompactThreshold(await numoContextWindow(aiRuntime, requestModel));
     if (estimatePromptTokens(messages, tools) <= compactThreshold) return;
     const plan = planCompaction(messages, compactThreshold);
@@ -631,7 +634,11 @@ export async function processChat(
     if (stopObserved) return;
     emitter.emit("tool_call_complete", { id: callId, name: COMPACTION_TOOL_NAME, arguments: "{}" });
     const summary = outcome?.summary ?? null;
-    if (summary) {
+    if (!summary) {
+      compactionFailures += 1;
+      nextCompactionRound = roundCount + 1 + compactionRetryRounds(compactionFailures);
+    } else {
+      compactionFailures = 0;
       contextSummary = summary;
       const tailResultChars = Math.floor(compactThreshold * 4 * 0.2);
       messages.splice(0, messages.length,

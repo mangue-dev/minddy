@@ -411,6 +411,9 @@ Exceptions, which need no dialog:
     `ease-in-out`. Something that follows the pointer is not eased while held.
   - Springs are critically damped: everyday interface motion does not
     overshoot.
+  - A closing animation of a height ends with `forwards`: Radix removes the
+    content a moment later, and without it the content shows again at its full
+    height for one frame.
   - A button sinks to 0.97 while pressed under a coarse pointer only; a fine
     pointer already has hover.
   - A live conversation never jumps. Text being written flows at a steady pace

@@ -449,10 +449,10 @@ describe("repairRejectedAiChatBody", () => {
 });
 
 describe("repairRejectedAiChatBody — mandatory reasoning", () => {
-  it("replays a refused disable at the model's own default", () => {
+  it("replays a refused disable at the lowest effort OpenRouter takes, or at the model's default elsewhere", () => {
     const openRouter = JSON.stringify({ model: "m", reasoning: { enabled: false } });
     expect(JSON.parse(repairRejectedAiChatBody(openRouter, "Reasoning is mandatory for this endpoint and cannot be disabled.")!))
-      .toEqual({ model: "m" });
+      .toEqual({ model: "m", reasoning: { effort: "low" } });
     const gemini = JSON.stringify({ model: "gemini-3-pro", reasoning_effort: "none" });
     expect(JSON.parse(repairRejectedAiChatBody(gemini, "Reasoning cannot be turned off for this model")!))
       .toEqual({ model: "gemini-3-pro" });

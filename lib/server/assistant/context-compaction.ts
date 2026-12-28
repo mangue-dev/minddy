@@ -55,8 +55,27 @@ const MESSAGE_OVERHEAD_CHARS = 16;
 const TRANSCRIPT_TOOL_RESULT_CHARS = 3_000;
 const TRANSCRIPT_TOOL_ARGUMENT_CHARS = 600;
 const TRANSCRIPT_MAX_CHARS = 240_000;
-const SUMMARY_MAX_OUTPUT_TOKENS = 3_000;
+/**
+ * The summary itself takes about 2,000 tokens, but a model that must reason
+ * counts its reasoning here too: at 3,000 it could spend the whole ceiling and
+ * return no summary (MIN-1385). Only generated tokens are billed.
+ */
+const SUMMARY_MAX_OUTPUT_TOKENS = 8_192;
 const SUMMARY_TIMEOUT_MS = 60_000;
+
+/** Model calls to let pass after a first failed compaction, doubled at each new failure. */
+const COMPACTION_RETRY_ROUNDS = 2;
+const COMPACTION_RETRY_MAX_ROUNDS = 16;
+
+/**
+ * How many model calls go by before a compaction is tried again after
+ * `failures` in a row. The history barely changes between two calls, so an
+ * immediate retry sends the same long transcript and mostly fails the same way
+ * (MIN-1385: up to eight paid attempts in four minutes).
+ */
+export function compactionRetryRounds(failures: number): number {
+  return Math.min(COMPACTION_RETRY_ROUNDS * 2 ** (failures - 1), COMPACTION_RETRY_MAX_ROUNDS);
+}
 
 /** `app_config` key of the small model that writes summaries on the instance's key. */
 const SUMMARY_MODEL_KEY = "conversation_title_model";
@@ -276,7 +295,7 @@ export async function summarizeForCompaction(input: {
         ],
         maxOutputTokens: SUMMARY_MAX_OUTPUT_TOKENS,
         // A mechanical summary: reasoning would only be cost (MIN-1001).
-        // `fetchAiChat` replays without the field on a model that must reason.
+        // `fetchAiChat` replays at the lowest effort on a model that must reason.
         reasoning: { enabled: false },
       }),
       "Numo (minddy)",

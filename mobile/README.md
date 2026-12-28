@@ -351,6 +351,13 @@ both in `push_subscriptions` and sends to the matching gateway with the iOS
 app's topic (`lib/server/push/apns.ts`). The macOS app's APNs key is
 team-scoped and serves both apps.
 
+An APNs key is created for the Production environment, for Sandbox, or for
+both, and a push to the other gateway is refused with a 403. minddy Cloud's
+key covers Production only, so an app run from Xcode gets no push from
+`www.minddy.app`: use a TestFlight build, or a server whose key covers
+Sandbox. `[push/apns] delivery_failed` in the server log carries APNs's reason
+(`BadEnvironmentKeyIdInToken` in this case), the app and the gateway.
+
 A notification carries the path of what it is about. A tap opens it on the
 selected server; when the tap launched the app, that path replaces the entry
 page. While the app is in front, notifications still show as banners.

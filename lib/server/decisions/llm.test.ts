@@ -136,13 +136,22 @@ describe("runLlmDecision — Smart Fill generation", () => {
     expect(forcedToolCallMock).toHaveBeenCalledWith(
       "reasoning-model", "s", "u", "fill_issue", {},
       expect.objectContaining({
-        maxTokens: 2_048, reasoning: "low", preferNonReasoning: true, timeoutMs: 20_000,
+        maxTokens: 4_096, reasoning: "low", preferNonReasoning: true, timeoutMs: 20_000,
         record: expect.objectContaining({ feature: "smart_fill", ...context }),
       }),
     );
     expect(answers?.priority?.value).toBe("high");
     expect(answers?.effort?.value).toBe("m");
     expect(answers?.category_ids?.value).toEqual(["cat-a"]);
+  });
+
+  it("leaves every decision room for a model that must reason (MIN-1392)", async () => {
+    forcedToolCallMock.mockResolvedValue({});
+    const useCases = ["smart_assign", "feedback_review", "issue_relations", "numo_wake"] as const;
+    for (const useCase of useCases) {
+      await runLlmDecision({ ...SPEC, useCase, questions: [] } as DecisionSpec, { runId: "r", billTo: { userId: "u" } });
+    }
+    expect(forcedToolCallMock.mock.calls.map((call) => call[5].maxTokens)).toEqual(useCases.map(() => 4_096));
   });
 
   it("runs on the provider and model the account chose for decisions with the language model (MIN-980)", async () => {

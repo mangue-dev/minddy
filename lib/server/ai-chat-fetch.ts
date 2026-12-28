@@ -123,6 +123,100 @@ async function fetchOpenAiResponses(
   return toResponsesChatResponse(response, body.stream === true);
 }
 
+/** Waits before each new try of a rate-limited call, unless the provider names its own. */
+const RATE_LIMIT_DELAYS_MS = [1_500, 4_000];
+/** A provider asking for a longer wait is not retried: the caller has a deadline. */
+const RATE_LIMIT_MAX_WAIT_MS = 10_000;
+
+/** How long to wait before trying a 429 again, or `null` when waiting cannot help. */
+async function rateLimitWaitMs(response: Response, delayMs: number): Promise<number | null> {
+  if (response.status !== 429) return null;
+  // OpenAI answers 429 for an account out of credit too.
+  if (/insufficient_quota/.test(await response.clone().text().catch(() => ""))) return null;
+  const header = response.headers.get("retry-after");
+  if (!header) return delayMs;
+  const seconds = Number(header);
+  const asked = Number.isFinite(seconds) ? seconds * 1_000 : Date.parse(header) - Date.now();
+  if (!Number.isFinite(asked)) return delayMs;
+  return asked > RATE_LIMIT_MAX_WAIT_MS ? null : Math.max(asked, delayMs);
+}
+
+/** Waits, or rejects with the signal's reason as an aborted request would. */
+function waitUnlessAborted(ms: number, signal: AbortSignal | null | undefined): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal!.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+interface ChatFetchResult { response: Response; model: string }
+
+type ChatFetchInit = Pick<RequestInit, "signal"> & {
+  /** The conversation or run this call belongs to (OpenCode Go session header). */
+  sessionId?: string | null;
+};
+
+/**
+ * One chat call, whatever the provider, with the refusals that can pass
+ * handled in one place:
+ *
+ * - a rate limit (429) is tried again twice after a short wait (MIN-1385), then
+ *   once on the role's built-in model. An upstream limit belongs to one
+ *   model's provider, so another model answers when waiting did not help;
+ * - a configured model OpenRouter no longer serves (MIN-1193) runs on the
+ *   built-in model at once.
+ *
+ * Only the final refusal is logged and reported.
+ */
+export async function fetchAiChat(
+  runtime: ResolvedAiRuntime,
+  model: string,
+  requestFor: (model: string) => AiChatRequest,
+  title: string,
+  logPrefix: string,
+  init?: ChatFetchInit,
+): Promise<ChatFetchResult> {
+  // One id for every attempt of this call, so a replay stays in the session.
+  const attemptInit = { ...init, sessionId: init?.sessionId || crypto.randomUUID() };
+  const attempt = (attemptModel: string) =>
+    sendAiChat(runtime, attemptModel, requestFor, title, logPrefix, attemptInit);
+
+  let result = await attempt(model);
+  for (const delayMs of RATE_LIMIT_DELAYS_MS) {
+    const waitMs = await rateLimitWaitMs(result.response, delayMs);
+    if (waitMs === null) break;
+    try {
+      await waitUnlessAborted(waitMs, init?.signal);
+    } catch (aborted) {
+      // The caller's deadline passed while waiting: the rate limit is why.
+      await reportFailedChat(runtime, result, logPrefix);
+      throw aborted;
+    }
+    result = await attempt(result.model);
+  }
+
+  const fallback = builtInReplacement(runtime, model, result);
+  if (fallback) {
+    if (result.response.status === 404) {
+      // The configured model is gone: report it, so the outage stays visible.
+      await reportFailedChat(runtime, result, logPrefix);
+      console.warn(`${logPrefix} ${result.model} is no longer served, running on ${fallback}`);
+    } else {
+      console.warn(`${logPrefix} ${result.model} is rate limited, running on ${fallback}`);
+    }
+    result = await attempt(fallback);
+  }
+  return reportFailedChat(runtime, result, logPrefix);
+}
+
 /**
  * Fetch chat OpenAI-compatible, with the particularities of the provider resolved.
  *
@@ -133,21 +227,16 @@ async function fetchOpenAiResponses(
  * GPT-5.6 / GPT-6 Sol-Luna function tools + reasoning couple refused by Chat
  * Completions. No other 400 is replayed.
  */
-export async function fetchAiChat(
+async function sendAiChat(
   runtime: ResolvedAiRuntime,
   model: string,
   requestFor: (model: string) => AiChatRequest,
   title: string,
   logPrefix: string,
-  init?: Pick<RequestInit, "signal"> & {
-    /** The conversation or run this call belongs to (OpenCode Go session header). */
-    sessionId?: string | null;
-  },
-): Promise<{ response: Response; model: string }> {
+  init: ChatFetchInit & { sessionId: string },
+): Promise<ChatFetchResult> {
   const endpoint = chatCompletionsUrl(runtime.baseUrl);
-  const { sessionId, ...fetchInit } = init ?? {};
-  // One id for every attempt of this call, so a replay stays in the session.
-  const session = sessionId || crypto.randomUUID();
+  const { sessionId, ...fetchInit } = init;
   const request = (attemptModel: string): RequestInit => {
     const body = translateAiChatRequest(
       { ...requestFor(attemptModel), model: attemptModel },
@@ -158,91 +247,61 @@ export async function fetchAiChat(
       headers: {
         Authorization: `Bearer ${runtime.apiKey}`,
         "Content-Type": "application/json",
-        ...aiChatProviderHeaders(runtime.provider, title, session),
+        ...aiChatProviderHeaders(runtime.provider, title, sessionId),
       },
       body: JSON.stringify(body),
       ...fetchInit,
     };
   };
+  const http = (url: string, options: RequestInit) =>
+    fetchAiProvider(runtime.provider, url, options);
   if (runtime.provider === "openrouter") {
-    const openRouter = (attemptModel: string) => fetchOpenRouterWithSuffixFallback(
-      endpoint,
-      attemptModel,
-      request,
-      logPrefix,
-      (url, options) => fetchAiProvider(runtime.provider, url, options),
-    );
-    let result = await openRouter(model);
-    if (servesNoLonger(runtime, model, result)) {
-      // The configured model is gone (MIN-1193): report it, so the outage
-      // stays visible, then run the role's built-in model instead.
-      await reportFailedChat(runtime, result, logPrefix);
-      console.warn(`${logPrefix} ${result.model} is no longer served, running on ${runtime.fallbackModel}`);
-      result = await openRouter(runtime.fallbackModel!);
-    }
+    const result = await fetchOpenRouterWithSuffixFallback(endpoint, model, request, logPrefix, http);
     // The same documented repairs as every other provider (a refused ceiling
     // alias, an "off" sent to a model that must reason, a forced tool choice
     // refused by the endpoint the request was routed to).
-    const repaired = await retryRejectedChatRequest(
-      endpoint,
-      result.response,
-      request(result.model),
-      (url, options) => fetchAiProvider(runtime.provider, url, options),
-    );
-    const final = { response: repaired, model: result.model };
-    if (!final.response.ok && runtime.managedKeyOwner) {
+    const response = await retryRejectedChatRequest(endpoint, result.response, request(result.model), http);
+    if (!response.ok && runtime.managedKeyOwner) {
       await handleManagedKeyRejection(
         runtime,
-        final.response.status,
-        await final.response.clone().text().catch(() => ""),
+        response.status,
+        await response.clone().text().catch(() => ""),
       );
     }
-    return reportFailedChat(runtime, final, logPrefix);
+    return { response, model: result.model };
   }
-  const http = (url: string, options: RequestInit) =>
-    fetchAiProvider(runtime.provider, url, options);
   if (runtime.provider === "anthropic") {
     await ensureClaudeCapabilities(runtime, model);
-    return reportFailedChat(runtime, {
-      response: await fetchAnthropicMessages(runtime, request(model), http),
-      model,
-    }, logPrefix);
+    return { response: await fetchAnthropicMessages(runtime, request(model), http), model };
   }
   if (runtime.provider === "openai" && usesOpenAiResponses(model)) {
-    return reportFailedChat(runtime, {
-      response: await fetchOpenAiResponses(runtime, request(model), http),
-      model,
-    }, logPrefix);
+    return { response: await fetchOpenAiResponses(runtime, request(model), http), model };
   }
   const firstRequest = request(model);
-  const firstResponse = await http(endpoint, firstRequest);
-  return reportFailedChat(runtime, {
-    response: await retryRejectedChatRequest(
-      endpoint,
-      firstResponse,
-      firstRequest,
-      http,
-    ),
+  return {
+    response: await retryRejectedChatRequest(endpoint, await http(endpoint, firstRequest), firstRequest, http),
     model,
-  }, logPrefix);
+  };
 }
 
 /**
- * OpenRouter answers 404 when it serves no endpoint for the requested model:
- * a withdrawn `:free` variant ("This model is unavailable for free"), a
- * retired id, a routing shortcut no provider honours. Only the configured
- * model is replayed, never another model a caller chose for one request, and
- * only once: the built-in model itself failing is reported as is.
+ * The built-in model to run instead, or `null` when this refusal has none.
+ * OpenRouter answers 404 when it serves no endpoint for the requested model: a
+ * withdrawn `:free` variant ("This model is unavailable for free"), a retired
+ * id, a routing shortcut no provider honours; and 429 when the model's own
+ * provider limits it. Only the configured model is replaced, never another
+ * model a caller chose for one request, and only once: the built-in model
+ * itself failing is reported as is.
  */
-function servesNoLonger(
+function builtInReplacement(
   runtime: ResolvedAiRuntime,
   model: string,
-  result: { response: Response; model: string },
-): boolean {
+  result: ChatFetchResult,
+): string | null {
   const fallback = runtime.fallbackModel;
-  if (!fallback || result.response.ok || result.response.status !== 404) return false;
-  if (stripModelSuffix(model) !== stripModelSuffix(runtime.model)) return false;
-  return stripModelSuffix(result.model) !== fallback;
+  if (!fallback || (result.response.status !== 404 && result.response.status !== 429)) return null;
+  if (stripModelSuffix(model) !== stripModelSuffix(runtime.model)) return null;
+  return stripModelSuffix(result.model) === fallback ? null : fallback;
 }
 
 /**
@@ -251,9 +310,9 @@ function servesNoLonger(
  */
 async function reportFailedChat(
   runtime: ResolvedAiRuntime,
-  result: { response: Response; model: string },
+  result: ChatFetchResult,
   logPrefix: string,
-): Promise<{ response: Response; model: string }> {
+): Promise<ChatFetchResult> {
   if (!result.response.ok) {
     reportProviderError(
       await providerErrorFromResponse(runtime.provider, result.model, result.response),

@@ -79,11 +79,8 @@ async function sendToSubscription(
   payload: PushPayload
 ): Promise<PushSendOutcome> {
   if (sub.transport === "apns") {
-    const response = await sendApnsNotification(
-      sub.endpoint,
-      payload,
-      apnsTarget(sub.apns_platform, sub.apns_environment),
-    );
+    const target = apnsTarget(sub.apns_platform, sub.apns_environment);
+    const response = await sendApnsNotification(sub.endpoint, payload, target);
     if (response.status === 200) {
       await service
         .from("push_subscriptions")
@@ -99,9 +96,12 @@ async function sendToSubscription(
       await service.from("push_subscriptions").delete().eq("id", sub.id);
       return "gone";
     }
-    console.error(
-      "[push/apns] delivery_failed", { status: response.status }
-    );
+    // The reason separates a refused device from a refused key (MIN-1390):
+    // `BadEnvironmentKeyIdInToken` says the APNs key does not cover the
+    // gateway of this device's build. The row stays: the device is fine.
+    console.error("[push/apns] delivery_failed", {
+      status: response.status, reason: response.reason, ...target,
+    });
     await incrementFailureCount(service, sub.id);
     return "failed";
   }

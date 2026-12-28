@@ -526,6 +526,95 @@ describe("a model OpenRouter no longer serves (MIN-1193)", () => {
   });
 });
 
+describe("a rate-limited call (MIN-1385)", () => {
+  const CONFIGURED = "mistralai/mistral-5-flash";
+  const BUILT_IN = "deepseek/deepseek-v4-flash";
+  const limited = (headers?: Record<string, string>) => new Response(JSON.stringify({
+    error: { message: "Provider returned error", code: 429 },
+  }), { status: 429, headers });
+  const ok = () => new Response(JSON.stringify({ choices: [] }), { status: 200 });
+  const shared = {
+    apiKey: "platform-key", mode: "platform" as const, provider: "openrouter" as const,
+    baseUrl: "https://openrouter.ai/api/v1", model: CONFIGURED,
+    requestProfile: { outputTokenField: "max_tokens" as const },
+  };
+  const sentModels = () => safeFetchResponse.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).model);
+  const chat = (runtime: Parameters<typeof fetchAiChat>[0], signal?: AbortSignal) =>
+    fetchAiChat(runtime, CONFIGURED, (model) => ({ model, messages: [] }), "t", "[t]", { signal });
+  let errors: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    safeFetchResponse.mockReset();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    errors.mockClear();
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("waits, then tries the same model again without reporting a failure", async () => {
+    safeFetchResponse.mockResolvedValueOnce(limited()).mockResolvedValueOnce(ok());
+    const call = chat(shared);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sentModels()).toEqual([CONFIGURED]);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect((await call).response.status).toBe(200);
+    expect(sentModels()).toEqual([CONFIGURED, CONFIGURED]);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("runs the role's built-in model when the limit outlasts the waits", async () => {
+    safeFetchResponse.mockImplementation(async (_url, init) =>
+      JSON.parse(String(init?.body)).model === CONFIGURED ? limited() : ok());
+    const call = chat({ ...shared, fallbackModel: BUILT_IN });
+    await vi.runAllTimersAsync();
+    expect(await call).toMatchObject({ model: BUILT_IN, response: { status: 200 } });
+    expect(sentModels()).toEqual([CONFIGURED, CONFIGURED, CONFIGURED, BUILT_IN]);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("returns and reports the refusal once when no other model is allowed", async () => {
+    safeFetchResponse.mockImplementation(async () => limited());
+    const call = chat(shared);
+    await vi.runAllTimersAsync();
+    expect((await call).response.status).toBe(429);
+    expect(sentModels()).toHaveLength(3);
+    expect(errors).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows Retry-After, and does not wait for a delay no caller can afford", async () => {
+    safeFetchResponse.mockResolvedValueOnce(limited({ "retry-after": "6" })).mockResolvedValueOnce(ok());
+    const call = chat(shared);
+    await vi.advanceTimersByTimeAsync(5_900);
+    expect(sentModels()).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect((await call).response.status).toBe(200);
+
+    safeFetchResponse.mockReset().mockImplementation(async () => limited({ "retry-after": "3600" }));
+    expect((await chat(shared)).response.status).toBe(429);
+    expect(sentModels()).toHaveLength(1);
+  });
+
+  it("does not try again an account that is out of credit", async () => {
+    safeFetchResponse.mockImplementation(async () =>
+      new Response(JSON.stringify({ error: { code: "insufficient_quota" } }), { status: 429 }));
+    expect((await chat(shared)).response.status).toBe(429);
+    expect(sentModels()).toHaveLength(1);
+  });
+
+  it("stops waiting when the caller gives up, and says why", async () => {
+    safeFetchResponse.mockImplementation(async () => limited());
+    const caller = new AbortController();
+    const call = chat(shared, caller.signal);
+    const rejected = expect(call).rejects.toMatchObject({ name: "AbortError" });
+    await vi.advanceTimersByTimeAsync(500);
+    caller.abort();
+    await rejected;
+    expect(sentModels()).toHaveLength(1);
+    expect(errors).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("fetchAiChat native transports (MIN-979)", () => {
   beforeEach(() => safeFetchResponse.mockReset());
 
