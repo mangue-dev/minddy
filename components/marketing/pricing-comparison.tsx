@@ -1,9 +1,9 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import {
   BILLING_PLANS, annualFreeMonths, usageMultiplierVsFree,
   type BillingPlan, type PlanPrices,
 } from "@/lib/billing-plans";
-import { planStorageGb } from "@/lib/plan-features";
+import { formatStorageSize } from "@/lib/storage-usage";
 import { cn } from "@/lib/utils";
 import { SECTION_TITLE, TEXT } from "./landing-layout";
 
@@ -21,7 +21,7 @@ const PLAN_LABEL_KEYS = { free: "planFree", cloud: "planCloud" } as const;
 
 /** What differs between the plans, read from the billing model, then what does not. */
 export async function PricingComparison({ prices }: { prices: PlanPrices }) {
-  const [t, tb] = await Promise.all([getTranslations("Pricing"), getTranslations("Billing")]);
+  const [t, tb, locale] = await Promise.all([getTranslations("Pricing"), getTranslations("Billing"), getLocale()]);
   const quantity = (value: number | null) => (value === null ? t("unlimited") : String(value));
   const freeMonths = annualFreeMonths(prices);
   const rows: { key: "projects" | "issues" | "members" | "usage" | "storage" | "annual"; value: (plan: BillingPlan) => string | null }[] = [
@@ -29,7 +29,7 @@ export async function PricingComparison({ prices }: { prices: PlanPrices }) {
     { key: "issues", value: (plan) => quantity(plan.maxIssuesPerProject) },
     { key: "members", value: (plan) => quantity(plan.maxMembersPerProject) },
     { key: "usage", value: (plan) => `${usageMultiplierVsFree(plan)}×` },
-    { key: "storage", value: (plan) => t("storageAmount", { n: planStorageGb(plan) }) },
+    { key: "storage", value: (plan) => formatStorageSize(plan.maxStorageBytes, locale) },
     {
       key: "annual",
       value: (plan) => (plan.id === "free" ? null : freeMonths === null ? tb("included") : tb("yearlySavings", { count: freeMonths })),
@@ -44,7 +44,7 @@ export async function PricingComparison({ prices }: { prices: PlanPrices }) {
           <table className="w-full table-fixed text-left text-base font-medium lg:text-[17px]">
             <colgroup>
               <col className="w-[47%] lg:w-[34%]" />
-              <col className="w-[20%] lg:w-[34%]" />
+              <col className="w-[22%] lg:w-[34%]" />
               <col />
             </colgroup>
             <thead>

@@ -62,9 +62,9 @@ describe("storagePercent", () => {
 });
 
 describe("formatStorageSize", () => {
-  it("reads a full Cloud quota as the 100 GB the plan promises", () => {
-    expect(formatStorageSize(100 * GIB, "en")).toBe("100 GB");
-    expect(formatStorageSize(GIB, "en")).toBe("1 GB");
+  it("reads a full quota as the size the plan promises", () => {
+    expect(formatStorageSize(10 * GIB, "en")).toBe("10 GB");
+    expect(formatStorageSize(500 * 1024 ** 2, "en")).toBe("500 MB");
   });
 
   it("keeps one decimal below ten and none above", () => {

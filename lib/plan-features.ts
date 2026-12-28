@@ -1,6 +1,7 @@
 import type { useTranslations } from "next-intl";
 
 import { usageMultiplierVsFree, type BillingPlan } from "@/lib/billing-plans";
+import { formatStorageSize } from "@/lib/storage-usage";
 
 /**
  * The feature lines of a plan, derived from the fields of `BILLING_PLANS` —
@@ -17,14 +18,8 @@ import { usageMultiplierVsFree, type BillingPlan } from "@/lib/billing-plans";
  * its values, which makes the label mute on the screen instead of breaking the build. */
 export type PlanFeatureTranslator = ReturnType<typeof useTranslations<"Billing">>;
 
-const BYTES_PER_GB = 1024 * 1024 * 1024;
-
-export function planStorageGb(plan: BillingPlan): number {
-  return plan.maxStorageBytes / BYTES_PER_GB;
-}
-
 /** What the plans differ in: the AI budget and the quantities. */
-export function planLimitLabels(plan: BillingPlan, t: PlanFeatureTranslator): string[] {
+export function planLimitLabels(plan: BillingPlan, t: PlanFeatureTranslator, locale: string): string[] {
   return [
     plan.id === "free"
       ? t("featureBaseUsage")
@@ -42,13 +37,13 @@ export function planLimitLabels(plan: BillingPlan, t: PlanFeatureTranslator): st
       ? t("featureUnlimitedMembers")
       : t("featureMaxMembers", { n: plan.maxMembersPerProject }),
     // Storage is counted on the project owner's plan (MIN-348).
-    t("featureStorage", { n: planStorageGb(plan) }),
+    t("featureStorage", { size: formatStorageSize(plan.maxStorageBytes, locale) }),
   ];
 }
 
-export function planFeatureLabels(plan: BillingPlan, t: PlanFeatureTranslator): string[] {
+export function planFeatureLabels(plan: BillingPlan, t: PlanFeatureTranslator, locale: string): string[] {
   return [
-    ...planLimitLabels(plan, t),
+    ...planLimitLabels(plan, t, locale),
     // Every current plan offers provider keys for compatible AI features.
     ...(plan.allowAgents ? [t("featureByok")] : []),
   ];

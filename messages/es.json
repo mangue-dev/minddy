@@ -522,7 +522,7 @@
     "featureByok": "BYOK",
     "featureMaxMembers": "{n} invitados por proyecto",
     "featureUnlimitedMembers": "Invitados ilimitados",
-    "featureStorage": "{n} GB de almacenamiento de archivos",
+    "featureStorage": "{size} de almacenamiento de archivos",
     "storageTitle": "Almacenamiento",
     "storageSubtitle": "Los archivos y los datos de los proyectos de los que eres propietario, contados en el almacenamiento incluido en tu plan.",
     "storageUsedOf": "{used} de {limit} en uso",
@@ -7393,7 +7393,6 @@
     "includedTitle": "Incluido en ambos planes",
     "unlimited": "Sin límite",
     "row_storage": "Archivos",
-    "storageAmount": "{n} GB",
     "group_projects": "Proyectos",
     "group_pages": "Páginas",
     "group_apps": "Aplicaciones",
@@ -7848,7 +7847,7 @@
     "row_account": "Para participar",
     "minddy_account": "Una dirección de correo",
     "row_storage": "Almacenamiento",
-    "minddy_storage": "{freeStorage} GB gratis, {cloudStorage} GB en minddy Cloud"
+    "minddy_storage": "{freeStorage} gratis, {cloudStorage} en minddy Cloud"
   },
   "DownloadMobile": {
     "metaTitle": "Instala minddy en iPhone, iPad y Android",

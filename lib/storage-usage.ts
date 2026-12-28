@@ -71,9 +71,9 @@ export function storagePercent(bytes: number, limitBytes: number): number {
 const UNITS = ["kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
 
 /**
- * A stored size in the units of the plan: the plan card promises "100 GB" for
- * 100 × 1024³ bytes, so sizes divide by 1024 here and a full quota reads
- * "100 GB of 100 GB".
+ * A stored size in the units of the plan: the plan card promises "10 GB" for
+ * 10 × 1024³ bytes, so sizes divide by 1024 here and a full quota reads
+ * "10 GB of 10 GB".
  */
 export function formatStorageSize(bytes: number, locale: string): string {
   let value = Number.isFinite(bytes) && bytes > 0 ? bytes / 1024 : 0;

@@ -109,7 +109,7 @@ export function PricingPlans({ prices, headingLevel = 3, header }: {
                   <li className="flex items-center gap-2"><McpLogo size={22} className="mx-[3px] shrink-0 @[30rem]:mx-0" aria-hidden />MCP</li>
                 </ul>
                 <ul className="mt-6 space-y-3 text-base font-medium lg:mt-7 lg:text-[17px]">
-                  {planLimitLabels(plan, t).map((label) => (
+                  {planLimitLabels(plan, t, locale).map((label) => (
                     <li key={label} className="flex items-start gap-3">
                       <HugeiconsIcon icon={Tick02Icon} className="mt-[3px] size-[18px] shrink-0" aria-hidden />
                       {label}
