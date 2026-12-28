@@ -36,6 +36,10 @@ vi.mock("@/lib/server/api-key-actors", () => ({
 vi.mock("@/lib/server/issue-event-store", async (original) => ({
   ...await original<typeof import("@/lib/server/issue-event-store")>(), readIssueEvents,
 }));
+vi.mock("@/lib/server/issue-reads", async (original) => ({
+  ...await original<typeof import("@/lib/server/issue-reads")>(),
+  getIssue: async () => ({ issue: { id: "issue-7", number: 7 }, comments: [], sub_issues: [], relations: [] }),
+}));
 vi.mock("@/lib/server/feedback/team-queries", async (original) => ({
   ...await original<typeof import("@/lib/server/feedback/team-queries")>(),
   listFeedbackForObjective: async () => [{ id: "fb-1", title: "Faster exports", votes: 3 }],
@@ -193,6 +197,32 @@ describe("MCP read tool outputs", () => {
     const result = await handlers.get("minddy_get_objective")!({ project_id: "project-1", objective_id: objectiveId }, {});
     expect(result.isError).not.toBe(true);
     expect(result.content[0].text).toMatchInlineSnapshot(`"{"linked_feedback":[{"id":"fb-1","title":"Faster exports","votes":3}],"objective":{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","project_id":"project-1","name":"Release","description":"Ship it","status":"in_progress","lead_user_id":"user-2","target_date":"2026-12-01","created_at":"2026-10-01T00:00:00Z","lead_name":"Léa","progress":{"done":1,"total":2,"percent":50},"resources":[{"id":"a2","kind":"link","url":"https://example.com/own","title":"Own"}]},"issues":[{"id":"issue-7","identifier":"MIN-7","title":"Prepare","status":"done","priority":"high","effort":"m","assignee_id":"user-1","assignee_name":"Camille"},{"id":"issue-8","identifier":"MIN-8","title":"Ship","status":"todo","priority":"none","effort":null,"assignee_id":null,"assignee_name":null}],"relations":[{"relation":"blocked_by","objective_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","name":"Foundation","status":"planned","lead_user_id":null},{"relation":"related","issue_id":"issue-8","identifier":"MIN-8","title":"Ship","status":"todo"}],"comments":[{"id":"c1","author":"Léa","body":"Scope is frozen","parent_id":null,"created_at":"2026-10-20T10:00:00Z","resources":[{"id":"a1","kind":"link","url":"https://example.com/spec","title":"Spec"}]},{"id":"c2","author":"Numo","body":"Noted","parent_id":"c1","created_at":"2026-10-20T11:00:00Z"},{"id":"c3","author":"Claude Code (mcp)","body":"Pushed","parent_id":null,"created_at":"2026-10-20T12:00:00Z"}],"activity":[{"actor":"Léa","type":"updated","field":"status","from_value":"planned","to_value":"in_progress","created_at":"2026-10-19T09:00:00Z"}]}"`);
+  });
+
+  it.each([
+    ["minddy_get_objective", { project_id: "project-1", objective_id: objectiveId }],
+    ["minddy_get_issue", { issue: "MIN-7", include: ["activity"] }],
+  ])("credits automated writes in the activity of %s, not the member whose id they carry", async (tool, args) => {
+    const event = { type: "updated", field: "status", from_value: "in_progress", to_value: "in_review",
+      actor_id: "user-1", created_at: "2026-10-19T09:00:00Z" };
+    // Newest first, as the store returns them.
+    readIssueEvents.mockResolvedValue({
+      data: [
+        { ...event, id: "e7" },
+        { ...event, id: "e6", via_assistant: true },
+        { ...event, id: "e5", via_automation: true, via_assistant: true },
+        { ...event, id: "e4", via_smart_assign: true },
+        { ...event, id: "e3", via_smart_fill: true },
+        { ...event, id: "e2", forge_sync: "gitlab" },
+        { ...event, id: "e1", forge_sync: "github" },
+      ],
+      error: null,
+    });
+    const result = await handlers.get(tool)!(args, {});
+    expect(result.isError).not.toBe(true);
+    const { activity } = JSON.parse((result.content[0] as { text: string }).text) as { activity: Array<{ actor: string }> };
+    expect(activity.map(({ actor }) => actor)).toEqual(
+      ["GitHub (sync)", "GitLab (sync)", "Smart Fill", "Smart Fill", "Automation", "Numo", "Camille"]);
   });
 
   it("keeps the minddy_get_objective errors", async () => {
