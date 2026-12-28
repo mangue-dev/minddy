@@ -14,6 +14,8 @@ import { minddyToolCall } from "@/components/code-agent/minddy-tool-call";
  */
 export function publishedResult(item: ToolCallItem): WorkflowResult | null {
   if (item.status !== "complete" || item.success === false) return null;
+  // The arguments name the tool: most calls are not worth reading them for.
+  if (!item.arguments?.includes("publish_result")) return null;
   const tool = codeToolOf(item);
   const call = minddyToolCall(item, tool);
   if (call?.name !== "publish_result" || tool?.kind !== "mcp") return null;

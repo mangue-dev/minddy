@@ -555,9 +555,9 @@ function UserMessage({ message }: { message: AssistantMessage }) {
  * the last one; on a long session that saturated the main thread.
  *
  * It only works if the props keep their identity between renders:
- * `message` and `toolCallResults` come from a `useMemo` on the events
- * (stable until an event arrives), and `onSeedCreated` must be a stable
- * callback on the caller's side.
+ * a `message` stays the same object while it does not change, a host whose
+ * `toolCallResults` change with each event passes them only to a message with
+ * calls, and `onSeedCreated` must be a stable callback on the caller's side.
  */
 export const ChatMessage = memo(function ChatMessage({
   message,

@@ -27,7 +27,7 @@ export function mergeCodeEvents(current: readonly CodeEvent[], incoming: readonl
   const known = new Set(current.map((event) => event.seq));
   const added = incoming.filter((event) => !known.has(event.seq));
   if (added.length === 0) return current as CodeEvent[];
-  const merged = orderedCodeEvents([...current, ...added]);
+  const merged = [...orderedCodeEvents([...current, ...added])];
   const finished = new Set(merged.flatMap((event) => (event.type === "text" ? [event.messageId] : [])));
   return finished.size === 0
     ? merged

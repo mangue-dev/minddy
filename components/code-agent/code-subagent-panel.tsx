@@ -95,7 +95,7 @@ function SubagentConversation({ view, running, capabilities, waitsForPerson, onB
     if (replies.hiddenBubbleIds.has(message.id)) return null;
     if (isCodeError(message) && message.content) return <CodeErrorMessage key={message.id} text={message.content} />;
     return (
-      <ChatMessage key={message.id} message={message} toolCallResults={results}
+      <ChatMessage key={message.id} message={message} toolCallResults={message.tool_calls?.length ? results : undefined}
         askUserAnswer={replies.byMessageId.get(message.id)} showCopyButton={false} />
     );
   };

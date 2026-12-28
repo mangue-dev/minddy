@@ -64,7 +64,8 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
       count: calls.length,
       active: toolCalls.some((call) => call.status === "running" && call.name !== CODE_APPROVAL_TOOL),
       toolCalls,
-      content: renderMessage({ ...message, content: null, tool_calls: calls }),
+      content: renderMessage(!message.content && calls.length === message.tool_calls?.length
+        ? message : { ...message, content: null, tool_calls: calls }),
     });
   };
 
@@ -81,7 +82,7 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
       work.push({
         key: `${message.id}-text`,
         kind: "text",
-        content: renderMessage({ ...message, tool_calls: [] }),
+        content: renderMessage(message.tool_calls?.length ? { ...message, tool_calls: [] } : message),
       });
     }
     let actions: AssistantToolCall[] = [];

@@ -29,6 +29,7 @@ const h = vi.hoisted(() => ({
   changeModel: vi.fn(async (_model: string | null, _effort: string | null) => {}),
   changeFast: vi.fn(async (_fast: boolean) => {}),
   commands: undefined as unknown,
+  drawn: [] as { message: unknown; toolCallResults: unknown }[],
 }));
 
 vi.mock("@/lib/use-code-session", () => ({ useCodeSession: () => h.controller }));
@@ -88,12 +89,15 @@ vi.mock("@/components/assistant/chat-message", async () => {
   const { ToolCallList } = await import("@/components/assistant/tool-call-display");
   const { toolCallItemsOf } = await import("@/lib/tool-call-view");
   return {
-    ChatMessage: ({ message, toolCallResults }: { message: AssistantMessage; toolCallResults?: Map<string, never> }) => (
-      <div data-message={message.role}>
-        {message.content ? <p>{message.content}</p> : null}
-        {message.tool_calls?.length ? <ToolCallList items={toolCallItemsOf(message.tool_calls, toolCallResults)} /> : null}
-      </div>
-    ),
+    ChatMessage: ({ message, toolCallResults }: { message: AssistantMessage; toolCallResults?: Map<string, never> }) => {
+      h.drawn.push({ message, toolCallResults });
+      return (
+        <div data-message={message.role}>
+          {message.content ? <p>{message.content}</p> : null}
+          {message.tool_calls?.length ? <ToolCallList items={toolCallItemsOf(message.tool_calls, toolCallResults)} /> : null}
+        </div>
+      );
+    },
   };
 });
 
@@ -176,6 +180,31 @@ describe("CodeChat", () => {
     { type: "turn_finished", turnId: "t1", reason: "done" },
     { type: "file_changed", path: "lib/a.ts", change: "modified", additions: 3, deletions: 1 },
   );
+
+  it("hands the messages an event did not change over as they were, so none is drawn again (MIN-1384)", async () => {
+    const list = events(
+      { type: "user_message", text: "First" }, { type: "turn_started", turnId: "t1" },
+      { type: "text", messageId: "m1", text: "Answer" }, { type: "turn_finished", turnId: "t1", reason: "done" },
+      { type: "user_message", text: "Second" }, { type: "turn_started", turnId: "t2" },
+      { type: "text", messageId: "m2", text: "Looking" },
+      { type: "tool_started", toolId: "c1", name: "Bash", tool: { kind: "command", command: "ls" } },
+      { type: "tool_finished", toolId: "c1", ok: true, output: "a.ts" },
+    );
+    const drawnWith = async (count: number) => {
+      h.controller = controller(list.slice(0, count), { busy: true, agentLive: true });
+      h.drawn.length = 0;
+      await render();
+      return new Map(h.drawn.filter(({ message }) => (message as AssistantMessage).content)
+        .map((props) => [(props.message as AssistantMessage).content, props]));
+    };
+    const before = await drawnWith(8);
+    const after = await drawnWith(9);
+    expect([...before.keys()].sort()).toEqual(["Answer", "First", "Looking", "Second"]);
+    for (const [content, props] of before) {
+      expect(after.get(content)?.message, content!).toBe(props.message);
+      expect(after.get(content)?.toolCallResults, content!).toBe(props.toolCallResults);
+    }
+  });
 
   describe("side chats (MIN-1279)", () => {
     const SIDE: CodeSession = { ...SESSION, id: "s1", title: "Why this way?", nativeSessionId: "n2", model: "haiku",
