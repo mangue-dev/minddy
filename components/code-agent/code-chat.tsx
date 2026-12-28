@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { useTranslations } from "next-intl";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
+import { ConversationHistory } from "@/components/ai-elements/conversation-history";
 import { AskUserCard } from "@/components/assistant/ask-user-card";
 import { AssistantContextBar } from "@/components/assistant/assistant-context-bar";
 import { ChatInput, type ChatInputContextAttachments, type ChatInputHandle } from "@/components/assistant/chat-input";
@@ -587,7 +588,7 @@ export function CodeChat({
               aria-live={working ? "off" : "polite"}
             >
               <ConversationContent className={cn(CODE_COLUMN, CODE_THREAD_SPACING)}>
-                {nodes}
+                <ConversationHistory conversationId={sessionId}>{nodes}</ConversationHistory>
               </ConversationContent>
               <ConversationScrollButton />
             </Conversation>

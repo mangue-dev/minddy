@@ -9,6 +9,7 @@ import { animate } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { useScrollFade } from "@/lib/use-scroll-fade";
+import { KeepPlaceContext } from "./conversation-history";
 import {
   createContext,
   useCallback,
@@ -155,8 +156,8 @@ export const Conversation = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
-  /** The message sent last: where the view rests on it, and whether it still does. */
-  const sent = useRef<{ top: number; first: boolean; held: boolean } | null>(null);
+  /** The message sent last: where the view rests on it, where it glides from, and whether it still does. */
+  const sent = useRef<{ top: number; from: number; first: boolean; held: boolean } | null>(null);
   const glide = useRef<{ stop: () => void } | null>(null);
   const blocksObserver = useRef<ResizeObserver | null>(null);
   /** The thread was just opened: `until` starts once it has something to show,
@@ -214,6 +215,27 @@ export const Conversation = ({
     return true;
   }, [reserve]);
 
+  /** What the last step left to correct (px): the browser rounds a scroll position, and there are many steps. */
+  const misplaced = useRef(0);
+  /** Earlier messages were mounted above `line` (conversation-history.tsx): what is read stays in place. */
+  const keepPlace = useCallback((line: Element, top: number) => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const view = scroller.getBoundingClientRect();
+    // Below what is read, they push nothing the reader looks at.
+    if (top > view.top + view.height / 2) return;
+    const place = top - misplaced.current;
+    const added = line.getBoundingClientRect().top - place;
+    // First the room under the message sent, or the scroll would stop short of
+    // it. A glide moves with the message, not by `added`: the browser may have
+    // made up for a part itself.
+    const before = sent.current?.top ?? 0;
+    reserve();
+    if (sent.current) sent.current.from += sent.current.top - before;
+    scroller.scrollTop += added;
+    misplaced.current = line.getBoundingClientRect().top - place;
+  }, [reserve]);
+
   const showEnd = useCallback(() => {
     release();
     blocksObserver.current?.disconnect();
@@ -247,7 +269,7 @@ export const Conversation = ({
     const message = content ? lastSentMessage(content) : null;
     if (!scroller || !content || !message) return showEnd();
     release();
-    sent.current = { top: 0, first, held: true };
+    sent.current = { top: 0, from: scroller.scrollTop, first, held: true };
     reserve();
     // What is above can still change height, such as the work of the turn
     // before, which folds as this message leaves.
@@ -257,7 +279,6 @@ export const Conversation = ({
       blocksObserver.current.observe(block);
       if (block === message.block) break;
     }
-    const from = scroller.scrollTop;
     if (first || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       scroller.scrollTop = sent.current.top;
       return;
@@ -266,7 +287,7 @@ export const Conversation = ({
       ...transitions.shell,
       onUpdate: (progress) => {
         // Read each time: the place to reach moves when a block above folds.
-        if (sent.current) scroller.scrollTop = from + (sent.current.top - from) * progress;
+        if (sent.current) scroller.scrollTop = sent.current.from + (sent.current.top - sent.current.from) * progress;
       },
       onComplete: () => {
         glide.current = null;
@@ -360,7 +381,7 @@ export const Conversation = ({
         role="log"
         {...props}
       >
-        {children}
+        <KeepPlaceContext.Provider value={keepPlace}>{children}</KeepPlaceContext.Provider>
       </div>
     </ConversationContext.Provider>
   );

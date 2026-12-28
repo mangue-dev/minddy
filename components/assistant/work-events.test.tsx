@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import type { WorkEvent } from "@/lib/work-event-groups";
+import { KeepPlaceContext } from "@/components/ai-elements/conversation-history";
 import { WorkEvents } from "./work-events";
 
 let host: HTMLDivElement;
@@ -26,8 +27,11 @@ const LONG = 60;
 const lines = (count: number): WorkEvent<ReactNode>[] => Array.from({ length: count }, (_, index) => ({
   key: `line-${index}`, kind: "text", content: <p>{index}</p>,
 }));
-const render = (events: WorkEvent<ReactNode>[], active: boolean) =>
-  act(async () => root.render(<WorkEvents events={events} active={active} />));
+const render = (events: WorkEvent<ReactNode>[], active: boolean, inConversation = false) => act(async () => root.render(
+  <KeepPlaceContext.Provider value={inConversation ? () => {} : null}>
+    <WorkEvents events={events} active={active} />
+  </KeepPlaceContext.Provider>,
+));
 const shown = () => [...host.querySelectorAll("p")].map((line) => Number(line.textContent));
 const upTo = (count: number) => Array.from({ length: count }, (_, index) => index);
 /** Each step schedules the next one, so time passes in small slices. */
@@ -67,4 +71,17 @@ it("shows a one-time credential at once, wherever it is in the turn", async () =
   events[LONG - 1].revealKey = "call-1";
   await render(events, false);
   expect(shown()).toEqual(upTo(LONG));
+});
+
+it("opens a running turn of a conversation on its last lines, and goes on once it ended", async () => {
+  await render(lines(LONG), true, true);
+  const [first] = shown();
+  expect(first).toBeGreaterThan(0);
+  expect(shown()).toEqual(upTo(LONG).slice(first));
+  // The next line comes at the end at once.
+  await render(lines(LONG + 1), true, true);
+  expect(shown().at(-1)).toBe(LONG);
+  await render(lines(LONG + 1), false, true);
+  await wait(1000);
+  expect(shown()).toEqual(upTo(LONG + 1));
 });

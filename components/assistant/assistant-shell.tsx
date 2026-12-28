@@ -48,6 +48,7 @@ import {
   ChatMessage,
   StreamingMessage,
 } from "@/components/assistant/chat-message";
+import { ConversationHistory } from "@/components/ai-elements/conversation-history";
 import { AskUserCard } from "@/components/assistant/ask-user-card";
 import { TurnLayout, WorkAccordion } from "@/components/assistant/work-accordion";
 import {
@@ -1036,7 +1037,7 @@ export const AssistantShell = forwardRef<
                        : "mx-auto w-full max-w-[calc(var(--content-width)+2rem)] gap-6 p-4 app-desktop:max-w-[calc(var(--content-width)+3rem)] app-desktop:p-6"
                    }
                  >
-                  {blocks.map((block) => {
+                  <ConversationHistory conversationId={state.conversationId}>{blocks.map((block) => {
                     if (block.kind === "message")
                       return renderMessage(block.message);
                     // A running turn that has a tool call is all work, its text
@@ -1191,7 +1192,7 @@ export const AssistantShell = forwardRef<
                         {watchCards}
                       </TurnLayout>
                     );
-                  })}
+                  })}</ConversationHistory>
 
                   {isGeneratingServer && (
                     <div className="flex items-center gap-2 py-2 text-sm text-muted-foreground">

@@ -2,9 +2,10 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import { Fragment, startTransition, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { itemsPerWindow, KeepPlaceContext, MountedItems, useMountedRange } from "@/components/ai-elements/conversation-history";
 import { cn } from "@/lib/utils";
 import { useSteadyValue } from "@/lib/use-steady-actions";
 import { groupWorkEvents, workEventsRevealKey, type WorkEvent } from "@/lib/work-event-groups";
@@ -93,49 +94,24 @@ function ActionGroup({
 /** The height (px) of the shortest line with the gap under it, a little rounded
  *  up: the composer takes some of the window. */
 const WORK_LINE_PITCH = 40;
-/** The lines a finished turn unfolds with: enough to fill the window, so that
- *  what comes later never pushes something in view. */
-const firstWorkLines = () => Math.ceil(window.innerHeight / WORK_LINE_PITCH);
-/** The lines each later step adds, few enough to fit between two frames. */
+/** The lines each later step mounts, few enough to fit between two frames. */
 const NEXT_WORK_LINES = 4;
 /** The accordion measures its height as it opens (220 ms, `CollapsibleContent`):
  *  a line that came during that animation would make its end jump. */
 const UNFOLD_MS = 250;
-const FRAME_MS = 16;
-
-/**
- * How many of a turn's lines are mounted. Each narration is a Markdown document,
- * so a long turn mounted at once froze the page for as long as it was long
- * (MIN-1376). The lines out of view follow in small steps instead.
- */
-function useMountedLines(total: number, gradual: boolean): number {
-  const [first] = useState(() => (gradual ? firstWorkLines() : Infinity));
-  const [mounted, setMounted] = useState(first);
-  // For good: a turn that ends keeps the lines it showed while it folds.
-  if (!gradual && mounted !== Infinity) setMounted(Infinity);
-  useEffect(() => {
-    if (mounted >= total) return;
-    const timer = setTimeout(
-      () => startTransition(() => setMounted((count) => count + NEXT_WORK_LINES)),
-      mounted === first ? UNFOLD_MS : FRAME_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [mounted, first, total]);
-  return mounted;
-}
+const WHOLE = { start: 0, end: Infinity };
 
 /** Action groups live inside the turn accordion, separated only by narration.
  *  A single action stays a plain line, thinking included: the reasoning row
- *  shimmers and counts by itself, so a step around it would only add a fold. */
-export function WorkEvents({ events, active }: {
-  events: WorkEvent<ReactNode>[];
-  /** The turn runs: its latest lines are the ones being read, so all of them show. */
-  active: boolean;
-}) {
-  const groups = groupWorkEvents(events);
+ *  shimmers and counts by itself, so a step around it would only add a fold.
+ *
+ *  A long turn mounts in steps: a finished one from its first lines, which it
+ *  unfolds on, a running one from its last, which the thread opens on. */
+export function WorkEvents({ events, active }: { events: WorkEvent<ReactNode>[]; /** The turn runs. */ active: boolean }) {
+  const inConversation = useContext(KeepPlaceContext) !== null;
   // A one-time credential shows at once, wherever it is in the turn.
-  const mounted = useMountedLines(groups.length, !active && !workEventsRevealKey(events));
-  return groups.slice(0, mounted).map((group) => {
+  const reveals = workEventsRevealKey(events) !== undefined;
+  const lines = useMemo(() => groupWorkEvents(events).map((group) => {
     const content = group.events.map((event) => (
       <Fragment key={event.key}>{event.content}</Fragment>
     ));
@@ -144,5 +120,14 @@ export function WorkEvents({ events, active }: {
     ) : (
       <Fragment key={group.key}>{content}</Fragment>
     );
-  });
+  }), [events]);
+  const [range, setRange] = useMountedRange(lines.length, () => {
+    if (reveals) return WHOLE;
+    if (!active) return { start: 0, end: itemsPerWindow(WORK_LINE_PITCH) };
+    return inConversation ? { start: Math.max(0, lines.length - itemsPerWindow(WORK_LINE_PITCH)), end: Infinity } : WHOLE;
+  }, { step: NEXT_WORK_LINES, delay: active ? undefined : UNFOLD_MS });
+  // The turn resumed while it unfolded: its latest lines are the ones being read.
+  const partial = range.end !== Infinity || (reveals && range.start > 0);
+  if ((active || reveals) && partial) setRange(WHOLE);
+  return <MountedItems items={lines} range={range} />;
 }
