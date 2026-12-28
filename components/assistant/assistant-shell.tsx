@@ -1171,7 +1171,7 @@ export const AssistantShell = forwardRef<
                             empty={!hasWork}
                             revealKey={workEventsRevealKey(events)}
                           >
-                            <WorkEvents events={events} />
+                            <WorkEvents events={events} active={block.active} />
                           </WorkAccordion>
                         ) : null}
                       >

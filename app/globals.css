@@ -2927,23 +2927,26 @@ html.marquee-drawing * {
     color: var(--foreground);
     font-weight: 500;
   }
-  /* The table draws the outer edge, and its corner cells follow it. */
+  /* The table draws the outer edge, and its corner cells follow it. The cells
+     are named: with a bare `*` or `:last-child` at the end, the browser restyles
+     everything inside any element of the app that becomes a last or first child
+     (MIN-1376). */
   & tr > :last-child {
     border-right-width: 0;
   }
-  & > :last-child > tr:last-child > * {
+  & > :last-child > tr:last-child > :is(th, td) {
     border-bottom-width: 0;
   }
-  & > :is(thead, tbody:not(thead + tbody)) > tr:first-child > :first-child {
+  & > :is(thead, tbody:not(thead + tbody)) > tr:first-child > :is(th, td):first-child {
     border-top-left-radius: calc(var(--table-radius) - 1px);
   }
-  & > :is(thead, tbody:not(thead + tbody)) > tr:first-child > :last-child {
+  & > :is(thead, tbody:not(thead + tbody)) > tr:first-child > :is(th, td):last-child {
     border-top-right-radius: calc(var(--table-radius) - 1px);
   }
-  & > :last-child > tr:last-child > :first-child {
+  & > :last-child > tr:last-child > :is(th, td):first-child {
     border-bottom-left-radius: calc(var(--table-radius) - 1px);
   }
-  & > :last-child > tr:last-child > :last-child {
+  & > :last-child > tr:last-child > :is(th, td):last-child {
     border-bottom-right-radius: calc(var(--table-radius) - 1px);
   }
   /* Its columns have the width they were given: a word longer than one

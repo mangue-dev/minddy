@@ -123,7 +123,7 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
     <TurnLayout
       work={work.length > 0 || awaited.length > 0 || block.active || answerKeepsWorkHeader(block.summary) ? (
         <WorkAccordion startedAt={block.startedAt} endedAt={block.endedAt} active={block.active} empty={work.length === 0}>
-          <WorkEvents events={work} />
+          <WorkEvents events={work} active={block.active} />
         </WorkAccordion>
       ) : null}
     >

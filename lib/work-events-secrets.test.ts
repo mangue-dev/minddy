@@ -63,7 +63,7 @@ async function render(calls: Call[], active = true, reasoning = true) {
       startedAt: "2026-09-05T12:00:00Z",
       endedAt: active ? null : "2026-09-05T12:00:10Z",
       revealKey: workEventsRevealKey(events),
-      children: createElement(WorkEvents, { events }),
+      children: createElement(WorkEvents, { events, active }),
     }),
   })));
 }
@@ -117,7 +117,7 @@ describe("one-time credentials in work accordions", () => {
         active: true,
         startedAt: "2026-09-05T12:00:00Z",
         endedAt: null,
-        children: createElement(WorkEvents, { events }),
+        children: createElement(WorkEvents, { events, active: true }),
       }),
     })));
 
@@ -145,7 +145,7 @@ describe("one-time credentials in work accordions", () => {
         active: true,
         startedAt: "2026-09-05T12:00:00Z",
         endedAt: null,
-        children: createElement(WorkEvents, { events: settled }),
+        children: createElement(WorkEvents, { events: settled, active: true }),
       }),
     })));
     expect(actionToggle().textContent).toContain("1 update");
@@ -165,7 +165,7 @@ describe("one-time credentials in work accordions", () => {
         active: true,
         startedAt: "2026-09-05T12:00:00Z",
         endedAt: null,
-        children: createElement(WorkEvents, { events }),
+        children: createElement(WorkEvents, { events, active: true }),
       }),
     })));
     expect(actionToggle()).toBeUndefined();

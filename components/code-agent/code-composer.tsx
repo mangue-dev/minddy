@@ -60,7 +60,7 @@ export function CodePendingThread({ pending }: { pending: CodePendingMessage }) 
         <ChatMessage message={message} />
         <div className="flex flex-col gap-3">
           <WorkAccordion startedAt={pending.at} endedAt={null} active>
-            <WorkEvents events={[{
+            <WorkEvents active events={[{
               key: "thinking", kind: "action", active: true, content: pending.cloning ? <CodeCloningStep /> : <ThinkingStep />,
             }]} />
           </WorkAccordion>
