@@ -56,8 +56,16 @@ export interface ImportSource {
   title: string;
   headers: string[];
   rows: string[][];
+  /** The row of the file each entry comes from, as a spreadsheet numbers it. */
+  rowNumbers: number[];
   columns: ImportColumn[];
   native?: DatabaseArchive;
+}
+/** A cell whose value the type of its column cannot hold. */
+export interface UnreadableCell {
+  row: number;
+  column: string;
+  value: string;
 }
 export interface PreparedDatabaseImport {
   sources: ImportSource[];

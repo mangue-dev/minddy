@@ -338,6 +338,7 @@ export function readDatabaseArchive(
           title: page.title,
           headers: [],
           rows: [],
+          rowNumbers: [],
           columns: [],
           native,
         })),
@@ -350,7 +351,8 @@ export function readDatabaseArchive(
   );
   if (selected.length > MAX_IMPORT_SOURCES) throw new Error("importTooLarge");
   const sources: ImportSource[] = selected.map((path) => {
-    const parsed = Papa.parse<string[]>(strFromU8(files[path]), {
+    const text = strFromU8(files[path]);
+    const parsed = Papa.parse<string[]>(text, {
       skipEmptyLines: "greedy",
     });
     if (
@@ -366,11 +368,16 @@ export function readDatabaseArchive(
       rows.some((row) => row.length !== headers.length)
     )
       throw new Error("importTooLarge");
+    // Blank rows are skipped above, but a spreadsheet still numbers them.
+    const rowNumbers = Papa.parse<string[]>(text, { delimiter: parsed.meta.delimiter })
+      .data.flatMap((row, index) => (row.some((cell) => cell.trim()) ? [index + 1] : []))
+      .slice(1);
     return {
       id: path,
       title: archiveTitle(path),
       headers,
       rows,
+      rowNumbers,
       columns: inferColumns(headers, rows),
     };
   });

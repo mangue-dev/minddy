@@ -22,15 +22,18 @@ import { useMembersQuery } from "@/lib/use-members-query";
 import { displayName } from "@/lib/display-name";
 import { pagesKey, pageKey } from "@/lib/use-pages-query";
 import { readDatabaseArchive } from "@/lib/database-import/archive";
+import { applySuggestedTypes } from "@/lib/database-import/mapping";
 import { prepareImportPages } from "@/lib/database-import/prepare";
 import {
   MAX_IMPORT_BYTES,
   type ImportColumn,
   type ImportColumnType,
   type PreparedDatabaseImport,
+  type UnreadableCell,
 } from "@/lib/database-import/types";
 import { waitForPageCreation } from "@/lib/page-creation-settlement";
 import type { PageSummary } from "@/lib/pages-api";
+import { currentTimeZone } from "@/lib/time-zone-cookie";
 
 const TYPES: ImportColumnType[] = [
   "title",
@@ -42,6 +45,8 @@ const TYPES: ImportColumnType[] = [
   "people",
   "checkbox",
 ];
+/** Cells named one by one; the rest is counted. */
+const UNREADABLE_SHOWN = 5;
 export function DatabaseImportDialog({
   projectId,
   database,
@@ -99,12 +104,7 @@ export function DatabaseImportDialog({
           result.types.length === source.columns.length &&
           result.types.every((type: ImportColumnType) => TYPES.includes(type))
         )
-          setColumns(
-            source.columns.map((column, index) => ({
-              ...column,
-              type: result.types[index],
-            })),
-          );
+          setColumns(applySuggestedTypes(source, result.types));
       })
       .catch(() => {});
     return () => abort.abort();
@@ -140,13 +140,15 @@ export function DatabaseImportDialog({
       for (const label of [displayName(member), member.email, member.user_id])
         if (label)
           aliases.set(label.trim().toLocaleLowerCase(), member.user_id);
+    const unreadable: UnreadableCell[] = [];
     try {
-      return {
-        pages: prepareImportPages(prepared, source, columns, aliases),
-        error: null,
-      };
+      const pages = prepareImportPages(prepared, source, columns, aliases, {
+        timeZone: currentTimeZone(),
+        unreadable,
+      });
+      return { pages, unreadable, error: null };
     } catch (error) {
-      return { pages: [], error };
+      return { pages: [], unreadable, error };
     }
   }, [prepared, source, columns, members]);
   const loadFile = async (next: File) => {
@@ -188,6 +190,8 @@ export function DatabaseImportDialog({
           columns,
           people,
           revision: database.database_revision ?? 0,
+          timeZone: currentTimeZone(),
+          emptyUnreadable: true,
         }),
       );
       const response = await fetch(
@@ -208,6 +212,12 @@ export function DatabaseImportDialog({
       setBusy(false);
     }
   };
+  const unreadable = preview?.unreadable ?? [];
+  const unreadableNotice = unreadable.length > 0 && !preview?.error && (
+    <p role="status" className="text-sm text-warning-strong">
+      {t("importUnreadable", { count: unreadable.length })}
+    </p>
+  );
   const steps: WizardStep[] = [
     {
       id: "source",
@@ -390,6 +400,25 @@ export function DatabaseImportDialog({
               {errorMessage(preview.error)}
             </p>
           )}
+          {unreadable.length > 0 && (
+            <div className="space-y-2">
+              {unreadableNotice}
+              <ul className="space-y-1 text-sm text-muted-foreground">
+                {unreadable.slice(0, UNREADABLE_SHOWN).map((cell, index) => (
+                  <li key={index} className="truncate">
+                    {t("importUnreadableCell", { ...cell })}
+                  </li>
+                ))}
+                {unreadable.length > UNREADABLE_SHOWN && (
+                  <li>
+                    {t("importUnreadableMore", {
+                      count: unreadable.length - UNREADABLE_SHOWN,
+                    })}
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
         </div>
       ),
     },
@@ -418,6 +447,7 @@ export function DatabaseImportDialog({
               </li>
             ))}
           </ul>
+          {unreadableNotice}
           <p className="text-sm text-muted-foreground">
             {t("importPreservation")}
           </p>

@@ -1,13 +1,13 @@
 import { createUuid } from "@/lib/create-uuid";
 import {
   isDatabaseSchema,
-  isDatabaseValue,
   parseDatabaseNumber,
   type DatabaseProperty,
   type DatabaseValue,
 } from "@/lib/page-databases";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
-import type { ImportColumn, ImportColumnType } from "./types";
+import { importDate, isImportDate } from "./dates";
+import type { ImportColumn, ImportColumnType, ImportSource } from "./types";
 
 const token = (value: string) => value.trim().toLocaleLowerCase();
 const TRUE = new Set(["true", "yes", "checked", "1", "☑", "✅"]);
@@ -46,6 +46,40 @@ export function selectionLabels(value: string): string[] {
     ),
   ];
 }
+/** Whether a column of this type can hold the cell. Types that take any text,
+    and people, matched later, always can; so can an empty cell. */
+export function fitsColumn(type: ImportColumnType, value: string): boolean {
+  const cell = value.trim();
+  if (!cell) return true;
+  switch (type) {
+    case "number":
+      return parseDatabaseNumber(cell) !== undefined;
+    case "checkbox":
+      return checkboxValue(cell) !== undefined;
+    case "date":
+      return isImportDate(cell);
+    default:
+      return true;
+  }
+}
+
+/**
+ * The columns with the types a model suggests from a few samples. A type that
+ * some value of the whole column does not fit is not applied: it would leave
+ * cells empty without the person having chosen it.
+ */
+export function applySuggestedTypes(
+  source: Pick<ImportSource, "columns" | "rows">,
+  types: ImportColumnType[],
+): ImportColumn[] {
+  return source.columns.map((column, index) => {
+    const type = types[index];
+    if (source.rows.every((row) => fitsColumn(type, row[index]))) return { ...column, type };
+    // The suggestion may have moved the title to another column.
+    return { ...column, type: column.type === "title" ? "text" : column.type };
+  });
+}
+
 export function inferColumns(
   headers: string[],
   rows: string[][],
@@ -66,12 +100,12 @@ export function inferColumns(
       type = "checkbox";
     else if (
       values.length &&
-      values.every((value) => parseDatabaseNumber(value) != null)
+      values.every((value) => fitsColumn("number", value))
     )
       type = "number";
     else if (
       values.length &&
-      values.every((value) => isDatabaseValue("date", value))
+      values.every((value) => fitsColumn("date", value))
     )
       type = "date";
     else if (
@@ -128,11 +162,13 @@ export function mappedColumns(
   return schema;
 }
 
-/** Refuse lossy mappings: the preview can switch the entire column back to text. */
+/** Refuses a value its column cannot hold. `timeZone` is the zone of the times
+    written without one. */
 export function importCell(
   value: string,
   property: DatabaseProperty,
   people: ReadonlyMap<string, string>,
+  timeZone = "UTC",
 ): DatabaseValue {
   if (!value.trim()) return null;
   switch (property.type) {
@@ -146,10 +182,11 @@ export function importCell(
       if (checked === undefined) throw new Error("importInvalidMapping");
       return checked;
     }
-    case "date":
-      if (!isDatabaseValue("date", value.trim()))
-        throw new Error("importInvalidMapping");
-      return value.trim();
+    case "date": {
+      const date = importDate(value, timeZone);
+      if (date === null) throw new Error("importInvalidMapping");
+      return date;
+    }
     case "select":
       return optionId(property, value);
     case "multi_select":

@@ -1,12 +1,13 @@
 import { strFromU8 } from "fflate";
 import { archiveTitle } from "./archive";
-import { importCell, mappedColumns } from "./mapping";
+import { fitsColumn, importCell, mappedColumns } from "./mapping";
 import {
   MAX_IMPORT_PAGES,
   type ImportColumn,
   type ImportPage,
   type ImportSource,
   type PreparedDatabaseImport,
+  type UnreadableCell,
 } from "./types";
 
 export function resolveArchiveLink(from: string, href: string): string | null {
@@ -27,11 +28,23 @@ export function resolveArchiveLink(from: string, href: string): string | null {
   return parts.join("/");
 }
 
+export interface ImportReading {
+  /** The zone of the times written without one: the importer's. */
+  timeZone?: string;
+  /**
+   * Receives the cells their column's type cannot hold, which are then left
+   * empty. Without it, the first one refuses the import. A column where no
+   * value can be read is always refused: its type is wrong.
+   */
+  unreadable?: UnreadableCell[];
+}
+
 export function prepareImportPages(
   prepared: PreparedDatabaseImport,
   source: ImportSource,
   columns: ImportColumn[],
   people: ReadonlyMap<string, string>,
+  { timeZone, unreadable }: ImportReading = {},
 ): ImportPage[] {
   if (source.native) {
     const ids = new Set([source.id]);
@@ -51,6 +64,23 @@ export function prepareImportPages(
   if (columns.length !== source.headers.length)
     throw new Error("importInvalidMapping");
   const schema = mappedColumns(columns, source.rows);
+  if (unreadable) {
+    source.rows.forEach((row, index) =>
+      columns.forEach((column, i) => {
+        if (!fitsColumn(column.type, row[i]))
+          unreadable.push({
+            row: source.rowNumbers[index],
+            column: column.name,
+            value: row[i].trim(),
+          });
+      }),
+    );
+    const mistyped = columns.some((column, i) => {
+      const filled = source.rows.filter((row) => row[i].trim());
+      return filled.length > 0 && !filled.some((row) => fitsColumn(column.type, row[i]));
+    });
+    if (mistyped) throw new Error("importInvalidMapping");
+  }
   const titleIndex = columns.findIndex((column) => column.type === "title");
   const root: ImportPage = {
     id: source.id,
@@ -114,7 +144,10 @@ export function prepareImportPages(
     columns.forEach((column, i) => {
       if (column.type !== "title") {
         const property = schema[propertyIndex++];
-        values[property.id] = importCell(row[i], property, people);
+        values[property.id] =
+          unreadable && !fitsColumn(column.type, row[i])
+            ? null
+            : importCell(row[i], property, people, timeZone);
       }
     });
     pages.push({
@@ -166,6 +199,7 @@ export function prepareImportPages(
       nested,
       nested.columns,
       people,
+      { timeZone },
     );
     children[0].parent_id = parent.id;
     pages.push(...children);

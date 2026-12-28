@@ -7,6 +7,7 @@ import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 import { importDatabase } from "@/lib/server/database-import";
 import { readBoundedRequestBytes } from "@/lib/server/forge-relay/request-body";
 import { MAX_IMPORT_BYTES } from "@/lib/database-import/types";
+import { isKnownTimezone } from "@/lib/routine-schedule";
 
 export const maxDuration = 120;
 export const DATABASE_IMPORT_REQUEST_MAX_BYTES = 21 * 1024 * 1024;
@@ -32,6 +33,10 @@ const optionsSchema = z.object({
     )
     .max(100),
   people: z.record(z.string(), z.uuid()).default({}),
+  // The browser's: the file is read again here, where its zone is unknown.
+  timeZone: z.string().max(64).refine(isKnownTimezone).default("UTC"),
+  // The person saw which cells cannot be read and chose to leave them empty.
+  emptyUnreadable: z.boolean().default(false),
 });
 export async function POST(
   request: NextRequest,
