@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
   // Pickers debounce, but a stuck key repeat must not turn into a bill.
-  if (!checkSessionRateLimit(auth.user.id, "issue-semantic-search", { limit: 90 }).allowed) {
+  if (!checkSessionRateLimit(auth.user.id, "issue-semantic-search", { limit: 120 }).allowed) {
     return NextResponse.json({ status: "unavailable", hits: [] }, { status: 429 });
   }
 

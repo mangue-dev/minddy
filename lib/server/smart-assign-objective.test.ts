@@ -12,7 +12,6 @@ vi.mock("@/lib/server/issue-embedding-store", () => ({ listProjectEmbeddings: vi
 vi.mock("@/lib/server/issue-events", () => ({ insertEvents: vi.fn() }));
 vi.mock("@/lib/server/issue-relation-inference", () => ({
   embeddingText: vi.fn(),
-  indexVersion: vi.fn(),
   lexicalScore: vi.fn(),
   MIN_LEXICAL_SCORE: 0.3,
   rankVectorNeighbours: vi.fn(),

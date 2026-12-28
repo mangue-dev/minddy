@@ -8,7 +8,11 @@ const state = vi.hoisted(() => ({
   events: vi.fn(),
 }));
 vi.mock("next/server", () => ({ after: (fn: () => Promise<void>) => state.after.push(fn) }));
-vi.mock("@/lib/server/embeddings", () => ({ embedText: vi.fn(async () => null), toVectorLiteral: vi.fn() }));
+vi.mock("@/lib/server/embeddings", () => ({
+  embedText: vi.fn(async () => null),
+  feedbackEmbeddingText: vi.fn(),
+  feedbackEmbeddingColumns: () => ({ embedding: null, embedding_version: null }),
+}));
 vi.mock("./review", () => ({ isFeedbackReviewEnabled: async () => true, reviewFeedbackPost: vi.fn() }));
 vi.mock("./notify", () => ({ notifyFeedbackTransition: vi.fn() }));
 vi.mock("./events", () => ({ emitFeedbackCreated: vi.fn(), emitFeedbackFieldChanges: state.events, emitFeedbackPromoted: vi.fn() }));

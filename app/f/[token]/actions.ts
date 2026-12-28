@@ -25,6 +25,7 @@ import {
 import { votePost, unvotePost } from "@/lib/server/feedback/votes";
 import { listEarlierPublicComments } from "@/lib/server/feedback/queries";
 import { embedText, matchFeedbackPosts } from "@/lib/server/embeddings";
+import { similarityFloors } from "@/lib/server/embedding-profile";
 import {
   normalizeVoiceDraft,
   normalizeVoiceHistory,
@@ -49,9 +50,6 @@ import type {
  * of visitor API routes). Each action re-solves the board by token and
  * rechecks the session — the token alone only authorizes reading.
  */
-
-/** Minimum cosine similarity to show an “already exists” suggestion. */
-const MIN_SUGGESTION_SIMILARITY = 0.4;
 
 async function clientIp(): Promise<string> {
   return clientIpFromHeaders(await headers());
@@ -421,8 +419,9 @@ export async function findSimilarPostsAction(
     // A visitor should never be suggested private feedback from another.
     publicOnly: true,
   }).catch(() => []);
+  const floor = similarityFloors(embedding.version).feedbackSuggestion;
   return matches
-    .filter((m) => m.similarity >= MIN_SUGGESTION_SIMILARITY)
+    .filter((m) => m.similarity >= floor)
     .map((m) => ({
       id: m.id,
       title: m.title,

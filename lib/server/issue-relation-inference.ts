@@ -9,6 +9,7 @@ import { getAppConfigValues, setAppConfigValue } from "@/lib/server/app-config";
 import { resolveAiRuntime } from "@/lib/server/ai-runtime";
 import { hasUsageBudget } from "@/lib/server/usage";
 import { getProjectAccess } from "@/lib/server/project-access";
+import { indexVersion, similarityFloors } from "@/lib/server/embedding-profile";
 import { cosineSimilarity, requestEmbeddings } from "@/lib/server/embeddings";
 import { issueStore } from "@/lib/server/issue-store";
 import {
@@ -67,12 +68,6 @@ import {
  * history at once is not something anyone asked for.
  */
 
-/**
- * Below this cosine similarity, a vector neighbour is not even a candidate.
- * Issues of one project share their vocabulary, so a low floor fed the
- * decision with mere neighbours of the same area (MIN-775).
- */
-export const MIN_CANDIDATE_SIMILARITY = 0.45;
 /** Relations a single pass may apply. */
 export const MAX_APPLIED_RELATIONS = 2;
 /** Neighbours considered before dismissed, linked and closed ones are filtered out. */
@@ -124,11 +119,6 @@ export function embeddingText(title: string, description: string | null): string
   return (body ? `${title.trim()}\n\n${body}` : title.trim()).slice(0, MAX_EMBEDDED_CHARS);
 }
 
-/** `provider:model:dimensions` — two versions are never compared, even at equal dimensions. */
-export function indexVersion(provider: string, model: string, dimensions: number): string {
-  return `${provider}:${stripModelSuffix(model)}:${dimensions}`;
-}
-
 // ── Lexical fallback ────────────────────────────────────────────────────────
 
 function tokens(text: string): Set<string> {
@@ -159,18 +149,20 @@ export function lexicalScore(a: string, b: string): number {
 
 /**
  * Rank vector neighbours: same version only (guaranteed by the caller's
- * read), the subject excluded, at or above the similarity floor. Pure.
+ * read), the subject excluded, at or above that model's similarity floor. Pure.
  */
 export function rankVectorNeighbours(
   query: number[],
+  version: string,
   rows: Pick<IssueEmbeddingRow, "issue_id" | "embedding">[],
   excludeId: string,
 ): { id: string; score: number }[] {
+  const floor = similarityFloors(version).relation;
   const ranked: { id: string; score: number }[] = [];
   for (const row of rows) {
     if (row.issue_id === excludeId) continue;
     const score = cosineSimilarity(query, row.embedding);
-    if (score !== null && score >= MIN_CANDIDATE_SIMILARITY) ranked.push({ id: row.issue_id, score });
+    if (score !== null && score >= floor) ranked.push({ id: row.issue_id, score });
   }
   return ranked.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
 }
@@ -561,7 +553,7 @@ export async function runIssueAiPass(input: {
     if (own) {
       const rows = await listProjectEmbeddings(service, input.projectId, own.index_version);
       for (const row of rows) vectorRows.set(row.issue_id, row);
-      for (const n of rankVectorNeighbours(own.embedding, rows, subject.id)) {
+      for (const n of rankVectorNeighbours(own.embedding, own.index_version, rows, subject.id)) {
         if (!linked.has(n.id)) neighbours.push({ ...n, version: vectorRows.get(n.id)?.content_version ?? null });
         if (neighbours.length >= NEIGHBOUR_POOL) break;
       }
@@ -800,13 +792,15 @@ const BACKFILL_CURSOR_KEY = "issue_index_backfill_cursor";
  * grouped per project and billed to the project OWNER (the backfill has no
  * other nameable trigger), under the owner's indexing preference and budget.
  * Up-to-date rows cost nothing; the walk wraps around once it reaches the end,
- * so after a model change the whole instance is reindexed one sweep later
- * (about issues / 100 hours), while new and edited issues get the new version
- * at once and the lexical fallback covers the rest. Never infers relations.
+ * so after a model change the whole instance is reindexed one walk later
+ * (`runIssueIndexSweep` speeds it up), while new and edited issues get the new
+ * version at once and the lexical fallback covers the rest. Never infers
+ * relations. `embedded` counts the vectors computed, `indexed` those up to date.
  */
 export async function runIssueIndexBackfill(limit = 100): Promise<{
   scanned: number;
   indexed: number;
+  embedded: number;
   reencoded: number;
   wrapped: boolean;
 }> {
@@ -829,8 +823,10 @@ export async function runIssueIndexBackfill(limit = 100): Promise<{
   // before their project started encrypting are encrypted. No AI call, so
   // neither preferences nor budgets apply.
   let reencoded = 0;
+  const known = new Set<string>();
   if (issues.length > 0) {
     for (const row of await listIssueEmbeddings(service, issues.map((issue) => issue.id))) {
+      known.add(row.content_version);
       if ((row.stored_clear || row.stored_legacy_format) && (await rewriteStoredEmbedding(service, row))) {
         reencoded++;
       }
@@ -853,6 +849,7 @@ export async function runIssueIndexBackfill(limit = 100): Promise<{
     return !meta || resolveIssueIndexing(meta);
   };
   let indexed = 0;
+  let embedded = 0;
   for (const [projectId, projectIssues] of byProject) {
     const { data: project } = await service
       .from("projects")
@@ -872,10 +869,36 @@ export async function runIssueIndexBackfill(limit = 100): Promise<{
     if (allowed.length === 0) continue;
     const rows = await indexIssues(service, projectId, ownerId, allowed);
     indexed += rows.size;
+    for (const row of rows.values()) if (!known.has(row.content_version)) embedded++;
   }
   const next = wrapped ? "" : issues[issues.length - 1]?.id ?? "";
   await setAppConfigValue(BACKFILL_CURSOR_KEY, next).catch(() =>
     console.error("[issue-index] cursor save failed")
   );
-  return { scanned: issues.length, indexed, reencoded, wrapped };
+  return { scanned: issues.length, indexed, embedded, reencoded, wrapped };
+}
+
+/** Pages one sweep walks at most, and the time after which it starts no other. */
+const SWEEP_MAX_PAGES = 10;
+const SWEEP_BUDGET_MS = 120_000;
+
+/**
+ * One hourly run (MIN-1366): a page of the backfill, then the next ones as long
+ * as the last page had vectors to compute. A model change is absorbed ten
+ * times faster, and an instance that is up to date still reads a single page.
+ */
+export async function runIssueIndexSweep(now: () => number = Date.now) {
+  const started = now();
+  const total = { pages: 0, scanned: 0, indexed: 0, embedded: 0, reencoded: 0, wrapped: false };
+  for (;;) {
+    const page = await runIssueIndexBackfill();
+    total.pages++;
+    total.scanned += page.scanned;
+    total.indexed += page.indexed;
+    total.embedded += page.embedded;
+    total.reencoded += page.reencoded;
+    total.wrapped = page.wrapped;
+    if (page.wrapped || page.embedded === 0) return total;
+    if (total.pages >= SWEEP_MAX_PAGES || now() - started >= SWEEP_BUDGET_MS) return total;
+  }
 }

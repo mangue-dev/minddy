@@ -3,7 +3,7 @@ import "server-only";
 
 import { after } from "next/server";
 import { getServiceClient } from "@/lib/supabase-service";
-import { embedText, toVectorLiteral } from "@/lib/server/embeddings";
+import { embedText, feedbackEmbeddingColumns, feedbackEmbeddingText } from "@/lib/server/embeddings";
 import {
   isFeedbackReviewEnabled,
   reviewFeedbackPost,
@@ -126,7 +126,7 @@ export async function createFeedbackPost(input: {
   // `feedback_users.id` (un visiteur du board), pas un compte auth — il n'y a
   // therefore no nameable trigger to charge, and it is the owner's budget
   // qui autorise l'appel (`ownerHasUsageBudget`).
-  const embedding = await embedText(body ? `${title}\n\n${body}` : title, {
+  const embedding = await embedText(feedbackEmbeddingText(title, body), {
     timeoutMs: EMBED_TIMEOUT_MS,
     record: { billTo: { projectOwner: input.projectId }, projectId: input.projectId },
   });
@@ -163,7 +163,7 @@ export async function createFeedbackPost(input: {
       is_public: input.isPublic ?? true,
       review_state: heldForReview ? "pending" : "published",
       source: input.source,
-      embedding: embedding ? toVectorLiteral(embedding) : null,
+      ...feedbackEmbeddingColumns(embedding),
       ...reviewMarkers,
     });
   } catch {

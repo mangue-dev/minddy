@@ -38,7 +38,7 @@ const h = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/server/after-safe", () => ({ afterOrNow: (fn: () => unknown) => void fn() }));
 vi.mock("@/lib/server/app-config", () => ({
-  getAppConfigValues: async () => ({}),
+  getAppConfigValues: async () => ({ issue_index_backfill_cursor: h.cursor }),
   setAppConfigValue: async (_key: string, value: string) => { h.cursor = value; },
 }));
 vi.mock("@/lib/server/usage", () => ({ hasUsageBudget: async () => h.budget }));
@@ -132,17 +132,18 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
+import { indexVersion } from "./embedding-profile";
 import {
   cachedVerdict,
   contentFingerprint,
   dismissedCandidates,
   fingerprintVersion,
-  indexVersion,
   lexicalScore,
   rankVectorNeighbours,
   relationScopeAllows,
   runIssueAiPass,
   runIssueIndexBackfill,
+  runIssueIndexSweep,
   wouldCloseBlockingCycle,
 } from "./issue-relation-inference";
 
@@ -211,7 +212,7 @@ describe("pure helpers", () => {
   });
 
   it("ranks vector neighbours above the floor, excluding the issue itself", () => {
-    const ranked = rankVectorNeighbours([1, 0], [
+    const ranked = rankVectorNeighbours([1, 0], VERSION, [
       { issue_id: "self", embedding: [1, 0] },
       { issue_id: "close", embedding: [0.9, 0.1] },
       { issue_id: "far", embedding: [0, 1] },
@@ -219,6 +220,12 @@ describe("pure helpers", () => {
       { issue_id: "same-area", embedding: [0.4, Math.sqrt(1 - 0.16)] },
     ], "self");
     expect(ranked.map((r) => r.id)).toEqual(["close"]);
+  });
+
+  it("reads the same score with the floor of the model that gave it", () => {
+    const rows = [{ issue_id: "same-area", embedding: [0.4, Math.sqrt(1 - 0.16)] }];
+    expect(rankVectorNeighbours([1, 0], "openrouter:perplexity/pplx-embed-v1-4b:2560", rows, "self")).toHaveLength(1);
+    expect(rankVectorNeighbours([1, 0], "openai:text-embedding-3-small:1536", rows, "self")).toHaveLength(0);
   });
 
   it("detects a blocks edge that would close a cycle", () => {
@@ -520,5 +527,39 @@ describe("runIssueIndexBackfill", () => {
     issue("c2", "Second issue");
     await runIssueIndexBackfill(1);
     expect(h.cursor).toBe("c2");
+  });
+
+  it("counts the vectors it computed apart from those already up to date", async () => {
+    issue("c2", "Second issue");
+    indexRow("c2", [0, 1, 0]);
+    expect(await runIssueIndexBackfill(100)).toMatchObject({ scanned: 2, indexed: 2, embedded: 1 });
+  });
+});
+
+describe("runIssueIndexSweep", () => {
+  /** Enough issues that no page reaches the end of the walk. */
+  const fill = (count: number, indexed: boolean) => {
+    for (let i = 0; i < count; i++) {
+      const id = `x${String(i).padStart(5, "0")}`;
+      issue(id, `Issue ${i}`);
+      if (indexed) indexRow(id, [0, 1, 0]);
+    }
+  };
+
+  it("walks the next pages while the last one had vectors to compute", async () => {
+    fill(250, false);
+    expect(await runIssueIndexSweep()).toMatchObject({ pages: 3, scanned: 251, embedded: 251, wrapped: true });
+  });
+
+  it("reads one page when everything is up to date", async () => {
+    fill(250, true);
+    h.issues.delete("subject");
+    expect(await runIssueIndexSweep()).toMatchObject({ pages: 1, scanned: 100, embedded: 0 });
+  });
+
+  it("starts no page once its time is spent", async () => {
+    fill(250, false);
+    let clock = 0;
+    expect(await runIssueIndexSweep(() => (clock += 200_000))).toMatchObject({ pages: 1, embedded: 100 });
   });
 });

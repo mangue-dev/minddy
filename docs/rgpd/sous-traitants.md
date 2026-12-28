@@ -229,7 +229,7 @@ not be considered as brought to the attention of individuals.
 
 **Special case of model suppliers.** Privacy policy
 also names them (key `aiProvidersGateway`: DeepSeek, Anthropic, OpenAI,
-Google). This listing follows the actual catalog — `lib/agent-models.ts` for
+Google, Perplexity). This listing follows the actual catalog — `lib/agent-models.ts` for
 agent models, `lib/ai-model-config.ts` for background tasks, dictation
 and embeddings. **Opening a model from an unnamed supplier means adding a
 undeclared recipient**: the i18n key moves in the same commit as the

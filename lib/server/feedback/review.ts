@@ -7,11 +7,15 @@ import { getAppConfigValues } from "@/lib/server/app-config";
 import { modelConfigKeys, resolveFromValues } from "@/lib/server/model-config";
 import { newRunId } from "@/lib/server/ai-usage";
 import {
+  currentFeedbackVersion,
   embedText,
+  feedbackEmbeddingColumns,
+  feedbackEmbeddingText,
   matchFeedbackPosts,
-  toVectorLiteral,
+  parseStoredEmbedding,
   type MatchedPost,
 } from "@/lib/server/embeddings";
+import { similarityFloors } from "@/lib/server/embedding-profile";
 import { mergePosts } from "@/lib/server/feedback/merge";
 import { forcedToolCall } from "@/lib/server/feedback/forced-tool-call";
 import { ownerHasUsageBudget } from "@/lib/server/usage";
@@ -97,7 +101,6 @@ const DEFAULT_AUTO_THRESHOLD = 0.92;
 const DEFAULT_SUGGEST_FLOOR = 0.6;
 const DEFAULT_BATCH_SIZE = 50;
 const KNN_CANDIDATES = 8;
-const MIN_CANDIDATE_SIMILARITY = 0.5;
 
 interface ClaimedPost {
   objective_id: string | null;
@@ -110,6 +113,7 @@ interface ClaimedPost {
   source: FeedbackPostSource;
   review_state: FeedbackReviewState;
   embedding: unknown;
+  embedding_version: string | null;
   analyzed_at: string | null;
   classified_at: string | null;
   analysis_failures: number;
@@ -558,28 +562,31 @@ interface PreparedReview {
 }
 
 /**
- * The context of one review: embedding (backfill if the submission could not
- * calculate), kNN neighbors, project categories, translation settings — the
- * same inputs `reviewOne` has always gathered, arranged once and handed to
- * both engines through the spec.
+ * The context of one review: embedding (recomputed when the submission could
+ * not calculate it or another model did), kNN neighbors, project categories,
+ * translation settings — the same inputs `reviewOne` has always gathered,
+ * arranged once and handed to both engines through the spec.
  */
 async function prepareFeedbackReview(
   post: ClaimedPost
 ): Promise<PreparedReview | null> {
   const service = getServiceClient();
 
-  let embedding = post.embedding ? parseEmbedding(post.embedding) : null;
+  const stored = parseStoredEmbedding(post.embedding);
+  const version = post.embedding_version;
+  const current = stored && version ? await currentFeedbackVersion(post.project_id) : null;
+  let embedding = stored && version && (current === null || current === version)
+    ? { vector: stored, version }
+    : null;
   if (!embedding) {
     embedding = await embedText(
-      post.submitted_body
-        ? `${post.submitted_title}\n\n${post.submitted_body}`
-        : post.submitted_title,
+      feedbackEmbeddingText(post.submitted_title, post.submitted_body),
       // Background pass (cron): no trigger, the owner pays (MIN-131).
       { record: { billTo: { projectOwner: post.project_id }, projectId: post.project_id } }
     );
     if (!embedding) return null;
     const saved = await saveFeedbackPostContent(service, post.id, post.project_id,
-      { embedding: toVectorLiteral(embedding) });
+      feedbackEmbeddingColumns(embedding));
     if (saved.error || !saved.data) return null;
   }
 
@@ -602,10 +609,12 @@ async function prepareFeedbackReview(
       exclude: post.id,
       objectiveId: post.objective_id ?? null,
       limit: KNN_CANDIDATES,
+      refresh: "await",
     });
+    const floor = similarityFloors(embedding.version).feedbackDuplicate;
     candidates = await dropSpamCandidates(
       matched.filter(
-        (c) => c.similarity >= MIN_CANDIDATE_SIMILARITY && !rejectedPairs.has(c.id)
+        (c) => c.similarity >= floor && !rejectedPairs.has(c.id)
       )
     );
   }
@@ -882,21 +891,6 @@ async function reviewOne(
 }
 
 // ── LLM (forced tool call, pattern smart-assign) ─────────────────────────────
-
-function parseEmbedding(value: unknown): number[] | null {
-  if (Array.isArray(value) && value.every((v) => typeof v === "number")) return value;
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value) as unknown;
-      if (Array.isArray(parsed) && parsed.every((v) => typeof v === "number")) {
-        return parsed as number[];
-      }
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
 
 async function reviewWithLlm(
   model: string,

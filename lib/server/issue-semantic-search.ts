@@ -2,10 +2,11 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripModelSuffix } from "@/lib/ai-model-config";
+import { indexVersion, similarityFloors } from "@/lib/server/embedding-profile";
 import { resolveAiRuntime } from "@/lib/server/ai-runtime";
 import { hasUsageBudget } from "@/lib/server/usage";
 import { cosineSimilarity, requestEmbeddings } from "@/lib/server/embeddings";
-import { listProjectEmbeddings } from "@/lib/server/issue-embedding-store";
+import { loadProjectVectors, type ProjectVector } from "@/lib/server/issue-vector-cache";
 import { issueStore } from "@/lib/server/issue-store";
 import { getServiceClient } from "@/lib/supabase-service";
 import { withSupabaseAbortSignal } from "@/lib/server/supabase-fetch";
@@ -31,10 +32,13 @@ import { isSemanticQuery, normalizeSemanticQuery } from "@/lib/issue-semantic-qu
  *   user under `issue_search`, after their budget check. The query vector is
  *   cached per user and per embedding target, so a repeated query, the same
  *   query from another picker or a model change never mix up or re-bill.
- * - **Bounds.** At most 25 projects, 3,000 vectors each (stored compactly, about
- *   2.7 KB encrypted), a deadline that also aborts the reads still in flight,
- *   and a similarity floor. Any failure answers "unavailable": the picker keeps its
- *   lexical results.
+ * - **Speed (MIN-1366).** The embedding call dominates, so nothing waits for it
+ *   needlessly: the account checks run together, and the vectors are read
+ *   while the query is embedded, from the version this instance last saw for
+ *   that model. `issue-vector-cache.ts` keeps them between searches.
+ * - **Bounds.** At most 25 projects, 3,000 vectors each, a deadline that also
+ *   aborts the reads still in flight, and the model's similarity floor. Any failure
+ *   answers "unavailable": the picker keeps its lexical results.
  */
 
 export type SemanticSearchStatus =
@@ -51,7 +55,6 @@ export interface SemanticHit {
   score: number;
 }
 
-export const SEMANTIC_MIN_SIMILARITY = 0.3;
 export const SEMANTIC_MAX_PROJECTS = 25;
 const MAX_VECTORS_PER_PROJECT = 3_000;
 const DEFAULT_DEADLINE_MS = 4_000;
@@ -61,9 +64,13 @@ const QUERY_CACHE_MAX = 500;
 /** Query vectors by user, embedding target and normalized text. Per server instance. */
 const queryCache = new Map<string, { vector: number[]; version: string; at: number }>();
 
-/** Test hook: forget every cached query vector. */
+/** Index version by embedding target: a model's dimension count is only known once it has answered. */
+const targetVersions = new Map<string, string>();
+
+/** Test hook: forget every cached query vector and known index version. */
 export function clearSemanticQueryCache(): void {
   queryCache.clear();
+  targetVersions.clear();
 }
 
 function cacheGet(key: string) {
@@ -95,19 +102,39 @@ async function enabledForUser(userId: string): Promise<SemanticSearchStatus | nu
   return null;
 }
 
-/** The searching user's query vector and its index version, cached. */
+interface QueryVector {
+  vector: number[];
+  version: string;
+}
+
+/**
+ * The searching user's query vector, cached. Once every check allows the
+ * embedding call, `onVersion` receives the index version it should answer in,
+ * so the caller can start reading vectors meanwhile.
+ */
 async function queryVector(
   userId: string,
   query: string,
-): Promise<{ vector: number[]; version: string } | SemanticSearchStatus> {
-  const runtime = await resolveAiRuntime({ userId, modelKey: "issue_embedding_model", surface: "automations" })
-    .catch(() => null);
+  onVersion: (version: string) => void,
+): Promise<QueryVector | SemanticSearchStatus> {
+  // Independent reads, answered together. Only the opt-out always decides;
+  // a cached query needs no budget.
+  const budget = hasUsageBudget(userId, "automations", "issue_embedding_model").catch(() => null);
+  const [refused, runtime] = await Promise.all([
+    enabledForUser(userId),
+    resolveAiRuntime({ userId, modelKey: "issue_embedding_model", surface: "automations" }).catch(() => null),
+  ]);
+  if (refused) return refused;
   if (!runtime) return "unavailable";
   const target = `${runtime.provider}:${stripModelSuffix(runtime.model)}`;
   const key = `${userId}\u0000${target}\u0000${query}`;
   const cached = cacheGet(key);
   if (cached) return cached;
-  if (!(await hasUsageBudget(userId, "automations", "issue_embedding_model"))) return "budget_exhausted";
+  const allowed = await budget;
+  if (allowed === null) return "unavailable";
+  if (!allowed) return "budget_exhausted";
+  const expected = targetVersions.get(target);
+  if (expected) onVersion(expected);
   const batch = await requestEmbeddings([query], {
     modelKey: "issue_embedding_model",
     surface: "automations",
@@ -120,20 +147,23 @@ async function queryVector(
   });
   const vector = batch?.vectors[0];
   if (!batch || !vector) return "unavailable";
-  const value = { vector, version: `${batch.provider}:${batch.model}:${vector.length}` };
+  const value = { vector, version: indexVersion(batch.provider, batch.model, vector.length) };
+  targetVersions.set(target, value.version);
   cacheSet(key, value);
   return value;
 }
 
-/** Rank every project's vectors of `version` against the query. Pure over its inputs. */
+/** Rank every project's vectors of `version` against the query of that version. Pure over its inputs. */
 export function rankHits(
   query: number[],
-  rows: { issue_id: string; project_id: string; embedding: number[] }[],
+  version: string,
+  rows: { issue_id: string; project_id: string; embedding: ArrayLike<number> }[],
 ): SemanticHit[] {
+  const floor = similarityFloors(version).search;
   const hits: SemanticHit[] = [];
   for (const row of rows) {
     const score = cosineSimilarity(query, row.embedding);
-    if (score !== null && score >= SEMANTIC_MIN_SIMILARITY) {
+    if (score !== null && score >= floor) {
       hits.push({ id: row.issue_id, project_id: row.project_id, score });
     }
   }
@@ -160,15 +190,22 @@ export async function searchIssuesSemantically(input: {
   const limit = Math.max(1, Math.min(input.limit ?? 10, 25));
 
   const work = async (): Promise<{ status: SemanticSearchStatus; hits: SemanticHit[] }> => {
-    const refused = await enabledForUser(input.userId);
-    if (refused) return { status: refused, hits: [] };
-    const vector = await queryVector(input.userId, query);
-    if (typeof vector === "string") return { status: vector, hits: [] };
     const service = input.service ?? getServiceClient();
-    const rows = (await Promise.all(projectIds.map((projectId) =>
-      listProjectEmbeddings(service, projectId, vector.version, MAX_VECTORS_PER_PROJECT).catch(() => [])
-    ))).flat();
-    const ranked = rankHits(vector.vector, rows).slice(0, limit * 3);
+    const reads = new Map<string, Promise<ProjectVector[][]>>();
+    // One read per version: the early one is awaited again below. An unreadable
+    // project yields nothing rather than failing the others, so a read whose
+    // result ends up unused never rejects.
+    const readVectors = (version: string) => {
+      const read = reads.get(version) ?? Promise.all(projectIds.map((projectId) =>
+        loadProjectVectors(service, projectId, version, MAX_VECTORS_PER_PROJECT).catch(() => [])
+      ));
+      reads.set(version, read);
+      return read;
+    };
+    const vector = await queryVector(input.userId, query, (version) => void readVectors(version));
+    if (typeof vector === "string") return { status: vector, hits: [] };
+    const rows = (await readVectors(vector.version)).flat();
+    const ranked = rankHits(vector.vector, vector.version, rows).slice(0, limit * 3);
     if (ranked.length === 0) return { status: "ok", hits: [] };
     // Trashed issues keep their vector (restoration needs nothing): drop them here.
     const { data, error } = await issueStore(service)

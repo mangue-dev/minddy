@@ -4602,42 +4602,42 @@
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "page_database_imports",
-    "line": 60,
+    "line": 62,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 333,
+    "line": 338,
     "storage": true
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 342,
+    "line": 347,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "rpc",
     "resource": null,
-    "line": 383,
+    "line": 388,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 397,
+    "line": 402,
     "storage": true
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 406,
+    "line": 411,
     "storage": true
   },
   {
@@ -8729,6 +8729,20 @@
     "storage": false
   },
   {
+    "file": "lib/server/issue-embedding-store.ts",
+    "operation": "from",
+    "resource": "issue_embeddings",
+    "line": 326,
+    "storage": false
+  },
+  {
+    "file": "lib/server/issue-embedding-store.ts",
+    "operation": "from",
+    "resource": "issue_embeddings",
+    "line": 350,
+    "storage": false
+  },
+  {
     "file": "lib/server/issue-event-store.ts",
     "operation": "from",
     "resource": null,
@@ -9243,35 +9257,35 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 908,
+    "line": 909,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1404,
+    "line": 1410,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1414,
+    "line": 1420,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "rpc",
     "resource": "objective_issue_tally",
-    "line": 2195,
+    "line": 2201,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3661,
+    "line": 3667,
     "storage": false
   },
   {
@@ -11280,21 +11294,21 @@
     "file": "lib/server/page-databases.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 63,
+    "line": 82,
     "storage": false
   },
   {
     "file": "lib/server/page-databases.ts",
     "operation": "rpc",
     "resource": "update_page_database_guarded",
-    "line": 218,
+    "line": 240,
     "storage": false
   },
   {
     "file": "lib/server/page-databases.ts",
     "operation": "rpc",
     "resource": "convert_page_database_guarded",
-    "line": 291,
+    "line": 313,
     "storage": false
   },
   {
@@ -11462,35 +11476,35 @@
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 101,
+    "line": 102,
     "storage": false
   },
   {
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 145,
+    "line": 146,
     "storage": false
   },
   {
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 180,
+    "line": 183,
     "storage": false
   },
   {
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 211,
+    "line": 214,
     "storage": false
   },
   {
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 239,
+    "line": 242,
     "storage": false
   },
   {

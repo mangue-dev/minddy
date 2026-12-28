@@ -121,6 +121,7 @@ describe.skipIf(!enabled)("Smart Fill relations evaluation (MIN-717)", () => {
       "@/lib/server/issue-relation-decision"
     );
     const { rankVectorNeighbours, embeddingText } = await import("@/lib/server/issue-relation-inference");
+    const { indexVersion } = await import("@/lib/server/embedding-profile");
 
     const all = [...CORPUS, ...SUBJECTS];
     const started = performance.now();
@@ -141,11 +142,12 @@ describe.skipIf(!enabled)("Smart Fill relations evaluation (MIN-717)", () => {
     const stored = (v: number[]) => (process.env.MINDDY_EVAL_FLOAT === "true" ? v : dequantizeVector(quantizeVector(v)));
     const vectors = new Map(all.map((c, i) => [c.id, stored(batch!.vectors[i]!)]));
     const corpusRows = CORPUS.map((c) => ({ issue_id: c.id, embedding: vectors.get(c.id)! }));
+    const version = indexVersion(batch!.provider, batch!.model, vectors.get(CORPUS[0].id)!.length);
 
     const report: Record<string, unknown>[] = [];
     let proposed = 0, correctType = 0, expectedTotal = 0, found = 0, falsePositive = 0, decisionMs = 0;
     for (const subject of SUBJECTS) {
-      const ranked = rankVectorNeighbours(vectors.get(subject.id)!, corpusRows, subject.id)
+      const ranked = rankVectorNeighbours(vectors.get(subject.id)!, version, corpusRows, subject.id)
         .slice(0, MAX_RELATION_CANDIDATES);
       const candidates = ranked.map((r, i) => {
         const c = CORPUS.find((x) => x.id === r.id)!;
@@ -213,6 +215,7 @@ describe.skipIf(!enabled)("Smart Fill relations evaluation (MIN-717)", () => {
     const { requestEmbeddings } = await import("@/lib/server/embeddings");
     const { embeddingText } = await import("@/lib/server/issue-relation-inference");
     const { rankHits } = await import("@/lib/server/issue-semantic-search");
+    const { indexVersion } = await import("@/lib/server/embedding-profile");
     const { isSemanticQuery } = await import("@/lib/issue-semantic-query");
 
     // What a person types, and the issue they mean (null = nothing should match by meaning).
@@ -259,7 +262,10 @@ describe.skipIf(!enabled)("Smart Fill relations evaluation (MIN-717)", () => {
         });
         queryMs += performance.now() - started;
         embedded++;
-        semantic = batch?.vectors[0] ? rankHits(batch.vectors[0], rows) : [];
+        const vector = batch?.vectors[0];
+        semantic = batch && vector
+          ? rankHits(vector, indexVersion(batch.provider, batch.model, vector.length), rows)
+          : [];
       }
       // Hybrid order: text matches first, then meaning matches not already shown.
       const hybrid = [...text, ...semantic.map((h) => h.id).filter((id) => !text.includes(id))];

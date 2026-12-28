@@ -59,7 +59,7 @@ describe("useSemanticIssueSearch", () => {
 
     await render("single sign-on login");
     expect(seen.pending).toBe(true);
-    await act(() => vi.advanceTimersByTimeAsync(300));
+    await act(() => vi.advanceTimersByTimeAsync(200));
     expect(fetchMock).not.toHaveBeenCalled();
     await act(() => vi.advanceTimersByTimeAsync(100));
     expect(fetchMock).toHaveBeenCalledTimes(1);
