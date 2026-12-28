@@ -21,13 +21,26 @@ const CSV_MIME_TYPES: ReadonlySet<string> = new Set([
   "application/x-csv",
 ]);
 
-/** Recognize CSV exports even when storage reports a generic or Excel MIME type. */
+/** Tab-separated tables, whose delimiter is known rather than detected. */
+export function isTsvAttachment(
+  rawMimeType: string | null | undefined,
+  fileName?: string | null,
+): boolean {
+  return normalizeMimeType(rawMimeType) === "text/tab-separated-values" ||
+    (typeof fileName === "string" && /\.tsv$/i.test(fileName.trim()));
+}
+
+/**
+ * Recognize CSV and TSV exports, shown as a table, even when storage reports a
+ * generic or Excel MIME type.
+ */
 export function isCsvAttachment(
   rawMimeType: string | null | undefined,
   fileName?: string | null,
 ): boolean {
   return CSV_MIME_TYPES.has(normalizeMimeType(rawMimeType)) ||
-    (typeof fileName === "string" && /\.csv$/i.test(fileName.trim()));
+    (typeof fileName === "string" && /\.csv$/i.test(fileName.trim())) ||
+    isTsvAttachment(rawMimeType, fileName);
 }
 
 /** Identify Markdown attachments by their user-visible filename. */
@@ -37,23 +50,46 @@ export function isMarkdownFileName(
   return typeof fileName === "string" && /\.md$/i.test(fileName.trim());
 }
 
-const PLAIN_TEXT_MIME_TYPES: ReadonlySet<string> = new Set(["text/plain", "text/x-log"]);
+const PLAIN_TEXT_MIME_TYPES: ReadonlySet<string> = new Set([
+  "text/plain",
+  "text/x-log",
+  "text/calendar",
+  "text/vcard",
+  "text/x-vcard",
+  "application/toml",
+  "application/x-ndjson",
+  "application/x-yaml",
+  "application/yaml",
+]);
 
-/** Plain text filename fallback for uploads with generic MIME metadata. */
+/**
+ * Text files that browsers upload without a type, or with one they download
+ * instead of showing. The name decides, so a TypeScript file announced as an
+ * MPEG transport stream (`video/mp2t`) still reads as text.
+ */
+const PLAIN_TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
+  "txt", "text", "log",
+  // Data and configuration
+  "conf", "env", "har", "ini", "jsonl", "lock", "ndjson", "properties", "toml", "yaml", "yml",
+  // Code
+  "bash", "c", "cpp", "cs", "go", "gradle", "h", "java", "jsx", "kt", "rs", "sql", "swift", "ts",
+  "tsx", "vue", "zsh",
+  // Documents and exchange formats
+  "diff", "eml", "ics", "mdx", "patch", "rst", "srt", "tex", "vcf",
+]);
+
+/** Files the plain text reader shows as they are written. */
 export function isPlainTextAttachment(rawMimeType: string | null | undefined, fileName?: string | null): boolean {
   return PLAIN_TEXT_MIME_TYPES.has(normalizeMimeType(rawMimeType)) ||
-    (typeof fileName === "string" && /\.(txt|text|log)$/i.test(fileName.trim()));
+    PLAIN_TEXT_EXTENSIONS.has(/\.([a-z]+)$/i.exec(fileName?.trim() ?? "")?.[1].toLowerCase() ?? "");
 }
 
 const DOCUMENT_MIME_TYPES: ReadonlySet<string> = new Set([
   "application/javascript",
   "application/json",
   "application/pdf",
-  "application/toml",
   "application/xml",
-  "application/x-yaml",
   "application/xhtml+xml",
-  "application/yaml",
 ]);
 
 /**
@@ -69,7 +105,8 @@ export function attachmentPreviewKind(
   if (isMarkdownFileName(fileName) || isCsvAttachment(mimeType, fileName) || isPlainTextAttachment(mimeType, fileName)) {
     return "document";
   }
-  if (!mimeType) return null;
+  // Rich Text is markup no browser renders: showing its source helps nobody.
+  if (!mimeType || mimeType === "text/rtf") return null;
 
   if (mimeType.startsWith("audio/")) return "audio";
   if (mimeType.startsWith("video/")) return "video";

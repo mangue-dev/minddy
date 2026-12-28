@@ -10,7 +10,7 @@ import { downloadAttachment, resolveAttachmentObjectPath } from
   "@/lib/server/attachments";
 import { verifyAttachmentRead } from "@/lib/server/encryption/attachment-url-token";
 import { decodeAttachmentRow } from "@/lib/server/attachment-content";
-import { attachmentPreviewKind, isCsvAttachment } from "@/lib/attachment-preview";
+import { attachmentPreviewKind, isCsvAttachment, isTsvAttachment } from "@/lib/attachment-preview";
 import { generatedFileMimeType, withoutUnsafeNameCharacters } from "@/lib/generated-files";
 import { renderCsvPreview } from "@/lib/server/csv-preview";
 import { byteRange } from "@/lib/http-range";
@@ -157,6 +157,7 @@ export async function GET(request: NextRequest) {
         emptyMessage: t("csvPreviewEmpty"),
         truncatedMessage: t("csvPreviewTruncated"),
         theme: params.get("theme") === "dark" ? "dark" : "light",
+        delimiter: isTsvAttachment(mimeType, fileName) ? "\t" : undefined,
       }));
   }
   const headers: Record<string, string> = {

@@ -12,6 +12,8 @@ interface CsvPreviewOptions {
   emptyMessage: string;
   truncatedMessage: string;
   theme?: "light" | "dark";
+  /** Detected from the content when omitted. */
+  delimiter?: string;
 }
 
 function escapeHtml(value: string): string {
@@ -32,6 +34,7 @@ export function renderCsvPreview(
     preview: CSV_PREVIEW_MAX_ROWS + 2,
     skipEmptyLines: true,
     dynamicTyping: false,
+    delimiter: options.delimiter,
   });
   const rows = parsed.data.slice(0, CSV_PREVIEW_MAX_ROWS + 1);
   const columnCount = Math.min(CSV_PREVIEW_MAX_COLUMNS,

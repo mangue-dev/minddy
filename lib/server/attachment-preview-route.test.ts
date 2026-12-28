@@ -6,8 +6,8 @@ import { JSDOM } from "jsdom";
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
   getTranslations: async () => (key: string) => ({
-    csvPreviewEmpty: "This CSV is empty.",
-    csvPreviewTruncated: "This preview is shortened. Download the CSV to see all data.",
+    csvPreviewEmpty: "This file is empty.",
+    csvPreviewTruncated: "This preview is shortened. Download the file to see all data.",
   })[key],
 }));
 
@@ -196,6 +196,15 @@ describe("GET /api/attachments/file proxy", () => {
     },
   );
 
+  it("splits a TSV file on tabs alone and shows it as a table", async () => {
+    info.mockResolvedValue({ data: { contentType: "application/octet-stream" }, error: null });
+    download.mockResolvedValue({ data: new Blob(["City, country\nParis, France\nRome, Italy\n"]), error: null });
+    const response = await GET(request(`projects/${PROJECT}/resource/cities.tsv`));
+    expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    const document = new JSDOM(await response.text()).window.document;
+    expect([...document.querySelectorAll("th")].map((cell) => cell.textContent)).toEqual(["City, country"]);
+  });
+
   it("displays CSV MIME types without relying on a filename extension", async () => {
     info.mockResolvedValue({ data: { contentType: "text/csv" }, error: null });
     download.mockResolvedValue({ data: new Blob(["Name,Usage\nMinddy,16\n"]), error: null });
@@ -307,7 +316,7 @@ describe("GET /api/attachments/file proxy", () => {
     expect(response.headers.get("content-type")).toBe("text/html");
   });
 
-  it.each(["notes.text", "server.log"])("keeps generic %s inline for the plain text reader", async (name) => {
+  it.each(["notes.text", "server.log", "config.yaml", "index.ts"])("keeps generic %s inline for the plain text reader", async (name) => {
     info.mockResolvedValue({ data: { contentType: "application/octet-stream" }, error: null });
     download.mockResolvedValue({ data: new Blob(["Meeting notes"]), error: null });
     const response = await GET(request(`projects/${PROJECT}/resource/${name}`));
