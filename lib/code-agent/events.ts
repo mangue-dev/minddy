@@ -6,6 +6,7 @@ import {
 import { CODE_REPLIES_MAX, CODE_REPLY_MAX_CHARS } from "./next-replies";
 import { parseCodePageContext } from "./page-context";
 import { CODE_NOTE_MAX_CHARS, CODE_NOTE_PEERS, CODE_NOTES_MAX } from "./side-chat";
+import { TEST_FAILURE_NAME_MAX, TEST_FAILURES_MAX, type TestReport } from "./test-runs";
 import { CODE_TODO_STATUSES, CODE_TODO_TEXT_MAX, CODE_TODOS_MAX } from "./todos";
 import { CODE_DIFF_PATCH_MAX_CHARS } from "./turn-diff";
 import { CODE_WORKED_BRANCHES_MAX } from "./worked-branches";
@@ -73,6 +74,20 @@ export const codeServerPageSchema = z.object({
 });
 
 export type CodeServerPage = z.infer<typeof codeServerPageSchema>;
+
+const count = z.number().int().nonnegative().max(1_000_000_000);
+
+/**
+ * How the tests a command ran went (MIN-1380). A result carries it only when
+ * its output is cut: test runners write their totals at the end. The chat
+ * reads any other from the output itself.
+ */
+export const codeTestReportSchema = z.object({
+  passed: count, failed: count, skipped: count,
+  failedFiles: count.optional(),
+  durationMs: count.optional(),
+  failures: z.array(z.string().max(TEST_FAILURE_NAME_MAX)).max(TEST_FAILURES_MAX).optional(),
+}) satisfies z.ZodType<TestReport>;
 
 /**
  * A file the person sent with a message, as Numo's chat stores one: the
@@ -185,6 +200,7 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("tool_started"), toolId: id, name: z.string().min(1).max(200), tool: codeToolSchema }),
   z.object({ type: z.literal("tool_finished"), toolId: id, ok: z.boolean(),
     output: z.string().max(CODE_TOOL_OUTPUT_MAX_CHARS).optional(), truncated: z.boolean().optional(),
+    tests: codeTestReportSchema.optional(),
     /** The images the call read or returned; `moreImages` counts those past the first ones. */
     images, moreImages }),
   /**
@@ -208,6 +224,7 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("background_command"), toolId: id,
     state: z.enum(["running", "done", "error", "interrupted"]),
     output: z.string().max(CODE_TOOL_OUTPUT_MAX_CHARS).optional(), truncated: z.boolean().optional(),
+    tests: codeTestReportSchema.optional(),
     page: codeServerPageSchema.optional() }),
   /** Claude Code workflows, when the stream lets the adapter recognize one. */
   z.object({ type: z.literal("workflow"), workflowId: id, name: shortText,

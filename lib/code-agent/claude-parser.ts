@@ -4,6 +4,7 @@ import { CODE_KEPT_BUILTINS, codeCommand, codeCommandList, type CodeAgentCommand
 import { ContextReadings } from "./context-reading";
 import type { CodeEventInput, CodeTool } from "./events";
 import { imageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
+import { cutTestReport } from "./test-runs";
 import { CODE_TODO_TEXT_MAX, codeTodoList, codeTodoStatus } from "./todos";
 
 /**
@@ -603,7 +604,8 @@ export class ClaudeStreamParser {
       const foundImages = this.resultImages(block.content, tool);
       out.push({
         type: "tool_finished", toolId, ok, output: truncated ? text.slice(0, OUTPUT_MAX) : text,
-        ...(truncated ? { truncated } : {}), ...(foundImages.length ? { foundImages } : {}),
+        ...(truncated ? { truncated } : {}), ...cutTestReport(str(tool.input.command), text, truncated),
+        ...(foundImages.length ? { foundImages } : {}),
         ...(tool.parent ? { parent: tool.parent } : {}),
       });
       const meta = record(msg.tool_use_result);

@@ -13,6 +13,7 @@ import { thinkingPlace, type WorkEvent } from "@/lib/work-event-groups";
 import { CodeBackgroundCommand } from "./code-background-command";
 import { CodeCloningStep } from "./code-cloning-step";
 import { CodeSubagent } from "./code-subagent";
+import { CodeTestRun } from "./code-test-run";
 import { ResultCard } from "@/components/workflows/result-card";
 import { publishedResult } from "@/components/workflows/result-of-call";
 import { useCodeThread } from "./code-thread-context";
@@ -23,9 +24,9 @@ const NONE: ReadonlySet<string> = new Set();
  * One turn of a code agent, or of one of its sub-agents: its work under
  * "Worked for", then its answer. A sub-agent it launched stands on its own
  * row at that point of the work, outside the folded actions (MIN-1324), and so
- * does a command it left in the background (MIN-1334). One still running once
- * the turn ended moves between the work and the answer, or it would be folded
- * away with the rest.
+ * do tests (MIN-1380) and a command it left in the background (MIN-1334). A
+ * sub-agent or a command still running once the turn ended moves between the
+ * work and the answer, or it would be folded away with the rest.
  */
 export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQuestionMessageId = null, waitsForPerson = false, cloning = false }: {
   block: AssistantTurn;
@@ -39,7 +40,7 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
   /** The turn waits for the project's repository to be cloned: the agent is not thinking either. */
   cloning?: boolean;
 }) {
-  const { results, subagents, commands } = useCodeThread();
+  const { results, subagents, commands, tests } = useCodeThread();
   const work: WorkEvent<ReactNode>[] = [];
   const awaited: ReactNode[] = [];
   // What a workflow ended with (MIN-1284) stands under the work, never folded in it.
@@ -90,7 +91,8 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
       if (call.function.name === "ask_user" && message.id === openQuestionMessageId) continue;
       const command = commands.get(call.id);
       const view = subagents.get(call.id);
-      if (!command && !view) {
+      const run = tests.get(call.id);
+      if (!command && !view && !run) {
         const result = publishedResult(toolCallItemsOf([call], results)[0]);
         if (result) published.push(<ResultCard key={call.id} callId={call.id} result={result} />);
         else actions.push(call);
@@ -105,9 +107,12 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
         else work.push({ key: call.id, kind: "block", content: row });
         continue;
       }
-      if (!view) continue;
       const [item] = toolCallItemsOf([call], results);
       const active = item.status === "running";
+      if (!view) {
+        if (run) work.push({ key: call.id, kind: "block", active, content: <CodeTestRun key={call.id} item={item} run={run} /> });
+        continue;
+      }
       const row = <CodeSubagent key={call.id} item={item} view={view} />;
       if (active && !block.active) awaited.push(row);
       else work.push({ key: call.id, kind: "block", active, content: row });

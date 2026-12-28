@@ -5,6 +5,7 @@ import { codeCommand, codeCommandList } from "./commands";
 import { ContextReadings } from "./context-reading";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, imageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
+import { cutTestReport } from "./test-runs";
 import { codeTodoList } from "./todos";
 
 /**
@@ -476,9 +477,9 @@ export class CodexTranslator {
     const command = this.commands.get(id);
     this.commands.delete(id);
     if (command?.background) {
-      const { ok, output, truncated } = this.toolFinished(id, item);
+      const { ok, output, truncated, tests } = this.toolFinished(id, item);
       return [{ type: "background_command", toolId: id, state: ok ? "done" : command.stopping ? "interrupted" : "error",
-        ...(output ? { output } : {}), ...(truncated ? { truncated } : {}) }];
+        ...(output ? { output } : {}), ...(truncated ? { truncated } : {}), ...(tests ? { tests } : {}) }];
     }
     const started = this.toolStarted(item);
     if (!started.length && !this.started.has(id)) return [];
@@ -593,6 +594,7 @@ export class CodexTranslator {
     const foundImages = this.resultImages(item);
     return {
       type: "tool_finished", toolId, ok, ...(kept ? { output: kept } : {}), ...(truncated ? { truncated } : {}),
+      ...(item.type === "commandExecution" ? cutTestReport(unwrapShell(str(item.command) ?? ""), output, truncated) : {}),
       ...(foundImages.length ? { foundImages } : {}),
     };
   }

@@ -98,9 +98,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * for MIN-1375: the shell recognizes the local servers among them, finds their
  * address and draws their page (about 19 KB unminified). Raised again for
  * MIN-1284: the OpenCode 2 adapter tells a result card published from a script
- * as a call of its own (about 1 KB unminified).
+ * as a call of its own (about 1 KB unminified). Raised again for MIN-1380: the
+ * adapters read how tests went before they cut a long output, whose end holds
+ * the totals (about 12 KB unminified for the runners they know).
  */
-const MAX_BUNDLE_BYTES = 677_000;
+const MAX_BUNDLE_BYTES = 690_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

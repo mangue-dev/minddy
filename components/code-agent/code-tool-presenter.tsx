@@ -25,6 +25,7 @@ import { CodeBackgroundCommand } from "./code-background-command";
 import { CommandDetails } from "./code-command-details";
 import { CodeImageStrip } from "./code-image-strip";
 import { CodeSubagent } from "./code-subagent";
+import { CodeTestRun } from "./code-test-run";
 import type { CodeThread } from "./code-thread-context";
 import { minddyCallLabel } from "./minddy-call-label";
 import { minddyToolCall, readsMinddy } from "./minddy-tool-call";
@@ -68,8 +69,8 @@ function compactionDetailsOf(item: ToolCallItem): CodeCompactionFacts | null {
  * calls get their label, icon and orb, a call to minddy reads as Numo's own
  * and names its record, a command unfolds with its output, a call that
  * read images shows them at the end of its line, a compaction unfolds how it
- * started and the context's size, and a call that started a sub-agent or a
- * background command draws its row.
+ * started and the context's size, and a call that started a sub-agent, a
+ * background command or tests draws its row.
  */
 export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
   const t = useTranslations("CodeAgent");
@@ -145,7 +146,9 @@ export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
       const command = thread.commands.get(item.id);
       if (command) return <CodeBackgroundCommand callId={item.id} view={command} />;
       const view = thread.subagents.get(item.id);
-      return view ? <CodeSubagent item={item} view={view} /> : null;
+      if (view) return <CodeSubagent item={item} view={view} />;
+      const run = thread.tests.get(item.id);
+      return run ? <CodeTestRun item={item} run={run} /> : null;
     },
   }), [t, tNumo, tStatus, tField, locale, thread]);
 }

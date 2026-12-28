@@ -346,6 +346,17 @@ describe("ClaudeStreamParser", () => {
     expect(ofType(events, "tool_finished")[1]).toMatchObject({ truncated: true });
     expect(ofType(events, "tool_finished")[1].output).toHaveLength(16_000);
   });
+
+  it("keeps how the tests went when the cut takes their totals away (MIN-1380)", () => {
+    const parser = new ClaudeStreamParser({ cwd: "/repo", turnId: () => "t" });
+    parser.push({ type: "assistant", message: { id: "m", content: [
+      { type: "tool_use", id: "b", name: "Bash", input: { command: "npx vitest run" } },
+    ] } });
+    const [finished] = ofType(parser.push({ type: "user", message: { content: [
+      { type: "tool_result", tool_use_id: "b", is_error: true, content: `${"y".repeat(20_000)}\n      Tests  1 failed | 2 passed (3)` },
+    ] } }), "tool_finished");
+    expect(finished).toMatchObject({ truncated: true, tests: { passed: 2, failed: 1, skipped: 0 } });
+  });
 });
 
 describe("claudeCapabilities", () => {

@@ -365,8 +365,8 @@ describe("CodeChat", () => {
     h.controller = controller(events(
       { type: "user_message", text: "Fix the failing test" },
       { type: "turn_started", turnId: "t1", model: "claude-opus-5-5", effort: "high" },
-      { type: "tool_started", toolId: "c1", name: "Bash", tool: { kind: "command", command: "npm test" } },
-      { type: "tool_finished", toolId: "c1", ok: false, output: "1 failed" },
+      { type: "tool_started", toolId: "c1", name: "Bash", tool: { kind: "command", command: "npm run build" } },
+      { type: "tool_finished", toolId: "c1", ok: false, output: "Type error" },
       { type: "tool_started", toolId: "c2", name: "Edit", tool: { kind: "edit", path: "lib/a.ts" } },
       { type: "tool_finished", toolId: "c2", ok: true },
       { type: "text", messageId: "m1", text: "Fixed the test." },
@@ -379,10 +379,10 @@ describe("CodeChat", () => {
     expect(text()).toContain("1 file edited");
     await act(async () => button("Worked for").click());
     await act(async () => button("1 update").click());
-    expect(text()).toContain("npm test failed");
+    expect(text()).toContain("npm run build failed");
     expect(text()).toContain("Edited lib/a.ts");
-    await act(async () => button("npm test failed").click());
-    expect(text()).toContain("1 failed");
+    await act(async () => button("npm run build failed").click());
+    expect(text()).toContain("Type error");
   });
 
   it("puts the result a workflow published outside the folded work, and a refused or cut one on its ordinary line (MIN-1284)", async () => {
@@ -790,6 +790,50 @@ describe("CodeChat", () => {
         expect(picture()).toBeNull();
         expect(link()).toBeNull();
       }
+    });
+  });
+
+  describe("tests the agent runs (MIN-1380)", () => {
+    const start: Body[] = [
+      { type: "user_message", text: "Fix the login" },
+      { type: "turn_started", turnId: "t1" },
+      { type: "tool_started", toolId: "r0", name: "Read", tool: { kind: "read", path: "package.json" } },
+      { type: "tool_finished", toolId: "r0", ok: true },
+      { type: "tool_started", toolId: "test", name: "Bash", tool: { kind: "command", command: "npx vitest run | tail -5" } },
+    ];
+    const finished = (ok: boolean, output: string): Body => ({ type: "tool_finished", toolId: "test", ok, output });
+    const show = async (...more: Body[]) => {
+      h.controller = controller(events(...start, ...more), { busy: true, agentLive: true });
+      await render();
+    };
+
+    it("have a row of their own that counts them, and unfolds the failed ones over the command", async () => {
+      await show();
+      expect(text()).toContain("Running testsnpx vitest run | tail -5");
+      // The agent waits for them.
+      expect(text()).not.toContain("Thinking…");
+
+      // `tail` succeeds: the runner says that a test failed.
+      await show(finished(true, " FAIL  a.test.ts > login > expires\n      Tests  1 failed | 1200 passed | 2 skipped (1203)\n   Duration  65.2s"));
+      await vi.waitFor(async () => { await render(); expect(text()).toMatch(/Tests failed1 failed\s*1,200 passed\s*2 skipped\s*1m 5s/); });
+      expect(text()).not.toContain("a.test.ts");
+      await act(async () => button("Tests failed").click());
+      expect(text()).toMatch(/Failed testsa\.test\.ts > login > expires.*npx vitest run \| tail -5.*Output/);
+    });
+
+    it("claim no result the runner did not give", async () => {
+      await show(finished(true, "done"), { type: "turn_finished", turnId: "t1", reason: "done" });
+      if (!text().includes("Tests finished")) await act(async () => button("Worked for").click());
+      expect(text()).toContain("Tests finishednpx vitest run | tail -5");
+    });
+
+    it("can be stopped when they run in the background", async () => {
+      await show(finished(true, "Command running in background"), { type: "background_command", toolId: "test", state: "running" });
+      expect(text()).toContain("Running tests");
+      h.stopCommand.mockResolvedValue(true);
+      const stop = [...host.querySelectorAll("button")].find((node) => node.textContent === "Stop" && !node.closest("[data-composer]"));
+      await act(async () => stop!.click());
+      expect(h.stopCommand).toHaveBeenCalledExactlyOnceWith("test");
     });
   });
 

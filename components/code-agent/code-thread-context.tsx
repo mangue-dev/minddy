@@ -4,6 +4,7 @@ import { createContext, useContext } from "react";
 import type { CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type { CodeImage } from "@/lib/code-agent/events";
 import type { CodeBackgroundCommand } from "@/lib/code-agent/background-commands";
+import type { CodeTestRun } from "@/lib/code-agent/test-runs";
 import type { CodeSubagentView } from "@/lib/code-agent/to-assistant-messages";
 import type { ToolCallResult } from "@/lib/tool-call-view";
 import type { WorkflowUse } from "@/lib/workflow-prompt";
@@ -20,6 +21,8 @@ export interface CodeThread {
   results: ReadonlyMap<string, ToolCallResult>;
   /** The sub-agent each call started, by call id. */
   subagents: ReadonlyMap<string, CodeSubagentView>;
+  /** The commands that run tests, by the call that started each. */
+  tests: ReadonlyMap<string, CodeTestRun>;
   /** The commands left in the background, by the call that started each. */
   commands: ReadonlyMap<string, CodeBackgroundCommand>;
   /** Stops one of them, by call id; false when it could not. Null when the viewer or the CLI cannot. */

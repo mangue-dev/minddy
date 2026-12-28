@@ -6,6 +6,7 @@
 import { announcedServerUrls, DevServerAddresses, isDevServerCommand, mayPrintServerUrl } from "./dev-server";
 import { orderedCodeEvents } from "./event-order";
 import type { CodeEvent, CodeEventOf, CodeServerPage } from "./events";
+import { reportedTests, startedTests, type TestReport } from "./test-runs";
 
 /** A command the agent left in the background, as its row shows it (MIN-1334). */
 export interface CodeBackgroundCommand {
@@ -16,6 +17,8 @@ export interface CodeBackgroundCommand {
   truncated?: boolean;
   /** The command is a local server (MIN-1375): its address, null while unknown, and its home page once it was read. */
   server?: { url: string | null; page?: CodeServerPage };
+  /** The command runs tests (MIN-1380): how they went, null while unknown. */
+  tests?: { report: TestReport | null };
 }
 
 /** What each result announces, read once: the commands are worked out again on every event. */
@@ -43,6 +46,9 @@ export function codeBackgroundCommands(events: readonly CodeEvent[], alive: bool
   const printed = new Map<string, readonly string[]>();
   const servers = new DevServerAddresses();
   const pages = new Map<string, CodeServerPage>();
+  const testCalls = new Set<string>();
+  /** The report of each test run in the background; null until something says it. */
+  const testReports = new Map<string, TestReport | null>();
   const stopAll = () => {
     for (const [toolId, command] of commands) {
       if (command.state === "running") command.state = "interrupted";
@@ -55,11 +61,15 @@ export function codeBackgroundCommands(events: readonly CodeEvent[], alive: bool
       started.set(event.toolId, tool.kind === "command" ? tool.command
         : tool.kind === "read" ? tool.path : tool.kind === "search" ? tool.query : event.name);
       if (mayPrintServerUrl(tool)) printing.add(event.toolId);
+      if (startedTests(event) !== null) testCalls.add(event.toolId);
     } else if (event.type === "tool_finished") {
       if (!printing.has(event.toolId)) continue;
       const urls = announcedBy(event);
       printed.set(event.toolId, urls);
       servers.announced(urls);
+      // Claude Code writes what the command prints to a file, which the agent reads afterwards.
+      const unread = [...testReports].filter(([, report]) => report === null);
+      if (unread.length === 1 && !testCalls.has(event.toolId)) testReports.set(unread[0][0], reportedTests(event));
     } else if (event.type === "text") {
       servers.mentioned(event.text);
     } else if (event.type === "background_command" && event.page) {
@@ -68,6 +78,7 @@ export function codeBackgroundCommands(events: readonly CodeEvent[], alive: bool
       const command = started.get(event.toolId) ?? "";
       if (event.state !== "running") servers.ended(event.toolId);
       else if (isDevServerCommand(command)) servers.started(event.toolId, command, printed.get(event.toolId));
+      if (testCalls.has(event.toolId)) testReports.set(event.toolId, reportedTests(event) ?? testReports.get(event.toolId) ?? null);
       commands.set(event.toolId, {
         command, state: event.state,
         ...(event.output ? { output: event.output } : {}), ...(event.truncated ? { truncated: true } : {}),
@@ -79,6 +90,10 @@ export function codeBackgroundCommands(events: readonly CodeEvent[], alive: bool
     const command = commands.get(toolId);
     const page = pages.get(toolId);
     if (command) command.server = { url, ...(page ? { page } : {}) };
+  }
+  for (const [toolId, report] of testReports) {
+    const command = commands.get(toolId);
+    if (command) command.tests = { report };
   }
   return commands;
 }

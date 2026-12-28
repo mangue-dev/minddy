@@ -7,6 +7,7 @@ import {
   asRecord, asString, contextWindowOf, count, EDIT_TOOLS, openCodeModelOf, openCodeTitle, opencodeCommands, RETRY_SAID_MS, short, stepContext,
   TEXT_MAX_CHARS, TOOL_OUTPUT_MAX_CHARS,
 } from "./opencode-parser";
+import { cutTestReport } from "./test-runs";
 import { codeTodoList } from "./todos";
 
 /**
@@ -557,6 +558,7 @@ export class OpenCodeV2Translator {
       ok: ok && (typeof exit !== "number" || exit === 0),
       output: output.slice(0, TOOL_OUTPUT_MAX_CHARS),
       ...(truncated ? { truncated } : {}),
+      ...cutTestReport(asString(call.input.command), output, truncated),
       ...(foundImages.length ? { foundImages } : {}),
     });
     if (ok && call.name === "execute") this.publishedResults(id, call, metadata, output);
