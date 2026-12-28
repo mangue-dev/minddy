@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { ReasoningBlock, ThinkingStep } from "@/components/agent/reasoning-block";
+import { ToolCallPresenterProvider, type ToolCallPresenter } from "@/components/assistant/tool-call-presenter";
 import { TurnLayout, WorkAccordion } from "@/components/assistant/work-accordion";
 import { WorkEvents } from "@/components/assistant/work-events";
 import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
@@ -16,9 +17,45 @@ import { CodeSubagent } from "./code-subagent";
 import { CodeTestRun } from "./code-test-run";
 import { ResultCard } from "@/components/workflows/result-card";
 import { publishedResult } from "@/components/workflows/result-of-call";
-import { useCodeThread } from "./code-thread-context";
+import { CodeThreadProvider, useCodeThread, type CodeThread } from "./code-thread-context";
 
 const NONE: ReadonlySet<string> = new Set();
+
+/** What a turn reads of the thread around it: its own calls' entries, and what every line shares. */
+export function codeTurnReads(block: AssistantTurn, thread: CodeThread): unknown[] {
+  const { results, subagents, images, tests, commands, ...shared } = thread;
+  const reads: unknown[] = [block, ...Object.values(shared)];
+  for (const message of block.summary ? [...block.work, block.summary] : block.work) {
+    for (const { id } of message.tool_calls ?? []) {
+      reads.push(results.get(id), subagents.get(id), images.get(id), tests.get(id), commands.get(id));
+    }
+  }
+  return reads;
+}
+
+/**
+ * A turn of the main thread, drawn again only when one of its `reads` changed.
+ * Every event of a running turn changes the thread, and drew all the turns
+ * before it again: in a long conversation, a message sent or an action that
+ * ended took several frames from the animations around it (MIN-1383).
+ *
+ * It gives the thread to its lines itself: read from above, the context would
+ * draw them again whatever this decides. `reads` is all it compares, so it
+ * must hold everything `children` depends on.
+ */
+export const SettledCodeTurn = memo(function SettledCodeTurn({ thread, presenter, children }: {
+  reads: readonly unknown[];
+  thread: CodeThread;
+  presenter: ToolCallPresenter;
+  children: ReactNode;
+}) {
+  return (
+    <CodeThreadProvider value={thread}>
+      <ToolCallPresenterProvider value={presenter}>{children}</ToolCallPresenterProvider>
+    </CodeThreadProvider>
+  );
+}, (before, after) => before.reads.length === after.reads.length
+  && before.reads.every((value, index) => Object.is(value, after.reads[index])));
 
 /**
  * One turn of a code agent, or of one of its sub-agents: its work under

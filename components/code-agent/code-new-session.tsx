@@ -511,7 +511,7 @@ export function CodeNewSession({
     <MentionLinksProvider value={mentions.links}>
       <div className={cn("flex h-full min-h-0 flex-col", className)}>
         {pending ? <CodePendingThread pending={pending} /> : (
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div data-above-dock className="min-h-0 flex-1 overflow-y-auto">
             {missingProjectId !== null ? (
               <CodeRepoMissing
                 projectId={missingProjectId}

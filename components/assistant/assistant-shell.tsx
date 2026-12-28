@@ -1019,6 +1019,7 @@ export const AssistantShell = forwardRef<
             <span role="status" className="sr-only">{replyStatus}</span>
             {hasMessages ? (
               <Conversation
+                data-above-dock
                 className="min-h-0 flex-1"
                 conversationId={state.conversationId}
                 sentCount={userMessageCount - replyCount}
@@ -1219,7 +1220,7 @@ export const AssistantShell = forwardRef<
             ) : (
               /* Empty state — the host's intro and the error; the suggestions
                  sit above the composer. */
-              <div className={cn(
+              <div data-above-dock className={cn(
                 "flex justify-center",
                 afterComposer ? "shrink-0" : "flex-1",
                 intro ? (afterComposer ? "" : "overflow-y-auto") : "items-center px-4",

@@ -20,3 +20,29 @@ export function useStructuralSharing<T>(value: T): T {
   }, [shared]);
   return shared;
 }
+
+/**
+ * The same for a map: each entry equal to the one of the last render keeps its
+ * value, and the map itself stays the same object when none changed.
+ */
+export function useSharedMap<K, V>(value: ReadonlyMap<K, V>): ReadonlyMap<K, V> {
+  const last = useRef(value);
+  const shared = useMemo(() => shareMap(last.current, value), [value]);
+  useLayoutEffect(() => {
+    last.current = shared;
+  }, [shared]);
+  return shared;
+}
+
+export function shareMap<K, V>(before: ReadonlyMap<K, V>, value: ReadonlyMap<K, V>): ReadonlyMap<K, V> {
+  if (before === value) return before;
+  const shared = new Map<K, V>();
+  let same = before.size === value.size;
+  for (const [key, entry] of value) {
+    const held = before.get(key);
+    const kept = held === undefined ? entry : replaceEqualDeep(held, entry) as V;
+    shared.set(key, kept);
+    if (kept !== held) same = false;
+  }
+  return same ? before : shared;
+}

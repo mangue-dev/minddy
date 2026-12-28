@@ -598,7 +598,7 @@ export function ObjectiveDetail({
         </div>
       </AppContentHeader>
 
-      <PageScroll className={PAGE_SCROLL}>
+      <PageScroll data-above-dock={canComment || undefined} className={PAGE_SCROLL}>
         <div className="mx-auto flex max-w-content flex-col gap-4">
           <AutoTextarea
             ref={titleBody.titleRef}

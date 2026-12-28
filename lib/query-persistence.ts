@@ -11,7 +11,14 @@ import {
 const SAVE_DELAY_MS = 5_000;
 /** Minimum spacing between snapshots while persisted data keeps changing. */
 const SAVE_INTERVAL_MS = 30_000;
-const IDLE_TIMEOUT_MS = 1_000;
+/**
+ * How long a snapshot waits for a calm moment before it runs anyway. It is one
+ * task of several frames on a large cache, and the browser also reports the
+ * few milliseconds left between two frames of an animation as idle time.
+ */
+const IDLE_TIMEOUT_MS = 5_000;
+/** The idle time (ms) that says nothing moves: it is the frame's rest while something does, 50 at most otherwise. */
+const CALM_IDLE_MS = 20;
 const MAX_FALLBACK_QUERIES = 128;
 type SnapshotRecord = Record<string, unknown>;
 type SnapshotContainer = SnapshotRecord | readonly unknown[];
@@ -122,7 +129,7 @@ export function boundedQuerySnapshot(client: PersistedClient, preferredHashes?: 
   } catch { return null; }
 }
 
-/** Coalesce the entire snapshot operation, including dehydration, until idle. */
+/** Coalesce the entire snapshot operation, including dehydration, until the page is calm. */
 export function scheduleQuerySnapshot(save: () => void, delayMs = SAVE_DELAY_MS): () => void {
   let cancelled = false;
   let idle: number | undefined;
@@ -130,11 +137,19 @@ export function scheduleQuerySnapshot(save: () => void, delayMs = SAVE_DELAY_MS)
     if (!cancelled) save();
   };
   const timer = setTimeout(() => {
-    if (typeof requestIdleCallback === "function") {
-      idle = requestIdleCallback(run, { timeout: IDLE_TIMEOUT_MS });
-    } else {
+    if (typeof requestIdleCallback !== "function") {
       run();
+      return;
     }
+    const runBy = performance.now() + IDLE_TIMEOUT_MS;
+    const wait = () => {
+      idle = requestIdleCallback((deadline) => {
+        if (cancelled) return;
+        if (deadline.didTimeout || deadline.timeRemaining() >= CALM_IDLE_MS || performance.now() >= runBy) run();
+        else wait();
+      }, { timeout: Math.max(1, runBy - performance.now()) });
+    };
+    wait();
   }, delayMs);
   return () => {
     cancelled = true;

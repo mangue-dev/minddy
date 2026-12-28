@@ -1764,11 +1764,13 @@ div:has(> [data-streamdown="table"]) {
     height: var(--mobile-nav-clearance);
   }
   /* A composer docked under its column sits above the pill instead, and the
-     column above it needs no room of its own. */
+     column above it needs no room of its own: it says so with
+     `data-above-dock`. A `:has()` looking for the composer here would run on
+     every ancestor of every scroller (lib/has-selectors.test.ts). */
   .app-shell main :is(.dock-above-nav, [data-keyboard-dock]) {
     margin-bottom: var(--mobile-nav-clearance);
   }
-  .app-shell main :has(> .dock-above-nav, > [data-keyboard-dock]) :is(.overflow-y-auto, .overflow-auto)::after {
+  .app-shell main :is([data-above-dock], [data-above-dock] *):is(.overflow-y-auto, .overflow-auto)::after {
     display: none;
   }
 
@@ -3223,12 +3225,15 @@ hr.page-block-comment-outline {
 
 /* While the floating table of contents is open (components/pages/page-toc.tsx),
    the badges of the right margin step aside: its panel is translucent, and a
-   badge seen through it reads as something to click among its entries. */
-:root:has([data-page-toc]:focus-within) .page-block-comment-host {
+   badge seen through it reads as something to click among its entries. The
+   table comes before the page's scroller, among the same children: `~`
+   reaches it, where a `:has()` on the root would make every node added to the
+   app restyle the whole document (lib/has-selectors.test.ts). */
+[data-page-toc]:focus-within ~ * .page-block-comment-host {
   visibility: hidden;
 }
 @media (hover: hover) and (pointer: fine) {
-  :root:has([data-page-toc]:hover) .page-block-comment-host {
+  [data-page-toc]:hover ~ * .page-block-comment-host {
     visibility: hidden;
   }
 }
@@ -3284,11 +3289,11 @@ hr.page-block-comment-outline {
   display: none;
 }
 /* Like the badges, the cards step aside while the table of contents is open. */
-:root:has([data-page-toc]:focus-within) .page-comment-margin {
+[data-page-toc]:focus-within ~ * .page-comment-margin {
   visibility: hidden;
 }
 @media (hover: hover) and (pointer: fine) {
-  :root:has([data-page-toc]:hover) .page-comment-margin {
+  [data-page-toc]:hover ~ * .page-comment-margin {
     visibility: hidden;
   }
 }

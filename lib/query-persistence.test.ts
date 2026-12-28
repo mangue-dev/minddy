@@ -198,15 +198,46 @@ describe("workspace query persistence", () => {
 });
 
 describe("query snapshot scheduling", () => {
+  /** An idle period with `left` ms before the next frame. */
+  const idlePeriod = (left: number, didTimeout = false): IdleDeadline => ({ didTimeout, timeRemaining: () => left });
+
   it("waits for an idle callback after the burst and bounds the idle wait", () => {
     const idle = vi.fn();
     vi.stubGlobal("requestIdleCallback", idle);
     const save = vi.fn();
     scheduleQuerySnapshot(save);
     vi.advanceTimersByTime(5_000);
-    expect(idle).toHaveBeenCalledWith(expect.any(Function), { timeout: 1_000 });
+    expect(idle).toHaveBeenCalledWith(expect.any(Function), { timeout: 5_000 });
     expect(save).not.toHaveBeenCalled();
-    idle.mock.calls[0][0]();
+    idle.mock.calls[0][0](idlePeriod(45));
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets an animation finish: the rest of a frame is too short to save in", () => {
+    const idle = vi.fn();
+    vi.stubGlobal("requestIdleCallback", idle);
+    const save = vi.fn();
+    scheduleQuerySnapshot(save);
+    vi.advanceTimersByTime(5_000);
+    idle.mock.calls[0][0](idlePeriod(12));
+    expect(save).not.toHaveBeenCalled();
+    idle.mock.calls[1][0](idlePeriod(48));
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves at the deadline when the page never calms down", () => {
+    const idle = vi.fn();
+    vi.stubGlobal("requestIdleCallback", idle);
+    const save = vi.fn();
+    scheduleQuerySnapshot(save);
+    vi.advanceTimersByTime(5_000);
+    idle.mock.calls[0][0](idlePeriod(12));
+    vi.advanceTimersByTime(4_000);
+    idle.mock.calls[1][0](idlePeriod(12));
+    // What is left of the wait, not another whole one.
+    expect(idle.mock.calls[2][1]).toEqual({ timeout: 1_000 });
+    expect(save).not.toHaveBeenCalled();
+    idle.mock.calls[2][0](idlePeriod(0, true));
     expect(save).toHaveBeenCalledTimes(1);
   });
 
@@ -220,7 +251,7 @@ describe("query snapshot scheduling", () => {
     vi.advanceTimersByTime(5_000);
     cancel();
     expect(cancelIdle).toHaveBeenCalledWith(42);
-    (idle.mock.calls[0] as unknown as [() => void])[0]();
+    (idle.mock.calls[0] as unknown as [IdleRequestCallback])[0](idlePeriod(45));
     expect(save).not.toHaveBeenCalled();
   });
 });
