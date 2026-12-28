@@ -28,7 +28,7 @@ const EMPTY: SmartAssignConfigWarning[] = [];
 export function useSmartAssignWarningsQuery() {
   const hasAi = useAiRoleAvailable("llm");
   const { hiddenProjectIds } = useHiddenProjects();
-  const { data, isLoading } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: SMART_ASSIGN_WARNINGS_KEY,
     enabled: hasAi,
     queryFn: async (): Promise<SmartAssignWarningsResponse> => {
@@ -43,5 +43,5 @@ export function useSmartAssignWarningsQuery() {
     () => all.filter((warning) => !hiddenProjectIds.has(warning.projectId)),
     [all, hiddenProjectIds],
   );
-  return { warnings, loading: isLoading };
+  return { warnings, loading: hasAi && isPending };
 }
