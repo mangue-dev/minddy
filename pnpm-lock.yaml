@@ -30,11 +30,11 @@ importers:
   .:
     dependencies:
       '@dicebear/core':
-        specifier: ^9.4.3
-        version: 9.4.3
+        specifier: ^11.2.1
+        version: 11.2.1
       '@dicebear/lorelei':
         specifier: ^9.4.3
-        version: 9.4.3(@dicebear/core@9.4.3)
+        version: 9.4.3(@dicebear/core@11.2.1)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -392,9 +392,9 @@ packages:
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
 
-  '@dicebear/core@9.4.3':
-    resolution: {integrity: sha512-9ITrQI57k3p5hKuU8HZJ1d0kPdrmTKEJDOdlKQ8CpaChbtmnD1R+dtWmNz5IesYThXM8F64pJ0ZvJ2rsY8Hciw==}
-    engines: {node: '>=18.0.0'}
+  '@dicebear/core@11.2.1':
+    resolution: {integrity: sha512-1Y2stXecpOYSn1JwUDi/2RD6YvBF6w83LZlv9vGDNP989cRCCuKo3p8G9Nyn7QWfYfXF4H6BoRsqgdscZhTFOg==}
+    engines: {node: '>=22.0.0'}
 
   '@dicebear/lorelei@9.4.3':
     resolution: {integrity: sha512-bpch2LRqrdL7gEgU2AW9NwoVKgBSrOUEQJx6FUV1UI6alM72BLaeu04uMqWQUXdh+Hc0SCnkj4Lg8nazSyI3oA==}
@@ -2788,9 +2788,6 @@ packages:
   '@types/jsdom@30.0.0':
     resolution: {integrity: sha512-uAHGxujGE0cDaKGdK28zgDotFtNA7MKq5DXl8LrfdxdCI8VHcg15oJz+amHTChPNI5JpgEPQWc2xFdrw3em/nQ==}
 
-  '@types/json-schema@7.0.15':
-    resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
-
   '@types/linkify-it@3.0.5':
     resolution: {integrity: sha512-yg6E+u0/+Zjva+buc3EIb+29XEg4wltq7cSmd4Uc2EE/1nUVmxyzpX6gUXD0V8jIrG0r7YeOGVIbYRkxeooCtw==}
 
@@ -4618,13 +4615,11 @@ snapshots:
 
   '@date-fns/tz@1.5.0': {}
 
-  '@dicebear/core@9.4.3':
-    dependencies:
-      '@types/json-schema': 7.0.15
+  '@dicebear/core@11.2.1': {}
 
-  '@dicebear/lorelei@9.4.3(@dicebear/core@9.4.3)':
+  '@dicebear/lorelei@9.4.3(@dicebear/core@11.2.1)':
     dependencies:
-      '@dicebear/core': 9.4.3
+      '@dicebear/core': 11.2.1
 
   '@dnd-kit/accessibility@3.1.1(react@19.3.1)':
     dependencies:
@@ -6708,8 +6703,6 @@ snapshots:
       '@types/tough-cookie': 4.0.5
       parse5: 8.1.1
       undici-types: 8.10.0
-
-  '@types/json-schema@7.0.15': {}
 
   '@types/linkify-it@3.0.5': {}
 
