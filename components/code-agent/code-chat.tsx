@@ -24,6 +24,7 @@ import { codeModelLabel, lastTurnOnModel } from "@/lib/code-agent/model-options"
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
 import type { CodeSession, CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeCommandOf } from "@/lib/code-agent/commands";
+import { codeTestRuns } from "@/lib/code-agent/test-runs";
 import { codeContextUsage } from "@/lib/code-agent/context-usage";
 import { currentCodeTodos } from "@/lib/code-agent/todos";
 import { useSeeCodeSession } from "@/lib/code-agent/code-activity";
@@ -180,7 +181,7 @@ function codeThreadOf(messages: readonly AssistantMessage[], events: readonly Co
       images.set(event.toolId, { images: event.images ?? [], more: event.moreImages ?? 0 });
     }
   }
-  return { results, subagents, images };
+  return { results, subagents, images, tests: codeTestRuns(events) };
 }
 
 /**

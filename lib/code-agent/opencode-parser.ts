@@ -4,6 +4,7 @@ import { codeCommand, codeCommandList, type CodeAgentCommand } from "./commands"
 import { ContextReadings } from "./context-reading";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
+import { cutTestReport } from "./test-runs";
 import { codeTodoList } from "./todos";
 
 /**
@@ -476,6 +477,7 @@ export class OpenCodeTranslator {
       ok: completed && (typeof exit !== "number" || exit === 0),
       output: output.slice(0, TOOL_OUTPUT_MAX_CHARS),
       ...(truncated ? { truncated } : {}),
+      ...cutTestReport(asString(input.command), output, truncated),
       ...(foundImages.length ? { foundImages } : {}),
     });
     if (completed && EDIT_TOOLS.has(name)) this.fileChanges(sessionId, input, metadata);

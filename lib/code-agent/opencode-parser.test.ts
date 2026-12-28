@@ -301,6 +301,13 @@ describe("OpenCodeTranslator details", () => {
     expect((events[1] as { output: string }).output).toHaveLength(16_000);
   });
 
+  it("keeps how the tests went when the cut takes their totals away (MIN-1380)", () => {
+    const events = setup().handle(part({ id: "prt_b", type: "tool", tool: "bash", callID: "c1",
+      state: { status: "completed", input: { command: "npm test" }, output: `${"x".repeat(20_000)}\n# tests 3\n# pass 2\n# fail 1`,
+        metadata: { exit: 1 } } }));
+    expect(events[1]).toMatchObject({ truncated: true, tests: { passed: 2, failed: 1, skipped: 0 } });
+  });
+
   it("maps searches and web tools, and an unknown tool to other", () => {
     const translator = setup();
     const tool = (id: string, name: string, input: Record<string, unknown>) =>
