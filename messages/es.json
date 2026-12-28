@@ -1995,6 +1995,8 @@
     "pwaInstallHint": "Instalar minddy en este dispositivo",
     "pwaInstallTitle": "Instalar minddy",
     "invitationLine": "<b>{inviter}</b> te invita a unirte a <b>{project}</b>.",
+    "assignmentRulesMissing": "{count, plural, one {# de {total} miembros no tiene regla de asignación en <b>{project}</b>. Smart Fill no puede elegirlo: sus incidencias vuelven a ti.} other {# de {total} miembros no tienen regla de asignación en <b>{project}</b>. Smart Fill no puede elegirlos: sus incidencias vuelven a ti.}}",
+    "assignmentRulesCta": "Añadir reglas",
     "aiSetupInvite": "Numo y Smart Fill necesitan una clave de API de IA.",
     "aiSetupCta": "Añadir una clave",
     "aiSetupInviteInstance": "Numo y Smart Fill necesitan una IA. <key>Añade una clave</key> o <share>comparte una IA con todas las cuentas</share>.",

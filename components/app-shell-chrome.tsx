@@ -590,15 +590,10 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
   // problem that MIN-143 closes — a screen that shows half of the repository.
   const openPrCount = useOpenPullRequestCountQuery();
 
-  // Automatic assignment on but without rules on one of my projects (MIN-31): the
-  // sidebar bears the mark, and it is the welcome which explains it — the entrance
-  // “Home” therefore carries it, in both modes of the sidebar.
-  // A project I hid (MIN-692) does not raise this mark either (MIN-751).
-  const { warnings: allSmartAssignWarnings } = useSmartAssignWarningsQuery();
-  const smartAssignWarnings = useMemo(
-    () => allSmartAssignWarnings.filter((w) => !hiddenProjectIds.has(w.projectId)),
-    [allSmartAssignWarnings, hiddenProjectIds]
-  );
+  // Automatic assignment on but without rules on one of my projects (MIN-31):
+  // the "Home" entry carries the mark, and Home says which project and why
+  // (components/home/home-assignment-rules-notice.tsx).
+  const { warnings: smartAssignWarnings } = useSmartAssignWarningsQuery();
   // Badges are memoized elements: a fresh element each render would recompute
   // every navigation section and re-render the whole sidebar (MIN-875).
   const smartAssignWarned = smartAssignWarnings.length > 0;

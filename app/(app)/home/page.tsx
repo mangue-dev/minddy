@@ -7,6 +7,7 @@ import Link from "@/components/app-link";
 import { WhatsNewBand, useWhatsNew } from "@/components/changelog/whats-new-band";
 import { DesktopInstallBanner } from "@/components/home/desktop-install-banner";
 import { HomeAiSetupNotice } from "@/components/home/home-ai-setup-notice";
+import { HomeAssignmentRulesNotice } from "@/components/home/home-assignment-rules-notice";
 import { HomeCodeSessionLink } from "@/components/home/home-code-session-link";
 import { HomeCycleLine } from "@/components/home/home-cycle-line";
 import { HomeInvitations } from "@/components/home/home-invitations";
@@ -33,6 +34,7 @@ import { useLiveNow } from "@/lib/use-live-now";
 import { useMyInvitations } from "@/lib/use-invitations-query";
 import { useNotifications } from "@/lib/use-notifications";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
+import { useSmartAssignWarningsQuery } from "@/lib/use-smart-assign-warnings-query";
 import { cn } from "@/lib/utils";
 
 type AuthMeta = { display_name?: string; full_name?: string; name?: string };
@@ -110,7 +112,8 @@ const REVEAL_CLASS =
  * The latest release closes the page for a week (`WhatsNewBand`).
  *
  * Nothing here is written by a model: the page reads the same with and
- * without AI, except for the line that offers to add a key.
+ * without AI, except for the line that offers to add a key and the one about
+ * the assignment rules Smart Fill is missing.
  */
 export default function HomePage() {
   const t = useTranslations("Home");
@@ -128,6 +131,7 @@ export default function HomePage() {
   const { greeting, settled: greetingSettled } = useGreeting(name);
   const work = useHomeWork();
   const { loading: invitationsLoading } = useMyInvitations();
+  const { loading: warningsLoading } = useSmartAssignWarningsQuery();
   const { notifications, loading: notificationsLoading } = useNotifications();
   const unread = useMemo(() => notifications.filter((notification) => !notification.read_at), [notifications]);
   const whatsNew = useWhatsNew();
@@ -136,7 +140,7 @@ export default function HomePage() {
   const contentRef = useRef<HTMLDivElement>(null);
   const { revealed, complete } = useHomeReveal(
     !!user && greetingSettled && !work.loading && !invitationsLoading && !notificationsLoading &&
-      !whatsNew.loading && !ai.loading,
+      !warningsLoading && !whatsNew.loading && !ai.loading,
     contentRef,
   );
   // Complete: the mobile app's launch screen need not wait for the shell's
@@ -178,6 +182,7 @@ export default function HomePage() {
               {work.stage === "work" && <HomeCycleLine cycles={work.cycles} issues={work.cycleIssues} />}
             </header>
             <HomeInvitations />
+            <HomeAssignmentRulesNotice />
             {newcomer && <HomeNewcomer stage={newcomer} />}
             {work.stage === "work" && <HomeWorkSection work={work} />}
             {(work.review.length > 0 || unread.length > 0) && (
