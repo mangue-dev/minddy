@@ -442,7 +442,15 @@ const nextConfig = {
   typescript: { tsconfigPath: "tsconfig.build.json" },
   // Pin the workspace root to this app so Turbopack doesn't walk up into a
   // parent directory that holds another lockfile.
-  turbopack: { root: dir },
+  turbopack: {
+    root: dir,
+    // Since 4.5.1 the package's main entry holds every icon in one module, so
+    // each route would load all the icons the app uses. The package sends only
+    // webpack to the entry with one module per icon; send Turbopack there too.
+    resolveAlias: {
+      "@hugeicons/core-free-icons": "@hugeicons/core-free-icons/index.barrel",
+    },
+  },
   // `radix-ui` is a barrel on all Radix primitives, and it is through it that
   // the components of `components/ui/` import them (`import { Dialog } from
   // "radix-ui"`). Next rewrites these named imports to the module that really
