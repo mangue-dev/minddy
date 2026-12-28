@@ -329,7 +329,7 @@ export function PlanSection() {
               </div>
 
               <ul className="mb-9 flex-1 space-y-3.5">
-                {planFeatureLabels(plan, t).map((feature) => (
+                {planFeatureLabels(plan, t, locale).map((feature) => (
                   <li key={feature} className="flex items-start gap-3 text-sm leading-relaxed">
                     <HugeiconsIcon icon={CheckIcon} className="mt-1 size-4 shrink-0" strokeWidth={1.5} aria-hidden />
                     <span>{feature}</span>

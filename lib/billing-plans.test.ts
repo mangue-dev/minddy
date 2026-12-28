@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INITIAL_DATA_MIGRATION, readMigration } from "@/test/sql-migrations";
+import { readMigration } from "@/test/sql-migrations";
 import {
   BILLING_PLANS,
   USAGE_SEGMENTS,
@@ -88,11 +88,11 @@ describe("structural plan limits", () => {
  * comparing them is the only way to keep them in agreement.
  */
 describe("maxStorageBytes", () => {
-  // The initial data seeded the scale; MIN-1040 added the `cloud` row.
   const cloudMigration = readMigration("20270109200139_cloud_plan.sql");
-  const sql = `${readMigration(INITIAL_DATA_MIGRATION)}\n${cloudMigration}`;
+  // The last migration that writes the scale holds the quotas in force.
+  const sql = readMigration("20270109200275_smaller_storage_quotas.sql");
 
-  it("matches the seeded initial data", () => {
+  it("matches the quotas the database enforces", () => {
     for (const plan of BILLING_PLANS) {
       const seeded = new RegExp(`'${plan.id}',\\s*(\\d+)`).exec(sql);
       expect(seeded, `the SQL scale does not know plan ${plan.id}`).not.toBeNull();

@@ -70,7 +70,7 @@ export const BILLING_PLANS: BillingPlan[] = [
     id: "free",
     priceEurMonthly: 0,
     includedUsageUsd: 0.5,
-    maxStorageBytes: 1 * 1024 * 1024 * 1024, // 1 GB
+    maxStorageBytes: 500 * 1024 * 1024, // 500 MB
     maxProjects: 2,
     maxIssuesPerProject: 300,
     allowAgents: true,
@@ -80,7 +80,7 @@ export const BILLING_PLANS: BillingPlan[] = [
     id: "cloud",
     priceEurMonthly: 14.4,
     includedUsageUsd: 15,
-    maxStorageBytes: 100 * 1024 * 1024 * 1024, // 100 GB
+    maxStorageBytes: 10 * 1024 * 1024 * 1024, // 10 GB
     maxProjects: null,
     maxIssuesPerProject: null,
     allowAgents: true,

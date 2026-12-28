@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import { getBillingPlan, type PlanPrices } from "@/lib/billing-plans";
 import type { Comparison, ComparisonRow } from "@/lib/comparisons";
+import { formatStorageSize } from "@/lib/storage-usage";
 
 /** What a comparison page and its Markdown version both work out from the catalog. */
 
@@ -27,14 +28,13 @@ function money(value: number, currency: "EUR" | "USD", locale: Locale): string {
 export function comparisonFacts(prices: PlanPrices, locale: Locale) {
   const free = getBillingPlan("free");
   const cloud = getBillingPlan("cloud");
-  const gigabytes = (bytes: number) => Math.round(bytes / 1024 ** 3);
   return {
     price: money(prices.cloud.month, "EUR", locale),
     projects: free.maxProjects ?? 0,
     issues: free.maxIssuesPerProject ?? 0,
     guests: free.maxMembersPerProject ?? 0,
-    freeStorage: gigabytes(free.maxStorageBytes),
-    cloudStorage: gigabytes(cloud.maxStorageBytes),
+    freeStorage: formatStorageSize(free.maxStorageBytes, locale),
+    cloudStorage: formatStorageSize(cloud.maxStorageBytes, locale),
   };
 }
 
