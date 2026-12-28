@@ -33,11 +33,12 @@ vi.mock("@/lib/server/page-actor", async (importOriginal) => ({
 }));
 const snapshot = vi.fn();
 const catchUp = vi.fn();
+const submit = vi.fn();
 const listPages = vi.fn();
 const getPage = vi.fn();
 vi.mock("@/lib/server/pages", () => ({
   readPageCollaborationSnapshot: snapshot, readPageCollaborationSteps: catchUp,
-  submitPageCollaboration: vi.fn(), listPages, getPage, createPage: vi.fn(),
+  submitPageCollaboration: submit, listPages, getPage, createPage: vi.fn(),
   updatePage: vi.fn(), trashPage: vi.fn(), discardPage: vi.fn(),
 }));
 vi.mock("@/lib/server/page-databases", () => ({ updatePageDatabase, convertPageDatabase: vi.fn() }));
@@ -72,6 +73,7 @@ const editSchema = async () => (await database.PATCH(new NextRequest("https://ap
 beforeEach(() => {
   actor = guest;
   comments = [];
+  submit.mockReset();
   updatePageDatabase.mockResolvedValue({ ok: true, page: {
     id: ROOT, parent_id: PARENT, favorite: true, deleted_root_id: null, title: "Leads",
   } });
@@ -126,6 +128,21 @@ describe("answers to a share guest", () => {
       const served = await (await read()).text();
       expect(served).not.toContain(NAME);
       expect(served).toContain(PARENT);
+    });
+
+    it.each(["legacy", "mentionType"])("refuses a guest's step on a mention's %s, which would unmask its name", async (attr) => {
+      submit.mockResolvedValue({ ok: true, token: "t", result: { status: "accepted", revision: 4 } });
+      const send = (name: string) => collaboration.POST(new NextRequest("https://app.test/api", {
+        method: "POST", body: JSON.stringify({ field: "body", base: 3, clientId: "browser-session-1",
+          batchId: "44444444-4444-4444-8444-444444444444", steps: [{ stepType: "attr", pos: 1, attr: name, value: "x" }] }),
+      }), context);
+      const refused = await send(attr);
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toMatchObject({ status: "refused", reason: "content-refused" });
+      expect(submit).not.toHaveBeenCalled();
+      expect((await send("align")).status).toBe(200);
+      actor = member;
+      expect((await send(attr)).status).toBe(200);
     });
 
     it.each(reads)("sends a member %s as it is stored", async (_what, read) => {

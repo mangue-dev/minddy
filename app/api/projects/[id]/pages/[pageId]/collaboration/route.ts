@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
+import { stepsExposeStoredMention } from "@/lib/pages-mentions";
 import { collaborationForActor, resolvePageActor } from "@/lib/server/page-actor";
 import {
   readPageCollaborationSnapshot,
@@ -117,6 +118,11 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if (submission === "invalid") {
     return NextResponse.json({ error: t("pageContentRefused"), status: "refused", reason: "invalid-step" },
       { status: 400, headers: NO_STORE });
+  }
+
+  if (auth.actor.kind === "guest" && stepsExposeStoredMention(submission.steps)) {
+    return NextResponse.json({ error: t("pageContentRefused"), status: "refused", reason: "content-refused" },
+      { status: 422, headers: NO_STORE });
   }
 
   const result = await submitPageCollaboration({

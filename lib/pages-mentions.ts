@@ -197,3 +197,17 @@ export function withoutStoredMentionTargets<T>(value: T): T {
   }
   return out as T;
 }
+
+/**
+ * Whether steps would turn a typed mention into one whose label is served as
+ * text: `legacy`, or a type that is no link. An attribute step keeps the
+ * label the document stored, which its author may never have received, so a
+ * share guest may not send one (MIN-1379). The editor never does: it replaces
+ * a mention whole.
+ */
+export function stepsExposeStoredMention(steps: readonly unknown[]): boolean {
+  return steps.some((step) => {
+    const { stepType, attr } = (step ?? {}) as { stepType?: unknown; attr?: unknown };
+    return stepType === "attr" && (attr === "legacy" || attr === "mentionType");
+  });
+}

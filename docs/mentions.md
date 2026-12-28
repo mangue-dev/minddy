@@ -156,7 +156,9 @@ The visitor of a share link does not even receive a stored label: every answer
 to a guest empties it, and the figure stored with it (`withoutStoredMentionTargets`
 in `lib/pages-mentions.ts` for page documents and collaboration steps,
 `withoutMentionLabels` for Markdown). The mention stays one atom, so the steps a
-guest sends still apply to the stored document, which keeps its label. A new
+guest sends still apply to the stored document, which keeps its label. The
+collaboration route refuses a guest's attribute step on `legacy` or
+`mentionType`: it would make the stored label readable as text. A new
 route that answers a guest with text goes through one of the two.
 
 Access rules:

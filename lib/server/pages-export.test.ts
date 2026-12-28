@@ -381,6 +381,34 @@ describe("exportPage as CSV (MIN-1079)", () => {
     }
   });
 
+  it("leaves out of a guest's table and archive the names old mentions stored (MIN-1379)", async () => {
+    asDatabase();
+    const NAME = "Acquisition plan";
+    const note = `See [@${NAME}](mention:page/hidden)`;
+    const mention = { type: "mention", attrs: { mentionType: "page", mentionId: "hidden", mentionLabel: NAME } };
+    rows.list = [{ ...rows.root }, { id: "e1", parent_id: "root", title: "Café", position: "a",
+      content: { type: "doc", content: [{ type: "paragraph", content: [mention] }] },
+      property_values: { notes: note } }] as unknown as typeof rows.list;
+    const native = async (options: Pick<Parameters<typeof exportPage>[0], "actorId" | "guest">) => {
+      const result = await exportPage({ pageId: "root", branch: true, ...options });
+      return result.ok ? new TextDecoder().decode(unzipSync(result.body)["minddy-database.json"]) : "";
+    };
+    try {
+      access = null;
+      guestReach = new Set(["root", "e1"]);
+      const table = text(await exportPage({ pageId: "root", actorId: "share:s1", branch: false, format: "csv", guest }));
+      expect(table).toContain("[@](mention:page/hidden)");
+      expect(table).not.toContain(NAME);
+      const archive = await native({ actorId: "share:s1", guest });
+      expect(archive).toContain("hidden");
+      expect(archive).not.toContain(NAME);
+      access = { isOwner: true };
+      expect(await native({ actorId: "u" })).toContain(NAME);
+    } finally {
+      rows.root = plainRoot;
+    }
+  });
+
   it("answers 400 for a page that is not a database, and 404 without access", async () => {
     access = { isOwner: true };
     rows.list = branchRows();
