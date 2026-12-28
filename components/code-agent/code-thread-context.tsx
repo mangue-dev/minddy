@@ -33,9 +33,8 @@ export interface CodeThread {
   /** Shows the conversation of the sub-agent a call started, by call id. */
   openSubagent: (callId: string) => void;
   /**
-   * The images each call read, by call id (MIN-1203). Kept beside the
-   * results rather than in them: the results are JSON the thread parses again
-   * on every event, and previews weigh tens of kilobytes each.
+   * The images each call read, by call id (MIN-1203), kept beside the
+   * results: a result is what the tool answered, which its line reads.
    */
   images: ReadonlyMap<string, { images: readonly CodeImage[]; more: number }>;
   /** The conversation itself, for the result a workflow ends it with (MIN-1284). */

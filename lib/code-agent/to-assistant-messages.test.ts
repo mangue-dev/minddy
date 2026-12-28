@@ -3,9 +3,9 @@ import { buildAssistantBlocks, type AssistantTurn } from "@/lib/assistant-turns"
 import type { AssistantMessage } from "@/lib/assistant-types";
 import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
 import { parseAskUserQuestions } from "@/lib/ask-user";
-import { storedToolSuccess } from "@/lib/numo-tool-messages";
+import { storedToolResult, storedToolSuccess } from "@/lib/numo-tool-messages";
 import type { CodeEvent } from "./events";
-import {
+import { CodeMessageConverter,
   codeEventsToAssistantMessages,
   codeNotesOf,
   codeSubagentOf,
@@ -38,11 +38,11 @@ const convert = (events: readonly CodeEvent[]) =>
 const turns = (messages: AssistantMessage[]) =>
   buildAssistantBlocks(messages).filter((b): b is AssistantTurn => b.kind === "turn");
 
-/** The tool result map as `use-assistant-chat` builds it from role "tool" rows. */
+/** The outcome of each call, from the role "tool" messages. */
 function results(messages: AssistantMessage[]) {
   return new Map(messages
     .filter((m) => m.role === "tool" && m.tool_call_id)
-    .map((m) => [m.tool_call_id, { result: JSON.parse(m.content ?? "null"), success: storedToolSuccess(m.metadata) }]));
+    .map((m) => [m.tool_call_id, { result: storedToolResult(m.metadata)?.value, success: storedToolSuccess(m.metadata) }]));
 }
 
 const callNames = (messages: AssistantMessage[]) =>
@@ -481,6 +481,53 @@ describe("codeEventsToAssistantMessages", () => {
     const messages = convert([events[2], events[0], duplicate, events[1]]);
     expect(messages.map((m) => m.content)).toEqual(["Hi", "Hello"]);
     expect(new Set(messages.map((m) => m.id)).size).toBe(messages.length);
+  });
+
+  it("reads the same as a whole conversion while events arrive, without converting ended turns again (MIN-1384)", () => {
+    const events = session(
+      { type: "user_message", text: "Look" }, turn("t1"),
+      { type: "text", messageId: "m1", text: "Reading." },
+      { type: "tool_started", toolId: "c1", name: "Read", tool: { kind: "read", path: "a.ts" } },
+      { type: "tool_finished", toolId: "c1", ok: true, output: "a" },
+      { type: "tool_started", toolId: "c2", name: "Agent", tool: { kind: "other", input: { prompt: "Dig" } } },
+      { type: "subagent_started", subagentId: "sa1", toolId: "c2", description: "Dig" },
+      { type: "text", messageId: "m2", text: "One." }, { type: "turn_finished", turnId: "t1", reason: "done" },
+      { type: "file_diff", turnId: "t1", path: "a.ts", change: "modified" },
+      // An ended turn's sub-agent goes on during the next one.
+      { type: "user_message", text: "Go on" }, turn("t2"),
+      { type: "text", messageId: "s1", text: "Found", parent: "sa1" },
+      { type: "text_delta", messageId: "m1", delta: "Same id" }, { type: "text", messageId: "m1", text: "Same id again." },
+      { type: "subagent_finished", subagentId: "sa1", status: "done", summary: "Dug" },
+      { type: "tool_finished", toolId: "c2", ok: true, output: "Dug" },
+      { type: "turn_finished", turnId: "t2", reason: "done" },
+      { type: "resumed", external: true },
+      { type: "user_message", text: "Third" }, turn("t3"),
+      { type: "question", requestId: "q1", questions: [{ question: "Which?", header: "", multiSelect: false, options: [] }] },
+      { type: "question_answered", requestId: "q1", answers: [{ question: "Which?", answer: "B" }] },
+      { type: "user_message", text: "And this" },
+      { type: "turn_finished", turnId: "t3", reason: "interrupted" },
+      // A note that waits for the next message, past the end of a turn.
+      { type: "note", peer: "side_chat", sessionId: "5d1f6a52-6a0a-4f0e-9a53-0d9f5c0a1b2c", text: "Seen" },
+      { type: "turn_finished", turnId: "t3b", reason: "error", error: "Late" },
+      { type: "user_message", text: "/compact" }, turn("t4"), { type: "turn_finished", turnId: "t4", reason: "done" },
+      { type: "user_message", text: "Fourth" }, turn("t5"),
+      { type: "turn_finished", turnId: "t5", reason: "error", error: "Out of credit" },
+      { type: "user_message", text: "Fifth" }, turn("t6"), { type: "text", messageId: "m9", text: "Done." },
+    );
+    const converter = new CodeMessageConverter("s1");
+    let before: AssistantMessage[] = [];
+    for (let count = 1; count <= events.length; count += 1) {
+      const messages = converter.convert(events.slice(0, count));
+      expect(messages, `after event ${count}`).toEqual(convert(events.slice(0, count)));
+      before = count === events.length - 1 ? messages : before;
+    }
+    // The last event drew nothing but its own turn again.
+    const last = converter.convert(events);
+    expect(before.length).toBeGreaterThan(10);
+    before.slice(0, -1).forEach((message, index) => expect(last[index]).toBe(message));
+    // Other events under the same numbers: nothing is kept of the first ones.
+    const others = session({ type: "user_message", text: "Another" }, turn("o1"));
+    expect(converter.convert(others)).toEqual(convert(others));
   });
 
   it("gives distinct ids to two texts that share a CLI message id", () => {

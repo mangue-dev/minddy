@@ -1,4 +1,21 @@
 /**
+ * A formatter takes far longer to make than to use, and a thread labels every
+ * message on screen. The offset is in the key: a computer that changes time
+ * zone gets new ones.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions, now: Date): Intl.DateTimeFormat {
+  const key = `${locale}|${now.getTimezoneOffset()}|${Object.keys(options).join()}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
+/**
  * The shortest label that still says when a conversation message was sent:
  * the time alone on the same day, the named day with the time for the two
  * days before, the day and month with the time in the same year, and the
@@ -14,7 +31,7 @@ export function messageTimeLabel(sentAt: string, locale: string, now: Date = new
   const days = daysBetween(date, now);
   if (days === 1 || days === 2) {
     const day = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-days, "day");
-    return `${day}, ${new Intl.DateTimeFormat(locale, time).format(date)}`;
+    return `${day}, ${dateFormatter(locale, time, now).format(date)}`;
   }
   const sameYear = date.getFullYear() === now.getFullYear();
   const sameDay = sameYear && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
@@ -23,7 +40,7 @@ export function messageTimeLabel(sentAt: string, locale: string, now: Date = new
     : sameYear
       ? { day: "numeric", month: "short", ...time }
       : { day: "numeric", month: "short", year: "numeric", ...time };
-  return new Intl.DateTimeFormat(locale, options).format(date);
+  return dateFormatter(locale, options, now).format(date);
 }
 
 /** Calendar days from `date` to `now`, in local time. */

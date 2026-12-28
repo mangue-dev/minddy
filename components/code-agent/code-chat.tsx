@@ -39,7 +39,7 @@ import {
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { codeOpenCallIds, codeTurnsByUserMessage } from "@/lib/code-agent/session-state";
 import {
-  codeEventsToAssistantMessages, codeNotesOf, codeTurnSummaries, isSteeredCodeMessage, waitingCodeNotes,
+  CodeMessageConverter, codeNotesOf, codeTurnSummaries, isSteeredCodeMessage, waitingCodeNotes,
   type CodeFileChange, type CodeSubagentView, type CodeTurnSummary,
 } from "@/lib/code-agent/to-assistant-messages";
 import { buildToolCallResultsFromMessages, type ToolCallResult } from "@/lib/tool-call-view";
@@ -51,6 +51,7 @@ import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
 import { useCodeMachineName } from "./code-machine";
 import { CodePlacePicker } from "./code-place-picker";
 import { useLingeringCalls, useSteadyResults } from "@/lib/use-steady-actions";
+import { useStructuralSharing } from "@/lib/use-structural-sharing";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { useComposerFocusOnOpen, useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
@@ -87,6 +88,7 @@ import { useResolvedMentionLabels } from "@/lib/mention-resolution";
 const sentTimes = new Map<string, Map<number, number>>();
 const NO_QUEUE: readonly QueuedCodeMessage[] = [];
 const NO_KEYS: ReadonlySet<string> = new Set();
+const CUT_SHORT: ToolCallResult = { status: "complete", result: undefined, success: true };
 /** Messages shown before their echo that the CLI has echoed since: a chat opened again shows them as saved. */
 const echoedPending = new Set<string>();
 
@@ -112,6 +114,9 @@ function QueuedText({ text }: { text: string }) {
   return request.trim() || label;
 }
 
+/** Each echoed message dated from its send, once: the converter tells the events it knows by identity. */
+const datedEchoes = new WeakMap<CodeEvent, CodeEvent>();
+
 /** The events with each echoed message dated no later than its send. */
 function datedFromSend(sessionId: string, events: CodeEvent[]): CodeEvent[] {
   const times = sentTimes.get(sessionId);
@@ -121,7 +126,14 @@ function datedFromSend(sessionId: string, events: CodeEvent[]): CodeEvent[] {
     if (event.type !== "user_message" || event.parent) return event;
     rank += 1;
     const sent = times.get(rank);
-    return sent !== undefined && sent < Date.parse(event.at) ? { ...event, at: new Date(sent).toISOString() } : event;
+    if (sent === undefined || sent >= Date.parse(event.at)) return event;
+    const at = new Date(sent).toISOString();
+    let dated = datedEchoes.get(event);
+    if (dated?.at !== at) {
+      dated = { ...event, at };
+      datedEchoes.set(event, dated);
+    }
+    return dated;
   });
 }
 
@@ -152,7 +164,7 @@ function codeThreadOf(messages: readonly AssistantMessage[], events: readonly Co
   for (const message of every) {
     for (const call of message.tool_calls ?? []) {
       if (!results.has(call.id) && !open.has(call.id)) {
-        results.set(call.id, { status: "complete", result: undefined, success: true });
+        results.set(call.id, CUT_SHORT);
       }
     }
     const linked = message.metadata?.subagents as Record<string, CodeSubagentView> | undefined;
@@ -278,13 +290,17 @@ export function CodeChat({
   const working = busy || shownPending !== null;
   const cloning = controller.cloning || shownPending?.cloning === true;
 
-  const messages = useMemo(() => {
-    const list = codeEventsToAssistantMessages(events, { conversationId: sessionId });
+  const converter = useMemo(() => new CodeMessageConverter(sessionId), [sessionId]);
+  const converted = useMemo(() => {
+    const list = converter.convert(events);
     if (!shownPending) return list;
     const message = pendingUserMessage(shownPending, sessionId);
     if (shownPending.steered) message.metadata.codeSteered = true;
     return [...list, message];
-  }, [events, sessionId, shownPending]);
+  }, [converter, events, sessionId, shownPending]);
+  // An event changes the end of the thread: every other message stays the same
+  // object, or each one on screen would be drawn again, its Markdown included.
+  const messages = useStructuralSharing(converted);
   const summaries = useMemo(() => codeTurnSummaries(events), [events]);
   const todos = useMemo(() => currentCodeTodos(events), [events]);
   useMainSettings(main, controller);
@@ -349,8 +365,10 @@ export function CodeChat({
   // An answer to a question rides in the question's line, not in a bubble.
   const askUserReplies = useMemo(() => askUserRepliesOf(messages), [messages]);
 
-  const blocks = useMemo(() => buildAssistantBlocks(messages, { active: working, joinsTurn: isSteeredCodeMessage, keepLastTurn: true }),
-    [messages, working]);
+  const blocks = useStructuralSharing(useMemo(
+    () => buildAssistantBlocks(messages, { active: working, joinsTurn: isSteeredCodeMessage, keepLastTurn: true }),
+    [messages, working],
+  ));
   const copyIds = useMemo(() => copyableMessageIds(blocks), [blocks]);
   const latestCopyId = useMemo(() => [...copyIds].at(-1), [copyIds]);
   const openers = useMemo(
@@ -472,7 +490,8 @@ export function CodeChat({
       <ChatMessage
         key={message.id}
         message={message}
-        toolCallResults={thread.results}
+        // They change with each event: a message without calls stays as it is.
+        toolCallResults={message.tool_calls?.length ? thread.results : undefined}
         askUserHidden={message.id === openQuestionMessageId}
         askUserAnswer={askUserReplies.byMessageId.get(message.id)}
         showCopyButton={copyIds.has(message.id)}

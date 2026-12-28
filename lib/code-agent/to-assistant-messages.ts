@@ -1,6 +1,8 @@
 import { composeAskUserReply } from "@/lib/ask-user";
 import type { AssistantMessage, AssistantToolCall } from "@/lib/assistant-types";
+import { toolResultMetadata } from "@/lib/numo-tool-messages";
 import { codeCommandOf } from "./commands";
+import { orderedCodeEvents } from "./event-order";
 import type { CodeEvent, CodeEventOf, CodeImage } from "./events";
 import type { CodeNotePeer } from "./side-chat";
 
@@ -11,13 +13,16 @@ import type { CodeNotePeer } from "./side-chat";
  *
  * The output follows Numo's stored shape: an assistant message per text,
  * consecutive tool calls in one assistant message, a hidden role "tool"
- * message per result (read back by the tool result map), and the answer to a
+ * message per result (read back by the tool result map, from its metadata: a
+ * conversation holds megabytes of outputs, too many to write as JSON and parse
+ * again on each event), and the answer to a
  * question as a user message right after the `ask_user` call, which keeps it
  * inside the same turn.
  *
  * Pure and client-safe: it runs again on the whole event list whenever an
  * event arrives, and message ids are derived from the events so React keeps
- * its instances across runs.
+ * its instances across runs. The chat then keeps the objects of the messages
+ * that did not change (`lib/use-structural-sharing.ts`).
  */
 
 /** Tool names the code agent adds beside the CLI's own tools. */
@@ -142,7 +147,7 @@ class NoteTray {
 /** The notes that wait for the person's next message, which the chat shows over its composer. */
 export function waitingCodeNotes(events: readonly CodeEvent[]): readonly CodeReceivedNote[] {
   const tray = new NoteTray();
-  for (const event of orderedEvents(events)) tray.next(event);
+  for (const event of orderedCodeEvents(events)) tray.next(event);
   return tray.notes;
 }
 
@@ -184,18 +189,6 @@ export interface CodeTurnSummary {
   error?: string;
   usage?: NonNullable<CodeEventOf<"turn_finished">["usage"]>;
   fileChanges: CodeFileChange[];
-}
-
-/** Events in `seq` order, a repeated `seq` keeping its first event. */
-function orderedEvents(events: readonly CodeEvent[]): CodeEvent[] {
-  const seen = new Set<number>();
-  const unique: CodeEvent[] = [];
-  for (const event of events) {
-    if (seen.has(event.seq)) continue;
-    seen.add(event.seq);
-    unique.push(event);
-  }
-  return unique.sort((a, b) => a.seq - b.seq);
 }
 
 /** Thread key of the top level; sub-agent threads use their `subagentId`. */
@@ -308,6 +301,8 @@ interface ToolCallRef {
 interface Conversion {
   conversationId: string;
   threads: Map<string, CodeEvent[]>;
+  /** Ids of the messages converted before these. */
+  takenIds: ReadonlySet<string>;
   usedIds: Set<string>;
   calls: Map<string, ToolCallRef>;
   /** Sub-agents already drawn, so a repeated `subagent_started` adds nothing. */
@@ -317,7 +312,7 @@ interface Conversion {
 }
 
 function convertThread(conversion: Conversion, thread: string): AssistantMessage[] {
-  const { conversationId, usedIds, calls, subagents, finished } = conversion;
+  const { conversationId, takenIds, usedIds, calls, subagents, finished } = conversion;
   const events = conversion.threads.get(thread) ?? [];
   const messages: AssistantMessage[] = [];
   const results = new Map<string, AssistantMessage>();
@@ -334,7 +329,7 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
   let turnOpen = false;
 
   const allocateId = (base: string, seq: number): string => {
-    const candidate = usedIds.has(base) ? `${base}:${seq}` : base;
+    const candidate = takenIds.has(base) || usedIds.has(base) ? `${base}:${seq}` : base;
     usedIds.add(candidate);
     return candidate;
   };
@@ -373,20 +368,18 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
 
   /** One result per call: a later outcome for the same call replaces the earlier one. */
   const setResult = (event: CodeEvent, callId: string, result: unknown, success: boolean) => {
-    const content = JSON.stringify(result);
+    const metadata = { ...toolResultMetadata({ success, fullResult: { value: result } }) };
     const existing = results.get(callId);
     if (existing) {
-      existing.content = content;
-      existing.metadata = { success };
+      existing.metadata = metadata;
       existing.created_at = event.at;
       return;
     }
     const message = push(event, `result:${callId}`, {
       role: "tool",
-      content,
       tool_call_id: callId,
       tool_name: calls.get(callId)?.call.function.name ?? null,
-      metadata: { success },
+      metadata,
     });
     results.set(callId, message);
   };
@@ -671,6 +664,21 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
   return messages;
 }
 
+/** Messages of ordered events. `takenIds`: the ids of the messages before them. */
+function convertEvents(ordered: readonly CodeEvent[], conversationId: string,
+  takenIds: ReadonlySet<string> = new Set()): { messages: AssistantMessage[]; usedIds: Set<string> } {
+  const finished = new Map<string, CodeEventOf<"subagent_finished">>();
+  for (const event of ordered) {
+    if (event.type === "subagent_finished") finished.set(event.subagentId, event);
+    else if (event.type === "subagent_started") finished.delete(event.subagentId);
+  }
+  const usedIds = new Set<string>();
+  const messages = convertThread({
+    conversationId, threads: splitThreads(ordered), takenIds, usedIds, calls: new Map(), subagents: new Set(), finished,
+  }, TOP);
+  return { messages, usedIds };
+}
+
 /**
  * The chat messages for a session's events, in reading order. Live
  * `text_delta` events build the message the final `text` later completes.
@@ -679,21 +687,65 @@ export function codeEventsToAssistantMessages(
   events: readonly CodeEvent[],
   options: { conversationId: string },
 ): AssistantMessage[] {
-  const ordered = orderedEvents(events);
-  const threads = splitThreads(ordered);
-  const finished = new Map<string, CodeEventOf<"subagent_finished">>();
-  for (const event of ordered) {
-    if (event.type === "subagent_finished") finished.set(event.subagentId, event);
-    else if (event.type === "subagent_started") finished.delete(event.subagentId);
+  return convertEvents(orderedCodeEvents(events), options.conversationId).messages;
+}
+
+/** What an event says of a call, a sub-agent or a text that other events also name. */
+function sharedKeys(event: CodeEvent): string[] {
+  const keys: string[] = [];
+  const opener = openerKey(event);
+  if (opener) keys.push(opener);
+  if (event.parent) keys.push(`subagent:${event.parent}`);
+  if (event.type === "subagent_started" && event.toolId) keys.push(`tool:${event.toolId}`);
+  if (event.type === "text" || event.type === "text_delta" || event.type === "reasoning") keys.push(`message:${event.messageId}`);
+  return keys;
+}
+
+/** Whether nothing at the end of these events waits for a later one to be drawn: a note to read, a resume to flag. */
+function endsSettled(events: readonly CodeEvent[]): boolean {
+  if (waitingCodeNotes(events).length > 0) return false;
+  const last = events.findLast((event) => (event.type === "resumed" && event.external) || (event.type === "user_message" && !event.parent));
+  return last?.type !== "resumed";
+}
+
+/**
+ * The same messages as `codeEventsToAssistantMessages`, for one conversation
+ * read again on each of its events: the turns that ended are converted once,
+ * so an event costs the turn it belongs to, not the whole conversation
+ * (MIN-1384). When a later event still speaks of an ended turn, such as a
+ * sub-agent that finishes in the background, everything is converted again.
+ */
+export class CodeMessageConverter {
+  private settled: {
+    events: readonly CodeEvent[];
+    messages: readonly AssistantMessage[];
+    usedIds: ReadonlySet<string>;
+    keys: ReadonlySet<string>;
+  } = { events: [], messages: [], usedIds: new Set(), keys: new Set() };
+
+  constructor(private readonly conversationId: string) {}
+
+  convert(events: readonly CodeEvent[]): AssistantMessage[] {
+    const ordered = orderedCodeEvents(events);
+    if (this.settled.events.some((event, index) => event !== ordered[index])) {
+      this.settled = { events: [], messages: [], usedIds: new Set(), keys: new Set() };
+    }
+    const end = ordered.findLastIndex((event) => event.type === "turn_finished" && !event.parent) + 1;
+    if (end > this.settled.events.length) {
+      const ended = ordered.slice(0, end);
+      if (endsSettled(ended)) {
+        this.settled = { events: ended, ...convertEvents(ended, this.conversationId), keys: new Set(ended.flatMap(sharedKeys)) };
+      }
+    }
+    const { events: before, messages, usedIds, keys } = this.settled;
+    const running = ordered.slice(before.length);
+    // An end with no start of its own is read with the turn before it.
+    const first = running.find((event) => !event.parent && /^(?:user_message|turn_started|turn_finished)$/.test(event.type));
+    if (first?.type === "turn_finished" || running.some((event) => sharedKeys(event).some((key) => keys.has(key)))) {
+      return convertEvents(ordered, this.conversationId).messages;
+    }
+    return [...messages, ...convertEvents(running, this.conversationId, usedIds).messages];
   }
-  return convertThread({
-    conversationId: options.conversationId,
-    threads,
-    usedIds: new Set(),
-    calls: new Map(),
-    subagents: new Set(),
-    finished,
-  }, TOP);
 }
 
 /**
@@ -702,9 +754,8 @@ export function codeEventsToAssistantMessages(
  * adapter reads just after `turn_finished` still counts for that turn.
  */
 export function codeTurnSummaries(events: readonly CodeEvent[]): CodeTurnSummary[] {
-  const ordered = orderedEvents(events);
-  const threads = splitThreads(ordered);
-  const topLevel = new Set(threads.get(TOP) ?? []);
+  const ordered = orderedCodeEvents(events);
+  const subagents = new Set(ordered.flatMap((event) => (event.type === "subagent_started" ? [event.subagentId] : [])));
   const summaries: CodeTurnSummary[] = [];
   const byTurnId = new Map<string, CodeTurnSummary>();
   const files = new Map<CodeTurnSummary, Map<string, CodeFileChange>>();
@@ -739,7 +790,8 @@ export function codeTurnSummaries(events: readonly CodeEvent[]): CodeTurnSummary
       files.set(current, changes);
       continue;
     }
-    if (!topLevel.has(event)) continue;
+    // A sub-agent's own turn; one of an unknown parent reads as the conversation's (`splitThreads`).
+    if (event.parent && subagents.has(event.parent)) continue;
     if (event.type === "turn_started" && !byTurnId.has(event.turnId)) {
       current = {
         turnId: event.turnId,
