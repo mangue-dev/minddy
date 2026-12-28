@@ -1,4 +1,7 @@
 import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -9,13 +12,15 @@ const mocks = vi.hoisted(() => ({
   isVisible: vi.fn(),
   contentsDestroyed: vi.fn(),
   send: vi.fn(),
-  app: { isPackaged: true, getVersion: () => "0.11.1" },
+  userData: "",
+  app: { isPackaged: true, getVersion: () => "0.11.1", getPath: (): string => mocks.userData },
   updaterPackage: vi.fn(),
   requireAutoUpdater: vi.fn(),
 }));
 const updater = Object.assign(new EventEmitter(), {
   checkForUpdates: mocks.checkForUpdates,
   quitAndInstall: mocks.quitAndInstall,
+  autoInstallOnAppQuit: true,
 });
 
 vi.mock("../../desktop/node_modules/electron", () => ({
@@ -39,6 +44,8 @@ beforeEach(async () => {
   vi.clearAllMocks();
   vi.useFakeTimers();
   updater.removeAllListeners();
+  updater.autoInstallOnAppQuit = true;
+  mocks.userData = mkdtempSync(path.join(tmpdir(), "minddy-updater-"));
   mocks.checkForUpdates.mockResolvedValue(null);
   mocks.app.isPackaged = true;
   mocks.updaterPackage.mockReturnValue({ autoUpdater: updater });
@@ -58,6 +65,7 @@ afterEach(() => {
   vi.clearAllTimers();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  rmSync(mocks.userData, { recursive: true, force: true });
 });
 
 describe("desktop updater loading", () => {
@@ -186,5 +194,90 @@ describe("desktop updater installation lifecycle", () => {
     reject(new Error("Download interrupted"));
     await Promise.resolve();
     expect(mocks.showMessageBox).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("an update the person puts off (MIN-1368)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const LATER = 1;
+  const SKIP = 2;
+  const answer = (response: number) => mocks.showMessageBox.mockResolvedValue({ response });
+  const settle = () => vi.advanceTimersByTimeAsync(0);
+  const announce = async (version: string) => {
+    updater.emit("update-available", { version });
+    updater.emit("update-downloaded", { version });
+    await settle();
+  };
+
+  beforeEach(async () => {
+    shell.startAutoUpdates(() => window);
+    await vi.advanceTimersByTimeAsync(shell.FIRST_UPDATE_CHECK_DELAY_MS);
+  });
+
+  it("installs nothing when the app quits without an answer", () => {
+    expect(updater.autoInstallOnAppQuit).toBe(false);
+  });
+
+  it("asks again a day after Later, and stays quiet until then", async () => {
+    answer(LATER);
+    await announce("0.11.2");
+    expect(shell.currentUpdateStatus()).toEqual({ state: "idle" });
+    await announce("0.11.2");
+    expect(shell.currentUpdateStatus()).toEqual({ state: "idle" });
+    expect(mocks.showMessageBox).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + DAY);
+    await announce("0.11.2");
+    expect(mocks.showMessageBox).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a skipped version out for good, across launches, and offers the next one", async () => {
+    answer(SKIP);
+    await announce("0.11.2");
+    vi.resetModules();
+    updater.removeAllListeners();
+    shell = await import("../../desktop/src/updater");
+    shell.startAutoUpdates(() => window);
+    vi.setSystemTime(Date.now() + 30 * DAY);
+    await vi.advanceTimersByTimeAsync(shell.FIRST_UPDATE_CHECK_DELAY_MS);
+    await announce("0.11.2");
+    expect(mocks.showMessageBox).toHaveBeenCalledTimes(1);
+    await announce("0.11.3");
+    expect(mocks.showMessageBox).toHaveBeenLastCalledWith(window, expect.objectContaining({ message: "minddy 0.11.3 is ready to install." }));
+  });
+
+  it("puts the update off from the page as from the dialog", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.showMessageBox.mockRejectedValueOnce(new Error("Window closed"));
+    await announce("0.11.2");
+    expect(shell.currentUpdateStatus()).toEqual({ state: "ready", version: "0.11.2" });
+    shell.dismissUpdate("skip");
+    expect(shell.currentUpdateStatus()).toEqual({ state: "idle" });
+    expect(mocks.quitAndInstall).not.toHaveBeenCalled();
+  });
+
+  it("offers a skipped version again to someone who checks for updates", async () => {
+    answer(SKIP);
+    await announce("0.11.2");
+    mocks.checkForUpdates.mockImplementation(async () => {
+      queueMicrotask(() => updater.emit("update-downloaded", { version: "0.11.2" }));
+      return { downloadPromise: Promise.resolve([]), updateInfo: { version: "0.11.2" } };
+    });
+    await shell.checkForUpdatesManually();
+    await settle();
+    // The proposal alone: the file is already there, nothing is downloading.
+    expect(mocks.showMessageBox).toHaveBeenCalledTimes(2);
+    expect(mocks.showMessageBox).toHaveBeenLastCalledWith(window, expect.objectContaining({ message: "minddy 0.11.2 is ready to install." }));
+  });
+
+  it("can be asked again after the system refused the installation", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    answer(0);
+    await announce("0.11.2");
+    expect(shell.currentUpdateStatus()).toEqual({ state: "installing", version: "0.11.2" });
+    updater.emit("error", new Error("Code signature"));
+    expect(shell.currentUpdateStatus()).toEqual({ state: "ready", version: "0.11.2" });
+    shell.requestInstall();
+    await settle();
+    expect(mocks.quitAndInstall).toHaveBeenCalledTimes(2);
   });
 });

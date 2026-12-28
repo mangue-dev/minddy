@@ -1,9 +1,11 @@
 import { app, dialog, type BrowserWindow } from "electron";
 import type { AppUpdater } from "electron-updater";
 
+import { forgetDismissedUpdate, rememberDismissedUpdate, updateDismissed } from "./update-choice-store";
 import { requireAutoUpdater } from "./updater-module";
 
 import { sendDesktopEvent } from "@/lib/desktop/ipc-main";
+import type { UpdateDismissal } from "@/lib/desktop/update-choice";
 import {
   updatePromptChoice,
   updatePromptCopy,
@@ -121,6 +123,18 @@ export function requestInstall(): void {
   void promptInstall(status.version);
 }
 
+/**
+ * Puts the ready update off (MIN-1368): the page's line goes away, and the
+ * six-hour check offers the version again once `updateDismissed` allows it.
+ */
+export function dismissUpdate(answer: UpdateDismissal): void {
+  if (status.state !== "ready") return;
+  rememberDismissedUpdate(answer, status.version);
+  heldVersion = status.version;
+  promptedVersion = null;
+  publish({ kind: "dismissed" });
+}
+
 export function startAutoUpdates(owner: () => BrowserWindow | null): void {
   ownerWindow = owner;
 
@@ -173,25 +187,23 @@ function wireAutomaticUpdates(updater: AppUpdater): void {
   if (!automaticUpdates || automaticUpdatesWired) return;
   automaticUpdatesWired = true;
 
-  // We download alone, but we don't IMPOSE anything: the installation is REQUIRED
-  // once the download is finished (`update-downloaded` below), and a refusal
-  // leave it to the next ⌘Q. Restarting the app under the fingers of someone who
-  // writing a ticket is the kind of gesture you can't forgive in a gaming app
-  // bureau.
+  // The app downloads on its own and installs only what the person accepted.
+  // `autoInstallOnAppQuit` hands the file to Squirrel as soon as it is
+  // downloaded, which then installs it at the next quit whatever the answer
+  // was: off, "Later" and "Skip This Version" mean what they say (MIN-1368).
   updater.autoDownload = true;
-  updater.autoInstallOnAppQuit = true;
+  updater.autoInstallOnAppQuit = false;
 
-  // **The net of `autoInstallOnAppQuit` was not enough, and this is the form of
-  // the app that says it**: ⌘W the CACHE, the red light too (main.ts). An app of
-  // office that you never close, never leave — so never install, and
-  // without saying it. The new version remained on the disk for weeks.
-  //
   // ⚠ **Only once per version.** `update-downloaded` is only issued at the end
   // of a download, but the check runs every six hours and
   // nothing prevents electron-updater from redownloading after an error
   // resume. Propose the same version every six hours to someone who has
   // saying “later” transforms it into an interruption.
   updater.on("update-downloaded", (info) => {
+    if (updateDismissed(info.version)) {
+      heldVersion = info.version;
+      return;
+    }
     // The state, ALWAYS: it’s what brings the sidebar line to life
     // long after the box has been returned. Only the box is holding back.
     publish({ kind: "downloaded", version: info.version });
@@ -206,6 +218,8 @@ function wireAutomaticUpdates(updater: AppUpdater): void {
   // someone offline means it couldn't update.
   updater.on("error", (error) => {
     console.error("[updater]", error);
+    // Squirrel refused the accepted update: it can be asked for again.
+    installScheduled = false;
     // The page doesn't say anything either: `reduceUpdateStatus` removes the line
     // of the current download and LEAVE that of a version already ready.
     publish({ kind: "error" });
@@ -215,12 +229,15 @@ function wireAutomaticUpdates(updater: AppUpdater): void {
   // states that the sidebar shows. Nothing to click at that moment — but we
   // sees that something is happening, and the wait ceases to be silence.
   updater.on("update-available", (info) => {
+    if (updateDismissed(info.version)) return;
     publish({ kind: "available", version: info.version });
   });
 }
 
 /** The version already proposed, so as not to repropose it every round. */
 let promptedVersion: string | null = null;
+/** The version on disk the person put off: nothing is left to download for it. */
+let heldVersion: string | null = null;
 let installPrompt: Promise<void> | null = null;
 let installScheduled = false;
 
@@ -237,8 +254,8 @@ let installScheduled = false;
  * finish — this is the precaution that electron-updater documents, and it costs
  * nothing.
  *
- * Nothing to do with the refusal: `autoInstallOnAppQuit` remains true, the update is
- * already on the disk, it will land on the next ⌘Q.
+ * Squirrel only fetches the file now, which takes a few seconds: the page
+ * shows `installing` until the app relaunches.
  */
 function promptInstall(version: string): Promise<void> {
   // The automatic download event, sidebar and menu can request the same modal
@@ -252,8 +269,13 @@ function promptInstall(version: string): Promise<void> {
       const { response } = await (window && !window.isDestroyed() && window.isVisible()
         ? dialog.showMessageBox(window, copy)
         : dialog.showMessageBox(copy));
-      if (updatePromptChoice(response) !== "install") return;
+      const answer = updatePromptChoice(response);
+      if (answer !== "update") {
+        dismissUpdate(answer);
+        return;
+      }
       installScheduled = true;
+      publish({ kind: "accepted" });
       setImmediate(() => autoUpdater().quitAndInstall());
     } catch (error) {
       // A closing window can reject its native sheet. Keep the ready update and
@@ -308,6 +330,11 @@ export async function checkForUpdatesManually(): Promise<void> {
       return;
     }
 
+    // Accepted: the relaunch is on its way.
+    if (installScheduled) return;
+
+    // Asking for a check is asking for the version put off, too.
+    forgetDismissedUpdate();
     const updater = autoUpdater();
     wireAutomaticUpdates(updater);
     const result = await updater.checkForUpdates();
@@ -315,6 +342,8 @@ export async function checkForUpdatesManually(): Promise<void> {
     // when the updater has selected an update for download.
     if (result?.downloadPromise) {
       void result.downloadPromise.catch(() => {});
+      // Already on disk: the install proposal follows at once.
+      if (result.updateInfo.version === heldVersion) return;
       await dialog.showMessageBox({
         type: "info",
         message: `minddy ${result.updateInfo.version} is downloading.`,

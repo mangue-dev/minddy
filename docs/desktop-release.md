@@ -22,7 +22,7 @@ thing than the web.
 | | What it is | How it is delivered | Who sees it, and when |
 | --- | --- | --- | --- |
 | **The site** | all that appears | `npm run deploy` | everyone, right away — including the app, the next time you reload |
-| **The shell** | window, menu, `minddy://`, navigation guard, native notifications, update | build signed + notarized, then publication of the flow | existing installations, within 6 hours, to their next ⌘Q |
+| **The shell** | window, menu, `minddy://`, navigation guard, native notifications, update | build signed + notarized, then publication of the flow | existing installations, within 6 hours, once the person agrees to install it |
 
 A deployment of the site **never triggers** an app update: as long as
 that no binary is republished, the flow announces the same version and nothing
@@ -211,10 +211,14 @@ its previous manifesto until a successful relaunch.
 
 ## What someone who has the app installed receives
 
-The app reads `latest-mac.yml` **on launch, then every 6 hours**. Plus version
-recent → download `.zip` in background, then install **at
-next ⌘Q**. Never a restart imposed under the fingers of someone who
-writes a ticket.
+The app reads `latest-mac.yml` **on launch, then every 6 hours**. It downloads a
+more recent version's `.zip` in the background, then asks: **Install and
+Relaunch**, **Later** (asked again after 24 hours) or **Skip This Version**
+(asked again for the next version). The sidebar's **Update** offers the same three
+answers. Nothing is installed without a yes, not even when the app quits
+(`autoInstallOnAppQuit` is off, MIN-1368). The answer is kept in
+`userData/update-choice.json`, and **Check for Updates…** clears it. Shells
+released before this change still install at the next ⌘Q.
 
 The feed also carries the bundle's macOS minimum: `publish-desktop.mjs` reads
 `LSMinimumSystemVersion` from the built apps and writes the matching Darwin
@@ -256,7 +260,7 @@ The packaged app also includes a small C++/WinRT probe that calls
 `StoreContext.GetAppAndOptionalStorePackageUpdatesAsync` at startup and every
 six hours. When Microsoft Store reports an update for the current package, the
 shared sidebar update card links to the immutable product page
-(`ProductId=9P181CDLRFBC`). Detection failures remain silent and retry on the
+(`ProductId=9P181CDLRFBC`) and can be hidden for a day with **Later**. Detection failures remain silent and retry on the
 next interval; Microsoft Store continues to own download and installation.
 
 The shared `protocols` declaration writes `minddy://` into

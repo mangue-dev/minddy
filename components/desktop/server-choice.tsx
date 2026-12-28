@@ -42,6 +42,7 @@ import {
   type LocalRuntimeStatus,
   type ServerChoiceView,
 } from "@/lib/desktop/server-choice";
+import type { UpdateAnswer } from "@/lib/desktop/update-choice";
 import { isPrivateHttpOrigin } from "@/lib/desktop/server-origin";
 import { ENV_LOGO_TINT, type AppEnv } from "@/lib/env";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -307,18 +308,27 @@ export function DesktopServerChoice({ env, view = "choice" }: { env: AppEnv; vie
   if (runtime && !runtimeDismissed && !installing) {
     return (
       <Frame env={env} crumbs={[{ label: t("runtimeCrumb") }]}>
-        <RuntimeView
-          t={t}
-          status={runtime}
-          release={runtime.release ?? choice?.release ?? ""}
-          accountName={choice?.accountName ?? null}
-          bridge={bridge}
-          onUseCloud={useCloud}
-          onOtherOptions={() => {
-            setRuntimeDismissed(true);
-            setStep("selfhost");
-          }}
-        />
+        {runtime.phase === "confirm-update" ? (
+          <UpdateQuestion
+            t={t}
+            release={runtime.release ?? ""}
+            installedRelease={runtime.installedRelease ?? ""}
+            onAnswer={(answer) => bridge.answerUpdate(answer)}
+          />
+        ) : (
+          <RuntimeView
+            t={t}
+            status={runtime}
+            release={runtime.release ?? choice?.release ?? ""}
+            accountName={choice?.accountName ?? null}
+            bridge={bridge}
+            onUseCloud={useCloud}
+            onOtherOptions={() => {
+              setRuntimeDismissed(true);
+              setStep("selfhost");
+            }}
+          />
+        )}
       </Frame>
     );
   }
@@ -579,6 +589,42 @@ export function DesktopServerChoice({ env, view = "choice" }: { env: AppEnv; vie
         </div>
       )}
     </Frame>
+  );
+}
+
+/**
+ * The update the local instance waits on (MIN-1368). Nothing has started yet:
+ * any answer starts the instance, on the release it runs unless the person
+ * updates.
+ */
+function UpdateQuestion({ t, release, installedRelease, onAnswer }: {
+  t: T;
+  release: string;
+  installedRelease: string;
+  onAnswer: (answer: UpdateAnswer) => void;
+}) {
+  return (
+    <div key="update-question">
+      <StepHeader
+        index={0}
+        title={t("updateQuestionHeading", { version: release })}
+        lead={t("updateQuestionLead", { current: installedRelease })}
+      />
+      <Enter index={2}>
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t("updateQuestionHint")}</p>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Button variant="ghost" className="rounded-full" onClick={() => onAnswer("skip")}>
+            {t("updateSkip")}
+          </Button>
+          <Button variant="outline" className="rounded-full" onClick={() => onAnswer("later")}>
+            {t("updateLater")}
+          </Button>
+          <Button className="rounded-full" onClick={() => onAnswer("update")}>
+            {t("updateNow")}
+          </Button>
+        </div>
+      </Enter>
+    </div>
   );
 }
 

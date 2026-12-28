@@ -29,7 +29,9 @@ export type DesktopUpdateStatus =
   /** A new version is coming down. Nothing to do, nothing to click. */
   | { state: "downloading"; version: string }
   /** A directly distributed update is on disk and ready to install. */
-  | { state: "ready"; version: string };
+  | { state: "ready"; version: string }
+  /** Accepted: the system unpacks it, then the app relaunches. Older pages show it as a download. */
+  | { state: "installing"; version: string };
 
 export const IDLE_UPDATE_STATUS: DesktopUpdateStatus = { state: "idle" };
 
@@ -37,6 +39,10 @@ export const IDLE_UPDATE_STATUS: DesktopUpdateStatus = { state: "idle" };
 export type DesktopUpdateEvent =
   | { kind: "available"; version: string }
   | { kind: "downloaded"; version: string }
+  /** The person accepted the update that is ready. */
+  | { kind: "accepted" }
+  /** The person put the update off, or left this version out (MIN-1368). */
+  | { kind: "dismissed" }
   | { kind: "error" };
 
 /**
@@ -54,11 +60,22 @@ export type DesktopUpdateEvent =
  * disk. Removing the line at this point erases the only thing that still allowed you to install.
  *
  * An error DURING the download, on the other hand, returns to silence: there is nothing on the disk and nothing to announce.
+ *
+ * An installation that fails goes back to `ready`, so it can be asked for again.
  */
 export function reduceUpdateStatus(
   current: DesktopUpdateStatus,
   event: DesktopUpdateEvent
 ): DesktopUpdateStatus {
+  if (event.kind === "dismissed") return IDLE_UPDATE_STATUS;
+  if (event.kind === "accepted") {
+    return current.state === "ready" ? { state: "installing", version: current.version } : current;
+  }
+  if (event.kind === "error" && current.state === "installing") {
+    return { state: "ready", version: current.version };
+  }
+  // The six-hour check announces again what is being installed.
+  if (event.kind !== "error" && current.state === "installing" && current.version === event.version) return current;
   if (event.kind === "downloaded") {
     return { state: "ready", version: event.version };
   }

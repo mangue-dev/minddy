@@ -41,6 +41,7 @@ function dependencies() {
     prerequisites: vi.fn().mockResolvedValue([]),
     install: vi.fn().mockResolvedValue({}),
     retryRuntime: vi.fn().mockResolvedValue({}),
+    answerUpdate: vi.fn(),
     fixDocker: vi.fn().mockResolvedValue({}),
     cancelInstall: vi.fn(),
     openExternal: vi.fn(),

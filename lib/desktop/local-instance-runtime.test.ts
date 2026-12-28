@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LocalBackend } from "../../desktop/src/local-backend";
+import type { LocalInstanceState } from "./local-instance";
 import type { LocalRuntimeStatus } from "./server-choice";
 
 /**
@@ -52,6 +53,7 @@ function fakeBackend(overrides: Partial<LocalBackend> = {}): LocalBackend {
     install: vi.fn(async () => {}),
     startDatabase: vi.fn(async () => {}),
     start: vi.fn(async () => {}),
+    startInstalled: vi.fn(async () => {}),
     stop: vi.fn(async () => {}),
     status: vi.fn(async () => ({})),
     migrate: vi.fn(async () => {}),
@@ -172,6 +174,117 @@ describe("the instance the app manages", () => {
     await vi.waitFor(() => finish());
     await stopped;
     expect(runtime.localRuntimeNeedsStop()).toBe(false);
+  });
+});
+
+describe("an instance older than the app (MIN-1368)", () => {
+  const stateFile = () => path.join(instance(), "instance.json");
+  const readState = () => JSON.parse(readFileSync(stateFile(), "utf8"));
+  const writeState = (overrides: Partial<LocalInstanceState>) => writeFileSync(stateFile(), JSON.stringify({ ...readState(), ...overrides }));
+  const question = { phase: "confirm-update", release: "0.60.2", installedRelease: "0.59.0" };
+  const asked = (runtime: { localRuntimeStatus: () => LocalRuntimeStatus | null }) =>
+    vi.waitFor(() => expect(runtime.localRuntimeStatus()).toEqual(question));
+
+  beforeEach(() => writeState({ release: "0.59.0", image: "minddy/server:old" }));
+
+  it("touches nothing until the person answers, then updates", async () => {
+    const { runtime, backend } = await setup();
+    const started = runtime.startLocalRuntime(instance());
+    await asked(runtime);
+    expect(mocks.ensureDockerRunning).not.toHaveBeenCalled();
+    expect(backend.startDatabase).not.toHaveBeenCalled();
+    runtime.answerLocalUpdate("update");
+    await started;
+    expect(backend.dump).toHaveBeenCalledOnce();
+    expect(readState()).toMatchObject({ release: "0.60.2", image: "minddy/server:test", previousImage: "minddy/server:old" });
+    expect(runtime.pendingLocalUpdate()).toBeNull();
+    await runtime.stopLocalRuntime();
+  });
+
+  it("stays on its release after Later, without a migration, until the app starts again", async () => {
+    const { runtime, backend } = await setup();
+    const started = runtime.startLocalRuntime(instance());
+    await asked(runtime);
+    runtime.answerLocalUpdate("later");
+    await started;
+    expect(vi.mocked(backend.startInstalled).mock.calls[0][0]).toMatchObject({ release: "0.59.0", image: "minddy/server:old" });
+    for (const untouched of [backend.start, backend.migrate, backend.install, backend.dump]) expect(untouched).not.toHaveBeenCalled();
+    expect(readState()).toMatchObject({ release: "0.59.0", image: "minddy/server:old" });
+    expect(runtime.pendingLocalUpdate()).toBe("0.60.2");
+
+    // A restart from the instance's own page could not show the question.
+    await runtime.stopLocalRuntime();
+    await runtime.startLocalRuntime(instance());
+    expect(backend.startInstalled).toHaveBeenCalledTimes(2);
+    await runtime.stopLocalRuntime();
+
+    vi.resetModules();
+    const next = await setup();
+    const again = next.runtime.startLocalRuntime(instance()).catch(() => "canceled");
+    await asked(next.runtime);
+    await next.runtime.stopLocalRuntime();
+    expect(await again).toBe("canceled");
+  });
+
+  it("does not ask again about a skipped release, only about the next one", async () => {
+    const { runtime, backend } = await setup();
+    const started = runtime.startLocalRuntime(instance());
+    await asked(runtime);
+    runtime.answerLocalUpdate("skip");
+    await started;
+    await runtime.stopLocalRuntime();
+    expect(readState().skippedRelease).toBe("0.60.2");
+
+    vi.resetModules();
+    const next = await setup();
+    await next.runtime.startLocalRuntime(instance());
+    expect(next.phases).not.toContain("confirm-update");
+    expect(next.backend.startInstalled).toHaveBeenCalledOnce();
+    expect(backend.start).not.toHaveBeenCalled();
+    await next.runtime.stopLocalRuntime();
+
+    writeState({ skippedRelease: "0.60.1" });
+    vi.resetModules();
+    const later = await setup();
+    const again = later.runtime.startLocalRuntime(instance()).catch(() => "canceled");
+    await asked(later.runtime);
+    await later.runtime.stopLocalRuntime();
+    await again;
+  });
+
+  it("updates a skipped release when the person asks for it", async () => {
+    writeState({ skippedRelease: "0.60.2" });
+    const { runtime, phases } = await setup();
+    await runtime.startLocalRuntime(instance(), { update: true });
+    expect(phases).not.toContain("confirm-update");
+    expect(readState().release).toBe("0.60.2");
+    expect(readState().skippedRelease).toBeUndefined();
+    await runtime.stopLocalRuntime();
+  });
+
+  it("restarts a server that stopped answering on the release it runs", async () => {
+    vi.useFakeTimers();
+    try {
+      writeState({ skippedRelease: "0.60.2" });
+      const { runtime, backend } = await setup();
+      await runtime.startLocalRuntime(instance());
+      vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
+      await vi.advanceTimersByTimeAsync(3 * 60_000);
+      expect(backend.startInstalled).toHaveBeenCalledTimes(2);
+      expect(backend.start).not.toHaveBeenCalled();
+      await runtime.stopLocalRuntime();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("updates an adopted clone at once: there is no image to stay on", async () => {
+    writeState({ image: null });
+    const { runtime, phases } = await setup();
+    await runtime.startLocalRuntime(instance());
+    expect(phases).not.toContain("confirm-update");
+    expect(readState().release).toBe("0.60.2");
+    await runtime.stopLocalRuntime();
   });
 });
 

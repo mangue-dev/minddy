@@ -115,6 +115,11 @@ export interface LocalBackend {
   startDatabase(state: LocalInstanceState, signal: AbortSignal, report: Report): Promise<void>;
   /** Starts the database stack (applying migrations), then the server and the scheduler. */
   start(state: LocalInstanceState, signal: AbortSignal, report: Report, options?: { image?: string | null }): Promise<void>;
+  /**
+   * The same on the release the instance already runs, its database left as it
+   * is: what an instance whose update was put off starts with (MIN-1368).
+   */
+  startInstalled(state: LocalInstanceState & { release: string; image: string }, signal: AbortSignal, report: Report): Promise<void>;
   /** Stops the server, the scheduler and the database stack; the data stays in the volumes. */
   stop(state: LocalInstanceState): Promise<void>;
   status(state: LocalInstanceState): Promise<InstanceStatus>;
@@ -419,7 +424,13 @@ function migrateUrl(projectId: string): string {
 // The Docker and Supabase CLI backend
 // ---------------------------------------------------------------------------
 
-async function startContainers(state: LocalInstanceState, image: string, signal: AbortSignal, report: Report): Promise<void> {
+async function startContainers(
+  state: LocalInstanceState,
+  image: string,
+  signal: AbortSignal,
+  report: Report,
+  release = SERVER_RELEASE,
+): Promise<void> {
   const network = stackNetwork(state);
   const containers = await listContainers(state);
   const app = containers.find((entry) => entry.name === containerName(state, "app"));
@@ -435,7 +446,7 @@ async function startContainers(state: LocalInstanceState, image: string, signal:
     try {
       const result = await docker(
         state,
-        appRunArguments({ state, image, release: SERVER_RELEASE, network, envFile }),
+        appRunArguments({ state, image, release, network, envFile }),
         { signal, timeoutMs: 10 * 60_000 },
       );
       if (!result.ok) throw failureOf(result);
@@ -454,7 +465,7 @@ async function startContainers(state: LocalInstanceState, image: string, signal:
   }
   const result = await docker(
     state,
-    schedulerRunArguments({ state, image: SCHEDULER_IMAGE, release: SERVER_RELEASE, network, source: schedulerSource() }),
+    schedulerRunArguments({ state, image: SCHEDULER_IMAGE, release, network, source: schedulerSource() }),
     { signal, timeoutMs: 10 * 60_000, env: { CRON_SECRET: cronSecret } },
   );
   // The instance works without it; the next start tries again.
@@ -502,6 +513,13 @@ export const dockerCliBackend: LocalBackend = {
     await pull(state, SCHEDULER_IMAGE, signal, report);
     await bootstrap(state, signal, report);
     await startContainers(state, image, signal, report);
+  },
+
+  async startInstalled(state, signal, report) {
+    const image = await pull(state, state.image, signal, report);
+    await pull(state, SCHEDULER_IMAGE, signal, report);
+    await this.startDatabase(state, signal, report);
+    await startContainers(state, image, signal, report, state.release);
   },
 
   async stop(state) {

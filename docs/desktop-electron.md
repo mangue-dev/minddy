@@ -1105,9 +1105,10 @@ as `DesktopWelcome` catalog codes, which it translates; a line a command
 printed goes to the instance's `runtime.log`, and the page's **View log** link
 opens that folder. A kit failure that the page should name ends with a
 `[minddy:<code>]` marker, which the shell maps to its catalog code.
-The runtime status (`starting`, `updating` with its step, or `failed` with the
-fix it offers) reaches the page through `onRuntimeStatus`, which shows the
-update steps or the failure with its button.
+The runtime status (`starting`, `confirm-update` with both releases, `updating`
+with its step, or `failed` with the fix it offers) reaches the page through
+`onRuntimeStatus`, which shows the question, the update steps or the failure
+with its button. The page answers the question through `answerUpdate`.
 
 The built-in installer (`desktop/src/local-installer.ts`, decisions in
 `lib/desktop/local-installer.ts`) installs missing tools first
@@ -1143,8 +1144,13 @@ selected server, performs the password grant itself and returns the session
 tokens, never the password. Leaving the page cancels an installation in
 progress.
 
-The runtime starts the instance, updates it when the app ships another release
-(backup through the ops image, pull, migrations, start, `/api/health`, back to
+The runtime starts the instance and, when the app ships another release, asks
+before updating it (MIN-1368). "Later" is held in memory until the app quits;
+"Skip this version" is `skippedRelease` in the instance's state. An instance that
+stays behind starts through `startInstalled` on its own image, with the database
+stack only: the kit the app ships would apply the newer migrations. An adopted
+clone has no image to stay on, so its first start updates without asking, and a
+restore always ends on the app's release. The runtime runs an accepted update (backup through the ops image, pull, migrations, start, `/api/health`, back to
 the previous image when the new server fails to start or to answer; a cancel
 such as quitting rolls nothing back), checks it every minute and restarts it
 after two failed checks with a growing delay, at most five times in a row; then
@@ -1155,8 +1161,8 @@ its new project starts can never stop, or delete, the current one. Tools run
 without a shell on every platform; on Windows each is looked up on absolute
 `PATH` folders. Quitting the
 app awaits the stop of the containers and of the Supabase stack, never Docker
-itself. The **Local Instance** submenu (`desktop/src/menu.ts`) restarts, backs
-up, restores, exports a redacted diagnostic and uninstalls. A folder the person
+itself. The **Local Instance** submenu (`desktop/src/menu.ts`) runs an update that
+was put off, restarts, backs up, restores, exports a redacted diagnostic and uninstalls. A folder the person
 owns, opened through **Use an existing installation › On this computer**, keeps
 the former launcher lifecycle (`lib/desktop/local-runtime-lifecycle.ts`); a
 clone an app release up to 0.50 installed is adopted as an instance with the

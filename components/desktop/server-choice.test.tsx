@@ -49,6 +49,7 @@ function serverChoice(overrides: Partial<DesktopServerChoiceBridge> = {}): Deskt
       return () => {};
     }),
     retryRuntime: vi.fn().mockResolvedValue({}),
+    answerUpdate: vi.fn(),
     fixDocker: vi.fn().mockResolvedValue({}),
     onRuntimeStatus: vi.fn((handler) => {
       runtime = handler;
@@ -416,6 +417,22 @@ describe("DesktopServerChoice", () => {
     expect(container.textContent).not.toContain(messages.DesktopWelcome.runtimeOtherOptions);
     await act(async () => runtime?.(null));
     expect(container.textContent).toContain(messages.DesktopWelcome.selfHostHeading);
+  });
+
+  it("asks before updating the local instance, and passes the answer on (MIN-1368)", async () => {
+    const bridge = serverChoice({
+      state: vi.fn().mockResolvedValue(choiceState({ runtime: { phase: "confirm-update", release: "0.51.0", installedRelease: "0.50.0" } })),
+    });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    expect(container.querySelector("h1")?.textContent).toContain("0.51.0");
+    expect(container.textContent).toContain("0.50.0");
+    await click(messages.DesktopWelcome.updateLater);
+    await click(messages.DesktopWelcome.updateSkip);
+    await act(async () => [...container.querySelectorAll("button")].at(-1)!.click());
+    expect(vi.mocked(bridge.answerUpdate).mock.calls).toEqual([["later"], ["skip"], ["update"]]);
+    await act(async () => runtime?.({ phase: "starting" }));
+    expect(container.textContent).toContain(messages.DesktopWelcome.runtimeStartingHeading);
   });
 
   it("explains a failed start and runs the fix it offers", async () => {

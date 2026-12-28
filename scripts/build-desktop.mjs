@@ -100,9 +100,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * MIN-1284: the OpenCode 2 adapter tells a result card published from a script
  * as a call of its own (about 1 KB unminified). Raised again for MIN-1380: the
  * adapters read how tests went before they cut a long output, whose end holds
- * the totals (about 12 KB unminified for the runners they know).
+ * the totals (about 12 KB unminified for the runners they know). Raised again for MIN-1368:
+ * the app asks before it updates itself or the local instance, and remembers
+ * the answer (about 6 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 690_000;
+const MAX_BUNDLE_BYTES = 698_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 
