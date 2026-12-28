@@ -215,7 +215,8 @@ describe("smartFillAnswersToRaw", () => {
  * only knows this contract.
  */
 
-const { getAppConfigValuesMock, getUserByIdMock, hasUsageBudgetMock, runDecisionMock, fromMock, hasAiMock } = vi.hoisted(() => ({
+const { getAppConfigValuesMock, getUserByIdMock, hasUsageBudgetMock, runDecisionMock, fromMock, hasAiMock, readSmartFillTextMock } = vi.hoisted(() => ({
+  readSmartFillTextMock: vi.fn(async (_scope: unknown, text: string | null): Promise<unknown> => ({ text, mentions: [] })),
   hasAiMock: vi.fn<(userId: string) => Promise<boolean>>(async () => true),
   getAppConfigValuesMock: vi.fn<() => Promise<Record<string, string | null>>>(),
   getUserByIdMock: vi.fn(),
@@ -231,6 +232,10 @@ vi.mock("@/lib/server/usage", () => ({
   hasUsageBudget: hasUsageBudgetMock,
 }));
 vi.mock("@/lib/server/ai-availability", () => ({ hasAi: hasAiMock }));
+vi.mock("@/lib/server/smart-fill-mentions", async (original) => ({
+  ...(await original<object>()),
+  readSmartFillText: readSmartFillTextMock,
+}));
 vi.mock("@/lib/server/decisions/runner", () => ({
   runDecision: runDecisionMock,
 }));
@@ -337,6 +342,23 @@ describe("runSmartFill — decision layer", () => {
       projectId: "project-1",
       keepConfidentModelAnswers: true,
     });
+  });
+
+  it("gives both engines the mentioned records, read as the payer (MIN-1350)", async () => {
+    readSmartFillTextMock.mockResolvedValueOnce({
+      text: "Do what @Billing spec says.",
+      mentions: [{ type: "page", label: "Billing spec", content: "Invoices are sent monthly." }],
+    });
+    await run();
+    expect(readSmartFillTextMock).toHaveBeenLastCalledWith(
+      { userId: "user-1", projectId: "project-1", withinProject: false }, "It fails on CI once in five runs.");
+    const [spec] = runDecisionMock.mock.calls[0] as unknown as [{ state: Record<string, unknown>; llm: { userMessage: string } }];
+    expect(spec.state.issue).toEqual({
+      title: "Fix the flaky test",
+      description: "Do what @Billing spec says.",
+      mentioned_records: [{ type: "page", label: "Billing spec", content: "Invoices are sent monthly." }],
+    });
+    expect(spec.llm.userMessage).toContain("### @Billing spec (page)\nInvoices are sent monthly.");
   });
 
   it("fills the confident decision-model fields kept after a failed LLM fallback, and says so (MIN-687)", async () => {

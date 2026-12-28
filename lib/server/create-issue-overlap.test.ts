@@ -16,6 +16,7 @@ const control = vi.hoisted(() => ({
   payer: { userId: "member-1", scope: "created" as const, title: false } as unknown,
   /** Settles the model pass; the test decides when. */
   releaseModel: () => {},
+  mentionsWithinProject: undefined as boolean | undefined,
 }));
 
 vi.mock("next/server", () => ({ after: () => {} }));
@@ -38,7 +39,8 @@ vi.mock("@/lib/server/smart-fill", () => ({
     log.push("payer");
     return control.payer;
   },
-  runSmartFill: () => {
+  runSmartFill: (input: { mentionsWithinProject?: boolean }) => {
+    control.mentionsWithinProject = input.mentionsWithinProject;
     log.push("model:start");
     return new Promise((resolve) => {
       control.releaseModel = () => {
@@ -150,5 +152,25 @@ describe("creation overlaps its independent reads", () => {
     expect(result.ok).toBe(true);
     expect(log).toContain("payer");
     expect(log).not.toContain("model:start");
+  });
+});
+
+describe("the mentions Smart Fill may read (MIN-1350)", () => {
+  const scopeOf = async (extra: Record<string, unknown>) => {
+    const pending = createIssueForProject({
+      projectId: "project-1", actorId: "member-1", input: { title: "A ticket" }, ...extra,
+    });
+    await settle();
+    control.releaseModel();
+    await pending;
+    return control.mentionsWithinProject;
+  };
+
+  it("reaches the author's other projects only for a text they wrote themselves", async () => {
+    expect(await scopeOf({})).toBe(false);
+    expect(await scopeOf({ mcpKeyId: "key-1" })).toBe(true);
+    expect(await scopeOf({ integrationId: "integration-1" })).toBe(true);
+    expect(await scopeOf({ smartFillOwnerTriage: true })).toBe(true);
+    expect(await scopeOf({ actorId: "member-2" })).toBe(true);
   });
 });

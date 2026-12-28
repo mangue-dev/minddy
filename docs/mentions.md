@@ -352,6 +352,15 @@ request's `id`. Its conversation renders messages as Numo's does. The rules keep
 mentions out of files, commits, the forge and suggested replies, which show
 them as raw links.
 
+Smart Fill reads a description through `readSmartFillText`
+(`lib/server/smart-fill-mentions.ts`, MIN-1350): each mention becomes `@Name`,
+and the start of the first five issues, objectives and pages mentioned goes
+beside the text. Access is that of the account the pass works for, through
+`resolveMentionTargets`. A pass whose answer the whole project reads as text
+(an issue's title, an objective's name) resolves this project's targets only,
+as do the assignee and relation passes and a creation that an integration, an
+MCP key or the owner's triage started; the others read as `@unavailable`.
+
 Every Numo and MCP tool input first goes through `withoutMentionLabels`:
 whatever label an agent writes, a mention is stored without one.
 

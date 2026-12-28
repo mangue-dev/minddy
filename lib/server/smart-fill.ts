@@ -5,6 +5,7 @@ import "server-only";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import { hasUsageBudget } from "@/lib/server/usage";
+import { mentionPromptBlock, readSmartFillText, type SmartFillMention } from "@/lib/server/smart-fill-mentions";
 import { runDecision } from "@/lib/server/decisions/runner";
 import { buildSmartFillSpec } from "@/lib/server/decisions/prepare";
 import type { DecisionAnswers } from "@/lib/server/decisions/types";
@@ -304,12 +305,17 @@ ${objectiveLines}${aiInstructionPromptBlock([
 /**
  * The user message of the pass: the issue itself, truncated to the same
  * ceilings as the prompt lists. Exported for the decision layer, which
- * replays the pass verbatim as its LLM fallback (MIN-562).
+ * replays the pass verbatim as its LLM fallback (MIN-562). `mentions` are the
+ * records the description mentions, as the payer may read them (MIN-1350).
  */
-export function buildSmartFillUserMessage(title: string, description: string | null): string {
+export function buildSmartFillUserMessage(
+  title: string,
+  description: string | null,
+  mentions: readonly SmartFillMention[] = [],
+): string {
   return `## Issue\nTitle: ${title.slice(0, MAX_TITLE_CHARS)}\nDescription: ${
     description?.trim() ? description.slice(0, MAX_DESCRIPTION_CHARS) : "(none)"
-  }`;
+  }${mentionPromptBlock(description, mentions)}`;
 }
 
 
@@ -427,6 +433,7 @@ export async function runSmartFill({
   billToUserId,
   title,
   description,
+  mentionsWithinProject = false,
 }: {
   projectId: string;
   projectName: string;
@@ -434,15 +441,22 @@ export async function runSmartFill({
   billToUserId: string | null;
   title: string;
   description: string | null;
+  /** Read only the mentions of this project's records: for a text the payer
+   * did not write themselves (an integration, an MCP key, the owner's triage),
+   * which must not reach into their other projects. */
+  mentionsWithinProject?: boolean;
 }): Promise<SmartFillPatch> {
   if (!billToUserId || !title.trim()) return {};
   try {
     // The budget of the account that pays for the pass, as for dictation:
     // when it is spent, nothing is filled and the ticket is still born. The
     // project context is read while the budget is checked: one wait, not two.
-    const [budget, ctx] = await Promise.all([
+    const [budget, ctx, read] = await Promise.all([
       hasUsageBudget(billToUserId, "automations", "smart_fill_model"),
       gatherContext(projectId).catch(() => null),
+      // A stored mention is a bare id: the pass reads its name and the start
+      // of its text, as far as the payer may open it (MIN-1350).
+      readSmartFillText({ userId: billToUserId, projectId, withinProject: mentionsWithinProject }, description),
     ]);
     if (!budget) {
       console.warn("[smart-fill] skipped: budget_exhausted");
@@ -454,7 +468,7 @@ export async function runSmartFill({
       return {};
     }
     const spec = buildSmartFillSpec({
-      projectName, title, description, ctx, instructions: ctx.instructions,
+      projectName, title, description: read.text, mentions: read.mentions, ctx, instructions: ctx.instructions,
     });
     // A failed LLM fallback keeps the decision-model fields that met the floor on their
     // own (MIN-687): a partly filled ticket beats an empty one.

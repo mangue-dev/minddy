@@ -8,6 +8,7 @@ import { hasUsageBudget } from "@/lib/server/usage";
 import { CATEGORY_COLORS, CATEGORY_COLOR_NAMES } from "@/lib/category-colors";
 import { resolveSmartFill, resolveSmartFillObjectiveName, resolveSmartFillObjectives } from "@/lib/smart-fill";
 import { MAX_DESCRIPTION_CHARS } from "@/lib/server/smart-fill";
+import { mentionPromptBlock, readSmartFillText, type SmartFillMention } from "@/lib/server/smart-fill-mentions";
 import { excerptAtWord, firstDescriptionLine, tidyGeneratedText } from "@/lib/issue-title-fallback";
 import { isKnownTimezone, zonedDateTime, zonedTimeToUtc } from "@/lib/routine-schedule";
 import { aiInstructionPromptBlock, aiLanguageName, NO_AI_GUIDANCE, type ProjectAiGuidance } from "@/lib/ai-instructions";
@@ -203,10 +204,14 @@ ${palette}${aiInstructionPromptBlock(guidance.instruction)}`;
 }
 
 /** The user message: the name (possibly empty) and the description. */
-export function buildObjectiveFillUserMessage(name: string, description: string | null): string {
+export function buildObjectiveFillUserMessage(
+  name: string,
+  description: string | null,
+  mentions: readonly SmartFillMention[] = [],
+): string {
   return `## Objective\nName: ${name.trim() ? name.trim().slice(0, MAX_NAME_INPUT_CHARS) : "(empty: write one)"}\nDescription: ${
     description?.trim() ? description.slice(0, MAX_DESCRIPTION_CHARS) : "(none)"
-  }`;
+  }${mentionPromptBlock(description, mentions)}`;
 }
 
 /** The tool schema. Every field is `required`: a small model simply does not
@@ -290,9 +295,12 @@ export async function runObjectiveSmartFill({
   try {
     // The guidance only matters to a written name: the color and the date
     // are read from the text, whatever the team's conventions.
-    const [budget, guidance] = await Promise.all([
+    const [budget, guidance, read] = await Promise.all([
       hasUsageBudget(billToUserId, "automations", "smart_fill_model"),
       empty.includes("name") ? readProjectAiGuidance(projectId) : NO_AI_GUIDANCE,
+      // Every member of the project reads the name: it names only records of
+      // this project (MIN-1350).
+      readSmartFillText({ userId: billToUserId, projectId, withinProject: true }, description),
     ]);
     if (!budget) {
       console.warn("[smart-fill-objective] skipped: budget_exhausted");
@@ -308,7 +316,7 @@ export async function runObjectiveSmartFill({
         language: guidance.language,
         instruction: guidance.instructions.objectives,
       }),
-      buildObjectiveFillUserMessage(name, description),
+      buildObjectiveFillUserMessage(name, read.text, read.mentions),
       "fill_objective",
       objectiveFillParameters(),
       {

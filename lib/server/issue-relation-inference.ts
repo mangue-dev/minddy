@@ -23,6 +23,7 @@ import {
 import { addIssueRelation, listIssueRelations } from "@/lib/server/issue-relations";
 import { runDecision } from "@/lib/server/decisions/runner";
 import { resolveCreationAccount } from "@/lib/server/smart-fill";
+import { nameMentions } from "@/lib/server/smart-fill-mentions";
 import {
   buildRelationSpec,
   invertVerdict,
@@ -609,17 +610,24 @@ export async function runIssueAiPass(input: {
       if (!(await hasUsageBudget(input.payerId, "automations", "issue_relation_model"))) {
         return { ...result, skipped: "budget_exhausted" };
       }
-      const candidates: RelationCandidate[] = undecided.map(({ candidate }) => ({
+      // A mention is stored as a bare id: named, "one names the other" can
+      // be read from the texts (MIN-1350).
+      const [subjectText, ...candidateTexts] = await nameMentions(
+        { userId: input.payerId, projectId: input.projectId, withinProject: true },
+        [subject.description, ...undecided.map(({ candidate }) => candidate.description)],
+        service,
+      );
+      const candidates: RelationCandidate[] = undecided.map(({ candidate }, index) => ({
         id: candidate.id,
         reference: candidate.number != null ? `#${candidate.number}` : "an existing issue",
         title: candidate.title,
-        description: candidate.description,
+        description: candidateTexts[index] ?? null,
         status: candidate.status,
       }));
       const outcome = await runDecision(
         buildRelationSpec({
           projectName: input.projectName,
-          subject: { title: subject.title, description: subject.description },
+          subject: { title: subject.title, description: subjectText ?? null },
           candidates,
         }),
         { billTo: { userId: input.payerId }, projectId: input.projectId, subjectId: subject.id }
