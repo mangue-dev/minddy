@@ -4036,6 +4036,11 @@
         "nullable": true,
         "generated": false
       },
+      "embedding_version": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
       "encrypted_content": {
         "type": "text",
         "nullable": true,

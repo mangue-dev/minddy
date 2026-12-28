@@ -21,6 +21,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
   getAppConfigValuesMock,
   embedTextMock,
+  currentFeedbackVersionMock,
   matchFeedbackPostsMock,
   mergePostsMock,
   forcedToolCallMock,
@@ -35,7 +36,8 @@ const {
   rpcMock,
 } = vi.hoisted(() => ({
   getAppConfigValuesMock: vi.fn<() => Promise<Record<string, string | null>>>(),
-  embedTextMock: vi.fn<() => Promise<number[] | null>>(),
+  embedTextMock: vi.fn<() => Promise<{ vector: number[]; version: string } | null>>(),
+  currentFeedbackVersionMock: vi.fn<() => Promise<string | null>>(),
   matchFeedbackPostsMock: vi.fn<() => Promise<unknown[]>>(),
   mergePostsMock: vi.fn<() => Promise<{ ok: true } | { ok: false; error: string }>>(),
   forcedToolCallMock: vi.fn<
@@ -87,7 +89,12 @@ vi.mock("@/lib/server/model-config", () => ({
 vi.mock("@/lib/server/embeddings", () => ({
   embedText: embedTextMock,
   matchFeedbackPosts: matchFeedbackPostsMock,
-  toVectorLiteral: (embedding: number[]) => JSON.stringify(embedding),
+  currentFeedbackVersion: currentFeedbackVersionMock,
+  feedbackEmbeddingText: (title: string, body: string | null) => (body ? `${title}\n\n${body}` : title),
+  feedbackEmbeddingColumns: (embedding: { vector: number[]; version: string }) => ({
+    embedding: JSON.stringify(embedding.vector), embedding_version: embedding.version,
+  }),
+  parseStoredEmbedding: (value: unknown) => (typeof value === "string" ? JSON.parse(value) as number[] : null),
 }));
 vi.mock("@/lib/server/ai-usage", () => ({ newRunId: newRunIdMock }));
 vi.mock("@/lib/server/usage", () => ({ ownerHasUsageBudget: ownerHasUsageBudgetMock }));
@@ -119,6 +126,8 @@ import {
 } from "./review";
 import type { DecisionAnswers } from "@/lib/server/decisions/types";
 
+const VERSION = "openrouter:openai/text-embedding-3-small:1536";
+
 const PROJECT_ROW = {
   id: "project-1",
   owner_id: "owner-1",
@@ -140,6 +149,7 @@ const CLAIMED_POST = {
   source: "board",
   review_state: "pending",
   embedding: "[0.1,0.2]",
+  embedding_version: VERSION as string | null,
   analyzed_at: null,
   classified_at: null,
   analysis_failures: 0,
@@ -261,7 +271,8 @@ describe("reviewFeedbackPost — the decision-model first filter (MIN-565)", () 
       () => ({ data: [], error: null }),
     ];
     getAppConfigValuesMock.mockReset().mockResolvedValue({});
-    embedTextMock.mockReset().mockResolvedValue([0.1, 0.2]);
+    embedTextMock.mockReset().mockResolvedValue({ vector: [0.1, 0.2], version: VERSION });
+    currentFeedbackVersionMock.mockReset().mockResolvedValue(VERSION);
     matchFeedbackPostsMock.mockReset().mockResolvedValue(CANDIDATES);
     mergePostsMock.mockReset().mockResolvedValue({ ok: true });
     forcedToolCallMock.mockReset().mockResolvedValue(llmArgs());
@@ -284,6 +295,30 @@ describe("reviewFeedbackPost — the decision-model first filter (MIN-565)", () 
     await reviewFeedbackPost("post-new", "project-1");
     expect(matchFeedbackPostsMock).toHaveBeenCalledWith(expect.objectContaining({ objectiveId: "docs-objective" }));
     for (const payload of updatePayloads) expect(payload).not.toHaveProperty("objective_id");
+  });
+
+  it("recomputes the vector of a post embedded by another model before looking for duplicates", async () => {
+    const current = "openrouter:perplexity/pplx-embed-v1-4b:1536";
+    currentFeedbackVersionMock.mockResolvedValue(current);
+    embedTextMock.mockResolvedValue({ vector: [0.7, 0.8], version: current });
+    // 0.4 is a candidate for this model and would not be for the former one.
+    matchFeedbackPostsMock.mockResolvedValue([{ ...CANDIDATES[0], similarity: 0.4 }]);
+    runModelDecisionMock.mockResolvedValue(answered(modelAnswer()));
+    // The write of the new vector comes before the other reads of the table.
+    feedbackPostsReads.unshift(() => ({ data: FRESH_ROW, error: null }));
+    await reviewFeedbackPost("post-new", "project-1");
+    expect(updatePayloads[0]).toEqual({ embedding: "[0.7,0.8]", embedding_version: current });
+    expect(matchFeedbackPostsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ embedding: { vector: [0.7, 0.8], version: current }, refresh: "await" }));
+    expect(JSON.stringify(runModelDecisionMock.mock.calls[0])).toContain("post-1");
+  });
+
+  it("keeps a stored vector of the current model", async () => {
+    runModelDecisionMock.mockResolvedValue(answered(modelAnswer()));
+    await reviewFeedbackPost("post-new", "project-1");
+    expect(embedTextMock).not.toHaveBeenCalled();
+    expect(matchFeedbackPostsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ embedding: { vector: [0.1, 0.2], version: VERSION } }));
   });
 
   it("discards a stale verdict when the objective changes during review", async () => {
@@ -550,7 +585,8 @@ describe("feedback review for an owner without AI (MIN-851)", () => {
     feedbackPostsReads = [];
     feedbackPostsAwaits = [];
     getAppConfigValuesMock.mockReset().mockResolvedValue({});
-    embedTextMock.mockReset().mockResolvedValue([0.1, 0.2]);
+    embedTextMock.mockReset().mockResolvedValue({ vector: [0.1, 0.2], version: VERSION });
+    currentFeedbackVersionMock.mockReset().mockResolvedValue(VERSION);
     forcedToolCallMock.mockReset().mockResolvedValue(llmArgs());
     runModelDecisionMock.mockReset().mockResolvedValue(null);
     // On an instance without shared AI, the budget check lets everything through.

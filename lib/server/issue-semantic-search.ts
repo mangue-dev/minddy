@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripModelSuffix } from "@/lib/ai-model-config";
+import { indexVersion, similarityFloors } from "@/lib/server/embedding-profile";
 import { resolveAiRuntime } from "@/lib/server/ai-runtime";
 import { hasUsageBudget } from "@/lib/server/usage";
 import { cosineSimilarity, requestEmbeddings } from "@/lib/server/embeddings";
@@ -36,7 +37,7 @@ import { isSemanticQuery, normalizeSemanticQuery } from "@/lib/issue-semantic-qu
  *   while the query is embedded, from the version this instance last saw for
  *   that model. `issue-vector-cache.ts` keeps them between searches.
  * - **Bounds.** At most 25 projects, 3,000 vectors each, a deadline that also
- *   aborts the reads still in flight, and a similarity floor. Any failure
+ *   aborts the reads still in flight, and the model's similarity floor. Any failure
  *   answers "unavailable": the picker keeps its lexical results.
  */
 
@@ -54,7 +55,6 @@ export interface SemanticHit {
   score: number;
 }
 
-export const SEMANTIC_MIN_SIMILARITY = 0.3;
 export const SEMANTIC_MAX_PROJECTS = 25;
 const MAX_VECTORS_PER_PROJECT = 3_000;
 const DEFAULT_DEADLINE_MS = 4_000;
@@ -147,21 +147,23 @@ async function queryVector(
   });
   const vector = batch?.vectors[0];
   if (!batch || !vector) return "unavailable";
-  const value = { vector, version: `${batch.provider}:${batch.model}:${vector.length}` };
+  const value = { vector, version: indexVersion(batch.provider, batch.model, vector.length) };
   targetVersions.set(target, value.version);
   cacheSet(key, value);
   return value;
 }
 
-/** Rank every project's vectors of `version` against the query. Pure over its inputs. */
+/** Rank every project's vectors of `version` against the query of that version. Pure over its inputs. */
 export function rankHits(
   query: number[],
+  version: string,
   rows: { issue_id: string; project_id: string; embedding: ArrayLike<number> }[],
 ): SemanticHit[] {
+  const floor = similarityFloors(version).search;
   const hits: SemanticHit[] = [];
   for (const row of rows) {
     const score = cosineSimilarity(query, row.embedding);
-    if (score !== null && score >= SEMANTIC_MIN_SIMILARITY) {
+    if (score !== null && score >= floor) {
       hits.push({ id: row.issue_id, project_id: row.project_id, score });
     }
   }
@@ -203,7 +205,7 @@ export async function searchIssuesSemantically(input: {
     const vector = await queryVector(input.userId, query, (version) => void readVectors(version));
     if (typeof vector === "string") return { status: vector, hits: [] };
     const rows = (await readVectors(vector.version)).flat();
-    const ranked = rankHits(vector.vector, rows).slice(0, limit * 3);
+    const ranked = rankHits(vector.vector, vector.version, rows).slice(0, limit * 3);
     if (ranked.length === 0) return { status: "ok", hits: [] };
     // Trashed issues keep their vector (restoration needs nothing): drop them here.
     const { data, error } = await issueStore(service)

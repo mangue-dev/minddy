@@ -7,7 +7,7 @@
 /** Order, maintenance, derived data. */
 const NOISE_FIELDS = new Set([
   "position", "sort_order", "favorite", "version", "search_text", "search_tsv",
-  "embedding", "analyzed_at", "analysis_claimed_at", "analysis_failures", "classified_at",
+  "embedding", "embedding_version", "analyzed_at", "analysis_claimed_at", "analysis_failures", "classified_at",
   "vote_count", "suggested_merge_into_id", "suggested_confidence", "sensitivity", "moderation_reason",
   "translated_title", "translated_body", "translated_language", "source_language",
   "remote_url", "updated_kind", "updated_api_key_id",

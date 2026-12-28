@@ -216,11 +216,13 @@ export const AI_MODEL_CONFIG_FIELDS: AiConfigField[] = [
   },
   // Embeddings: issues (search by meaning, relations, MIN-717) and feedback
   // (similar posts) share one model. Changing it versions each index
-  // (provider:model:dimensions): old vectors are never compared with new ones.
+  // (provider:model:dimensions): old vectors are never compared with new ones,
+  // they are recomputed. A model whose scores spread differently needs its own
+  // similarity floors in `lib/server/embedding-profile.ts`.
   {
     key: "issue_embedding_model",
     kind: "model",
-    fallback: "openai/text-embedding-3-small",
+    fallback: "perplexity/pplx-embed-v1-4b",
     group: "embeddings",
     catalogCapability: "embedding",
   },

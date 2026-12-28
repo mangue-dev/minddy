@@ -748,6 +748,9 @@ similarity and ranks across the whole result set. Public suggestions filter to
 published, public, non-spam posts before decryption. This preserves correctness
 without a plaintext vector index, but its full-scan latency and key/cache load
 must be measured on representative staging data before activation.
+`feedback_posts.embedding_version` names the model of each vector in clear, as
+`issue_embeddings.index_version` does; a vector of another version is recomputed,
+never compared.
 
 This is **not a completed feedback domain**. The later identity and attachment
 checkpoints replace the earlier clear identity and object paths described here.

@@ -59,9 +59,10 @@ describe("requestEmbeddings", () => {
 
   it("keeps the fixed 1536-dimension request of the feedback board", async () => {
     h.model = "text-embedding-3-small";
-    const [vector] = await embedTexts(["text"], { record: { billTo: { userId: "u1" } } });
+    const [embedding] = await embedTexts(["text"], { record: { billTo: { userId: "u1" } } });
     expect(h.bodies[0]).toMatchObject({ dimensions: 1536 });
-    expect(vector).toHaveLength(1536);
+    expect(embedding?.vector).toHaveLength(1536);
+    expect(embedding?.version).toBe("openai:text-embedding-3-small:1536");
   });
 
   it("splits a long batch into bounded requests and keeps each text's position", async () => {

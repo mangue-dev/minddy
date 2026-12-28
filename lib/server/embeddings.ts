@@ -1,7 +1,10 @@
 import "server-only";
 
 import { getServiceClient } from "@/lib/supabase-service";
-import { feedbackPostStore } from "@/lib/server/feedback-post-store";
+import { feedbackPostStore, saveFeedbackPostContent } from "@/lib/server/feedback-post-store";
+import { afterOrNow } from "@/lib/server/after-safe";
+import { indexVersion } from "@/lib/server/embedding-profile";
+import { withEventActor, withRoutineEventsSuppressed } from "@/lib/server/supabase-fetch";
 import { resolveConfiguredModel, withModelSuffixFallback } from "@/lib/server/model-config";
 import { stripModelSuffix } from "@/lib/ai-model-config";
 import type { AiSurface, ByokModelKey } from "@/lib/ai-surfaces";
@@ -43,9 +46,10 @@ export interface EmbeddingUsageRecord {
  * Two callers share the transport (`requestEmbeddings`) and keep their own
  * policy: the feedback board (`embedTexts`, `feedback_embedding_model`, fixed
  * 1536 dims = the stored feedback vectors) and the issue index of Smart Fill
- * relations (MIN-717, `issue_embedding_model`, any consistent dimension —
- * the index version records it). Neither inherits the other's model, surface,
- * ledger feature or budget.
+ * relations (MIN-717, `issue_embedding_model`, any consistent dimension).
+ * Both settings read one model (MIN-954), and both record the version each
+ * vector was computed in. Neither inherits the other's surface, ledger
+ * feature or budget.
  *
  * Any failure (missing key, HTTP, timeout) returns null vectors: the caller
  * stores nothing and a later pass catches up — no creation is ever blocked by
@@ -235,10 +239,37 @@ export function keepVectors(
   return Array.from({ length: count }, (_, i) => byIndex.get(i) ?? null);
 }
 
+async function projectOwnerId(projectId: string): Promise<string | null> {
+  const { data } = await getServiceClient()
+    .from("projects")
+    .select("owner_id")
+    .eq("id", projectId)
+    .maybeSingle();
+  return (data as { owner_id?: string } | null)?.owner_id ?? null;
+}
+
+/** The version a feedback vector of this project would get now; `null` when its owner has no runtime. */
+export async function currentFeedbackVersion(projectId: string): Promise<string | null> {
+  const ownerId = await projectOwnerId(projectId);
+  if (!ownerId) return null;
+  const runtime = await resolveAiRuntime({
+    userId: ownerId,
+    modelKey: "feedback_embedding_model",
+    surface: "feedback",
+  }).catch(() => null);
+  return runtime ? indexVersion(runtime.provider, runtime.model, EMBEDDING_DIMENSIONS) : null;
+}
+
+/** A feedback vector with the version it was computed in. */
+export interface FeedbackEmbedding {
+  vector: number[];
+  version: string;
+}
+
 export async function embedTexts(
   texts: string[],
   opts: { timeoutMs?: number; record: EmbeddingUsageRecord }
-): Promise<(number[] | null)[]> {
+): Promise<(FeedbackEmbedding | null)[]> {
   if (texts.length === 0) return [];
 
   // Plan budget (MIN-72): AI feedback is paid by the project owner.
@@ -257,14 +288,7 @@ export async function embedTexts(
   let billedUserId: string | null = null;
   const billTo = opts.record.billTo;
   if (billTo && "userId" in billTo) billedUserId = billTo.userId || null;
-  else if (billTo && "projectOwner" in billTo) {
-    const { data } = await getServiceClient()
-      .from("projects")
-      .select("owner_id")
-      .eq("id", billTo.projectOwner)
-      .maybeSingle();
-    billedUserId = (data as { owner_id?: string } | null)?.owner_id ?? null;
-  }
+  else if (billTo && "projectOwner" in billTo) billedUserId = await projectOwnerId(billTo.projectOwner);
 
   const batch = await requestEmbeddings(texts, {
     modelKey: "feedback_embedding_model",
@@ -277,15 +301,33 @@ export async function embedTexts(
     timeoutMs: opts.timeoutMs,
     allowPlatformWithoutUser: true,
   });
-  return batch?.vectors ?? texts.map(() => null);
+  return texts.map((_, i) => {
+    const vector = batch?.vectors[i];
+    return batch && vector
+      ? { vector, version: indexVersion(batch.provider, batch.model, vector.length) }
+      : null;
+  });
 }
 
 export async function embedText(
   text: string,
   opts: { timeoutMs?: number; record: EmbeddingUsageRecord }
-): Promise<number[] | null> {
+): Promise<FeedbackEmbedding | null> {
   const [embedding] = await embedTexts([text], opts);
   return embedding ?? null;
+}
+
+/** The text a post is embedded as: what its author submitted, never a translation. */
+export function feedbackEmbeddingText(title: string, body: string | null): string {
+  return body ? `${title}\n\n${body}` : title;
+}
+
+/** The columns that store a feedback vector. They are always written together. */
+export function feedbackEmbeddingColumns(embedding: FeedbackEmbedding | null) {
+  return {
+    embedding: embedding ? toVectorLiteral(embedding.vector) : null,
+    embedding_version: embedding?.version ?? null,
+  };
 }
 
 /** Literal pgvector — the form in which an embedding passes to the
@@ -294,7 +336,53 @@ export function toVectorLiteral(embedding: number[]): string {
   return JSON.stringify(embedding);
 }
 
-// ── kNN via SQL RPCs (customer service, RLS deny-all) ───────────────────────
+// ── Vectors of a former model ───────────────────────────────────────────────
+
+/** Posts one refresh re-embeds. The next search picks up the rest. */
+const MAX_REFRESHED_POSTS = 100;
+
+/** Projects being refreshed by this instance: concurrent searches must not pay twice. */
+const refreshing = new Set<string>();
+
+/**
+ * Recompute the vectors of posts embedded by another model than the current
+ * one, or before versions were recorded (MIN-1366). Billed and budgeted like
+ * any feedback embedding; a post that fails keeps its row and is retried by
+ * the next search. Derived data: no routine event, no Numo news. Never throws.
+ */
+export async function refreshFeedbackEmbeddings(projectId: string, postIds: string[]): Promise<number> {
+  if (postIds.length === 0 || refreshing.has(projectId)) return 0;
+  refreshing.add(projectId);
+  try {
+    return await withEventActor({ kind: "maintenance" }, () => withRoutineEventsSuppressed(async () => {
+      const service = getServiceClient();
+      const { data, error } = await feedbackPostStore(service)
+        .select("id, project_id, submitted_title, submitted_body")
+        .eq("project_id", projectId).is("deleted_at", null)
+        .in("id", postIds.slice(0, MAX_REFRESHED_POSTS));
+      if (error || !data?.length) return 0;
+      const embeddings = await embedTexts(
+        data.map((row) => feedbackEmbeddingText(row.submitted_title, row.submitted_body)),
+        { record: { billTo: { projectOwner: projectId }, projectId } },
+      );
+      let refreshed = 0;
+      for (const [i, row] of data.entries()) {
+        const embedding = embeddings[i];
+        if (!embedding) continue;
+        const saved = await saveFeedbackPostContent(service, row.id, projectId, feedbackEmbeddingColumns(embedding));
+        if (!saved.error && saved.data) refreshed++;
+      }
+      return refreshed;
+    }));
+  } catch {
+    console.error("[embeddings] feedback refresh failed");
+    return 0;
+  } finally {
+    refreshing.delete(projectId);
+  }
+}
+
+// ── Nearest feedback posts ──────────────────────────────────────────────────
 
 export interface MatchedPost {
   id: string;
@@ -306,25 +394,46 @@ export interface MatchedPost {
   similarity: number;
 }
 
+/**
+ * The posts closest to `embedding`, among those of the same version: scores
+ * across two models mean nothing, even at equal dimensions. Posts of another
+ * version are recomputed, before answering when `refresh` is `"await"` (a
+ * background pass that acts on the result once) and after it otherwise.
+ */
 export async function matchFeedbackPosts(params: {
   projectId: string;
-  embedding: number[];
+  embedding: FeedbackEmbedding;
   exclude?: string | null;
   limit?: number;
   /** true = only report public posts (suggestions on the visitor side, so as not to disclose private feedback). false (default) = team/AI dedup. */
   publicOnly?: boolean;
   /** Review searches only within the explicitly selected objective. */
   objectiveId?: string | null;
+  refresh?: "await" | "after";
 }): Promise<MatchedPost[]> {
+  const { matches, outdated } = await scanFeedbackPosts(params);
+  if (outdated.length === 0) return matches;
+  if (params.refresh !== "await") {
+    afterOrNow(async () => void (await refreshFeedbackEmbeddings(params.projectId, outdated)));
+    return matches;
+  }
+  const refreshed = await refreshFeedbackEmbeddings(params.projectId, outdated);
+  return refreshed > 0 ? (await scanFeedbackPosts(params)).matches : matches;
+}
+
+async function scanFeedbackPosts(
+  params: Parameters<typeof matchFeedbackPosts>[0],
+): Promise<{ matches: MatchedPost[]; outdated: string[] }> {
   const service = getServiceClient();
   const maxCount = Number.isFinite(params.limit ?? 8)
     ? Math.max(0, Math.min(Math.trunc(params.limit ?? 8), 100)) : 8;
-  if (maxCount === 0) return [];
+  if (maxCount === 0) return { matches: [], outdated: [] };
   const matches: MatchedPost[] = [];
+  const outdated: string[] = [];
   const pageSize = 200;
   for (let offset = 0; ; offset += pageSize) {
     let query = feedbackPostStore(service)
-      .select("id, project_id, title, body, status, vote_count, issue_id, embedding")
+      .select("id, project_id, title, body, status, vote_count, issue_id, embedding, embedding_version")
       .eq("project_id", params.projectId).is("deleted_at", null)
       .is("merged_into_id", null).order("id", { ascending: true })
       .range(offset, offset + pageSize - 1);
@@ -337,8 +446,12 @@ export async function matchFeedbackPosts(params: {
     for (const row of data ?? []) {
       if (row.id === params.exclude) continue;
       const vector = parseStoredEmbedding(row.embedding);
-      if (!vector || vector.length !== params.embedding.length) continue;
-      const similarity = cosineSimilarity(params.embedding, vector);
+      if (!vector) continue;
+      if (row.embedding_version !== params.embedding.version) {
+        outdated.push(row.id);
+        continue;
+      }
+      const similarity = cosineSimilarity(params.embedding.vector, vector);
       if (similarity === null) continue;
       matches.push({ id: row.id, title: row.title, body: row.body, status: row.status,
         vote_count: row.vote_count, issue_id: row.issue_id, similarity });
@@ -350,7 +463,7 @@ export async function matchFeedbackPosts(params: {
     if ((data ?? []).length < pageSize) break;
   }
   matches.sort((a, b) => b.similarity - a.similarity || a.id.localeCompare(b.id));
-  return matches;
+  return { matches, outdated };
 }
 
 export function parseStoredEmbedding(value: unknown): number[] | null {

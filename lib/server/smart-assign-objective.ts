@@ -8,11 +8,11 @@ import { issueStore } from "@/lib/server/issue-store";
 import { listProjectEmbeddings } from "@/lib/server/issue-embedding-store";
 import {
   embeddingText,
-  indexVersion,
   lexicalScore,
   MIN_LEXICAL_SCORE,
   rankVectorNeighbours,
 } from "@/lib/server/issue-relation-inference";
+import { indexVersion } from "@/lib/server/embedding-profile";
 import { resolveIssueIndexing } from "@/lib/smart-fill";
 
 /**
@@ -133,12 +133,9 @@ async function vectorNeighbours(
   });
   const query = batch?.vectors[0];
   if (!batch || !query) return [];
-  const rows = await listProjectEmbeddings(
-    service,
-    projectId,
-    indexVersion(batch.provider, batch.model, query.length),
-  ).catch(() => []);
-  return rankVectorNeighbours(query, rows, "").slice(0, NEIGHBOUR_POOL);
+  const version = indexVersion(batch.provider, batch.model, query.length);
+  const rows = await listProjectEmbeddings(service, projectId, version).catch(() => []);
+  return rankVectorNeighbours(query, version, rows, "").slice(0, NEIGHBOUR_POOL);
 }
 
 /** Neighbours by shared words, among the project's recent issues. Free. */

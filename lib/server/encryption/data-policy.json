@@ -958,6 +958,7 @@
         "vote_count"
       ],
       "operational_configuration": [
+        "embedding_version",
         "review_state",
         "sensitivity",
         "source",
