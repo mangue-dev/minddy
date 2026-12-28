@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { zipSync, strToU8 } from "fflate";
 import { readDatabaseArchive } from "./archive";
-import { MAX_IMPORT_FILES, MAX_IMPORT_SOURCES } from "./types";
+import { MAX_IMPORT_FILES, MAX_IMPORT_SOURCES, type ImportColumn, type UnreadableCell } from "./types";
 import { prepareImportPages, resolveArchiveLink } from "./prepare";
-import { inferColumns, importCell, mappedColumns } from "./mapping";
+import { applySuggestedTypes, asksDateOrder, inferColumns, importCell, mappedColumns } from "./mapping";
 
 const db = "Journal abcdef1234567890abcdef1234567890";
 const entry = db + "/Kickoff 1234567890abcdef1234567890abcdef.md";
@@ -96,6 +96,100 @@ describe("Notion database archives", () => {
     expect(pages.slice(1).map((page) => page.property_values[property])).toEqual([
       "2026-10-12T14:30:00+02:00", "2026-10-12", "2026-10-12T00:00:00.000Z",
     ]);
+  });
+  it("detects the dates of a bank statement and keeps their hour (MIN-1374)", () => {
+    const prepared = readDatabaseArchive(strToU8(
+      "Type,Date de début,Date de fin,Description,Montant\nPaiement par carte,2026-01-15 21:52:08,2026-01-15 21:52:09,Exemple A,-10.00\nVirement,2026-01-16 08:05:00,,Exemple B,50.00",
+    ), "statement.csv");
+    const source = prepared.sources[0];
+    expect(source.columns.map((column) => column.type)).toEqual(["title", "date", "date", "text", "number"]);
+    const pages = prepareImportPages(prepared, source, source.columns, new Map(), { timeZone: "Europe/Paris" });
+    expect(pages.slice(1).map((page) => Object.values(page.property_values).slice(0, 2))).toEqual([
+      ["2026-01-15T20:52:08.000Z", "2026-01-15T20:52:09.000Z"],
+      ["2026-01-16T07:05:00.000Z", null],
+    ]);
+  });
+  it("names the cells their column cannot hold and leaves only those empty", () => {
+    const prepared = readDatabaseArchive(strToU8(
+      'Name,Start,Amount\n\nFirst,2026-01-15,12\n,,\nSecond,pending,13\nThird,2026-01-17,free',
+    ), "statement.csv");
+    const source = prepared.sources[0];
+    const columns: ImportColumn[] = [
+      { name: "Name", type: "title" },
+      { name: "Start", type: "date" },
+      { name: "Amount", type: "number" },
+    ];
+    const unreadable: UnreadableCell[] = [];
+    const pages = prepareImportPages(prepared, source, columns, new Map(), { unreadable });
+    // Rows 2 and 4 of the file are blank.
+    expect(unreadable).toEqual([
+      { row: 5, column: "Start", value: "pending" },
+      { row: 6, column: "Amount", value: "free" },
+    ]);
+    expect(pages.slice(1).map((page) => Object.values(page.property_values))).toEqual([
+      ["2026-01-15", 12], [null, 13], ["2026-01-17", null],
+    ]);
+    // Without the person's agreement, the first one refuses the import.
+    expect(() => prepareImportPages(prepared, source, columns, new Map())).toThrow("importInvalidMapping");
+  });
+  it("refuses a type that no value of its column fits", () => {
+    const prepared = readDatabaseArchive(strToU8("Name,Start\nFirst,15 janvier 2026\nSecond,"), "dates.csv");
+    const unreadable: UnreadableCell[] = [];
+    expect(() => prepareImportPages(prepared, prepared.sources[0],
+      [{ name: "Name", type: "title" }, { name: "Start", type: "date" }], new Map(), { unreadable }),
+    ).toThrow("importInvalidMapping");
+    expect(unreadable).toEqual([{ row: 2, column: "Start", value: "15 janvier 2026" }]);
+  });
+  it.each([
+    { cells: ["03/04/2026", "15/01/2026"], type: "date", asked: false, stored: ["2026-04-03", "2026-01-15"] },
+    { cells: ["03/04/2026", "01/15/2026"], type: "date", asked: false, stored: ["2026-03-04", "2026-01-15"] },
+    { cells: ["03/04/2026", "2026-01-15"], type: "date", asked: true, stored: null },
+    { cells: ["15/01/2026", "01/15/2026"], type: "text", asked: true, stored: null },
+  ])("settles or asks the order of $cells", ({ cells, type, asked, stored }) => {
+    const prepared = readDatabaseArchive(strToU8("Name,Start\n" + cells.map((cell) => `Entry,${cell}`).join("\n")), "dates.csv");
+    const source = prepared.sources[0];
+    expect(source.columns[1].type).toBe(type);
+    const columns: ImportColumn[] = [source.columns[0], { name: "Start", type: "date" }];
+    expect(asksDateOrder(columns[1], cells)).toBe(asked);
+    const read = () => prepareImportPages(prepared, source, columns, new Map())
+      .slice(1).map((page) => Object.values(page.property_values)[0]);
+    // An open order is never guessed.
+    if (stored) expect(read()).toEqual(stored);
+    else expect(read).toThrow("importInvalidMapping");
+  });
+  it("lists the dates of a mixed column that do not follow the chosen order", () => {
+    const prepared = readDatabaseArchive(strToU8("Name,Start\nA,15/01/2026\nB,01/15/2026\nC,03/04/2026"), "dates.csv");
+    const unreadable: UnreadableCell[] = [];
+    const pages = prepareImportPages(prepared, prepared.sources[0],
+      [{ name: "Name", type: "title" }, { name: "Start", type: "date", dateOrder: "dmy" }], new Map(), { unreadable });
+    expect(pages.slice(1).map((page) => Object.values(page.property_values)[0])).toEqual(["2026-01-15", null, "2026-04-03"]);
+    expect(unreadable).toEqual([{ row: 3, column: "Start", value: "01/15/2026" }]);
+  });
+  it("keeps the dates of a nested database as text when nobody can be asked their order", () => {
+    const nested = entry.slice(0, -3) + "/Tasks abcdabcdabcdabcdabcdabcdabcdabcd.csv";
+    const read = (date: string) => {
+      const prepared = readDatabaseArchive(zip({
+        [db + ".csv"]: "Name\nKickoff", [entry]: "# Kickoff", [nested]: `Name,Start\nTask,${date}`,
+      }), "notion.zip");
+      const source = prepared.sources.find((candidate) => candidate.id === db + ".csv")!;
+      return Object.values(prepareImportPages(prepared, source, source.columns, new Map())
+        .find((page) => page.title === "Task")!.property_values);
+    };
+    expect(read("03/04/2026")).toEqual(["03/04/2026"]);
+    expect(read("15/01/2026")).toEqual(["2026-01-15"]);
+  });
+  it("applies a suggested type only when the whole column fits it", () => {
+    const source = readDatabaseArchive(
+      strToU8("Ref,Subject,Start,Amount\nA1,First,2026-01-15 10:00:00,12\nA2,Second,2026-01-16 11:00:00,free"), "entries.csv",
+    ).sources[0];
+    expect(source.columns.map((column) => column.type)).toEqual(["title", "text", "date", "text"]);
+    expect(applySuggestedTypes(source, ["number", "title", "text", "number"]).map((column) => column.type))
+      .toEqual(["text", "title", "text", "text"]);
+    const dates = readDatabaseArchive(
+      strToU8("Name,Open,Mixed\nA,03/04/2026,15/01/2026\nB,05/06/2026,01/15/2026"), "dates.csv",
+    ).sources[0];
+    expect(applySuggestedTypes(dates, ["title", "date", "date"]).map((column) => column.type))
+      .toEqual(["title", "date", "text"]);
   });
   it("imports CSV values, entry bodies, nested pages, and attachment paths together", () => {
     const bytes = zip({

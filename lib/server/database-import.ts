@@ -54,6 +54,8 @@ export async function importDatabase(args: {
   sourceId: string;
   columns: ImportColumn[];
   people: Record<string, string>;
+  timeZone?: string;
+  emptyUnreadable?: boolean;
 }) {
   const { projectId, pageId, actorId } = args;
   const service = getServiceClient();
@@ -94,7 +96,10 @@ export async function importDatabase(args: {
         : aliases.get(person.name.toLocaleLowerCase()));
     if (id && memberIds.has(id)) peopleMap.set(person.id, id);
   }
-  const incoming = prepareImportPages(prepared, source, args.columns, aliases);
+  const incoming = prepareImportPages(prepared, source, args.columns, aliases, {
+    timeZone: args.timeZone,
+    unreadable: args.emptyUnreadable ? [] : undefined,
+  });
   const sourceIds = new Set(incoming.map((page) => page.id));
   if (sourceIds.size !== incoming.length)
     throw new Error("importInvalidArchive");

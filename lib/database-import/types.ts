@@ -19,9 +19,13 @@ export const MAX_IMPORT_PAGE_CONTENT_BYTES = 1_000_000;
 export type ImportColumnType =
   | Exclude<DatabasePropertyType, DatabaseMetadataType | "pages">
   | "title";
+/** Day/month/year or month/day/year. */
+export type DateOrder = "dmy" | "mdy";
 export interface ImportColumn {
   name: string;
   type: ImportColumnType;
+  /** The order of its slashed dates, when its values leave it open. */
+  dateOrder?: DateOrder;
 }
 export interface ImportPage {
   id: string;
@@ -56,8 +60,16 @@ export interface ImportSource {
   title: string;
   headers: string[];
   rows: string[][];
+  /** The row of the file each entry comes from, as a spreadsheet numbers it. */
+  rowNumbers: number[];
   columns: ImportColumn[];
   native?: DatabaseArchive;
+}
+/** A cell whose value the type of its column cannot hold. */
+export interface UnreadableCell {
+  row: number;
+  column: string;
+  value: string;
 }
 export interface PreparedDatabaseImport {
   sources: ImportSource[];

@@ -169,6 +169,42 @@ describe("database import request limits", () => {
       }),
     );
   });
+
+  it.each([
+    { sent: {}, status: 200, read: { timeZone: "UTC", emptyUnreadable: false } },
+    {
+      sent: { timeZone: "Europe/Paris", emptyUnreadable: true },
+      status: 200,
+      read: { timeZone: "Europe/Paris", emptyUnreadable: true },
+    },
+    { sent: { timeZone: "Mars/Olympus" }, status: 400, read: null },
+    {
+      sent: { columns: [{ name: "Name", type: "title" }, { name: "Start", type: "date", dateOrder: "mdy" }] },
+      status: 200,
+      read: { columns: [{ name: "Name", type: "title" }, { name: "Start", type: "date", dateOrder: "mdy" }] },
+    },
+  ])("reads the importer's choices from $sent", async ({ sent, status, read }) => {
+    const form = new FormData();
+    form.set("file", new File(["Name\nFirst"], "entries.csv", { type: "text/csv" }));
+    form.set(
+      "options",
+      JSON.stringify({
+        requestId: "11111111-1111-4111-8111-111111111111",
+        revision: 0,
+        sourceId: "entries.csv",
+        columns: [{ name: "Name", type: "title" }],
+        ...sent,
+      }),
+    );
+    const request = new NextRequest(
+      "https://minddy.test/api/projects/project-1/pages/page-1/import",
+      { method: "POST", body: form },
+    );
+    const response = await databaseImportRoute.POST(request, importContext);
+    expect(response.status).toBe(status);
+    if (read) expect(H.importDatabase).toHaveBeenCalledWith(expect.objectContaining(read));
+    else expect(H.importDatabase).not.toHaveBeenCalled();
+  });
 });
 
 describe("database import plan request limits", () => {

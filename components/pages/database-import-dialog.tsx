@@ -7,10 +7,11 @@ import { Upload01Icon } from "@hugeicons/core-free-icons";
 import { createUuid } from "@/lib/create-uuid";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useOpenUntilClosed } from "@/components/ui/overlay-freeze";
 import { toast } from "sonner";
 import {
@@ -22,15 +23,19 @@ import { useMembersQuery } from "@/lib/use-members-query";
 import { displayName } from "@/lib/display-name";
 import { pagesKey, pageKey } from "@/lib/use-pages-query";
 import { readDatabaseArchive } from "@/lib/database-import/archive";
+import { localeDateOrder } from "@/lib/database-import/dates";
+import { applySuggestedTypes, asksDateOrder } from "@/lib/database-import/mapping";
 import { prepareImportPages } from "@/lib/database-import/prepare";
 import {
   MAX_IMPORT_BYTES,
   type ImportColumn,
   type ImportColumnType,
   type PreparedDatabaseImport,
+  type UnreadableCell,
 } from "@/lib/database-import/types";
 import { waitForPageCreation } from "@/lib/page-creation-settlement";
 import type { PageSummary } from "@/lib/pages-api";
+import { currentTimeZone } from "@/lib/time-zone-cookie";
 
 const TYPES: ImportColumnType[] = [
   "title",
@@ -42,6 +47,16 @@ const TYPES: ImportColumnType[] = [
   "people",
   "checkbox",
 ];
+/** The order of the person's own dates: an English interface may be read in
+    London or in New York, which the browser's languages tell apart. */
+function readerDateOrder(locale: string) {
+  const language = locale.split("-")[0];
+  return localeDateOrder(
+    navigator.languages.find((own) => own.split("-")[0] === language) ?? locale,
+  );
+}
+/** Cells named one by one; the rest is counted. */
+const UNREADABLE_SHOWN = 5;
 export function DatabaseImportDialog({
   projectId,
   database,
@@ -57,6 +72,7 @@ export function DatabaseImportDialog({
   const [open, onClose] = useOpenUntilClosed(onClosed);
   const t = useTranslations("PageDatabase");
   const format = useFormatter();
+  const locale = useLocale();
   const cache = useQueryClient();
   const { members } = useMembersQuery(projectId, true);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -64,13 +80,27 @@ export function DatabaseImportDialog({
   const [file, setFile] = useState<File | null>(null);
   const [prepared, setPrepared] = useState<PreparedDatabaseImport | null>(null);
   const [sourceId, setSourceId] = useState("");
-  const [columns, setColumns] = useState<ImportColumn[]>([]);
+  const [chosenColumns, setColumns] = useState<ImportColumn[]>([]);
   const [people, setPeople] = useState<Record<string, string>>({});
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const mappingTouched = useRef(false);
   const source = prepared?.sources.find((source) => source.id === sourceId);
+  // Dates that read in either order carry one, sent with the import: the
+  // person's own until they choose.
+  const { columns, orderAsked } = useMemo(() => {
+    const asked = chosenColumns.map((column, index) =>
+      asksDateOrder(column, source?.rows.map((row) => row[index] ?? "") ?? []),
+    );
+    return {
+      orderAsked: asked,
+      columns: chosenColumns.map((column, index) => ({
+        ...column,
+        dateOrder: asked[index] ? (column.dateOrder ?? readerDateOrder(locale)) : undefined,
+      })),
+    };
+  }, [chosenColumns, source, locale]);
   // Without AI (MIN-851) the column types stay the detected ones: no request.
   const aiAvailable = useAiRoleAvailable("llm");
   useEffect(() => {
@@ -99,12 +129,7 @@ export function DatabaseImportDialog({
           result.types.length === source.columns.length &&
           result.types.every((type: ImportColumnType) => TYPES.includes(type))
         )
-          setColumns(
-            source.columns.map((column, index) => ({
-              ...column,
-              type: result.types[index],
-            })),
-          );
+          setColumns(applySuggestedTypes(source, result.types));
       })
       .catch(() => {});
     return () => abort.abort();
@@ -140,13 +165,15 @@ export function DatabaseImportDialog({
       for (const label of [displayName(member), member.email, member.user_id])
         if (label)
           aliases.set(label.trim().toLocaleLowerCase(), member.user_id);
+    const unreadable: UnreadableCell[] = [];
     try {
-      return {
-        pages: prepareImportPages(prepared, source, columns, aliases),
-        error: null,
-      };
+      const pages = prepareImportPages(prepared, source, columns, aliases, {
+        timeZone: currentTimeZone(),
+        unreadable,
+      });
+      return { pages, unreadable, error: null };
     } catch (error) {
-      return { pages: [], error };
+      return { pages: [], unreadable, error };
     }
   }, [prepared, source, columns, members]);
   const loadFile = async (next: File) => {
@@ -188,6 +215,8 @@ export function DatabaseImportDialog({
           columns,
           people,
           revision: database.database_revision ?? 0,
+          timeZone: currentTimeZone(),
+          emptyUnreadable: true,
         }),
       );
       const response = await fetch(
@@ -208,6 +237,12 @@ export function DatabaseImportDialog({
       setBusy(false);
     }
   };
+  const unreadable = preview?.unreadable ?? [];
+  const unreadableNotice = unreadable.length > 0 && !preview?.error && (
+    <p role="status" className="text-sm text-warning-strong">
+      {t("importUnreadable", { count: unreadable.length })}
+    </p>
+  );
   const steps: WizardStep[] = [
     {
       id: "source",
@@ -347,6 +382,24 @@ export function DatabaseImportDialog({
                       </Button>
                     }
                   />
+                  {orderAsked[index] && (
+                    <SegmentedControl
+                      className="col-span-2"
+                      label={t("importDateOrder")}
+                      options={[
+                        { value: "dmy", label: t("importDayFirst") },
+                        { value: "mdy", label: t("importMonthFirst") },
+                      ]}
+                      value={column.dateOrder ?? "dmy"}
+                      onChange={(dateOrder) =>
+                        changeColumns((current) =>
+                          current.map((column, i) =>
+                            i === index ? { ...column, dateOrder } : column,
+                          ),
+                        )
+                      }
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -390,6 +443,25 @@ export function DatabaseImportDialog({
               {errorMessage(preview.error)}
             </p>
           )}
+          {unreadable.length > 0 && (
+            <div className="space-y-2">
+              {unreadableNotice}
+              <ul className="space-y-1 text-sm text-muted-foreground">
+                {unreadable.slice(0, UNREADABLE_SHOWN).map((cell, index) => (
+                  <li key={index} className="truncate">
+                    {t("importUnreadableCell", { ...cell })}
+                  </li>
+                ))}
+                {unreadable.length > UNREADABLE_SHOWN && (
+                  <li>
+                    {t("importUnreadableMore", {
+                      count: unreadable.length - UNREADABLE_SHOWN,
+                    })}
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
         </div>
       ),
     },
@@ -418,6 +490,7 @@ export function DatabaseImportDialog({
               </li>
             ))}
           </ul>
+          {unreadableNotice}
           <p className="text-sm text-muted-foreground">
             {t("importPreservation")}
           </p>

@@ -151,18 +151,27 @@ const WEEKDAY_INDEX: Record<string, number> = {
   Sat: 6,
 };
 
+/** The last formatter built: an import converts thousands of times of one zone,
+    and building a formatter costs far more than using it. */
+let zonedFormatter: { timeZone: string; format: Intl.DateTimeFormat } | null = null;
+
 function zonedParts(at: Date, timeZone: string): ZonedParts {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hour12: false,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    weekday: "short",
-  }).formatToParts(at);
+  if (zonedFormatter?.timeZone !== timeZone)
+    zonedFormatter = {
+      timeZone,
+      format: new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hour12: false,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        weekday: "short",
+      }),
+    };
+  const parts = zonedFormatter.format.formatToParts(at);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return {
     year: Number(get("year")),

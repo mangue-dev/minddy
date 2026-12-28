@@ -193,3 +193,20 @@ it("keeps links to pages the archive brings and drops the others", async () => {
   expect(alpha.property_values?.[related]).toEqual([beta.id]);
   expect(beta.property_values?.[related]).toBeNull();
 });
+
+it("reads times without a zone in the importer's, and empties unreadable cells only when agreed", async () => {
+  const csv = {
+    ...args,
+    filename: "statement.csv",
+    sourceId: "statement.csv",
+    bytes: strToU8("Name,Start\nFirst,2026-01-15 21:52:08\nSecond,pending"),
+    columns: [{ name: "Name", type: "title" as const }, { name: "Start", type: "date" as const }],
+    timeZone: "Europe/Paris",
+  };
+  await expect(importDatabase(csv)).rejects.toThrow("importInvalidMapping");
+  expect(h.rpc).not.toHaveBeenCalled();
+  await importDatabase({ ...csv, emptyUnreadable: true });
+  const pages = h.rpc.mock.calls[0][1].p_pages as ImportPage[];
+  expect(pages.slice(1).map((page) => Object.values(page.property_values)))
+    .toEqual([["2026-01-15T20:52:08.000Z"], [null]]);
+});
