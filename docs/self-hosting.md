@@ -406,13 +406,17 @@ endless loading screen. A failed step says why in plain words when it recognizes
 cause (`lib/desktop/local-docker.ts`); **Try again** resumes without downloading
 again.
 
-When the app ships a new release, the next start updates the instance: a
-backup through the ops image (`backup`, the MIN-1145 archive format), the new
-image, the migrations, the start and `/api/health`, and back to the previous
-image if it does not answer. The PostgreSQL major version recorded for the
+When the app ships a new release, the next start asks whether to update the
+instance. An update is a backup through the ops image (`backup`, the MIN-1145
+archive format), the new image, the migrations, the start and `/api/health`, and
+back to the previous image if it does not answer. **Later** (until the app quits)
+and **Skip this version** (until the app ships another release) start the
+instance on its own image without applying the new migrations; **Update to minddy
+X…** in the native menu updates it on demand. The PostgreSQL major version recorded for the
 instance never changes. The native **minddy > Local Instance** menu restarts,
 backs up, restores (ops image `backup-open` and `restore-database`, into a new
-Supabase project so the current volumes stay), exports a redacted diagnostic
+Supabase project so the current volumes stay; the restored instance runs the
+app's release), exports a redacted diagnostic
 and uninstalls, keeping or deleting the data. A desktop release build reads the
 pinned images from the release's `minddy-vX-container.txt` and
 `minddy-vX-ops-container.txt` (`scripts/desktop-release-images.mjs`). An

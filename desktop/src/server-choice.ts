@@ -10,6 +10,7 @@ import {
   type LocalInstallProgress,
   type LocalPrerequisiteResult,
 } from "@/lib/desktop/local-installer";
+import type { UpdateAnswer } from "@/lib/desktop/update-choice";
 import { sendDesktopEvent, type DesktopIpcHandlers, type DesktopIpcTarget } from "@/lib/desktop/ipc-main";
 import type { LocalDockerFix } from "@/lib/desktop/ipc-contract";
 import {
@@ -29,6 +30,7 @@ interface ServerChoiceDependencies {
   prerequisites: () => Promise<LocalPrerequisiteResult[]>;
   install: (report: (progress: LocalInstallProgress) => void) => Promise<{ error?: InstallMessage }>;
   retryRuntime: () => Promise<{ error?: InstallMessage }>;
+  answerUpdate: (answer: UpdateAnswer) => void;
   fixDocker: (action: LocalDockerFix) => Promise<{ error?: InstallMessage }>;
   cancelInstall: () => void;
   openExternal: (url: string) => void;
@@ -68,6 +70,7 @@ export function serverChoiceHandlers<E extends { sender: DesktopIpcTarget & { is
     "minddy:server-choice:uninstall": () => forPage(deps.uninstall()),
     "minddy:server-choice:prerequisites": () => deps.prerequisites(),
     "minddy:server-choice:runtime-retry": () => forPage(deps.retryRuntime()),
+    "minddy:server-choice:update-answer": (_event, answer) => deps.answerUpdate(answer),
     "minddy:server-choice:docker-fix": (_event, action) =>
       action === null ? { error: installMessage("localStartFailed") } : forPage(deps.fixDocker(action)),
     "minddy:server-choice:install": ({ sender }) =>

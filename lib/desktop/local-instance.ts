@@ -63,6 +63,8 @@ export interface LocalInstanceState {
   image: string | null;
   /** The image before `image`, what a failed update rolls back to. */
   previousImage: string | null;
+  /** The release the person chose to leave out (MIN-1368); the next one is asked about. */
+  skippedRelease?: string;
   createdAt: string;
   /** The folder of an instance installed before MIN-1147 (a Git clone), when adopted from one. */
   legacyRoot?: string;
@@ -111,6 +113,7 @@ export function parseInstanceState(raw: unknown): LocalInstanceState | null {
     release: text(value.release),
     image: text(value.image),
     previousImage: text(value.previousImage),
+    ...(text(value.skippedRelease) ? { skippedRelease: value.skippedRelease } : {}),
     createdAt: text(value.createdAt) ?? new Date(0).toISOString(),
     ...(text(value.legacyRoot) ? { legacyRoot: value.legacyRoot } : {}),
     ...(value.dockerInstalledByApp === true ? { dockerInstalledByApp: true } : {}),
@@ -429,6 +432,17 @@ export function serverContainerPlan(found: ObservedContainer | undefined, image:
  */
 export function needsUpdate(state: Pick<LocalInstanceState, "release" | "image">, release: string, image: string | null): boolean {
   return state.release !== null && (state.release !== release || state.image !== image);
+}
+
+/**
+ * Whether the person can keep the instance on its release: the app has the
+ * image it runs. A clone adopted from before MIN-1147 has none, so its first
+ * start updates.
+ */
+export function canStayOnRelease(
+  state: Pick<LocalInstanceState, "release" | "image">,
+): state is { release: string; image: string } {
+  return state.release !== null && state.image !== null;
 }
 
 /** The steps of an update, in order, as the update screen lists them. */

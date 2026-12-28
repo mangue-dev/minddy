@@ -39,6 +39,7 @@ import {
 } from "./local-notification";
 import type { DesktopServerChoiceState, LocalRuntimeStatus } from "./server-choice";
 import { normalizeDesktopServerOrigin } from "./server-origin";
+import { parseUpdateAnswer, parseUpdateDismissal, type UpdateAnswer, type UpdateDismissal } from "./update-choice";
 import type { DesktopUpdateStatus } from "./update-status";
 import { isDesktopWindowMaterialState, type DesktopWindowMaterialState } from "./window-material";
 import { isAgentAppLink } from "./agent-app-links";
@@ -188,6 +189,10 @@ interface SendChannels {
   "minddy:push:open-settings": [];
   "minddy:focus": [];
   "minddy:install-update": [];
+  /** Puts the announced update of the app off (MIN-1368). */
+  "minddy:update:dismiss": [answer: UpdateDismissal];
+  /** The person's answer to the update the local instance waits on. */
+  "minddy:server-choice:update-answer": [answer: UpdateAnswer];
   "minddy:server-choice:cancel-install": [];
   "minddy:server-choice:tool-download": [tool: LocalPrerequisiteId];
   "minddy:server-choice:open-log": [];
@@ -401,6 +406,8 @@ export const DESKTOP_IPC: Contract = {
   "minddy:push:open-settings": send("app", noArgs),
   "minddy:focus": send("window", noArgs),
   "minddy:install-update": send("app", noArgs),
+  "minddy:update:dismiss": send("app", one(parseUpdateDismissal)),
+  "minddy:server-choice:update-answer": send("welcome", one(parseUpdateAnswer)),
   "minddy:server-choice:cancel-install": send("welcome", noArgs),
   // An id from a closed list, never a URL from the page.
   "minddy:server-choice:tool-download": send("welcome", ([tool]) =>

@@ -91,6 +91,7 @@ import {
   windowMaterialOptions,
   type DesktopWindowMaterialState,
 } from "@/lib/desktop/window-material";
+import { WINDOWS_STORE_UPDATE } from "@/lib/desktop/update-choice";
 import { parseWindowsStoreUpdateProbe } from "@/lib/desktop/windows-store-update";
 import {
   desktopWindowFrameOptions,
@@ -134,6 +135,7 @@ import { codeOwnFolders } from "@/lib/code-agent/engine/own-folder";
 import { codeFolderSessionId } from "@/lib/code-agent/desktop";
 import { codeImagePreview } from "./code-agent/image-preview";
 import { isServerPageWindow, readServerPage } from "./code-agent/server-page";
+import { rememberDismissedUpdate, updateDismissed } from "./update-choice-store";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
 import { createPushBanners } from "./push-banners";
@@ -148,6 +150,7 @@ import {
 } from "./local-installer";
 import {
   LOCAL_SELF_HOST_ORIGIN,
+  answerLocalUpdate,
   backUpLocalInstance,
   isInstanceRoot,
   localDiagnostic,
@@ -157,6 +160,7 @@ import {
   localRuntimeStatus,
   onLocalRuntimeStatus,
   ownsLocalRuntime,
+  pendingLocalUpdate,
   readLocalRuntimeRoot,
   restoreLocalInstance,
   startLocalRuntime,
@@ -181,6 +185,7 @@ import { readWindowMaterialEnabled, writeWindowMaterialEnabled } from "./window-
 import { desktopShellFontDataUrl } from "./shell-font";
 import {
   checkForUpdatesManually,
+  dismissUpdate,
   replayUpdateStatus,
   requestInstall,
   startAutoUpdates,
@@ -361,13 +366,27 @@ function checkWindowsStoreUpdate(): Promise<boolean | null> {
   });
 }
 
+function announceWindowsStoreUpdate(available: boolean): void {
+  if (available === windowsStoreUpdateAvailable) return;
+  windowsStoreUpdateAvailable = available;
+  if (mainWindow) sendDesktopEvent(mainWindow.webContents, "minddy:windows-store-update-status", available);
+}
+
+/**
+ * Hides the Store's reminder for a day (MIN-1368). There is no version to
+ * leave out: the Store names none, and installs updates by itself anyway.
+ */
+function dismissWindowsStoreUpdate(): void {
+  if (!windowsStoreUpdateAvailable) return;
+  rememberDismissedUpdate("later", WINDOWS_STORE_UPDATE);
+  announceWindowsStoreUpdate(false);
+}
+
 function startWindowsStoreUpdateChecks(): void {
   if (!isWindowsStoreUpdateHelperAvailable()) return;
   const check = async () => {
     const available = await checkWindowsStoreUpdate();
-    if (available === null || available === windowsStoreUpdateAvailable) return;
-    windowsStoreUpdateAvailable = available;
-    if (mainWindow) sendDesktopEvent(mainWindow.webContents, "minddy:windows-store-update-status", available);
+    if (available !== null) announceWindowsStoreUpdate(available && !updateDismissed(WINDOWS_STORE_UPDATE));
   };
   void check();
   setInterval(check, STORE_UPDATE_CHECK_INTERVAL_MS);
@@ -489,6 +508,7 @@ function serverChoiceIpcHandlers() {
       if (!root) return { error: installMessage("localStartFailed") };
       return startLocalInstance(root);
     },
+    answerUpdate: answerLocalUpdate,
     // The fix a failed start offers: Docker started, upgraded, installed or
     // opened to the account, then the instance started again.
     fixDocker: async (action) => {
@@ -548,11 +568,11 @@ onLocalRuntimeStatus((status) => {
  * Starts the instance the app manages and switches the window to it. A
  * failure stays on the page, which explains it and offers its fix.
  */
-async function startLocalInstance(root: string): Promise<{ error?: InstallMessage }> {
+async function startLocalInstance(root: string, options: { update?: boolean } = {}): Promise<{ error?: InstallMessage }> {
   const generation = ++localRuntimeGeneration;
   showLocalRuntimeStatus();
   try {
-    await startLocalRuntime(root);
+    await startLocalRuntime(root, options);
   } catch (error) {
     if (generation !== localRuntimeGeneration || quitting) return { error: installMessage("installCanceled") };
     rebuildAppMenu();
@@ -668,7 +688,22 @@ function localInstanceMenu(root: string): LocalInstanceMenu {
     const text = detail && "text" in detail ? detail.text : error instanceof Error ? error.message : String(error);
     dialog.showErrorBox(title, text);
   };
+  const pendingRelease = pendingLocalUpdate();
   return {
+    pendingRelease,
+    update: async () => {
+      const { response } = await message({
+        type: "question",
+        message: `Update your local instance to minddy ${pendingRelease}?`,
+        detail: "minddy stops, backs up your data, then starts on the new version. This can take a few minutes.",
+        buttons: ["Update", "Cancel"],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      if (response !== 0) return;
+      await stopLocalRuntime();
+      await startLocalInstance(root, { update: true });
+    },
     restart: () => void stopLocalRuntime().then(() => startLocalInstance(root)),
     backUp: async () => {
       try {
@@ -717,7 +752,9 @@ function localInstanceMenu(root: string): LocalInstanceMenu {
       const { response } = await message({
         type: "warning",
         message: `Restore ${path.basename(archive)}?`,
-        detail: "minddy stops, then starts on the archive's data. The current data is not deleted: it stays in its Docker volumes beside the restored ones.",
+        detail:
+          "minddy stops, then starts on the archive's data. The current data is not deleted: it stays in its Docker volumes beside the restored ones." +
+          (pendingLocalUpdate() ? ` Restoring also updates your local instance to minddy ${pendingLocalUpdate()}.` : ""),
         buttons: ["Restore", "Cancel"],
         defaultId: 1,
         cancelId: 1,
@@ -727,6 +764,7 @@ function localInstanceMenu(root: string): LocalInstanceMenu {
       showLocalRuntimeStatus();
       try {
         await restoreLocalInstance(archive, passphrase);
+        rebuildAppMenu();
         if (mainWindow) loadDesktopWindow(mainWindow, `${LOCAL_SELF_HOST_ORIGIN}${DESKTOP_ENTRY_PATH}`);
       } catch (error) {
         failed("The backup could not be restored", error);
@@ -1416,6 +1454,7 @@ function registerIpc(): void {
         checkForUpdates: checkForUpdatesManually,
         replayUpdateStatus,
         requestInstall,
+        dismissUpdate: process.platform === "win32" ? dismissWindowsStoreUpdate : dismissUpdate,
         windowsStore: process.platform === "win32" && process.windowsStore === true,
         windowsStoreUpdateAvailable: () => windowsStoreUpdateAvailable,
         openExternal,

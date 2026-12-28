@@ -22,7 +22,7 @@ const SHELL_FILES: Record<string, string> = {
     "answers the local instance's session and restart and local model discovery; the trust rule lives in " +
     "@/lib/desktop/local-account, with regressions in @/lib/desktop/main-handlers-ipc.test",
   "update-handlers.ts":
-    "answers update checks, installs and status replays; regressions live in @/lib/desktop/main-handlers-ipc.test",
+    "answers update checks, installs, postponements and status replays; regressions live in @/lib/desktop/main-handlers-ipc.test",
   "notification-handlers.ts":
     "answers banners, the badge, native push and the Linux background session; gating lives in " +
     "@/lib/desktop/notification-capabilities, with regressions in @/lib/desktop/main-handlers-ipc.test",
@@ -45,6 +45,9 @@ const SHELL_FILES: Record<string, string> = {
   "updater.ts":
     "wires electron-updater; decisions live in @/lib/desktop/update-status, @/lib/desktop/update-prompt and " +
     "@/lib/desktop/update-platform",
+  "update-choice-store.ts":
+    "reads and writes the update a person put off; the rules live in @/lib/desktop/update-choice, with regressions in " +
+    "@/lib/desktop/updater.test",
   "updater-module.ts": "loads electron-updater on first use; load timing regressions live in @/lib/desktop/updater.test",
   "hide-window.ts": "wires the steps of @/lib/desktop/hide-window",
   "edit-context-menu.ts": "pops up the native edit menu; which items show lives in @/lib/desktop/edit-context-menu",

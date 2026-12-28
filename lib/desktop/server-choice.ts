@@ -99,20 +99,23 @@ export interface DesktopServerChoiceState {
 }
 
 /**
- * What the window shows while the instance on this computer starts. An update
+ * What the window shows while the instance on this computer starts. With a new
+ * release, `confirm-update` waits for the person's answer (MIN-1368). An update
  * goes through `UPDATE_STEPS`; `opening` lasts from the server's first answer
  * until its page is in the window; `stopping` is the app quitting. A failure
  * carries its message and, when the app can fix it, the Docker action of its
  * button.
  */
 export interface LocalRuntimeStatus {
-  phase: "starting" | "updating" | "opening" | "stopping" | "failed";
+  phase: "starting" | "confirm-update" | "updating" | "opening" | "stopping" | "failed";
   /** The update step running or failed; absent for a plain start. */
   step?: UpdateStep;
   detail?: InstallMessage;
   fix?: Exclude<DockerAction, "none"> | "retry";
-  /** The release being installed, during an update. */
+  /** The release being installed, during an update or the question before it. */
   release?: string;
+  /** The release the instance runs, while the app asks about an update. */
+  installedRelease?: string;
 }
 
 /**

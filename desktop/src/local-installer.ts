@@ -222,7 +222,9 @@ export async function runLocalInstall(
 
     begin("server-start");
     writeLocalRuntimeInstance(state.id);
-    await startLocalRuntime(root);
+    // Installing again over an older instance is the consent to update it, and
+    // the installation screen could not show the question (MIN-1368).
+    await startLocalRuntime(root, { update: true });
     canceled();
     done();
 

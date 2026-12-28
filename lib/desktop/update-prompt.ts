@@ -1,31 +1,18 @@
 /**
- * The suggestion to install, once the update DOWNLOADED (MIN-353).
+ * The proposal to install an update of the app, once it is downloaded
+ * (MIN-353).
  *
- * ## What changes, and what does not change
+ * The app downloads on its own and installs nothing without a yes, not even
+ * when it quits (MIN-1368). "Install and Relaunch" names both halves of what
+ * happens. "Later" asks again the next day; "Skip This Version" asks again
+ * for the next version only. "Later" is the Escape button: the default
+ * outcome of a dialog closed unread must neither interrupt the work nor
+ * silence a version for good.
  *
- * The rhythm remains that of `updater.ts`: we download alone, silently,
- * and **nothing is installed without a yes**. What this module adds is the
- * moment when we ask. Until now the installation was waiting for the next ⌘Q without
- * ever saying it - a desktop app which almost never quits (⌘W the
- * cache, it does not close it) therefore remained on its version for weeks, with
- * the new one already on the disk.
- *
- * ## Why “Install and Relaunch” and not “Restart Now”
- *
- * Because the sentence must say BOTH halves of what is going to happen. A
- * button which only promises a restart suggests that we will find the same
- * version; a button that only promises an installation suggests that we can
- * continue working for. This is the formula used by apps which
- * do it well, and it's not a coincidence.
- *
- * `Later` does not cancel anything: the update is there, `autoInstallOnAppQuit` the
- * will ask for the next one ⌘Q. That's why it's the ESCAPE
- * button (Escape, red light) — the default outcome of a dialog that we return without the
- * read should never be the one that interrupts the work.
- *
- * PUR module: `desktop/src/updater.ts` just opens the box and reads the
- * response.
+ * Pure module: `desktop/src/updater.ts` opens the dialog and reads the answer.
  */
+
+import type { UpdateAnswer } from "./update-choice";
 
 /** What `dialog.showMessageBox` expects, reduced to what we decide here. */
 export interface UpdatePromptCopy {
@@ -44,23 +31,19 @@ export function updatePromptCopy(version: string): UpdatePromptCopy {
     type: "info",
     message: `minddy ${version} is ready to install.`,
     detail:
-      "minddy will close and reopen — it takes a few seconds. If you’re in the middle of something, install it later and it will be applied the next time you quit minddy.",
-    buttons: ["Install and Relaunch", "Later"],
+      "minddy closes and reopens to install it. Later asks you again tomorrow. If you skip this version, minddy asks you when the next one is out.",
+    buttons: ["Install and Relaunch", "Later", "Skip This Version"],
     defaultId: 0,
     cancelId: 1,
   };
 }
 
 /**
- * What the answer means.
- *
- * **Anything that is not explicitly the first button is a `later`.**
- * `showMessageBox` returns `cancelId` when the box is closed without a choice, but
- * it can also return `-1` depending on how it is returned: we therefore do not
- * test “is it a refusal”, we test “is it a
- * yes”. An update that installs on a poorly closed dialog is
- * exactly what the default button is used to avoid.
+ * What the answer means. Only the first button installs and only the third
+ * skips: `showMessageBox` returns `cancelId` when the dialog is closed without
+ * a choice, and can return `-1`, which both mean "later".
  */
-export function updatePromptChoice(response: number): "install" | "later" {
-  return response === 0 ? "install" : "later";
+export function updatePromptChoice(response: number): UpdateAnswer {
+  if (response === 0) return "update";
+  return response === 2 ? "skip" : "later";
 }

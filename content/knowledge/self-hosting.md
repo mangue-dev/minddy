@@ -78,18 +78,23 @@ downloading again. The installation shows four stages (**Prepare Docker**,
 **Download minddy**, **Prepare the database**, **Open minddy**) and says **Your
 turn** when a system window waits for the person.
 
-When a new desktop app version brings a new release, the next start backs up
-the data, applies the migrations, starts the new image and checks
-`/api/health`; if the new release does not answer, the previous image runs
-again. The PostgreSQL major version of an existing instance never changes. The
+When a new desktop app version brings a new release, the next start asks before
+updating the instance. **Update** backs up the data, applies the migrations,
+starts the new image and checks `/api/health`; if the new release does not
+answer, the previous image runs again. **Later** keeps the current release until
+the app is opened again, and **Skip this version** until the app brings a newer
+release. **Update to minddy X…** in the **Local Instance** menu runs an update
+that was put off. The PostgreSQL major version of an existing instance never changes. The
 native **minddy > Local Instance** menu restarts the instance, backs it up,
-restores an archive (including one from a server, with its passphrase file),
+restores an archive (including one from a server, with its passphrase file; a
+restore also installs a waiting update),
 exports a redacted diagnostic and uninstalls it, keeping or deleting the data.
 **Delete the local instance**, in the desktop section of the account preferences
 and on **Self-host minddy**, does the same.
 Quitting the app stops minddy and its Supabase stack but not Docker. An
 instance installed in a folder by an app release up to 0.50 is taken over at its
-first start, with the same project, ports and keys, through the update steps.
+first start, with the same project, ports and keys, through the update steps and
+without the question.
 
 To prepare the clone yourself instead, use a clean clone:
 

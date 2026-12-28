@@ -85,6 +85,7 @@ function setup() {
       checkForUpdates: vi.fn(),
       replayUpdateStatus: vi.fn(),
       requestInstall: vi.fn(),
+      dismissUpdate: vi.fn(),
       windowsStore: false,
       windowsStoreUpdateAvailable: () => true,
       openExternal: vi.fn(),
@@ -177,6 +178,7 @@ function setup() {
       prerequisites: vi.fn(async () => []),
       install: vi.fn(async () => ({})),
       retryRuntime: vi.fn(async () => ({})),
+      answerUpdate: vi.fn(),
       fixDocker: vi.fn(async () => ({})),
       cancelInstall: vi.fn(),
       openExternal: vi.fn(),
@@ -389,6 +391,12 @@ describe("updates", () => {
     call("minddy:install-update");
     expect(deps.update.checkForUpdates).toHaveBeenCalledTimes(1);
     expect(deps.update.requestInstall).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts an update off on the page's request", () => {
+    const { deps, call } = setup();
+    call("minddy:update:dismiss", page, "skip");
+    expect(deps.update.dismissUpdate).toHaveBeenCalledWith("skip");
   });
 });
 

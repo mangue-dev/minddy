@@ -27,6 +27,9 @@ import { checkForUpdatesManually } from "./updater";
  */
 /** The local instance's actions (MIN-1147), when the window shows it. */
 export interface LocalInstanceMenu {
+  /** The release waiting for the instance, when its update was put off (MIN-1368). */
+  pendingRelease: string | null;
+  update: () => void;
   restart: () => void;
   backUp: () => void;
   restore: () => void;
@@ -71,6 +74,9 @@ export function buildAppMenu(
             label: "Local Instance",
             // Wrapped: a menu click passes the menu item as first argument.
             submenu: [
+              ...(local.pendingRelease
+                ? [{ label: `Update to minddy ${local.pendingRelease}…`, click: () => local.update() }, { type: "separator" as const }]
+                : []),
               { label: "Restart", click: () => local.restart() },
               { type: "separator" },
               { label: "Back Up Now", click: () => local.backUp() },

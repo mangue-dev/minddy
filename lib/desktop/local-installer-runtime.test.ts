@@ -133,7 +133,8 @@ describe("local installer flow (MIN-1147)", () => {
     expect(mocks.stopLocalRuntime.mock.invocationCallOrder[0]).toBeLessThan(mocks.backendInstall.mock.invocationCallOrder[0]);
     expect(mocks.backendMigrate).toHaveBeenCalledOnce();
     expect(mocks.writeLocalRuntimeInstance).toHaveBeenCalledWith("default");
-    expect(mocks.startLocalRuntime).toHaveBeenCalledWith(instance());
+    // Never with a question: the installation screen could not show it (MIN-1368).
+    expect(mocks.startLocalRuntime).toHaveBeenCalledWith(instance(), { update: true });
     expect(mocks.ensureLocalAccount).toHaveBeenCalledWith(instance());
   });
 

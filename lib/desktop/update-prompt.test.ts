@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { updatePromptCopy, updatePromptChoice } from "./update-prompt";
 
 describe("updatePromptCopy", () => {
-  it("nomme la version qu'on s'apprête à poser", () => {
+  it("names the version about to be installed", () => {
     expect(updatePromptCopy("0.9.5").message).toContain("0.9.5");
   });
 
-  it("met l'installation en avant, et le report en échappement", () => {
+  it("puts the installation first, and postponing on Escape", () => {
     const copy = updatePromptCopy("1.0.0");
     expect(copy.buttons[copy.defaultId]).toBe("Install and Relaunch");
     expect(copy.buttons[copy.cancelId]).toBe("Later");
@@ -16,13 +16,15 @@ describe("updatePromptCopy", () => {
 });
 
 describe("updatePromptChoice", () => {
-  it("n'installe que sur le premier bouton", () => {
-    expect(updatePromptChoice(0)).toBe("install");
+  it("installs on the first button only", () => {
+    expect(updatePromptChoice(0)).toBe("update");
   });
 
-  it("reporte sur tout le reste, y compris une boîte fermée sans réponse", () => {
-    for (const response of [1, -1, 2]) {
-      expect(updatePromptChoice(response)).toBe("later");
-    }
+  it("skips the version on its own button only", () => {
+    expect(updatePromptChoice(updatePromptCopy("1.0.0").buttons.indexOf("Skip This Version"))).toBe("skip");
+  });
+
+  it("postpones on anything else, a dialog closed without an answer included", () => {
+    for (const response of [1, -1, 3]) expect(updatePromptChoice(response)).toBe("later");
   });
 });

@@ -8,6 +8,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverDescription, PopoverHead
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
+import type { UpdateDismissal } from "@/lib/desktop/update-choice";
 import { useDesktopUpdateStatus } from "@/lib/desktop/use-update-status";
 import { useWindowsStoreUpdateAvailable } from "@/lib/desktop/use-windows-store-update";
 import { useNewVersion } from "@/lib/use-new-version";
@@ -154,7 +155,9 @@ export function AppUpdateAction({
       ? tNav(
           desktopStatus.state === "ready"
             ? "updateReady"
-            : "updateDownloading",
+            : desktopStatus.state === "installing"
+              ? "updateInstalling"
+              : "updateDownloading",
           { version: desktopStatus.version },
         )
       : isStoreUpdate
@@ -165,13 +168,24 @@ export function AppUpdateAction({
     : tNav("updateAction");
   const confirmationTitle = isWebUpdate
     ? tWebUpdate("confirmTitle")
-    : tNav("updateConfirmTitle");
+    : isStoreUpdate
+      ? tNav("windowsStoreUpdateReady")
+      : tNav("updateConfirmTitle");
   const confirmationDescription = isWebUpdate
     ? tWebUpdate("confirmDescription")
-    : tNav("updateConfirmDescription");
+    : isStoreUpdate
+      ? tNav("windowsStoreUpdateDescription")
+      : tNav("updateConfirmDescription");
   const handleConfirmationOpenChange = (open: boolean) => {
     setConfirmationOpen(open);
     onOpenChange?.(open);
+  };
+  // Shells released before MIN-1368 cannot put an update off.
+  const canDismiss = isWebUpdate || Boolean(getDesktopBridge()?.dismissUpdate);
+  const dismissUpdate = (answer: UpdateDismissal) => {
+    handleConfirmationOpenChange(false);
+    if (isWebUpdate) webUpdate.dismiss();
+    else getDesktopBridge()?.dismissUpdate?.(answer);
   };
   const applyUpdate = () => {
     handleConfirmationOpenChange(false);
@@ -209,9 +223,9 @@ export function AppUpdateAction({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => handleConfirmationOpenChange(false)}
+          onClick={() => (canDismiss ? dismissUpdate("later") : handleConfirmationOpenChange(false))}
         >
-          {tCommon("cancel")}
+          {canDismiss ? tNav("updateLater") : tCommon("cancel")}
         </Button>
         <Button
           type="button"
@@ -222,11 +236,24 @@ export function AppUpdateAction({
         >
           {pending && <HugeiconsIcon icon={LoaderCircleIcon} className="animate-spin" />}
           {actionLabel}
+          {isStoreUpdate && <HugeiconsIcon icon={ArrowUpRight01Icon} />}
         </Button>
       </div>
+      {canDismiss && desktopStatus.state === "ready" && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="self-end text-muted-foreground"
+          onClick={() => dismissUpdate("skip")}
+        >
+          {tNav("updateSkip")}
+        </Button>
+      )}
     </PopoverContent>
   );
 
+  const opensConfirmation = ready && !pending && !(isStoreUpdate && !canDismiss);
   const row = (
     <FooterRow
       icon={
@@ -241,7 +268,7 @@ export function AppUpdateAction({
       iconClassName={!ready || pending ? "animate-spin" : undefined}
       iconCollapsedOnly={ready && !pending}
       // The Store installs this one: the arrow says the click leaves the app.
-      trailingIcon={isStoreUpdate ? ArrowUpRight01Icon : undefined}
+      trailingIcon={isStoreUpdate && !canDismiss ? ArrowUpRight01Icon : undefined}
       centerLabel={ready}
       filled={ready}
       className={
@@ -260,13 +287,13 @@ export function AppUpdateAction({
       disabled={!ready || pending}
       compact={compact}
       ariaControls={
-        ready && !pending && !isStoreUpdate ? confirmationId : undefined
+        opensConfirmation ? confirmationId : undefined
       }
       ariaExpanded={
-        ready && !pending && !isStoreUpdate ? confirmationOpen : undefined
+        opensConfirmation ? confirmationOpen : undefined
       }
       onClick={
-        isStoreUpdate
+        isStoreUpdate && !canDismiss
           ? applyUpdate
           : () => handleConfirmationOpenChange(true)
       }
@@ -274,7 +301,7 @@ export function AppUpdateAction({
   );
 
   // The compact variant shows its icon; the full variant uses the action label.
-  if (isStoreUpdate) return row;
+  if (isStoreUpdate && !canDismiss) return row;
   return (
     <Popover
       open={confirmationOpen}

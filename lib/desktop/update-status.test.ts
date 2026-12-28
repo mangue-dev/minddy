@@ -49,4 +49,15 @@ describe("reduceUpdateStatus", () => {
     ).toEqual(IDLE_UPDATE_STATUS);
   });
 
+  it("goes quiet when the person puts the update off", () => {
+    expect(reduceUpdateStatus(READY, { kind: "dismissed" })).toEqual(IDLE_UPDATE_STATUS);
+  });
+
+  it("shows an accepted update until the relaunch, and offers it again when it fails", () => {
+    const installing = reduceUpdateStatus(READY, { kind: "accepted" });
+    expect(installing).toEqual({ state: "installing", version: "0.9.5" });
+    expect(reduceUpdateStatus(installing, { kind: "available", version: "0.9.5" })).toBe(installing);
+    expect(reduceUpdateStatus(installing, { kind: "downloaded", version: "0.9.5" })).toBe(installing);
+    expect(reduceUpdateStatus(installing, { kind: "error" })).toEqual(READY);
+  });
 });

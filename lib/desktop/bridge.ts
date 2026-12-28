@@ -14,6 +14,7 @@ import type { DesktopAuthLink } from "@/lib/desktop/auth-link";
 import type { DesktopLocalNotificationPayload } from "@/lib/desktop/local-notification";
 import type { LinuxBackgroundNotificationState } from "@/lib/desktop/linux-background";
 import type { DesktopNotificationCapabilities } from "@/lib/desktop/notification-capabilities";
+import type { UpdateAnswer, UpdateDismissal } from "@/lib/desktop/update-choice";
 import type { DesktopUpdateStatus } from "@/lib/desktop/update-status";
 import type { DesktopWindowMaterialState } from "@/lib/desktop/window-material";
 import type {
@@ -121,6 +122,8 @@ export interface DesktopServerChoiceBridge {
   onInstallProgress(handler: (progress: LocalInstallProgress) => void): () => void;
   /** Starts the local instance again after a failure (MIN-1147). */
   retryRuntime(): Promise<{ error?: InstallMessage }>;
+  /** Answers the `confirm-update` status: the instance starts right after (MIN-1368). */
+  answerUpdate(answer: UpdateAnswer): void;
   /** Starts, installs, upgrades or opens Docker to the account, then starts the instance again. */
   fixDocker(action: LocalDockerFix): Promise<{ error?: InstallMessage }>;
   onRuntimeStatus(handler: (status: LocalRuntimeStatus | null) => void): () => void;
@@ -268,6 +271,12 @@ export interface DesktopBridge {
    * person's click. No effect when nothing is ready.
    */
   installUpdate(): void;
+  /**
+   * Puts the announced update off until the next day, or leaves its version
+   * out (MIN-1368); Microsoft Store's reminder only knows the first. Absent in
+   * older shells, which install the update at the next quit.
+   */
+  dismissUpdate?(answer: UpdateDismissal): void;
   /**
    * Commits this window's DOM storage to disk now. Chromium otherwise defers
    * localStorage commits by several seconds, so a crash or forced quit right

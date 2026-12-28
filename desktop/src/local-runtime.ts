@@ -14,6 +14,7 @@ import { DOCKER_ENGINE_MINIMUM, dockerAction, dockerStateProblem } from "@/lib/d
 import {
   LEGACY_PROJECT_ID,
   MAX_AUTOMATIC_RESTARTS,
+  canStayOnRelease,
   containerName,
   needsUpdate,
   redactDiagnostic,
@@ -24,6 +25,7 @@ import {
 } from "@/lib/desktop/local-instance";
 import { MANAGED_INSTALL_MARKER, installMessage, pageMessage, withLocalOwnerAdmin } from "@/lib/desktop/local-installer";
 import type { LocalRuntimeStatus } from "@/lib/desktop/server-choice";
+import type { UpdateAnswer } from "@/lib/desktop/update-choice";
 import {
   BackendFailure,
   SERVER_IMAGE,
@@ -330,17 +332,72 @@ async function updateInstance(state: LocalInstanceState, signal: AbortSignal): P
     }
     throw error;
   }
-  const next: LocalInstanceState = { ...state, previousImage: state.image, image: SERVER_IMAGE, release: SERVER_RELEASE };
+  const next: LocalInstanceState = {
+    ...state,
+    previousImage: state.image,
+    image: SERVER_IMAGE,
+    release: SERVER_RELEASE,
+    skippedRelease: undefined,
+  };
   writeInstance(next);
   return next;
 }
 
-async function startInstance(id: string, signal: AbortSignal): Promise<void> {
+/** "Later" holds until the app quits: a restart meanwhile does not ask again. */
+let updatePostponed = false;
+/** Takes the answer to the question the window shows, while there is one. */
+let answerQuestion: ((answer: UpdateAnswer) => void) | null = null;
+
+export function answerLocalUpdate(answer: UpdateAnswer): void {
+  answerQuestion?.(answer);
+}
+
+/** Asks in the window, and waits: nothing of the instance has started yet. */
+function askForUpdate(installedRelease: string, signal: AbortSignal): Promise<UpdateAnswer> {
+  return new Promise((resolve, reject) => {
+    const cancel = () => {
+      answerQuestion = null;
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    answerQuestion = (answer) => {
+      answerQuestion = null;
+      signal.removeEventListener("abort", cancel);
+      resolve(answer);
+    };
+    setStatus({ phase: "confirm-update", release: SERVER_RELEASE, installedRelease });
+  });
+}
+
+/**
+ * Whether this start updates the instance (MIN-1368). The person decides,
+ * unless they already asked for the update or put this release off.
+ */
+async function shouldUpdate(state: LocalInstanceState, signal: AbortSignal, requested: boolean): Promise<boolean> {
+  if (!needsUpdate(state, SERVER_RELEASE, SERVER_IMAGE)) return false;
+  if (requested || !canStayOnRelease(state)) return true;
+  if (updatePostponed || state.skippedRelease === SERVER_RELEASE) return false;
+  const answer = await askForUpdate(state.release, signal);
+  log(state, `update to ${SERVER_RELEASE}: answered ${answer}`);
+  setStatus({ phase: "starting" });
+  if (answer === "later") updatePostponed = true;
+  if (answer === "skip") writeInstance({ ...state, skippedRelease: SERVER_RELEASE });
+  return answer === "update";
+}
+
+/** The release waiting for the running instance, when its update was put off. */
+export function pendingLocalUpdate(): string | null {
+  const state = runningInstance();
+  return state && needsUpdate(state, SERVER_RELEASE, SERVER_IMAGE) ? SERVER_RELEASE : null;
+}
+
+async function startInstance(id: string, signal: AbortSignal, updateRequested: boolean): Promise<void> {
   const state = readInstance(id);
   if (!state) throw new BackendFailure(installMessage("localStartFailed"));
   const root = instanceDir(id);
   setStatus({ phase: "starting" });
   log(state, "start");
+  const update = await shouldUpdate(state, signal, updateRequested);
   await requireDocker(signal, () => {
     if (!signal.aborted) setStatus({ phase: "starting", detail: installMessage("dockerWaiting") });
   });
@@ -350,12 +407,16 @@ async function startInstance(id: string, signal: AbortSignal): Promise<void> {
   const secret = await prepareLocalEncryption(root);
 
   let current = state;
-  if (needsUpdate(state, SERVER_RELEASE, SERVER_IMAGE)) {
+  if (update) {
     current = await updateInstance(state, signal);
+  } else if (needsUpdate(state, SERVER_RELEASE, SERVER_IMAGE) && canStayOnRelease(state)) {
+    log(state, `staying on ${state.release}; ${SERVER_RELEASE} is available`);
+    await backend.startInstalled(state, signal, (line) => log(state, line));
+    await waitForHealth(state, signal);
   } else {
     await backend.start(state, signal, (line) => log(state, line), { image: state.image ?? SERVER_IMAGE });
     await waitForHealth(state, signal);
-    if (state.release === null || state.image === null) {
+    if (!canStayOnRelease(state)) {
       current = { ...state, release: SERVER_RELEASE, image: SERVER_IMAGE };
       writeInstance(current);
     }
@@ -390,7 +451,12 @@ function watchInstance(id: string, controller: AbortController): void {
         await new Promise((resolve) => setTimeout(resolve, restartDelayMs(attempts)));
         attempts += 1;
         if (!controller.signal.aborted) {
-          await backend.start(state, controller.signal, (line) => log(state, line)).catch((error) => {
+          const report = (line: string) => log(state, line);
+          // A restart is never an update: the instance comes back as it was.
+          const restarted = needsUpdate(state, SERVER_RELEASE, SERVER_IMAGE) && canStayOnRelease(state)
+            ? backend.startInstalled(state, controller.signal, report)
+            : backend.start(state, controller.signal, report);
+          await restarted.catch((error) => {
             log(state, `restart failed: ${error instanceof Error ? error.message : error}`);
           });
         }
@@ -409,7 +475,7 @@ function watchInstance(id: string, controller: AbortController): void {
   watcher = setTimeout(() => void tick(), WATCH_INTERVAL_MS);
 }
 
-function startManaged(root: string): Promise<void> {
+function startManaged(root: string, options: { update?: boolean } = {}): Promise<void> {
   const id = instanceIdOf(root);
   if (!id) throw new Error("Not an instance folder.");
   const previous = starting;
@@ -432,7 +498,7 @@ function startManaged(root: string): Promise<void> {
         signal.throwIfAborted();
         // Running already (the self-hosting page opened from the instance
         // itself): only the window has to go back to it.
-        if (!(running?.id === id && (await isHealthy(signal)))) await startInstance(id, signal);
+        if (!(running?.id === id && (await isHealthy(signal)))) await startInstance(id, signal, options.update === true);
         signal.throwIfAborted();
         setStatus({ phase: "opening" });
       } catch (error) {
@@ -547,7 +613,7 @@ export async function restoreLocalInstance(archive: string, passphrase?: string)
   const controller = new AbortController();
   try {
     const restored = await backend.restore(state, archive, controller.signal, (line) => log(state, line), { passphrase });
-    writeInstance({ ...restored, release: SERVER_RELEASE, image: SERVER_IMAGE });
+    writeInstance({ ...restored, release: SERVER_RELEASE, image: SERVER_IMAGE, skippedRelease: undefined });
     log(restored, `restored ${path.basename(archive)}; the previous data stays in project ${state.projectId}.`);
   } catch (error) {
     // Back on the data the instance had.
@@ -632,10 +698,10 @@ const folderLifecycle = createLocalRuntimeLifecycle({
  * Starts the local server and resolves when it answers. The instance the app
  * manages starts with its own Supabase keys on the loopback (MIN-1142),
  * encrypted, and the content it still holds in clear is encrypted in the
- * background (MIN-1141).
+ * background (MIN-1141). `update` is a person's request to update it now.
  */
-export async function startLocalRuntime(root: string): Promise<void> {
-  if (isInstanceRoot(root)) return startManaged(root);
+export async function startLocalRuntime(root: string, options: { update?: boolean } = {}): Promise<void> {
+  if (isInstanceRoot(root)) return startManaged(root, options);
   const validatedRoot = validateLocalRuntimeRoot(root);
   setStatus({ phase: "starting" });
   const mine = status;
