@@ -92,6 +92,12 @@ it("keeps menu actions inside the modal, supports keyboard navigation and remove
   expect(document.querySelector("dialog")).toBeNull();
 });
 
+it.each(["application/octet-stream", "text/x-log"])("reads a .log file typed %s as text", async (mimeType) => {
+  await render("server.log", mimeType);
+  expect(document.querySelector("pre")?.textContent).toContain("Meeting notes");
+  expect(document.querySelector("iframe")).toBeNull();
+});
+
 it("offers download without removal in a read-only reader and closes on native cancel", async () => {
   await render("report.csv", "text/plain");
   const iframe = document.querySelector("iframe")!;

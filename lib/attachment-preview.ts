@@ -37,10 +37,12 @@ export function isMarkdownFileName(
   return typeof fileName === "string" && /\.md$/i.test(fileName.trim());
 }
 
+const PLAIN_TEXT_MIME_TYPES: ReadonlySet<string> = new Set(["text/plain", "text/x-log"]);
+
 /** Plain text filename fallback for uploads with generic MIME metadata. */
 export function isPlainTextAttachment(rawMimeType: string | null | undefined, fileName?: string | null): boolean {
-  return normalizeMimeType(rawMimeType) === "text/plain" ||
-    (typeof fileName === "string" && /\.(txt|text)$/i.test(fileName.trim()));
+  return PLAIN_TEXT_MIME_TYPES.has(normalizeMimeType(rawMimeType)) ||
+    (typeof fileName === "string" && /\.(txt|text|log)$/i.test(fileName.trim()));
 }
 
 const DOCUMENT_MIME_TYPES: ReadonlySet<string> = new Set([

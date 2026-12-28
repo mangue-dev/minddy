@@ -58,7 +58,7 @@ describe("attachmentPreviewKind", () => {
     expect(attachmentPreviewKind(mimeType)).toBeNull();
   });
 
-  it.each(["notes.txt", "notes.TEXT", " notes.text "])(
+  it.each(["notes.txt", "notes.TEXT", " notes.text ", "server.log", "server.LOG"])(
     "previews plain text %s with generic MIME metadata", (name) => {
       expect(attachmentPreviewKind("application/octet-stream", name)).toBe("document");
     },
@@ -66,6 +66,7 @@ describe("attachmentPreviewKind", () => {
 
   it("does not infer text from an embedded extension", () => {
     expect(attachmentPreviewKind("application/octet-stream", "notes.txt.exe")).toBeNull();
+    expect(attachmentPreviewKind("application/octet-stream", "server.log.gz")).toBeNull();
   });
 
   it("recognizes Markdown by filename when its MIME type is generic", () => {
