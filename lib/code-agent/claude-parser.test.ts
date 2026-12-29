@@ -160,6 +160,30 @@ describe("ClaudeStreamParser", () => {
       .toBe("559319de-c58e-4d43-b051-58035a91ea2b");
   });
 
+  it("knows of the turns its agent scheduled, until they are due or cancelled (MIN-1399)", () => {
+    const parser = new ClaudeStreamParser({ cwd: "/repo" });
+    let calls = 0;
+    const call = (name: string, input: Record<string, unknown>, result: Record<string, unknown>, isError = false) => {
+      const id = `tool-${++calls}`;
+      parser.push({ type: "assistant", message: { id: `m${calls}`, content: [{ type: "tool_use", id, name, input }] } });
+      parser.push({ type: "user", tool_use_result: result,
+        message: { content: [{ type: "tool_result", tool_use_id: id, content: "", is_error: isError }] } });
+      return parser.scheduled;
+    };
+    const HOUR = 3_600_000;
+    expect(parser.scheduled).toBe(false);
+    expect(call("ScheduleWakeup", { delaySeconds: 1_800 }, { scheduledFor: Date.now() + HOUR / 2 })).toBe(true);
+    expect(call("ScheduleWakeup", { stop: true }, { scheduledFor: 0, stopped: true })).toBe(false);
+    // One that already fired.
+    expect(call("ScheduleWakeup", { delaySeconds: 60 }, { scheduledFor: Date.now() - HOUR })).toBe(false);
+    expect(call("CronCreate", { recurring: false }, { id: "past", recurring: false, nextFireAt: Date.now() - HOUR })).toBe(false);
+    expect(call("CronCreate", { recurring: false }, { id: "once", recurring: false, nextFireAt: Date.now() + HOUR })).toBe(true);
+    expect(call("CronDelete", { id: "once" }, { id: "once" })).toBe(false);
+    expect(call("CronCreate", {}, { id: "no" }, true)).toBe(false);
+    expect(call("CronCreate", {}, { id: "daily", recurring: true, nextFireAt: Date.now() - HOUR })).toBe(true);
+    expect(call("CronDelete", { id: "daily" }, { id: "daily" })).toBe(false);
+  });
+
   it("links a background sub-agent's work to it and follows the turn the CLI starts itself", () => {
     const events = replay("subagent");
     const agent = ofType(events, "tool_started").find((event) => event.name === "Agent");

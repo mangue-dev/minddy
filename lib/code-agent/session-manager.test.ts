@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CodeSessionManager, type CodeSessionManagerDeps } from "./engine/session-manager";
+import { CODE_SESSION_IDLE_MS, CodeSessionManager, type CodeSessionManagerDeps } from "./engine/session-manager";
 import type { CodeAdapterStartOptions, CodeAgentAdapter } from "./engine/adapter";
 import type { CodeGitHead } from "./engine/git-state";
 import type { CodeAgentCapabilities } from "./capabilities";
@@ -83,6 +83,248 @@ describe("code session manager", () => {
       const { manager, adapter } = setup();
       vi.mocked(adapter.deleteSession).mockRejectedValue(new Error("no answer"));
       expect(await manager.deleteSession(deletion)).toBe(false);
+    });
+  });
+
+  describe("closing a CLI left at rest (MIN-1399)", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const MINUTE = 60_000;
+    const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    const message = (text: string, sessionId = SESSION) =>
+      ({ sessionId, text, model: "opus", effort: "high", permissionMode: null });
+    const events = (harness: ReturnType<typeof setup>) => harness.delivered.flatMap((delivery) => delivery.events);
+    const ends = (harness: ReturnType<typeof setup>) => harness.delivered.filter((delivery) => delivery.ended).length;
+
+    /** A session whose first turn ended well. */
+    async function answered(overrides: Partial<CodeSessionManagerDeps> = {}) {
+      const harness = setup(overrides);
+      await harness.start();
+      await harness.manager.send(message("Go"));
+      const { emit } = harness.options();
+      emit({ type: "session", nativeSessionId: "native-1", cliVersion: null });
+      emit({ type: "turn_started", turnId: "t1" });
+      emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+      return { ...harness, emit };
+    }
+
+    it("closes it 15 minutes after its last turn, showing nothing, and frees its folder", async () => {
+      const harness = await answered();
+      const shown = events(harness).length;
+      await pass(CODE_SESSION_IDLE_MS - 1_000);
+      expect(harness.run.close).not.toHaveBeenCalled();
+      expect(harness.manager.inUse("/repo")).toBe(true);
+      await pass(1_000);
+      expect(harness.run.close).toHaveBeenCalledOnce();
+      expect(harness.manager.live()).toEqual([]);
+      expect(harness.manager.inUse("/repo")).toBe(false);
+      expect(events(harness)).toHaveLength(shown);
+      expect(ends(harness)).toBe(1);
+      // A page that could not save them all still finds them here.
+      expect(harness.manager.attach(SESSION, -1)).toMatchObject({ running: false, events: { length: shown } });
+    });
+
+    it("counts from the last thing that happened: an event, a message, the conversation opened", async () => {
+      const harness = await answered();
+      const acts = [
+        () => harness.emit({ type: "title", title: "Dark theme" }),
+        () => harness.manager.send(message("More")),
+        () => harness.manager.attach(SESSION, 0),
+      ];
+      for (const act of acts) {
+        await pass(14 * MINUTE);
+        await act();
+      }
+      await pass(14 * MINUTE);
+      expect(harness.run.close).not.toHaveBeenCalled();
+      await pass(MINUTE);
+      expect(harness.run.close).toHaveBeenCalledOnce();
+    });
+
+    const holding = {
+      "a turn": [{ type: "turn_started", turnId: "t2" }, { type: "turn_finished", turnId: "t2", reason: "done" }],
+      "a question": [{ type: "question", requestId: "q1", questions: [] }, { type: "question_answered", requestId: "q1", answers: [] }],
+      "an approval": [{ type: "approval", requestId: "a1", tool: "Bash", summary: "ls" },
+        { type: "approval_resolved", requestId: "a1", decision: "deny" }],
+      "a sub-agent": [{ type: "subagent_started", subagentId: "s1", description: "", agentType: null },
+        { type: "subagent_finished", subagentId: "s1", status: "done" }],
+      "a workflow": [{ type: "workflow", workflowId: "w1", name: "Build", status: "running" },
+        { type: "workflow", workflowId: "w1", name: "Build", status: "done" }],
+      "a background command": [{ type: "background_command", toolId: "dev", state: "running" },
+        { type: "background_command", toolId: "dev", state: "done" }],
+    };
+    it.each(Object.entries(holding))("leaves it open during %s, then counts from its end", async (_name, [begins, over]) => {
+      const { run, emit } = await answered();
+      emit(begins as never);
+      await pass(3 * 60 * MINUTE + 7 * MINUTE);
+      expect(run.close).not.toHaveBeenCalled();
+      emit(over as never);
+      await pass(14 * MINUTE);
+      expect(run.close).not.toHaveBeenCalled();
+      await pass(MINUTE);
+      expect(run.close).toHaveBeenCalledOnce();
+    });
+
+    it("does not wait for a sub-agent that a stopped turn took with it", async () => {
+      const { run, emit } = await answered();
+      emit({ type: "turn_started", turnId: "t2" });
+      emit({ type: "subagent_started", subagentId: "s1", description: "", agentType: null });
+      emit({ type: "turn_finished", turnId: "t2", reason: "interrupted" });
+      await pass(CODE_SESSION_IDLE_MS);
+      expect(run.close).toHaveBeenCalledOnce();
+    });
+
+    it("leaves it open while its agent scheduled a turn, or when its CLI could not resume it", async () => {
+      const scheduling = await answered();
+      const scheduled = vi.fn(() => true);
+      Object.assign(scheduling.run, { scheduled });
+      await pass(60 * MINUTE);
+      expect(scheduling.run.close).not.toHaveBeenCalled();
+      scheduled.mockReturnValue(false);
+      await pass(CODE_SESSION_IDLE_MS);
+      expect(scheduling.run.close).toHaveBeenCalledOnce();
+
+      // The CLI never named its session: closed, what was said would be lost.
+      const unnamed = setup();
+      await unnamed.start();
+      await unnamed.manager.send(message("Go"));
+      await pass(60 * MINUTE);
+      expect(unnamed.run.close).not.toHaveBeenCalled();
+    });
+
+    it("waits for what the last turn still reports", async () => {
+      let read!: (files: GitFileStat[]) => void;
+      const uncommitted = vi.fn<() => Promise<GitFileStat[]>>(async () => []);
+      const harness = setup({ git: { head: async () => at("main"), uncommitted } });
+      await harness.start({ resumeId: "native-1" });
+      uncommitted.mockImplementation(() => new Promise((resolve) => { read = resolve; }));
+      harness.options().emit({ type: "turn_started", turnId: "t1" });
+      harness.options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+      await pass(20 * MINUTE);
+      expect(harness.run.close).not.toHaveBeenCalled();
+      read([{ path: "a.ts", change: "modified", additions: 1, deletions: 0 }]);
+      await pass(CODE_SESSION_IDLE_MS);
+      expect(events(harness).map((event) => event.type)).toContain("file_changed");
+      expect(harness.run.close).toHaveBeenCalledOnce();
+    });
+
+    it("closes one no message ever reached, and starts it as new, not from the empty session its CLI opened", async () => {
+      const harness = setup();
+      await harness.start();
+      harness.options().emit({ type: "session", nativeSessionId: "empty", cliVersion: null });
+      await pass(CODE_SESSION_IDLE_MS);
+      expect(harness.run.close).toHaveBeenCalledOnce();
+      await harness.start({ resumeId: "empty", nextSeq: 1 });
+      expect(harness.options().resumeId).toBeNull();
+    });
+
+    it("starts again on the CLI's own session, even one the page could not save", async () => {
+      const harness = await answered();
+      await pass(CODE_SESSION_IDLE_MS);
+      expect(await harness.start({ resumeId: null, nextSeq: 4 })).toMatchObject({ ok: true });
+      expect(harness.options().resumeId).toBe("native-1");
+      expect(harness.manager.live()).toEqual([SESSION]);
+      // The new process is watched in its turn.
+      await pass(CODE_SESSION_IDLE_MS);
+      expect(harness.run.close).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not say again, on its own restart, that minddy's tools are still out of reach", async () => {
+      let mcp: typeof MCP | null = null;
+      const harness = await answered({ mcp: async () => mcp });
+      const errors = () => events(harness).filter((event) => event.type === "error").length;
+      const restart = async () => {
+        await pass(CODE_SESSION_IDLE_MS);
+        expect(await harness.manager.send(message("Again"))).toBe(true);
+        return errors();
+      };
+      expect(errors()).toBe(1);
+      expect(await restart()).toBe(1);
+      expect(await restart()).toBe(1);
+      // Back, then gone again: that is news.
+      mcp = MCP;
+      expect(await restart()).toBe(1);
+      mcp = null;
+      expect(await restart()).toBe(2);
+    });
+
+    it("takes a message sent while the CLI stops: it waits, starts it again and never says that it ended", async () => {
+      const harness = await answered();
+      const { ended } = harness.options();
+      let stop!: () => void;
+      harness.run.close.mockImplementationOnce(() => new Promise<void>((resolve) => { stop = resolve; }));
+      await pass(CODE_SESSION_IDLE_MS);
+      expect(harness.manager.inUse("/repo")).toBe(true);
+      harness.run.send.mockClear();
+      const last = events(harness).at(-1)!.seq;
+
+      const sent = harness.manager.send(message("And then?"));
+      await pass(1_000);
+      expect(harness.adapter.start).toHaveBeenCalledOnce();
+      ended();
+      stop();
+      expect(await sent).toBe(true);
+      expect(harness.adapter.start).toHaveBeenCalledTimes(2);
+      expect(harness.options()).toMatchObject({ resumeId: "native-1", model: "opus", effort: "high" });
+      expect(harness.run.send).toHaveBeenCalledExactlyOnceWith("And then?", expect.anything(), []);
+      expect(ends(harness)).toBe(0);
+      expect(events(harness).filter((event) => event.seq > last)).toMatchObject([
+        { seq: last + 1, type: "resumed", external: false }, { seq: last + 2, type: "user_message", text: "And then?" },
+      ]);
+    });
+
+    it("refuses that message, and says that the CLI ended, when it cannot start again or was closed for good", async () => {
+      const missing = await answered();
+      await pass(CODE_SESSION_IDLE_MS);
+      vi.mocked(missing.adapter.start).mockRejectedValueOnce(new Error("not signed in"));
+      expect(await missing.manager.send(message("Hello?"))).toBe(false);
+      expect(missing.delivered.at(-1)).toMatchObject({ events: [], ended: true });
+
+      const deleted = await answered();
+      let stop!: () => void;
+      deleted.run.close.mockImplementationOnce(() => new Promise<void>((resolve) => { stop = resolve; }));
+      await pass(CODE_SESSION_IDLE_MS);
+      const sent = deleted.manager.send(message("Hello?"));
+      const closed = deleted.manager.close(SESSION);
+      stop();
+      await closed;
+      expect(await sent).toBe(false);
+      expect(deleted.adapter.start).toHaveBeenCalledOnce();
+      expect(deleted.delivered.at(-1)).toMatchObject({ events: [], ended: true });
+    });
+
+    it("gives a whole new wait to a session the computer slept through", async () => {
+      const { run } = await answered();
+      await pass(10 * MINUTE);
+      // Timers stand still while it sleeps; the clock does not.
+      vi.setSystemTime(Date.now() + 8 * 60 * MINUTE);
+      await pass(6 * MINUTE);
+      expect(run.close).not.toHaveBeenCalled();
+      await pass(CODE_SESSION_IDLE_MS);
+      expect(run.close).toHaveBeenCalledOnce();
+    });
+
+    it("keeps a note for a side chat closed at rest until its next message", async () => {
+      const harness = await answered();
+      const main = harness.options();
+      await harness.start({ sessionId: OTHER_SESSION, sideChat: { sessionId: SESSION, nativeSessionId: "native-1" } });
+      await harness.manager.send(message("Aside", OTHER_SESSION));
+      harness.options().emit({ type: "session", nativeSessionId: "native-2", cliVersion: null });
+      main.emit({ type: "turn_started", turnId: "t2" });
+      await pass(CODE_SESSION_IDLE_MS);
+      expect(harness.manager.live()).toEqual([SESSION]);
+
+      main.emit({ type: "text", messageId: "m1", text: "Done.\n<minddy-note>The API changed.</minddy-note>" });
+      expect(events(harness).some((event) => event.type === "note")).toBe(false);
+      harness.run.send.mockClear();
+      expect(await harness.manager.send(message("What now?", OTHER_SESSION))).toBe(true);
+      expect(events(harness).filter((event) => event.type === "note")).toMatchObject([{ text: "The API changed." }]);
+      expect(harness.run.send).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("The API changed."), expect.anything(), []);
     });
   });
 

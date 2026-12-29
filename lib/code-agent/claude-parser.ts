@@ -57,6 +57,10 @@ const AGENT_TOOLS = new Set(["Agent", "Task"]);
 const QUESTION_TOOL = "AskUserQuestion";
 /** The task list's tools (todos.ts): the pinned list shows them, not a tool line. */
 const TODO_TOOLS = new Set(["TaskCreate", "TaskUpdate", "TodoWrite"]);
+/** The tools that make Claude Code start a turn by itself later; what they set lasts as long as its process. */
+const SCHEDULE_TOOLS = new Set(["CronCreate", "CronDelete", "ScheduleWakeup"]);
+/** Time a scheduled turn gets to start once it is due. */
+const SCHEDULE_GRACE_MS = 60_000;
 const RECOMMENDED = /\s*\(\s*recommended\s*\)\s*$/i;
 
 export function record(value: unknown): Json | null {
@@ -139,6 +143,10 @@ export class ClaudeStreamParser {
   private readonly taskTools = new Map<string, string>();
   /** The shell commands still running, by task id; `background` once the agent went on without waiting for them. */
   private readonly commands = new Map<string, { toolId: string; background: boolean }>();
+  /** When each scheduled job last fires, by id: never for a recurring one. */
+  private readonly jobs = new Map<string, number>();
+  /** When the wake-up the agent asked for is due; 0 without one. */
+  private wakeupAt = 0;
   /** The compaction under way, until its boundary (or the turn's end) closes it. */
   private compaction: { id: string; done: boolean } | null = null;
   private compactions = 0;
@@ -193,6 +201,11 @@ export class ClaudeStreamParser {
 
   get turnActive(): boolean {
     return this.turn !== null;
+  }
+
+  /** The agent scheduled a turn that has not started yet. */
+  get scheduled(): boolean {
+    return Math.max(this.wakeupAt, ...this.jobs.values()) + SCHEDULE_GRACE_MS > Date.now();
   }
 
   /** An interrupt was sent: the running turn's `result` ends it as interrupted. */
@@ -613,7 +626,20 @@ export class ClaudeStreamParser {
         this.subagentFinished(toolId, ok ? "done" : "error", text, out);
       }
       if (ok && EDIT_TOOLS.has(tool.name)) this.fileChanged(tool, meta, out);
+      if (ok && meta && SCHEDULE_TOOLS.has(tool.name)) this.scheduleChanged(tool.name, meta);
     }
+  }
+
+  private scheduleChanged(tool: string, meta: Json): void {
+    if (tool === "ScheduleWakeup") {
+      this.wakeupAt = typeof meta.scheduledFor === "number" ? meta.scheduledFor : 0;
+      return;
+    }
+    const id = str(meta.id);
+    if (!id) return;
+    if (tool === "CronDelete") this.jobs.delete(id);
+    else if (meta.recurring === false && typeof meta.nextFireAt === "number") this.jobs.set(id, meta.nextFireAt);
+    else this.jobs.set(id, Number.POSITIVE_INFINITY);
   }
 
   /**

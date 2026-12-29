@@ -97,6 +97,12 @@ export interface CodeAgentRun {
    * it no longer runs. Left out by an adapter whose CLI has no such commands.
    */
   stopCommand?(toolId: string): Promise<boolean>;
+  /**
+   * Whether the CLI will start a turn by itself later, at a time its agent
+   * set: no event says so, and ending the process would cancel it. Left out
+   * by an adapter whose CLI schedules nothing.
+   */
+  scheduled?(): boolean;
   /** Hands the person's answer to a question or an approval back to the CLI, as is. */
   respond(requestId: string, answer: CodeAnswer): Promise<void>;
   /** Ends the CLI's process. */

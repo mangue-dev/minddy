@@ -265,6 +265,19 @@ When the app starts, each session stored as working on this computer that the
 main process does not hold goes idle, and its open turn ends as `interrupted`.
 Quitting the app, signing out and selecting another server stop the CLIs.
 
+A CLI left at rest is closed too, in the app as on a runner (MIN-1399): it
+holds memory, often a git watcher, and keeps the cleanup from removing its
+worktree. The session manager closes it once nothing happened for 15 minutes
+(`CODE_SESSION_IDLE_MS`): no event, no message, nobody who opened the
+conversation. It never closes one during a turn, while a sub-agent, a workflow
+or a background command runs, while a question or an approval waits, or while
+the agent has a turn scheduled for later (Claude Code's `ScheduleWakeup` and
+`CronCreate`, which end with its process). Time the computer spent asleep does
+not count. The conversation shows nothing of it. The manager keeps the
+session's events and the CLI's own session id, and the next message starts the
+CLI again on that session. One sent while the CLI is still stopping waits for
+it, then does the same.
+
 The owner drives a conversation from another device too (MIN-1200). While
 the app is open, the session keeper sends a heartbeat every minute
 (`PUT /api/code-devices/<installation id>`): the CLIs installed and signed in,
