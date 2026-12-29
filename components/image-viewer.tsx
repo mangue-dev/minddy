@@ -6,8 +6,9 @@ import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { TooltipPortalContainer } from "@/components/ui/tooltip";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
+import { PreviewHoldContext } from "@/components/preview-hold";
 import { useImageZoom } from "@/components/use-image-zoom";
 import type { PreviewNavigation } from "@/lib/preview-collection";
 import { cn } from "@/lib/utils";
@@ -130,6 +131,11 @@ export function PreviewViewer({ label, open, onOpenChange, children, action, clo
   }, [open, host]);
 
   useLayoutEffect(() => () => { host?.remove(); }, [host]);
+
+  // The host lasts until the closing animation ends, so the thumbnail is still
+  // there for the image to fly back to.
+  const hold = useContext(PreviewHoldContext);
+  useLayoutEffect(() => (host && hold ? hold() : undefined), [host, hold]);
 
   useLayoutEffect(() => {
     if (!open || !dialog.current || dialog.current.open) return;
