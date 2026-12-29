@@ -130,7 +130,7 @@ export function CreationProjectSelect({
             value: p.id,
             label: p.name,
             keywords: [p.key],
-            icon: <ProjectOrb seed={projectOrbSeed(p)} iconUrl={p.icon_url} className="size-4 shrink-0" />,
+            icon: <ProjectOrb seed={projectOrbSeed(p)} iconUrl={p.icon_url} className={sheet ? "size-7 rounded-[8px]" : "size-4 shrink-0"} />,
           }))}
           searchPlaceholder={t("searchProject")}
           emptyText={t("noProject")}

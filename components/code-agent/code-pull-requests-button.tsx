@@ -42,7 +42,9 @@ export function CodePullRequestsButton({ session }: { session: Pick<CodeSession,
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" size="sm" className="shrink-0">
           <HugeiconsIcon icon={GitPullRequestIcon} aria-hidden className="size-4" />
-          {t("pullRequests", { count: pullRequests.length })}
+          {/* On a phone the count alone, so the conversation's title keeps the room. */}
+          <span className="app-mobile:sr-only">{t("pullRequests", { count: pullRequests.length })}</span>
+          <span aria-hidden className="app-desktop:hidden">{pullRequests.length}</span>
           <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden className="size-3.5" />
         </Button>
       </PopoverTrigger>

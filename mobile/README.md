@@ -125,7 +125,8 @@ page does.
 
 The shell also reports the radius of the screen's corners (`cornerRadius` in
 `state()`), published to the page as `--device-corner-radius`. The page set
-aside for the sidebar takes that radius, and the bottom sheets about six
+aside for the sidebar takes that radius, for the whole slide when the screen's
+left corners are round (`data-round-screen`), and the bottom sheets about six
 tenths of it, as native sheets do. `MinddyViewController.screenCornerRadius`
 takes the largest corner `effectiveRadius(corner:)` reads on a
 container-concentric view, from iOS 26 on. Before iOS 26 UIKit has no public

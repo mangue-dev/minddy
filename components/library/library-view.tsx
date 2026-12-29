@@ -369,6 +369,7 @@ export function LibraryView() {
           {hydrated && projects.length > 1 && (
             <Combobox
               variant="compact"
+              className="min-w-0 shrink"
               aria-label={t("project")}
               value={projectId}
               onChange={setProjectId}

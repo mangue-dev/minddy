@@ -415,7 +415,7 @@ function SettingsTabs({
         {/* Navigation already names the active tab; keep the shared spacing.
             The screen's name heads <main> for headings navigation (WCAG
             1.3.1, 2.4.6): the rail's title sits in the secondary sidebar. */}
-        <AppContentHeader />
+        <AppContentHeader mobileTitle={visibleTabs.find((tab) => tab.value === activeTab)?.label ?? title} />
         <h1 className="sr-only">
           {[title, visibleTabs.find((tab) => tab.value === activeTab)?.label].filter(Boolean).join(", ")}
         </h1>

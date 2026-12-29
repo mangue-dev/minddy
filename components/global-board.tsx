@@ -12,6 +12,7 @@ import type { IssuePanelBoardData } from "@/lib/use-issue-panel-data";
 import { useRouter } from "next/navigation";
 import { AppTabRouteBoundary, useAppTabRoute } from "@/lib/app-tab-route-context";
 import { useFormatter, useTranslations } from "next-intl";
+import { MobileContentHeader } from "@/components/mobile-content-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Kbd } from "@/components/ui/kbd";
@@ -417,7 +418,7 @@ function GlobalBoardInner() {
       {/* The view's name for headings navigation (WCAG 1.3.1, 2.4.6). */}
       <h1 className="sr-only">{tMeta("all")}</h1>
       {/* Nothing anywhere: no toolbar above a screen with one thing to offer. */}
-      {!nothingAnywhere && (
+      {nothingAnywhere ? <MobileContentHeader title={tMeta("all")} /> : (
         <BoardToolbar
           tabOrderScope="global"
           viewHref={(view) =>
@@ -600,13 +601,16 @@ export function GlobalBoard() {
     // useSearchParams (the ?view= deep link) requires a Suspense boundary.
     <Suspense
       fallback={
-        <div className="min-h-0 flex-1 px-6 pt-4">
-          <div className="flex gap-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-64 w-72 shrink-0 rounded-xl" />
-            ))}
+        <>
+          <MobileContentHeader />
+          <div className="min-h-0 flex-1 px-6 pt-4">
+            <div className="flex gap-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-64 w-72 shrink-0 rounded-xl" />
+              ))}
+            </div>
           </div>
-        </div>
+        </>
       }
     >
       <AppTabRouteBoundary><GlobalBoardInner /></AppTabRouteBoundary>

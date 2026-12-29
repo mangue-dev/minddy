@@ -38,6 +38,10 @@ export function NativeMobileAppearance() {
     const root = document.documentElement;
     const setCorners = ({ cornerRadius, cornerRadii, fold, windowControlsInset, windowControlsHeight }: { cornerRadius?: number; cornerRadii?: MobileCornerRadii; fold?: MobileFold | null; windowControlsInset?: number; windowControlsHeight?: number }) => {
       setPixels("--device-corner-radius", cornerRadius);
+      // The corners the page uncovers when it slides aside for the sidebar:
+      // round, they let it keep the screen's radius all along (app/globals.css).
+      const round = (corner: number | undefined) => (corner ?? cornerRadius ?? 0) > 0;
+      root.toggleAttribute("data-round-screen", round(cornerRadii?.topLeft) && round(cornerRadii?.bottomLeft));
       // iPadOS 26 draws a window's controls over the app's top leading
       // corner: the content header leaves them this room (app/globals.css).
       setPixels("--window-controls-inline-start", windowControlsInset);
@@ -98,6 +102,7 @@ export function NativeMobileAppearance() {
       screen.orientation?.removeEventListener("change", turned);
       setFold(null);
       root.removeAttribute("data-native-tablet");
+      root.removeAttribute("data-round-screen");
       if (display) void Promise.resolve(display).then((listener) => listener.remove(), () => {});
     };
   }, []);

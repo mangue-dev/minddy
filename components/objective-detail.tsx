@@ -507,7 +507,8 @@ export function ObjectiveDetail({
  the objective - the left column designates it, the title writes it in big
  just below - it only describes what we DO there. */}
       <AppContentHeader contentClassName="gap-1.5">
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        {/* On a narrow phone the link's label gives way, never the menu that ends the row. */}
+        <div className="ml-auto flex min-w-0 items-center gap-1.5">
           {/* Numo resumes dictation: the microphone has disappeared in the menu, the acknowledgment of
  work in progress remains here, in the place occupied by the command. */}
           {numoBusy && (
@@ -529,14 +530,16 @@ export function ObjectiveDetail({
 
           {/* The progress, mounted here from the map it occupied in the middle of the
  flow. It was never a SECTION of the goal — it's a header number, and its place is against the link to the tickets it counts: "3/12" and "see all 12 tickets" are read with a single eye gesture. */}
-          <ObjectiveProgressStat progress={progress} tooltip className="mr-1" />
+          <ObjectiveProgressStat progress={progress} tooltip className="mr-1 shrink-0" />
 
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" className="min-w-0 shrink">
             <Link href={issuesHref}>
               <HugeiconsIcon icon={TaskEdit01Icon} />
-              {t("viewLinkedIssues", {
-                issues: tIssue("entityPlural").toLowerCase(),
-              })}
+              <span className="truncate max-[22.5rem]:sr-only">
+                {t("viewLinkedIssues", {
+                  issues: tIssue("entityPlural").toLowerCase(),
+                })}
+              </span>
               {/* Two pads, like everywhere else: “⌘O” in a single
  would read as a single key. */}
               <span className="ml-0.5 inline-flex items-center gap-0.5 opacity-60">

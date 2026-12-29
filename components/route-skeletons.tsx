@@ -1,3 +1,4 @@
+import { MobileContentHeader } from "@/components/mobile-content-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PAGE_COLUMN } from "@/components/pages/page-column";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,8 @@ export function DocPageSkeleton({
   rowClassName?: string;
 }) {
   return (
+    <>
+    <MobileContentHeader />
     <div className={`mx-auto w-full ${MAX_W[width]} px-6 py-10`}>
       <Skeleton className="mb-6 h-8 w-56" />
       <div className="flex flex-col gap-4">
@@ -53,6 +56,7 @@ export function DocPageSkeleton({
         ))}
       </div>
     </div>
+    </>
   );
 }
 
@@ -92,9 +96,9 @@ export function ListDetailSkeleton({
         {emptyHeader ? (
           <AppContentHeader />
         ) : (
-          <div className="shrink-0 px-4 py-3 app-desktop:px-6">
-            <Skeleton className="h-8 w-48" />
-          </div>
+          <AppContentHeader>
+            <Skeleton className="ml-2 h-5 w-40" />
+          </AppContentHeader>
         )}
         <PageScroll
           className={cn(

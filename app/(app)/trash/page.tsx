@@ -321,7 +321,7 @@ export default function TrashPage() {
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col"
       >
-        <AppContentHeader contentClassName="justify-end gap-4">
+        <AppContentHeader contentClassName="justify-end gap-4" mobileTitle={t("title")}>
           {items.length > 0 ? (
             <Button variant="ghost" onClick={() => setEmptyOpen(true)}>
               {t("emptyTrash")}

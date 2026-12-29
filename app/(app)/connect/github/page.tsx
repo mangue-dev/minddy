@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { MobileContentHeader } from "@/components/mobile-content-header";
 import { RelayGithubConnect } from "@/components/settings/relay-github-connect";
 
 /**
@@ -13,5 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function RelayGithubConnectPage() {
-  return <RelayGithubConnect />;
+  return <>
+    <MobileContentHeader />
+    <RelayGithubConnect />
+  </>;
 }

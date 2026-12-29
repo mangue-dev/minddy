@@ -2720,6 +2720,7 @@
   },
   "Nav": {
     "goTo": "Vai a",
+    "openMenu": "Apri il menu",
     "pages": "Pagine",
     "home": "Home",
     "inbox": "Posta in arrivo",

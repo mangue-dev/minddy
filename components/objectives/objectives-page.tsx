@@ -8,6 +8,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, CircleIcon, Delete02Icon, PaintBoardIcon, FilterIcon, Target01Icon, TaskEdit01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { CATEGORY_COLORS, CATEGORY_COLOR_NAMES } from "@/lib/category-colors";
 import { useCreateOptional } from "@/lib/create-context";
+import { MobileContentHeader } from "@/components/mobile-content-header";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { OBJECTIVE_TEXT, objectiveTextStyle } from "@/components/objective-label";
 import { TRASH_RETENTION_DAYS } from "@/lib/trash-retention";
@@ -702,11 +703,12 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
 
   if (!project) {
     if (projectLookup.state === "loading") {
-      return (
+      return <>
+        <MobileContentHeader />
         <div className="px-6 py-10">
           <Skeleton className="h-8 w-64" />
         </div>
-      );
+      </>;
     }
     return <ProjectUnavailable lookup={projectLookup} />;
   }
@@ -871,6 +873,7 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
       <div className="flex h-full min-h-0">
         {sidebar}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <MobileContentHeader title={t("title")} />
           <PageScroll className="px-6 py-8">
             <div className="mx-auto max-w-content">
               {/* Same form as the empty board (MIN-173): a scene, a sentence,
@@ -939,9 +942,12 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
             onBusyChange={setDictationBusy}
           />
         ) : (
-          <div className="flex flex-1 items-center justify-center p-6">
-            <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
-          </div>
+          <>
+            <MobileContentHeader title={t("title")} />
+            <div className="flex flex-1 items-center justify-center p-6">
+              <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
+            </div>
+          </>
         )}
       </div>
 
@@ -990,9 +996,12 @@ export default function ObjectivesPage() {
   return (
     <AppTabRouteBoundary><Suspense
       fallback={
-        <div className="px-6 py-10">
-          <Skeleton className="h-8 w-64" />
-        </div>
+        <>
+          <MobileContentHeader />
+          <div className="px-6 py-10">
+            <Skeleton className="h-8 w-64" />
+          </div>
+        </>
       }
     >
       <ProjectRouteReady fallback={<ListDetailSkeleton />}><ObjectivesInner /></ProjectRouteReady>

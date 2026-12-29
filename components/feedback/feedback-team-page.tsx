@@ -1,5 +1,7 @@
 "use client";
 
+import { MobileContentHeader } from "@/components/mobile-content-header";
+import { MobileHeaderActions } from "@/components/mobile-header-actions";
 import { PAGE_HEADING_GAP, PAGE_SCROLL, PAGE_TITLE, PAGE_TITLE_FIELD } from "@/components/page-heading";
 import { expandParam } from "@/lib/ref-registry";
 import { feedbackPostHref, projectPath } from "@/lib/app-urls";
@@ -25,7 +27,7 @@ import {
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { Add01Icon, Alert01Icon, ArrowRight01Icon, ArrowUp01Icon, Cancel01Icon, CancelCircleIcon as Ban, Clock01Icon, CircleIcon, Delete02Icon, GitMergeIcon, GlobeIcon, LanguageCircleIcon, Link02Icon, LockIcon, MessageMultiple01Icon, MoreHorizontalIcon, SentIcon, Upload06Icon, Shield01Icon, SparklesIcon, Tag01Icon, Target01Icon, Undo02Icon, Unlink04Icon, SpamIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Alert01Icon, ArrowRight01Icon, ArrowUp01Icon, Cancel01Icon, CancelCircleIcon as Ban, Clock01Icon, CircleIcon, Delete02Icon, GitMergeIcon, GlobeIcon, LanguageCircleIcon, Link02Icon, LockIcon, MessageMultiple01Icon, MoreHorizontalIcon, SentIcon, Shield01Icon, SparklesIcon, Tag01Icon, Target01Icon, Undo02Icon, Unlink04Icon, SpamIcon } from "@hugeicons/core-free-icons";
 import { useFeedbackCategories } from "@/lib/use-feedback-categories";
 import { feedbackFiltersForRequestedPost, feedbackQueryOptions } from "@/lib/feedback-query";
 import { DEFAULT_FEEDBACK_SORT, DEFAULT_FEEDBACK_STATE, type FeedbackSelectionHint } from "@/lib/feedback-selection-hint";
@@ -60,8 +62,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { EmptyScene } from "@/components/empty-scene";
 import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components/app-content-header";
 import { ProjectShareButton } from "@/components/project-share-button";
-import { openProjectSharePanel } from "@/lib/project-share-panel";
-import { useCanInvite } from "@/lib/use-public-reachability";
 import { DeferredFeedbackSetupWizard } from "@/components/feedback/deferred-feedback-setup-wizard";
 import { feedbackDetailOptions } from "@/lib/secondary-view-queries";
 import { feedbackNeedsHumanReview, feedbackSelectionItems, matchesFeedbackState, secondarySelectionId } from "@/lib/secondary-view-selection";
@@ -1396,8 +1396,11 @@ function FeedbackTeamPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
           // default, so the pane holds that post's shape until it arrives.
           <FeedbackDetailSkeleton />
         ) : (
-          <div className="flex h-full items-center justify-center">
-            <p className="text-sm text-muted-foreground">{t("selectPost")}</p>
+          <div className="flex h-full flex-col">
+            <MobileContentHeader title={t("title")} />
+            <div className="flex flex-1 items-center justify-center">
+              <p className="text-sm text-muted-foreground">{t("selectPost")}</p>
+            </div>
           </div>
         )
         ) : (
@@ -1406,6 +1409,7 @@ function FeedbackTeamPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
              collection up. Same scene as the page before the sidebar came
              to stay. */
           <div className="flex h-full flex-col">
+            <MobileContentHeader title={t("title")} />
             <PageScroll className="px-6 py-8">
               <div className="mx-auto max-w-content">
                 <EmptyScene icon={MessageMultiple01Icon} title={t("emptyTitle")}>
@@ -1566,7 +1570,6 @@ function FeedbackDetail({
   const tIssue = useTranslations("Issue");
   const tPicker = useTranslations("Picker");
   // The share panel only invites here: nothing to share on a local instance (MIN-1166).
-  const canInvite = useCanInvite();
   const format = useFormatter();
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -1789,6 +1792,8 @@ function FeedbackDetail({
    * returns to open, and this status is just below, in the file.
    */
   const settledAsNo = post.status === "declined" || post.status === "spam";
+  const canPromote = !post.issue && !settledAsNo;
+  const canDecline = post.status === "open" && !statusLocked;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -1799,11 +1804,11 @@ function FeedbackDetail({
           WITHOUT border: it is the fading of the content which says that it continues
           above, and a separate bar would cut it off from what it covers (even
           part as the pull request and the agent conversation). */}
-      <AppContentHeader contentClassName="gap-2">
+      <AppContentHeader contentClassName="gap-2" mobileTitle={t("title")}>
         {/* What's left here: review alerts, the only things that require
             a reaction. The voices, the date and the origin came down
             in the key/value table, with the rest of what the return IS. */}
-        <span className={`flex items-center gap-2 text-xs text-muted-foreground ${APP_CONTENT_HEADER_LEADING_INSET}`}>
+        <span className={`flex min-w-0 items-center gap-2 overflow-hidden text-xs text-muted-foreground empty:hidden ${APP_CONTENT_HEADER_LEADING_INSET}`}>
           <ReviewBadges
             reviewState={post.review_state}
             sensitivity={post.sensitivity}
@@ -1812,20 +1817,18 @@ function FeedbackDetail({
           />
         </span>
         {!readOnly && (
-        <div className="ml-auto flex min-w-0 items-center gap-1.5">
-          {/* The longest label gives way on a narrow phone, so the menu at the
-              end of the row stays on screen. */}
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          {/* On a phone the two verdicts have their own line, under this header. */}
           {/* The linked ticket is no longer ANNOUNCED here: it has its row in the
               file, with its status, title and detachment. Only remains
               the gesture that only exists before it — making one. */}
-          {post.issue || settledAsNo ? null : (
+          {canPromote ? (
             <SplitButton
               variant="outline"
               size="sm"
               disabled={action.isPending}
               onClick={() => setPromoteOpen(true)}
-              className="min-w-0"
-              actionClassName="min-w-0"
+              className="app-mobile:hidden"
               menuLabel={t("linkToIssue")}
               menu={
                 <DropdownMenuItem onSelect={() => setLinkOpen(true)}>
@@ -1834,19 +1837,20 @@ function FeedbackDetail({
                 </DropdownMenuItem>
               }
             >
-              <span className="truncate">{t("promote")}</span>
+              {t("promote")}
             </SplitButton>
-          )}
+          ) : null}
           {/* Both results from a still open return: we take it, or we
               denied. The third case — it was not a return — lives under the
               chevron: this is a judgment on the sender, not on the request,
               and it doesn't have to be a click away. */}
-          {post.status === "open" && !statusLocked ? (
+          {canDecline ? (
             <SplitButton
               // Destructive: to refuse is to say no to someone. The button
               // must say it before the click, not after.
               variant="destructive"
               size="sm"
+              className="app-mobile:hidden"
               disabled={patch.isPending}
               onClick={() => askStatus("declined")}
               menuLabel={t("markSpam")}
@@ -1860,9 +1864,7 @@ function FeedbackDetail({
               {t("decline")}
             </SplitButton>
           ) : null}
-          {/* A phone's header is already full of the two verdicts: there the
-              share panel opens from the menu. */}
-          <ProjectShareButton projectId={projectId} className="app-mobile:hidden" />
+          <ProjectShareButton projectId={projectId} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label={tCommon("moreActions")}>
@@ -1870,10 +1872,18 @@ function FeedbackDetail({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {canInvite && (
-                <DropdownMenuItem className="app-desktop:hidden" onSelect={() => openProjectSharePanel({ projectId })}>
-                  <HugeiconsIcon icon={Upload06Icon} className="size-4" />
-                  {tCommon("share")}
+              {/* A phone has no room for the verdicts' chevrons: what they
+                  hold on a desktop is here. */}
+              {canPromote && (
+                <DropdownMenuItem className="app-desktop:hidden" disabled={action.isPending} onSelect={() => setLinkOpen(true)}>
+                  <HugeiconsIcon icon={Link02Icon} className="size-4" />
+                  {t("linkToIssue")}
+                </DropdownMenuItem>
+              )}
+              {canDecline && (
+                <DropdownMenuItem className="app-desktop:hidden" disabled={patch.isPending} onSelect={() => askStatus("spam")}>
+                  <AppIcon icon={Ban} className="size-4" />
+                  {t("markSpam")}
                 </DropdownMenuItem>
               )}
               {/* IA Review (MIN-54): the team can publish feedback that the
@@ -1906,6 +1916,20 @@ function FeedbackDetail({
         )}
         {readOnly && <ProjectShareButton projectId={projectId} className="ml-auto" />}
       </AppContentHeader>
+      {!readOnly && (canPromote || canDecline) && (
+        <MobileHeaderActions>
+          {canDecline && (
+            <Button variant="destructive" size="sm" disabled={patch.isPending} onClick={() => askStatus("declined")}>
+              <span className="truncate">{t("decline")}</span>
+            </Button>
+          )}
+          {canPromote && (
+            <Button variant="outline" size="sm" disabled={action.isPending} onClick={() => setPromoteOpen(true)}>
+              <span className="truncate">{t("promote")}</span>
+            </Button>
+          )}
+        </MobileHeaderActions>
+      )}
 
       {/* Scrolling body, centered like the yard. */}
       <PageScroll data-above-dock={canComment || undefined} className={PAGE_SCROLL}>

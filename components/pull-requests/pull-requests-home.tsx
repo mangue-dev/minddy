@@ -56,6 +56,7 @@ export function PullRequestsHome({
 }) {
   const t = useTranslations("PullRequests");
   const tSettings = useTranslations("Settings");
+  const tNav = useTranslations("Nav");
   const { projects } = useProjects();
   // Only a project's owner links its repository, and a project holds one.
   const linkable = useLinkableProjects(linkedProjectIds);
@@ -70,7 +71,7 @@ export function PullRequestsHome({
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col" data-testid="pull-requests-home">
-      <AppContentHeader contentClassName="justify-end gap-2">
+      <AppContentHeader contentClassName="justify-end gap-2" mobileTitle={tNav("pullRequests")}>
         {/* With no repository at all, the scene below carries this button. */}
         {canLink && !noRepository ? (
           <Button variant="outline" size="sm" onClick={() => setLinking(true)}>

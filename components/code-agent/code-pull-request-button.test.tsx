@@ -135,7 +135,7 @@ const several: CodeSessionPullRequest[] = [pr,
   { id: "old", ref: "#5", state: "merged", branch: null, autoFix: "off" }];
 const openList = async (owner?: string) => {
   await show(<CodePullRequestsButton session={{ ...session(owner), pullRequests: several }} />);
-  expect(host.textContent).toBe("3 pull requests");
+  expect(host.querySelector("button span:not([aria-hidden])")!.textContent).toBe("3 pull requests");
   await act(async () => host.querySelector("button")!.click());
 };
 const options = (ref: string) => document.querySelector<HTMLButtonElement>(`button[aria-label='Options for ${ref}']`);

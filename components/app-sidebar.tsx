@@ -1273,8 +1273,8 @@ function SidebarFooter({
 
 /**
  * The foot of the primary rail (MIN-1207): help, the AI budget ring and the
- * account, one 36 px control each. On a phone the same three head the
- * navigation sheet (SidebarFrame).
+ * account, one 36 px control each. On a phone the same three close the
+ * sidebar (SidebarFrame).
  */
 export function AppRailFooter({ portalOwner, onMenuOpenChange }: {
   portalOwner: string;
@@ -1298,13 +1298,13 @@ export function AppRailFooter({ portalOwner, onMenuOpenChange }: {
 
 /**
  * The sidebar surface of both navigation layouts. On a phone the account,
- * usage and help head the sheet; on the desktop they live in the rail and the
+ * usage and help close the sidebar; on the desktop they live in the rail and the
  * frame fills the secondary sidebar's dock inside the content pane.
  */
 export function SidebarFrame({ id, mobile = false, children, onLayerOpenChange, onNavigate, focusRef }: {
   id: string; mobile?: boolean; children: ReactNode;
   onLayerOpenChange?: (open: boolean) => void;
-  /** A link of the sheet was followed; the sheet decides from it whether to close. */
+  /** A link of the phone's sidebar was followed; it decides from it whether to close. */
   onNavigate?: (link: HTMLAnchorElement) => void; focusRef?: Ref<HTMLElement>;
 }) {
   return <aside ref={focusRef} tabIndex={mobile ? -1 : undefined} id={id} data-sidebar-navigation data-mobile-sidebar={mobile || undefined}
@@ -1313,15 +1313,12 @@ export function SidebarFrame({ id, mobile = false, children, onLayerOpenChange, 
       const link = isPlainNavigationClick(event) && event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
       if (link) onNavigate?.(link);
     } : undefined}>
-    {/* On a phone the account, the usage and what's new head the sheet, on
-        the row of its close button (MIN-907); the sidebar's own header band
-        follows under them. The row's pill keeps the sheet's top inset on its
-        left too, so its curve follows the sheet's corner; the right inset
-        clears the close button with a gap. */}
-    {mobile && <div data-sidebar-footer className="shrink-0 pb-2 pl-2 pr-16">
+    {children}
+    {/* On a phone the account, the usage and what's new close the sidebar, in
+        reach of the thumb. Its bottom padding clears the home indicator. */}
+    {mobile && <div data-sidebar-footer className="shrink-0 border-t border-border px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <SidebarFooter portalOwner={id} mobile onMenuOpenChange={onLayerOpenChange} />
     </div>}
-    {children}
   </aside>;
 }
 

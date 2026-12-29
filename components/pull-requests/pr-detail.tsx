@@ -650,7 +650,8 @@ export function PrDetail({
   // The side panel is as narrow as a phone: same layout, same place for the
   // state and the merge, in the more menu.
   const inPanel = panelHeader !== undefined;
-  const compact = useMobileLayout() === true || inPanel;
+  const phone = useMobileLayout() === true;
+  const compact = phone || inPanel;
   const canWriteProject = useProjectCapabilities(item.project?.id).canWrite;
   const codeMachines = useCodeAgentMachines({ enabled: canWriteProject, projectId: item.project?.id ?? null });
   const codeSessions = usePrCodeSessions(item.prId);
@@ -1476,10 +1477,10 @@ export function PrDetail({
             <ProjectOrb
               seed={projectOrbSeed(item.project)}
               iconUrl={item.project.icon_url}
-              className={`size-4 shrink-0 ${APP_CONTENT_HEADER_LEADING_INSET}`}
+              className={`size-4 shrink-0 app-mobile:hidden ${APP_CONTENT_HEADER_LEADING_INSET}`}
             />
           ) : null}
-          <span className="shrink-0 font-mono text-sm text-foreground">{identifier}</span>
+          <span className="shrink-0 font-mono text-sm app-mobile:pl-1 text-foreground">{identifier}</span>
           <PrHeaderActionsSkeleton />
         </PrHeader>
         <PageScroll className="px-4 app-desktop:px-6">
@@ -1507,12 +1508,12 @@ export function PrDetail({
           <ProjectOrb
             seed={projectOrbSeed(item.project)}
             iconUrl={item.project.icon_url}
-            className={`size-4 shrink-0 ${APP_CONTENT_HEADER_LEADING_INSET}`}
+            className={`size-4 shrink-0 app-mobile:hidden ${APP_CONTENT_HEADER_LEADING_INSET}`}
           />
         ) : null}
         {/* This group gives way on a narrow header: the actions beside it never
             do, and the header clips what runs past its edge (MIN-1348). */}
-        <span className="flex min-w-0 items-center gap-1 font-mono text-sm">
+        <span className="flex min-w-0 items-center gap-1 font-mono text-sm app-mobile:pl-1">
           {forgeUrl ? (
             <a
               href={forgeUrl}
@@ -1525,7 +1526,9 @@ export function PrDetail({
           ) : (
             <span className="shrink-0 text-foreground">{identifier}</span>
           )}
-          <PrLinkedIssues item={item} onOpenIssue={onOpenIssue} />
+          {/* On a phone the linked issues are under the title: beside the
+              actions they had no room left. */}
+          {phone ? null : <PrLinkedIssues item={item} onOpenIssue={onOpenIssue} />}
           {item.project ? (
             <PrLinkIssue
               open={linkIssueOpen}
@@ -1810,6 +1813,7 @@ export function PrDetail({
                     <CopyBranchButton value={headBranch} />
                   </span>
                 ) : null}
+                {phone ? <PrLinkedIssues inBody item={item} onOpenIssue={onOpenIssue} /> : null}
               </div>
             </div>
           )}

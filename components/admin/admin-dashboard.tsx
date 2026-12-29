@@ -359,7 +359,7 @@ export function AdminDashboard() {
       >
         {/* Navigation already names the active section; the strip holds the
             open tab's controls (AdminHeaderActions). */}
-        <AppContentHeader>
+        <AppContentHeader mobileTitle={items.find((item) => item.value === active)?.label}>
           <div ref={setHeaderHost} className="flex min-w-0 flex-1 items-center justify-end gap-1" />
         </AppContentHeader>
 

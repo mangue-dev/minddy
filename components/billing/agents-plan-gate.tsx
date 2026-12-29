@@ -2,6 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { BotIcon } from "@hugeicons/core-free-icons";
+import { MobileContentHeader } from "@/components/mobile-content-header";
 import Link from "@/components/app-link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,8 @@ export function AgentsPlanGate({ children }: { children: React.ReactNode }) {
   if (loading || agentsAllowed) return <>{children}</>;
 
   return (
+    <div className="flex h-full min-h-0 flex-col">
+    <MobileContentHeader />
     <PageScroll>
       <div className="mx-auto w-full max-w-[calc(var(--content-width)+3rem)] px-6 py-16">
         <EmptyState
@@ -42,5 +45,6 @@ export function AgentsPlanGate({ children }: { children: React.ReactNode }) {
         />
       </div>
     </PageScroll>
+    </div>
   );
 }

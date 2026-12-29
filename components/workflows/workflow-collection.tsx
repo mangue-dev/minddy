@@ -66,7 +66,7 @@ export function WorkflowCollection({ project, projects, onProjectChange, shareTo
   const shownBuiltin = builtin.filter(inCategory);
   return (
     <>
-      <AppContentHeader contentClassName="justify-end gap-1.5">
+      <AppContentHeader contentClassName="justify-end gap-1.5" mobileTitle={t("title")}>
         {project ? (
           <>
             <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
