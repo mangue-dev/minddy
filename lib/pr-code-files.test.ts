@@ -8,6 +8,9 @@ describe("isReviewableCodeFile", () => {
     "supabase/migrations/1_init.sql", "Dockerfile", "scripts/install.sh", ".github/workflows/ci.yml",
     "package.json", "vercel.json", "firestore.rules", ".env.example", "Makefile", "src/latest.cs", "src/Contest.java",
     "lib/unknown.zig", "scripts/build-desktop.mjs", "i18n/config.ts", "infra/main.tf",
+    // A word of the address, not a folder of tests or of build output.
+    "app/api/connections/[id]/test/route.ts", "app/(app)/build/page.tsx", "src/routes/vendor/+page.server.ts",
+    "pages/api/test/index.ts", "server/routes/coverage/list.js",
   ])("reads %s", (name) => expect(isReviewableCodeFile(name)).toBe(true));
 
   it.each([
@@ -24,7 +27,9 @@ describe("isReviewableCodeFile", () => {
     ["translation catalog", "messages/fr.json"], ["translation catalog", "config/locales/fr.yml"],
     ["data JSON", "lib/data/countries.json"],
     ["test", "lib/a.test.ts"], ["test", "pkg/a_test.go"], ["test", "tests/test_views.py"], ["test", "spec/user_spec.rb"],
-    ["test", "src/UserServiceTest.java"], ["test", "e2e/login.ts"],
+    ["test", "src/UserServiceTest.java"], ["test", "e2e/login.ts"], ["test", "app/api/users/test/helpers.ts"],
+    ["test", "app/api/users/test/route.test.ts"], ["test", "tests/routes/users.ts"], ["test", "pages/__tests__/index.tsx"],
+    ["build output", ".next/server/app/page.js"], ["build output", "dist/error.js"], ["dependency", "node_modules/a/route.js"],
   ])("leaves out a %s: %s", (_, name) => expect(isReviewableCodeFile(name)).toBe(false));
 });
 

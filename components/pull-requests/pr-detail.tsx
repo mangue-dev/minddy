@@ -885,7 +885,7 @@ export function PrDetail({
   const isTerminal = isTerminalPrState(item.pr_state);
   // A closed pull request is not scanned anymore: only a result it already has is worth a row.
   // Where no AI serves the account, a scan nobody can run is not announced either.
-  const showSecurity = security
+  const showSecurity = securityScan.loading ? hasAi : security
     ? security.enabled && (security.scannedFiles > 0 || (!isTerminal && (hasAi || security.status !== "no_ai")))
     : !isTerminal && hasAi;
   const [openDiffPath, setOpenDiffPath] = useState<string | null>(null);
@@ -1845,12 +1845,13 @@ export function PrDetail({
             onRequested={refreshReviewState}
             canRequestHuman={!!canWrite && !isTerminal}
           />
-          {loading || securityScan.loading ? <PrStatusSkeleton /> : (
+          {loading ? <PrStatusSkeleton /> : (
             <div className="flex flex-col">
               <PrInsights
                 security={showSecurity ? (
                   <PrSecurityRow
                     security={security}
+                    loading={securityScan.loading}
                     build={securityBuild}
                     onOpenFile={openFlaggedFile}
                     onScan={securityScan.scan}

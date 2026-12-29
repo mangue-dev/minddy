@@ -221,6 +221,8 @@ const state = vi.hoisted(() => ({
   routineFailures: [] as string[],
   /** What the forge answers about the pull request's CI. */
   checks: { state: null, checks: [] } as { state: string | null; checks: Array<Record<string, unknown>> },
+  /** The checks of a commit other than the one just looked at. */
+  checksOf: {} as Record<string, { state: string | null; checks: Array<Record<string, unknown>> }>,
 }));
 
 const key = Buffer.alloc(32, 7);
@@ -313,7 +315,7 @@ vi.mock("@/lib/server/agent/pr-scope", () => ({
     canWrite: state.forgeWrite, call: {}, pr: pullRequest, target: { provider: state.provider },
     actor: async () => ({ kind: "actor", capability: "write", token: "t", login: "Owner" }),
     forge: {
-      listChecks: async () => state.checks,
+      listChecks: async ({ sha }: { sha: string }) => state.checksOf[sha] ?? state.checks,
       getPullRequest: async () => {
         if (state.forgeDown) throw new Error("unavailable");
         return { headFromBaseRepository: !state.fromFork, headSha: pullRequest.head_sha, base: "main",
@@ -1837,7 +1839,7 @@ describe("fixing a pull request's CI without being asked (MIN-1252)", () => {
   };
 
   beforeEach(async () => {
-    Object.assign(state, { fromFork: false, forgeWrite: true, checks: { state: "pending", checks: [] } });
+    Object.assign(state, { fromFork: false, forgeWrite: true, checks: { state: "pending", checks: [] }, checksOf: {} });
     state.db.tables.pull_requests.push({ id: PULL_REQUEST, provider: "github", repo_full_name: "acme/app", number: 7,
       state: "open", head_sha: "sha-1", head_branch: "fix", base_branch: "main" });
     await heartbeat();
@@ -2047,6 +2049,81 @@ describe("fixing a pull request's CI without being asked (MIN-1252)", () => {
       state.db.tables.projects.forEach((project) => { project.pr_security_scan_enabled = false; });
       await ciEnded(green, "sha-2");
       expect(commands()).toHaveLength(1);
+    });
+
+    describe("on a commit without a check", () => {
+      const none = { state: null, checks: [] } as unknown as typeof state.checks;
+      const longAgo = () => {
+        state.db.tables.pull_request_security_scans[0].started_at = new Date(Date.now() - 60_000).toISOString();
+      };
+      /** A commit whose flagged lines are its own, or that is clean. */
+      const commit = async (sha: string, checks: typeof state.checks, flagged: boolean) => {
+        scanned(sha, { findings: flagged ? [{ path: "app/users.ts", hash: sha, kinds: ["injection"], explanation: null, uncertain: false }] : [] });
+        longAgo();
+        await ciEnded(checks, sha);
+      };
+      afterEach(() => vi.useRealTimers());
+
+      it("counts anew after a clean scan when the repository has no CI", async () => {
+        const id = await watched();
+        for (const n of [1, 2, 3, 4]) {
+          await commit(`bad-${n}`, none, true);
+          expect(stored(id).auto_fix_attempts).toBe(1);
+          await commit(`good-${n}`, none, false);
+          expect(stored(id).auto_fix_attempts).toBe(0);
+        }
+        expect(commands()).toHaveLength(4);
+      });
+
+      it("keeps counting when the checks are only not listed yet", async () => {
+        const id = await watched();
+        await commit("bad-1", red, false);
+        state.checksOf = { "bad-1": red };
+        await commit("next", none, false);
+        expect(stored(id).auto_fix_attempts).toBe(1);
+      });
+
+      it("waits for the checks of a commit just pushed before it sends the findings", async () => {
+        await watched();
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        scanned("sha-1");
+        const looked = ciEnded(none);
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(commands()).toEqual([]);
+        state.checks = { state: "pending", checks: [] };
+        await vi.advanceTimersByTimeAsync(25_000);
+        await looked;
+        expect(commands()).toEqual([]);
+
+        await ciEnded(red);
+        expect(commands()).toHaveLength(1);
+      });
+
+      it("sends them once the wait ends when no check ever came", async () => {
+        await watched();
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        scanned("sha-1");
+        const looked = ciEnded(none);
+        await vi.advanceTimersByTimeAsync(31_000);
+        await looked;
+        expect(commands()).toHaveLength(1);
+      });
+    });
+
+    it("sends a finding again with the next commit when its message never arrived", async () => {
+      await watched();
+      scanned("sha-1");
+      await ciEnded(green);
+      expect(commands()).toHaveLength(1);
+      // Nobody took it: the computer went offline.
+      commands()[0].created_at = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+      state.db.tables.pull_request_security_scans[0].head_sha = "sha-2";
+      await ciEnded(green, "sha-2");
+      expect(await texts()).toEqual([expect.stringContaining('"app/users.ts": injection')]);
+      // Delivered this time: once is enough.
+      state.db.tables.pull_request_security_scans[0].head_sha = "sha-3";
+      await ciEnded(green, "sha-3");
+      expect(commands()).toHaveLength(2);
     });
 
     it("leaves a dismissed finding alone, and waits for the scan before it counts anew", async () => {

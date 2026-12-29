@@ -31,18 +31,31 @@ const PROSE_NAMES = new Set([
   "license", "licence", "copying", "notice", "authors", "contributors", "changelog", "readme", "codeowners",
 ]);
 
-/** Directories whose content is installed or generated, at any depth. */
-const GENERATED_DIRECTORIES = new Set([
-  "node_modules", "vendor", "third_party", "bower_components", "pods", "site-packages",
-  "dist", "build", ".next", ".nuxt", ".output", ".svelte-kit", "coverage", "__pycache__",
-  "__generated__", "generated",
+/** Directories that are installed, generated or hold tests, whatever is around them. */
+const LEFT_OUT_DIRECTORIES = new Set([
+  "node_modules", "third_party", "bower_components", "pods", "site-packages",
+  ".next", ".nuxt", ".output", ".svelte-kit", "__pycache__", "__generated__",
+  "__tests__", "__mocks__", "__snapshots__", "__fixtures__", "testdata",
 ]);
 
-/** Directories that hold tests, fixtures and snapshots, at any depth. */
-const TEST_DIRECTORIES = new Set([
-  "__tests__", "__mocks__", "__snapshots__", "__fixtures__", "test", "tests", "spec", "specs", "fixtures",
-  "testdata", "e2e", "cypress",
+/** The same, named with a word an address may hold too: `/api/connections/test`, `/build`. */
+const LEFT_OUT_WORDS = new Set([
+  "vendor", "dist", "build", "coverage", "generated",
+  "test", "tests", "spec", "specs", "fixtures", "e2e", "cypress",
 ]);
+
+/** Directories whose subdirectories are the segments of an address. */
+const ROUTER_DIRECTORIES = new Set(["routes", "pages"]);
+/** The files a router gives an address to, by their name: Next.js and SvelteKit. */
+const ROUTE_FILE = /^(?:(?:route|page|layout)|\+(?:server|page|layout)(?:\.server)?)\.(?:[jt]sx?|svelte)$/u;
+
+/** Whether one of these directories holds installed, generated or test files. */
+function isLeftOutDirectory(directories: readonly string[], base: string): boolean {
+  if (directories.some((segment) => LEFT_OUT_DIRECTORIES.has(segment))) return true;
+  if (ROUTE_FILE.test(base)) return false;
+  const router = directories.findIndex((segment) => ROUTER_DIRECTORIES.has(segment));
+  return directories.slice(0, router === -1 ? undefined : router).some((segment) => LEFT_OUT_WORDS.has(segment));
+}
 
 /** Directories of translation catalogs: their JSON and YAML hold text. */
 const CATALOG_DIRECTORIES = new Set([
@@ -68,7 +81,7 @@ export function isReviewableCodeFile(filename: string): boolean {
   const base = segments.at(-1);
   if (!base) return false;
   const directories = segments.slice(0, -1);
-  if (directories.some((segment) => GENERATED_DIRECTORIES.has(segment) || TEST_DIRECTORIES.has(segment))) return false;
+  if (isLeftOutDirectory(directories, base)) return false;
   if (LOCKFILES.has(base) || PROSE_NAMES.has(base)) return false;
   const extension = extensionOf(base);
   if (extension in IMAGE_TYPES || BINARY_EXTENSIONS.has(extension) || TEXT_EXTENSIONS.has(extension)) return false;

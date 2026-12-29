@@ -36,8 +36,8 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-const row = (value: PrSecurity | null, entries: BuildEntry[] = [agent, copy]) => (
-  <PrSecurityRow security={value} build={{ entries, kindEntries: [{ kind: "security" }], primaryKind: "security", label: "Agent", run: on.send } as unknown as BuildActions} onOpenFile={on.openFile}
+const row = (value: PrSecurity | null, entries: BuildEntry[] = [agent, copy], loading = false) => (
+  <PrSecurityRow security={value} loading={loading} build={{ entries, kindEntries: [{ kind: "security" }], primaryKind: "security", label: "Agent", run: on.send } as unknown as BuildActions} onOpenFile={on.openFile}
     onScan={on.scan} onDismissedChange={on.dismiss} pending={false} />
 );
 const render = (content: React.ReactNode) => act(async () => root.render(
@@ -114,14 +114,22 @@ describe("the security row", () => {
     expect(panel().textContent).not.toContain("Scan now");
   });
 
+  const insights = (securityRow: React.ReactNode) => (
+    <PrInsights security={securityRow} readiness={null} checks={null} provider="github" deployment={null}
+      conversationThreads={[]} timeline={[]} requestedReviewers={[]} canRequestReviewer={false} onRequestReviewer={() => {}}
+      canAct={() => false} acting={null} onAction={() => {}} onOpenConversations={() => {}} onOpenReviewApprove={() => {}}
+      onStartFileReview={() => {}} numoMerge={null} checksOpen={false} onChecksOpenChange={() => {}} />
+  );
+  const rows = () => [...host.querySelectorAll("[data-testid^=pr-status-card-]")].map((element) => element.getAttribute("data-testid"));
+
   it("comes before the checks", async () => {
-    await render(
-      <PrInsights security={row(security())} readiness={null} checks={null} provider="github" deployment={null}
-        conversationThreads={[]} timeline={[]} requestedReviewers={[]} canRequestReviewer={false} onRequestReviewer={() => {}}
-        canAct={() => false} acting={null} onAction={() => {}} onOpenConversations={() => {}} onOpenReviewApprove={() => {}}
-        onStartFileReview={() => {}} numoMerge={null} checksOpen={false} onChecksOpenChange={() => {}} />,
-    );
-    const ids = [...host.querySelectorAll("[data-testid^=pr-status-card-]")].map((element) => element.getAttribute("data-testid"));
-    expect(ids.slice(0, 2)).toEqual(["pr-status-card-security", "pr-status-card-checks"]);
+    await render(insights(row(security())));
+    expect(rows().slice(0, 2)).toEqual(["pr-status-card-security", "pr-status-card-checks"]);
+  });
+
+  it("is the only row that waits for the scan to be read", async () => {
+    await render(insights(row(null, undefined, true)));
+    expect(host.querySelector('[data-testid="pr-security-skeleton"]')).not.toBeNull();
+    expect(rows()[0]).toBe("pr-status-card-checks");
   });
 });

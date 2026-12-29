@@ -20,8 +20,8 @@ import { authorizeCodeSession, CODE_SESSION_LIST_LIMIT, type CodeSessionRow } fr
  * every CLI.
  *
  * One fix per commit and failure, and `CODE_AUTO_FIX_MAX_ATTEMPTS` in a row at most, the
- * count starting over when the CI passes with nothing left to check. Beyond,
- * it stops until the owner turns it on again. Findings wait for the CI to end:
+ * count starting over when the CI passes, or the repository has none, with
+ * nothing left to check. Beyond, it stops until the owner turns it on again. Findings wait for the CI to end:
  * most often both go in the same message.
  */
 
@@ -148,6 +148,9 @@ async function moveAutoFix(link: AutoFixLink,
   return true;
 }
 
+/** How long after a scan started a forge may still not list the checks of its commit. */
+const CHECKS_LISTED_WITHIN_MS = 30_000;
+
 async function runAutoFix(userId: string, link: AutoFixLink, pullRequest: PullRequestRow): Promise<void> {
   const headSha = pullRequest.head_sha;
   if (link.auto_fix_attempts > CODE_AUTO_FIX_MAX_ATTEMPTS) return;
@@ -158,14 +161,27 @@ async function runAutoFix(userId: string, link: AutoFixLink, pullRequest: PullRe
   const scope = await resolvePrScope(userId, pullRequest);
   if (!scope?.canWrite) return;
 
-  const summary = await scope.forge.listChecks({ ...scope.call, sha: headSha });
+  const readChecks = (sha: string) => scope.forge.listChecks({ ...scope.call, sha });
+  const summary = await readChecks(headSha);
   // While a check runs, its own end brings the next event.
   if (summary.state === "pending") return;
   const failing = summary.state === "failure"
     ? summary.checks.filter((check) => check.state === "failure" && !check.inconclusive).length : 0;
   const asked = link.auto_fix_head_sha === headSha;
-  const resend = asked && await undelivered(userId, link);
-  const security = await readSecurityToFix(pullRequest, userId, headSha, resend);
+  const lost = await undelivered(userId, link);
+  const resend = asked && lost;
+  const security = await readSecurityToFix(pullRequest, userId, headSha, lost ? link.auto_fix_head_sha : null);
+  // No check at all: the repository has no CI, or the scan ended before the
+  // forge listed the checks of a commit just pushed. Findings wait for those.
+  if (summary.state === null && security.findings.length > 0 && security.scannedAt) {
+    const left = Date.parse(security.scannedAt) + CHECKS_LISTED_WITHIN_MS - Date.now();
+    if (left > 0) {
+      await new Promise((resolve) => setTimeout(resolve, left));
+      const current = await findPullRequest(pullRequest.id);
+      if (current) await runAutoFix(userId, link, current);
+      return;
+    }
+  }
   // A commit's red CI is asked for once, and so is each finding. One may end
   // after the other's message left: it then gets its own.
   const checksAsked = asked && !resend && !security.askedAlone;
@@ -173,9 +189,12 @@ async function runAutoFix(userId: string, link: AutoFixLink, pullRequest: PullRe
   if (failed === 0 && security.findings.length === 0) {
     // Healthy again: the count starts over. Not while the scan runs, its end
     // looks here again, nor on the commit whose findings were just asked for.
-    if (summary.state === "success" && !security.running && !(asked && security.askedAlone) && link.auto_fix_attempts > 0) {
-      await moveAutoFix(link, { auto_fix_attempts: 0 });
-    }
+    if (link.auto_fix_attempts === 0 || security.running || (asked && security.askedAlone)) return;
+    // Without a check, a clean scan tells it, where the commit asked for had
+    // none either: elsewhere this one's checks are only not listed yet.
+    const healthy = summary.state === "success" || (summary.state === null && !asked && security.scannedAt !== null
+      && link.auto_fix_head_sha !== null && (await readChecks(link.auto_fix_head_sha)).state === null);
+    if (healthy) await moveAutoFix(link, { auto_fix_attempts: 0 });
     return;
   }
   // A newer commit has its own CI, whose end is another event.

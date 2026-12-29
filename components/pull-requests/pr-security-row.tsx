@@ -6,10 +6,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Shield01Icon, SecurityWarningIcon, UndoIcon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
 import type { BuildActions } from "@/components/agent/build-actions";
 import { BuildButton } from "@/components/agent/build-button";
+import { PropertyRow } from "@/components/issue-property-fields";
 import { PrInsightRow, useClosePrInsightPopover, type PrInsightTone } from "@/components/pull-requests/pr-insight-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { MessageKey } from "@/lib/i18n-keys";
 import {
   openSecurityFindings,
@@ -51,6 +53,8 @@ const HINTS: Record<Exclude<PrSecurityStatus, "flagged" | "clear">, { badge: Key
 interface PrSecurityRowProps {
   /** Null when it could not be read. */
   security: PrSecurity | null;
+  /** It is still being read. The other rows do not wait for it. */
+  loading?: boolean;
   /** The prompt that checks the findings, offered by the same Agent button as the page's header. */
   build: BuildActions;
   /** Opens the file in the changes. */
@@ -67,9 +71,16 @@ interface PrSecurityRowProps {
  * something, and a small model reading a diff proves nothing.
  */
 export function PrSecurityRow({
-  security, build, onOpenFile, onScan, onDismissedChange, pending,
+  security, loading = false, build, onOpenFile, onScan, onDismissedChange, pending,
 }: PrSecurityRowProps) {
   const t = useTranslations("PullRequests");
+  if (loading) {
+    return (
+      <PropertyRow label={t("insightSecurity")}>
+        <Skeleton aria-hidden data-testid="pr-security-skeleton" className="h-7 w-32 rounded-full" />
+      </PropertyRow>
+    );
+  }
   const open = openSecurityFindings(security);
   const scanned = security?.status === "flagged" || security?.status === "clear";
   const other = security && security.status !== "flagged" && security.status !== "clear" ? HINTS[security.status] : null;

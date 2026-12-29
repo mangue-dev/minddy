@@ -398,31 +398,33 @@ describe("what stays from one commit to the next", () => {
     world.score = flags("c.ts");
     await scanPullRequestSecurity(PULL);
     await setSecurityFindingDismissed("pr-1", "c.ts", true);
-    expect((await readSecurityToFix(PULL, OWNER, "sha-1", false)).findings).toEqual([]);
+    expect((await readSecurityToFix(PULL, OWNER, "sha-1", null)).findings).toEqual([]);
     await setSecurityFindingDismissed("pr-1", "c.ts", false);
-    expect((await readSecurityToFix(PULL, OWNER, "sha-1", false)).findings).toHaveLength(1);
+    expect((await readSecurityToFix(PULL, OWNER, "sha-1", null)).findings).toHaveLength(1);
   });
 
   it("sends a finding to auto-fix once, unless its message was lost", async () => {
     world.score = flags("c.ts");
     await scanPullRequestSecurity(PULL);
-    const { findings } = await readSecurityToFix(PULL, OWNER, "sha-1", false);
+    const { findings } = await readSecurityToFix(PULL, OWNER, "sha-1", null);
     expect(findings.map((finding) => finding.path)).toEqual(["c.ts"]);
     await markSecurityAsked("pr-1", "sha-1", findings, true);
-    expect(await readSecurityToFix(PULL, OWNER, "sha-1", false)).toEqual({ running: false, findings: [], askedAlone: true });
-    expect((await readSecurityToFix(PULL, OWNER, "sha-1", true)).findings).toHaveLength(1);
+    expect(await readSecurityToFix(PULL, OWNER, "sha-1", null)).toMatchObject({ running: false, findings: [], askedAlone: true });
+    expect((await readSecurityToFix(PULL, OWNER, "sha-1", "sha-1")).findings).toHaveLength(1);
 
     // An agent that found a false positive changed nothing in that file.
     await rescan("sha-2");
-    expect((await readSecurityToFix(PULL, OWNER, "sha-2", false)).findings).toEqual([]);
+    expect((await readSecurityToFix(PULL, OWNER, "sha-2", null)).findings).toEqual([]);
+    // Nor did one that was never told.
+    expect((await readSecurityToFix(PULL, OWNER, "sha-2", "sha-1")).findings).toHaveLength(1);
   });
 
   it("sends auto-fix nothing from a project that turned the scan off, or that its owner cannot read", async () => {
     world.score = flags("c.ts");
     await scanPullRequestSecurity(PULL);
-    expect((await readSecurityToFix(PULL, "stranger", "sha-1", false)).findings).toEqual([]);
+    expect((await readSecurityToFix(PULL, "stranger", "sha-1", null)).findings).toEqual([]);
     world.projects[0].pr_security_scan_enabled = false;
-    expect((await readSecurityToFix(PULL, OWNER, "sha-1", false)).findings).toEqual([]);
+    expect((await readSecurityToFix(PULL, OWNER, "sha-1", null)).findings).toEqual([]);
   });
 
   it("writes nothing once a newer commit took the row over", async () => {
