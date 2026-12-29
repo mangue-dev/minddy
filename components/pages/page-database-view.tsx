@@ -1078,7 +1078,13 @@ export const PageDatabaseView = memo(function PageDatabaseView({
       selectionAnchor.current = id;
     },
   });
-  const visible = useMemo(() => schema.filter((property) => !hidden.includes(property.id)), [schema, hidden]);
+  // Keyed by its content: every change to a view, and every change of view,
+  // brings a new list, and each entry would render again for the same columns.
+  const hiddenKey = hidden.join();
+  const visible = useMemo(() => {
+    const ids = new Set(hiddenKey.split(","));
+    return schema.filter((property) => !ids.has(property.id));
+  }, [schema, hiddenKey]);
   const column = (id: string, fallback: number) => ({ id, width: widths[id] ?? fallback });
   const resize: ColumnResize = {
     preview: (id, width) => previewColumnWidth.current?.(id, width),
