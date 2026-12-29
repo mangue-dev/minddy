@@ -56,6 +56,18 @@ describe("icon-only buttons", () => {
     expect(tooltips()).toEqual(["Copy link"]);
   });
 
+  it("leave the form around them alone, unless they are its submit button", async () => {
+    const submitted = vi.fn((event: Event) => event.preventDefault());
+    await render(createElement("form", null,
+      createElement(IconButton, { "aria-label": "Copy" }, "⧉"),
+      createElement(IconButton, { "aria-label": "Send", type: "submit" }, "→")));
+    container.querySelector("form")!.addEventListener("submit", submitted);
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Copy"]')!.click());
+    expect(submitted).not.toHaveBeenCalled();
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Send"]')!.click());
+    expect(submitted).toHaveBeenCalledOnce();
+  });
+
   it("do the same through IconButton", async () => {
     await render(createElement(IconButton, { "aria-label": "Close panel" }, "×"));
     await focus(container.querySelector("button")!);

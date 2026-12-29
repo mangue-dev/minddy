@@ -58,7 +58,8 @@ export function FormDialog({
   submitting?: boolean;
   submitIcon?: ReactNode;
   className?: string;
-  contentProps?: Omit<ComponentProps<typeof DialogContent>, "children" | "className">;
+  contentProps?: Omit<ComponentProps<typeof DialogContent>, "children" | "className">
+    & { [attribute: `data-${string}`]: string };
   formClassName?: string;
   formProps?: Omit<ComponentProps<"form">, "children" | "className" | "onSubmit">;
   /** Direct connection: the transcript is delivered to the state which controls the input. */

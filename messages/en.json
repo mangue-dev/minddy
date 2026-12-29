@@ -4354,8 +4354,9 @@
     "sharedName": "{name} ({owner})",
     "share": "Share with projects",
     "shareTitle": "Share {name}",
-    "shareHelp": "Members who can edit a checked project can run code agents on this computer in that project, with its CLIs and accounts. The agent can run any command with this computer's user account. They can't change its folders or use it in other projects.",
-    "shareNoProjects": "You can't edit any project yet.",
+    "shareHelp": "Members who can edit these projects can run code agents on this computer. The agent can run any command with this computer's user account.",
+    "shareChoose": "Choose projects",
+    "shareNoProjects": "You have no project to share it with.",
     "shareUpdateFirst": "Update this computer to share it.",
     "shareFailed": "Sharing could not be saved.",
     "sharedWith": "{count, plural, one {Shared with # project} other {Shared with # projects}}",
@@ -4363,7 +4364,6 @@
     "sharedInfoLabel": "About this shared computer",
     "sharedInfo": "{owner} shared this computer with the project. The agent works in this project only, with your minddy access and none of the computer's own MCP servers. OpenCode isn't available to you on it.",
     "wizardShareTitle": "Share with your team",
-    "wizardShareDesc": "Optional. Choose the projects whose members can use this computer.",
     "wizardDone": "Done"
   },
   "Projects": {
