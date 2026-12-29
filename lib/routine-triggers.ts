@@ -1,7 +1,7 @@
 import { ISSUE_EFFORTS } from "@/lib/issue-validation";
 import type { DatabaseProperty, DatabaseValue } from "@/lib/page-databases";
 
-export const ROUTINE_EVENTS = ["issue.created", "issue.status_changed", "issue.assigned", "issue.comment_added", "feedback.received"] as const;
+export const ROUTINE_EVENTS = ["issue.created", "issue.status_changed", "issue.column_emptied", "issue.assigned", "issue.comment_added", "feedback.received"] as const;
 export type RoutineEvent = typeof ROUTINE_EVENTS[number];
 export type ConditionOperator = "eq" | "neq" | "in" | "contains" | "present" | "absent" | "gt" | "gte" | "lt" | "lte";
 export type RoutineCondition =
@@ -46,7 +46,7 @@ export function parseRoutineTrigger(value: unknown): RoutineTrigger {
   if (row.type === "database" && (typeof row.databaseId !== "string" || !UUID.test(row.databaseId))) refuse();
   if (row.type === "event") {
     if (!ROUTINE_EVENTS.includes(row.event as RoutineEvent)) refuse();
-    if (row.event === "issue.status_changed") {
+    if (row.event === "issue.status_changed" || row.event === "issue.column_emptied") {
       if (!STATUSES.includes(row.status as string)) refuse();
     } else if (row.status !== undefined) refuse();
     if (row.event === "issue.comment_added") {

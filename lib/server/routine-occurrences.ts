@@ -126,7 +126,7 @@ export async function startRoutineOccurrence(input: {
   scheduledFor?: string | null;
   requestId?: string;
   armingId?: string;
-  provenance?: { eventId: string; subjectId: string; subjectType: "issue" | "page" | "feedback"; causeRoutineIds?: string[] };
+  provenance?: { eventId: string; subjectId: string; subjectType: "issue" | "page" | "feedback"; causeRoutineIds?: string[]; emptiedStatus?: string };
   readClient?: SupabaseClient;
 }): Promise<{ occurrence: NumoRoutineOccurrence; turn: NumoTurn }> {
   const service = getServiceClient();
@@ -184,7 +184,8 @@ export async function startRoutineOccurrence(input: {
         projectId: input.routine.project_id,
         routineId: input.routine.id,
         routineTitle: routine.title,
-        ...(input.provenance?.subjectType === "issue" ? { issueId: input.provenance.subjectId } : {}),
+        // An emptied column is about the project, not the issue that left last.
+        ...(input.provenance?.subjectType === "issue" && !input.provenance.emptiedStatus ? { issueId: input.provenance.subjectId } : {}),
       },
       mentions: routine.prompt_mentions,
       conversationId: occurrence.conversation_id,

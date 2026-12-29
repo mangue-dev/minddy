@@ -277,10 +277,10 @@ in [the closure matrix](closure-matrix.md).
   forge mention and provider-operation resource identities
   now use purpose-separated one-way equality digests. This is a target
   policy, not evidence that those columns are encrypted.
-- `consumers.json` records 2,017 TypeScript/JavaScript table, view, RPC and object-store
+- `consumers.json` records 2,018 TypeScript/JavaScript table, view, RPC and object-store
   access candidates. Dynamic table names remain explicit `null` entries requiring
   caller review. Array and Buffer constructors are excluded.
-- `sql-consumers.json` records 529 functions, six views and 403 application triggers. Function
+- `sql-consumers.json` records 530 functions, six views and 404 application triggers. Function
   and view hashes pin the observed definitions without copying their bodies.
   Relation references are conservative text matches, not a SQL data-flow proof.
 - `migrations.json` pins migration inputs. CI rejects added or changed migrations
@@ -3453,3 +3453,11 @@ A scan sends the changed code to the AI provider of that account and writes
 neither the code nor the answers to logs. There is no backfill worker:
 the next scan of the pull request rewrites the row. The previous release
 neither reads nor writes the table.
+
+## Emptied board columns
+
+Migration `20270109200277` journals `issue.column_emptied` in `routine_events`
+when the last issue of a project leaves a status. The row holds the two
+statuses, the assignee, the priority, the effort and routing ids, like the
+other issue events: no title, description or other sealed text. It adds no
+column.

@@ -28,7 +28,7 @@ const FREQUENCY_VALUES = [...ROUTINE_FREQUENCIES];
 
 export const CREATE_ROUTINE_DESCRIPTION =
   "Create a ROUTINE: an instruction that starts a private Numo conversation on a " +
-  "schedule or a product event — triage, status change, assignment, comment, feedback, or database entry. It is NOT a recurring ticket (that is an issue with a `recurrence`) " +
+  "schedule or a product event — triage, status change, a board column becoming empty, assignment, comment, feedback, or database entry. It is NOT a recurring ticket (that is an issue with a `recurrence`) " +
   ". Choose one trigger: schedule, event, or a new page database entry. Every occurrence " +
   "has its own Numo conversation and history. There " +
   "is NO name to pass: minddy writes the routine's title from its " +
@@ -146,9 +146,9 @@ export const ROUTINE_CONDITION_SCHEMA: z.ZodType<RoutineCondition> = z.lazy(() =
 ]));
 export const ROUTINE_TRIGGER_SCHEMA = z.union([
   z.object({ type: z.literal("schedule") }).strict(),
-  z.object({ type: z.literal("event"), event: z.enum(["issue.created", "issue.status_changed", "issue.assigned", "issue.comment_added", "feedback.received"]), status: z.string().optional(), assigneeId: z.string().uuid().optional(), issueId: z.string().uuid().optional(), delayMinutes: z.number().int().min(0).max(120).optional(), conditions: ROUTINE_CONDITION_SCHEMA.optional() }).strict(),
+  z.object({ type: z.literal("event"), event: z.enum(["issue.created", "issue.status_changed", "issue.column_emptied", "issue.assigned", "issue.comment_added", "feedback.received"]), status: z.string().optional(), assigneeId: z.string().uuid().optional(), issueId: z.string().uuid().optional(), delayMinutes: z.number().int().min(0).max(120).optional(), conditions: ROUTINE_CONDITION_SCHEMA.optional() }).strict(),
   z.object({ type: z.literal("database"), databaseId: z.string().uuid(), delayMinutes: z.number().int().min(0).max(120).optional(), conditions: ROUTINE_CONDITION_SCHEMA.optional() }).strict(),
-]).describe("One trigger. Omit for a schedule; cadence fields are schedule-only. A status event requires its target status; a comment requires a followed issueId; a database requires databaseId. Conditions are nested and/or groups with children or typed leaves (field, operator, optional value/propertyId). An unmatched item stays armed until an edit satisfies the conditions; status exit cancels it. Resolve all IDs in this project. Max depth 6, 64 nodes, 16 KiB. No code or arbitrary expressions.");
+]).describe("One trigger. Omit for a schedule; cadence fields are schedule-only. A status event requires its target status; issue.column_emptied requires the status of the column, and fires when the last issue leaves it (its conditions read that issue); a comment requires a followed issueId; a database requires databaseId. Conditions are nested and/or groups with children or typed leaves (field, operator, optional value/propertyId). An unmatched item stays armed until an edit satisfies the conditions; status exit cancels it, and so does an issue entering the emptied column. Resolve all IDs in this project. Max depth 6, 64 nodes, 16 KiB. No code or arbitrary expressions.");
 /**
  * Nested AND/OR groups advertised to Numo's models. Two levels express
  * "A and (B or C)"; the server still accepts the full depth that

@@ -2,7 +2,7 @@ import "server-only";
 import { commentStore } from "@/lib/server/comment-store";
 import { getServiceClient } from "@/lib/supabase-service";
 import { decodeRoutine } from "@/lib/server/routine-content";
-import { decodeIssue } from "@/lib/server/issue-store";
+import { decodeIssue, issueStore } from "@/lib/server/issue-store";
 import { decodePage } from "@/lib/server/page-content";
 import { getProjectAccess, hasProjectAccess } from "@/lib/server/project-access";
 import { startRoutineOccurrence } from "@/lib/server/routine-occurrences";
@@ -34,11 +34,16 @@ export function eventMatchesTrigger(trigger: RoutineTrigger, event: RoutineEvent
   if (trigger.type === "schedule") return false;
   if (trigger.type === "database") return event.event === "page.arrived" && event.after_state.parent_id === trigger.databaseId;
   if (trigger.event === "issue.status_changed") return ["issue.created", "issue.status_changed"].includes(event.event) && event.after_state.status === trigger.status;
+  // The column is the one the subject left, not the one it is in now.
+  if (trigger.event === "issue.column_emptied") return event.event === trigger.event && event.before_state.status === trigger.status;
   if (trigger.event === "issue.assigned") return event.event === "issue.assigned" && (!trigger.assigneeId || trigger.assigneeId === event.after_state.assignee);
   if (trigger.event === "issue.comment_added") return event.event === trigger.event && event.subject_id === trigger.issueId;
   return event.event === trigger.event;
 }
 export function eventCancelsArming(trigger: RoutineTrigger, event: RoutineEventRow): boolean {
+  // This wait is about the column: what happens to the issue that left it does
+  // not matter, and `columnHasIssue` ends the wait once the column fills up.
+  if (trigger.type === "event" && trigger.event === "issue.column_emptied") return false;
   if (event.after_state.deleted) return true;
   if (trigger.type === "database") return event.subject_type === "page" && event.after_state.parent_id !== trigger.databaseId;
   if (trigger.type === "event" && trigger.event === "issue.status_changed") return event.event === "issue.status_changed" && event.after_state.status !== trigger.status;
@@ -70,10 +75,19 @@ async function commentCannotArm(projectId: string, event: Pick<RoutineEventRow, 
   return (await hasProjectAccess(authorId, projectId))?.role === "reader";
 }
 
+async function columnHasIssue(projectId: string, status: string): Promise<boolean> {
+  const result = await issueStore(getServiceClient()).select("id").eq("project_id", projectId).eq("status", status).is("deleted_at", null).limit(1);
+  check(result.error);
+  return (result.data?.length ?? 0) > 0;
+}
+
 async function subjectContext(routine: Routine, arming: Arming, trigger: RoutineTrigger): Promise<ConditionContext | null> {
   const service = getServiceClient();
   const table = arming.subject_type === "issue" ? "issues" : arming.subject_type === "page" ? "pages" : "feedback_posts";
-  const result = await service.from(table).select("*").eq("id", arming.subject_id).eq("project_id", routine.project_id).is("deleted_at", null).maybeSingle();
+  const query = service.from(table).select("*").eq("id", arming.subject_id).eq("project_id", routine.project_id);
+  // The issue that emptied a column may have left it for the trash.
+  const mayBeTrashed = trigger.type === "event" && trigger.event === "issue.column_emptied";
+  const result = await (mayBeTrashed ? query : query.is("deleted_at", null)).maybeSingle();
   check(result.error);
   if (!result.data) return null;
   if (arming.subject_type === "issue") {
@@ -122,6 +136,8 @@ async function evaluateArming(arming: Arming, routine: Routine, budget: Admissio
   }
   if (event?.cause_routine_id === routine.id || event?.cause_routine_ids?.includes(routine.id)) return;
   if (event && event.id !== arming.event_id && eventCancelsArming(trigger, event)) { await update({ state: "cancelled" }); return; }
+  const emptiedStatus = trigger.type === "event" && trigger.event === "issue.column_emptied" ? trigger.status : undefined;
+  if (emptiedStatus && await columnHasIssue(routine.project_id, emptiedStatus)) { await update({ state: "cancelled" }); return; }
   // Continue processing cancellation events after the admission allowance is
   // spent. Other armings retain their identity and remain eligible next tick.
   if (budget.remaining <= 0) return;
@@ -158,7 +174,7 @@ async function evaluateArming(arming: Arming, routine: Routine, budget: Admissio
     const sourceResult = await service.from("routine_events").select("cause_routine_ids").eq("id", claimed.event_id).maybeSingle();
     check(sourceResult.error);
     const source = sourceResult.data;
-    await startRoutineOccurrence({ routine, origin: trigger.type === "database" ? "database" : "event", requestId: claimed.request_id, armingId: claimed.id, provenance: { eventId: String(claimed.event_id), subjectId: claimed.subject_id, subjectType: claimed.subject_type, causeRoutineIds: source?.cause_routine_ids ?? [] } });
+    await startRoutineOccurrence({ routine, origin: trigger.type === "database" ? "database" : "event", requestId: claimed.request_id, armingId: claimed.id, provenance: { eventId: String(claimed.event_id), subjectId: claimed.subject_id, subjectType: claimed.subject_type, causeRoutineIds: source?.cause_routine_ids ?? [], ...(emptiedStatus ? { emptiedStatus } : {}) } });
     // Only a still-reserved arming may be consumed: one cancelled while the
     // occurrence was admitted stays cancelled instead of reading consumed.
     // The occurrence itself is already admitted and runs, so the routine is
@@ -203,6 +219,12 @@ async function processEvent(event: RoutineEventRow, budget: AdmissionBudget) {
     if (!untrustedComment && eventMatchesTrigger(trigger, event) && event.cause_routine_id !== routine.id && !event.cause_routine_ids?.includes(routine.id) && (event.cause_routine_ids?.length ?? 0) < 8) {
       const armed = await service.rpc("arm_routine_event", { p_routine_id: routine.id, p_revision: routine.trigger_revision, p_event_id: event.id, p_delay_minutes: trigger.type === "schedule" ? 0 : trigger.delayMinutes ?? 0 });
       check(armed.error);
+      // A column emptied again replaces the wait it left behind: the subjects
+      // differ, so nothing else would keep both from starting an occurrence.
+      if (trigger.type === "event" && trigger.event === "issue.column_emptied") {
+        const replaced = await service.from("routine_armings").update({ state: "cancelled", updated_at: new Date().toISOString() }).eq("routine_id", routine.id).lt("event_id", event.id).in("state", ["armed", "reserved"]);
+        check(replaced.error);
+      }
     }
     const pending = await service.from("routine_armings").select(ARMING_COLUMNS).eq("routine_id", routine.id).eq("subject_type", event.subject_type).eq("subject_id", event.subject_id).in("state", ["armed", "reserved"]);
     check(pending.error);
