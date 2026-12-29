@@ -20,7 +20,6 @@ import {
   useState,
   type ComponentType,
 } from "react";
-import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import { usePendingNavigation } from "@/lib/pending-navigation";
 import { useAppNavigation, useAppRouter } from "@/lib/use-app-router";
@@ -131,13 +130,14 @@ import {
 import { useOpenPullRequest } from "@/lib/use-open-pull-request";
 import {
   loadCommandPalette,
+  loadExportIssuesDialog,
   loadGlobalIssuePanel,
   loadGlobalPagePanel,
   loadGlobalPullRequestPanel,
   loadIssueSidePanel,
   loadScratchpadModal,
-  preloadSurface,
 } from "@/lib/lazy-app-surfaces";
+import { lazySurface, preloadSurface } from "@/lib/lazy-surface";
 import { afterFirstContentIdle } from "@/lib/first-content";
 import { PageIconGlyph } from "@/components/page-icon";
 import { pageIconValue } from "@/lib/page-icon";
@@ -145,30 +145,15 @@ import { pageIconValue } from "@/lib/page-icon";
 // The CSV export is deferred like the creation dialogs: a dialog that we
 // opens from ⌘K a few times in the life of an account has nothing to do in the
 // bundle for each page.
-const ExportIssuesDialog = dynamic(
-  () => import("@/components/export-issues-dialog").then((m) => m.ExportIssuesDialog),
-  { ssr: false }
-);
+const ExportIssuesDialog = lazySurface(loadExportIssuesDialog, (m) => m.ExportIssuesDialog);
 
-const CommandPalette = dynamic(
-  () => loadCommandPalette().then((m) => m.CommandPalette),
-  { ssr: false },
-);
+const CommandPalette = lazySurface(loadCommandPalette, (m) => m.CommandPalette);
 
-const GlobalIssuePanel = dynamic(
-  () => loadGlobalIssuePanel().then((module) => module.GlobalIssuePanel),
-  { ssr: false },
-);
+const GlobalIssuePanel = lazySurface(loadGlobalIssuePanel, (m) => m.GlobalIssuePanel);
 
-const GlobalPagePanel = dynamic(
-  () => loadGlobalPagePanel().then((module) => module.GlobalPagePanel),
-  { ssr: false },
-);
+const GlobalPagePanel = lazySurface(loadGlobalPagePanel, (m) => m.GlobalPagePanel);
 
-const GlobalPullRequestPanel = dynamic(
-  () => loadGlobalPullRequestPanel().then((module) => module.GlobalPullRequestPanel),
-  { ssr: false },
-);
+const GlobalPullRequestPanel = lazySurface(loadGlobalPullRequestPanel, (m) => m.GlobalPullRequestPanel);
 
 /** Keeps panel state updates out of the large app-shell render path. */
 const GlobalIssuePanelHost = memo(function GlobalIssuePanelHost() {
@@ -393,8 +378,9 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     "default",
   );
   const warmPalette = useCallback(() => {
-    preloadSurface(loadCommandPalette);
-    startTransition(() => setPaletteMounted(true));
+    void preloadSurface(loadCommandPalette).then((loaded) => {
+      if (loaded) startTransition(() => setPaletteMounted(true));
+    });
   }, []);
 
   // Build the large palette item model off the interaction path. A transition
@@ -406,9 +392,9 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
   // These surfaces are less frequent, so preload their code after the palette.
   // Pointer intent below still starts the scratchpad immediately when needed.
   useEffect(() => afterFirstContentIdle(() => {
-    preloadSurface(loadGlobalIssuePanel);
-    preloadSurface(loadIssueSidePanel);
-    preloadSurface(loadScratchpadModal);
+    void preloadSurface(loadGlobalIssuePanel);
+    void preloadSurface(loadIssueSidePanel);
+    void preloadSurface(loadScratchpadModal);
   }, 5_000, 2_500), []);
 
   // Does the page have a secondary sidebar? The mounting of the bar is

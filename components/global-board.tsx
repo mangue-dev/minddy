@@ -5,7 +5,6 @@ import { resolveIssueRef } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, FolderAddIcon } from "@hugeicons/core-free-icons";
 import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
-import dynamic from "next/dynamic";
 import { loadIssueSidePanel } from "@/lib/lazy-app-surfaces";
 import { useBoardScreen } from "@/lib/use-board-screen";
 import { useCycleMode } from "@/lib/use-cycle-mode";
@@ -59,10 +58,11 @@ import { BOARD_ICON } from "@/components/feature-icons";
 import type { Issue, Member, Project } from "@/lib/types";
 import { boardIntegrationFacets } from "@/lib/board-integrations";
 import { PageScroll } from "@/components/page-scroll";
+import { lazySurface } from "@/lib/lazy-surface";
 
 // Like the project board: the panel (editor, timeline, Markdown) loads after
 // the first content or on the first opened issue, not with the board (MIN-880).
-const IssueSidePanel = dynamic(() => loadIssueSidePanel().then((m) => m.IssueSidePanel), { ssr: false });
+const IssueSidePanel = lazySurface(loadIssueSidePanel, (m) => m.IssueSidePanel);
 
 /**
  * The cross-project “My issues” board (MIN-29, MIN-1154). A real kanban:

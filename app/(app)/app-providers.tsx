@@ -50,7 +50,8 @@ import { ThemeAccountSync } from "@/components/theme-account-sync";
 import { HapticsAccountSync } from "@/components/mobile/haptics-account-sync";
 import { AiConsentGate } from "@/components/mobile/ai-consent-gate";
 import { CommentShortcut } from "@/components/comment-shortcut";
-import { loadScratchpadModal } from "@/lib/lazy-app-surfaces";
+import { loadCodeLaunchDialog, loadKeyboardCheatsheet, loadScratchpadModal } from "@/lib/lazy-app-surfaces";
+import { lazySurface } from "@/lib/lazy-surface";
 import { RememberTimeZone } from "@/components/server-seed";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAfterFirstContent, watchFirstContent } from "@/lib/first-content";
@@ -70,19 +71,10 @@ const ScratchpadModal = dynamic(
   { ssr: false }
 );
 
-const KeyboardCheatsheet = dynamic(
-  () =>
-    import("@/components/keyboard-cheatsheet").then(
-      (m) => m.KeyboardCheatsheet,
-    ),
-  { ssr: false },
-);
+const KeyboardCheatsheet = lazySurface(loadKeyboardCheatsheet, (m) => m.KeyboardCheatsheet);
 
 // Its pickers read the code agent's catalogs: loaded when an agent is first launched.
-const CodeLaunchDialog = dynamic(
-  () => import("@/components/code-agent/code-launch-dialog").then((m) => m.CodeLaunchDialog),
-  { ssr: false }
-);
+const CodeLaunchDialog = lazySurface(loadCodeLaunchDialog, (m) => m.CodeLaunchDialog);
 
 /** Marks the page's first content: reads settled, no skeleton left (lib/first-content.ts). */
 function FirstContentWatch() {

@@ -1,4 +1,4 @@
-/** Shared loaders for large app surfaces that are rendered through `next/dynamic`. */
+/** Shared loaders for large app surfaces, rendered through `lazySurface` or `next/dynamic`. */
 export const loadCommandPalette = () => import("@/components/command-palette");
 
 export const loadGlobalIssuePanel = () =>
@@ -21,7 +21,13 @@ export const loadCreateIssueDialog = () =>
 export const loadObjectiveDialog = () =>
   import("@/components/objective-dialog");
 
-/** Start a best-effort preload without surfacing transient chunk failures. */
-export function preloadSurface(loader: () => Promise<unknown>): void {
-  void loader().catch(() => undefined);
-}
+export const loadExportIssuesDialog = () =>
+  import("@/components/export-issues-dialog");
+
+export const loadFileViewer = () => import("@/components/file-viewer");
+
+export const loadKeyboardCheatsheet = () =>
+  import("@/components/keyboard-cheatsheet");
+
+export const loadCodeLaunchDialog = () =>
+  import("@/components/code-agent/code-launch-dialog");

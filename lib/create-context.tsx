@@ -17,7 +17,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -43,23 +42,19 @@ import { matchesModShiftCombo } from "@/lib/keyboard/mod-combo";
 import {
   loadCreateIssueDialog,
   loadObjectiveDialog,
-  preloadSurface,
 } from "@/lib/lazy-app-surfaces";
+import { lazySurface, preloadSurface } from "@/lib/lazy-surface";
+import { afterFirstContentIdle } from "@/lib/first-content";
+import { preloadDocumentEditor } from "@/components/editor/document-editor-lazy";
 import type { IssueStatus } from "@/lib/issue-constants";
 import type { AnalyticsPropsFor } from "@/lib/analytics-events";
 import type { CreateObjectiveInput, Objective } from "@/lib/types";
 
 // Deferred, like the assistant panel: keeps the create dialogs (markdown editor,
-// dictation, attachments) out of every route's initial bundle. Loaded the first
-// time a create action fires.
-const CreateIssueDialog = dynamic(
-  () => loadCreateIssueDialog().then((m) => m.CreateIssueDialog),
-  { ssr: false }
-);
-const ObjectiveDialog = dynamic(
-  () => loadObjectiveDialog().then((m) => m.ObjectiveDialog),
-  { ssr: false }
-);
+// dictation, attachments) out of every route's initial bundle. Preloaded once
+// the page is idle, or when a create action fires before that.
+const CreateIssueDialog = lazySurface(loadCreateIssueDialog, (m) => m.CreateIssueDialog);
+const ObjectiveDialog = lazySurface(loadObjectiveDialog, (m) => m.ObjectiveDialog);
 
 interface OpenIssueOptions {
   /** Target project; defaults to the current route's project, else the last one
@@ -247,15 +242,29 @@ export function CreateProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  // Only availability is render state: every action reads the current inputs
+  // when invoked, without broadcasting route changes to card pickers.
+  const canCreate = projects.length > 0;
+
+  // A shortcut gives no hover to warm the dialogs with: their code and the
+  // description editor's are loaded ahead, so the first `C` or `O` of a page
+  // does not wait for them (MIN-1398). Only the code: mounting a closed
+  // dialog here would add its project's reads to every page load.
+  useEffect(() => canCreate ? afterFirstContentIdle(() => {
+    void preloadSurface(loadCreateIssueDialog);
+    void preloadSurface(loadObjectiveDialog);
+    preloadDocumentEditor();
+  }, 3_000, 1_500) : undefined, [canCreate]);
+
   const warmCreateIssue = useCallback(() => {
-    preloadSurface(loadCreateIssueDialog);
+    void preloadSurface(loadCreateIssueDialog);
     const pid = resolveTarget();
     if (!pid) return;
     setIssueTarget(pid);
     startTransition(() => setIssueMounted(true));
   }, [resolveTarget]);
   const warmCreateObjective = useCallback(() => {
-    preloadSurface(loadObjectiveDialog);
+    void preloadSurface(loadObjectiveDialog);
     const pid = resolveTarget();
     if (!pid) return;
     setObjectiveTarget(pid);
@@ -378,9 +387,6 @@ export function CreateProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [projects.length, openCreateIssue, dictationAvailable]);
 
-  // Only availability changes are render state; every action reads current
-  // inputs when invoked, without broadcasting route changes to card pickers.
-  const canCreate = projects.length > 0;
   // The dialogs' project picker: what may be offered, plus the target itself.
   const issuePickerProjects = useMemo(
     () => projects.filter((p) => p.id === issueTarget || offeredProjects.includes(p)),

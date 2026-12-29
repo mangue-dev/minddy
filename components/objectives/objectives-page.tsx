@@ -14,7 +14,6 @@ import { TRASH_RETENTION_DAYS } from "@/lib/trash-retention";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAppRouter } from "@/lib/use-app-router";
-import dynamic from "next/dynamic";
 import { AppTabRouteBoundary, ProjectRouteReady, useAppTabActive, useAppTabRoute } from "@/lib/app-tab-route-context";
 import { ListDetailSkeleton } from "@/components/route-skeletons";
 import { useOptionalAppTabNavigation } from "@/lib/app-tab-navigation-context";
@@ -82,11 +81,10 @@ import {
 } from "@/components/command-palette-options";
 import { useDocumentEditorForFirstContent } from "@/components/editor/document-editor-lazy";
 import { PageScroll } from "@/components/page-scroll";
+import { loadObjectiveDialog } from "@/lib/lazy-app-surfaces";
+import { lazySurface } from "@/lib/lazy-surface";
 
-const ObjectiveDialog = dynamic(
-  () => import("@/components/objective-dialog").then((m) => m.ObjectiveDialog),
-  { ssr: false },
-);
+const ObjectiveDialog = lazySurface(loadObjectiveDialog, (m) => m.ObjectiveDialog);
 
 /**
  * What the column shows. The four states of a goal, plus the two that

@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { useRetainedWhileClosing } from "@/lib/use-retained-while-closing";
 import { useAppTabChange } from "@/lib/use-app-tab-change";
 import { loadGlobalIssuePanel } from "@/lib/lazy-app-surfaces";
+import { lazySurface } from "@/lib/lazy-surface";
 import { PrDetailSkeleton, PrListSkeleton } from "@/components/pull-requests/pr-loading-skeleton";
 import { EmptyScene } from "@/components/empty-scene";
 import { ReadFailureNotice } from "@/components/read-failure-notice";
@@ -89,10 +90,7 @@ const PrDetail = dynamic(
   },
 );
 
-const GlobalIssuePanel = dynamic(
-  () => loadGlobalIssuePanel().then((m) => m.GlobalIssuePanel),
-  { ssr: false },
-);
+const GlobalIssuePanel = lazySurface(loadGlobalIssuePanel, (m) => m.GlobalIssuePanel);
 
 function shouldShowPullRequestReadiness(
   state: PullRequestListItem["pr_state"],

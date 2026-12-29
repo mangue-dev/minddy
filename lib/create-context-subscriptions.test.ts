@@ -15,6 +15,9 @@ const state = vi.hoisted(() => ({
   record: vi.fn(),
   client: {},
   preload: vi.fn(),
+  loadIssue: vi.fn(),
+  loadObjective: vi.fn(),
+  preloadEditor: vi.fn(),
   hidden: new Set<string>(),
 }));
 // With AI, as these suites assume (MIN-851).
@@ -22,7 +25,7 @@ vi.mock("@/lib/use-ai-availability", async () =>
   (await import("@/test/ai-available-mock")).aiAvailableModule);
 
 vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
-vi.mock("next/dynamic", () => ({ default: () => {
+vi.mock("@/lib/lazy-surface", () => ({ preloadSurface: (...args: unknown[]) => state.preload(...args), lazySurface: () => {
   const issue = state.dynamicCount++ === 0;
   return (props: Record<string, unknown>) => { if (issue) state.issue = props; else state.objective = props; return null; };
 } }));
@@ -39,9 +42,11 @@ vi.mock("@/lib/undo/undo-context", () => ({ useUndoHistory: () => ({ record: sta
 vi.mock("@/lib/use-members-query", () => ({ useMembersQuery: () => ({ members: [] }) }));
 vi.mock("@/lib/use-categories-query", () => ({ useCategoriesQuery: () => ({ categories: [] }) }));
 vi.mock("@/lib/use-objectives-query", () => ({ useObjectivesQuery: () => ({ objectives: [] }) }));
-vi.mock("@/lib/lazy-app-surfaces", () => ({ loadCreateIssueDialog: vi.fn(), loadObjectiveDialog: vi.fn(), preloadSurface: (...args: unknown[]) => state.preload(...args) }));
+vi.mock("@/lib/lazy-app-surfaces", () => ({ loadCreateIssueDialog: state.loadIssue, loadObjectiveDialog: state.loadObjective }));
+vi.mock("@/components/editor/document-editor-lazy", () => ({ preloadDocumentEditor: () => state.preloadEditor() }));
 
 import { CreateProvider, useCreate } from "./create-context";
+import { markFirstContent, resetFirstContentForTests } from "./first-content";
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -94,6 +99,28 @@ describe("creation action subscriptions", () => {
       expect(actions).toBe(original);
       expect(renders).toHaveBeenCalledTimes(600);
     } finally { await act(() => root.unmount()); }
+  });
+
+  it("loads the dialogs' code once the page is idle, without mounting them (MIN-1398)", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", undefined);
+    resetFirstContentForTests();
+    const root = createRoot(document.createElement("div"));
+    const render = () => root.render(createElement(CreateProvider, { children: null }));
+    try {
+      state.projects = [];
+      await act(render);
+      await act(() => { markFirstContent(); vi.advanceTimersByTime(5_000); });
+      // Nothing to create in: nothing to load either.
+      expect(state.preload).not.toHaveBeenCalled();
+      state.projects = [{ id: "first" }] as Project[];
+      await act(render);
+      await act(() => { vi.advanceTimersByTime(1_500); });
+      expect(state.preload.mock.calls.map(([loader]) => loader)).toEqual([state.loadIssue, state.loadObjective]);
+      expect(state.preloadEditor).toHaveBeenCalledOnce();
+      expect(state.issue).toBeNull();
+      expect(state.objective).toBeNull();
+    } finally { await act(() => root.unmount()); vi.useRealTimers(); }
   });
 
   it("uses current project access for remembered targets and reports availability without stale closures", async () => {

@@ -76,18 +76,12 @@ const ProjectImportDialog = dynamic(
     ),
   { ssr: false }
 );
-const CreateIssueDialog = dynamic(
-  () => loadCreateIssueDialog().then((m) => m.CreateIssueDialog),
-  { ssr: false },
-);
+const CreateIssueDialog = lazySurface(loadCreateIssueDialog, (m) => m.CreateIssueDialog);
 const ObjectivesBoardSidebar = dynamic(
   () => import("@/components/objectives/objectives-page").then((m) => m.ObjectivesBoardSidebar),
   { ssr: false },
 );
-const IssueSidePanel = dynamic(
-  () => loadIssueSidePanel().then((m) => m.IssueSidePanel),
-  { ssr: false },
-);
+const IssueSidePanel = lazySurface(loadIssueSidePanel, (m) => m.IssueSidePanel);
 import { takeSeedHandoff } from "@/lib/project-seed-handoff";
 import { afterFirstContentIdle } from "@/lib/first-content";
 import {
@@ -101,8 +95,8 @@ import {
 import {
   loadCreateIssueDialog,
   loadIssueSidePanel,
-  preloadSurface,
 } from "@/lib/lazy-app-surfaces";
+import { lazySurface, preloadSurface } from "@/lib/lazy-surface";
 import { ProjectShareButton } from "@/components/project-share-button";
 import type { Issue } from "@/lib/types";
 
@@ -290,8 +284,9 @@ function ProjectBoard() {
   // Idle after the first content (MIN-880): on a cold load the main thread
   // idles while the board's reads are in flight.
   useEffect(() => createMounted ? undefined : afterFirstContentIdle(() => {
-    preloadSurface(loadCreateIssueDialog);
-    startTransition(() => setCreateMounted(true));
+    void preloadSurface(loadCreateIssueDialog).then((loaded) => {
+      if (loaded) startTransition(() => setCreateMounted(true));
+    });
   }, 3_000, 1_500), [createMounted]);
 
   useEffect(() => {

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { afterFirstContentIdle } from "./first-content";
-import { loadIssueSidePanel, preloadSurface } from "./lazy-app-surfaces";
+import { loadIssueSidePanel } from "./lazy-app-surfaces";
+import { preloadSurface } from "./lazy-surface";
 import { useAppTabRoute } from "./app-tab-route-context";
 import { useAppTabChange } from "./use-app-tab-change";
 import { useAssistantPanelActions } from "./assistant-panel-context";
@@ -88,8 +89,9 @@ export function useBoardScreen({
   // first card click. The transition stays interruptible if the user
   // interacts while the warm-up renders.
   useEffect(() => mounted ? undefined : afterFirstContentIdle(() => {
-    preloadSurface(loadIssueSidePanel);
-    startTransition(() => setMounted(true));
+    void preloadSurface(loadIssueSidePanel).then((loaded) => {
+      if (loaded) startTransition(() => setMounted(true));
+    });
   }, 4_000, 2_000), [mounted]);
 
   const panel: BoardIssuePanel = useMemo(() => ({
@@ -101,7 +103,7 @@ export function useBoardScreen({
     openIssueById,
     openPlan,
     onOpenChange,
-    onPointerEnter: mounted ? undefined : () => preloadSurface(loadIssueSidePanel),
+    onPointerEnter: mounted ? undefined : () => { void preloadSurface(loadIssueSidePanel); },
   }), [openIssueRef, tab, session, mounted, openIssue, openIssueById, openPlan, onOpenChange]);
 
   // The views' context names the project on a project board only.
