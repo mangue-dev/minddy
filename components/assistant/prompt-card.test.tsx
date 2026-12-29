@@ -72,6 +72,17 @@ describe("a message minddy wrote", () => {
     expect(document.getElementById(toggle.getAttribute("aria-controls")!)?.textContent).toBe(autoFix);
   });
 
+  it("says what the security scan flagged, alone or next to a red CI", async () => {
+    const findings = [{ path: "src/a.ts", kinds: ["injection" as const] }];
+    const message = (failed: number) => buildAutoFixMessage({ reference: "#12", headSha: "0123456789abcdef", failed, attempt: 1, findings });
+    await show(message(0));
+    expect(card()?.textContent).toContain("Security: 1 file flagged");
+    expect(card()?.textContent).not.toContain("check");
+    await show(message(1));
+    expect(card()?.textContent).toContain("1 check failed");
+    expect(card()?.textContent).toContain("Security: 1 file flagged");
+  });
+
   it("names the pull request in text when the conversation does not have it", async () => {
     await show(autoFix);
     expect(records()).toEqual([]);

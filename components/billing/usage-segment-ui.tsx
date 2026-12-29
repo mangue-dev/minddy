@@ -1,4 +1,4 @@
-import { FlowIcon, MessageMultiple01Icon, Mic01Icon } from "@hugeicons/core-free-icons";
+import { FlowIcon, MessageMultiple01Icon, Mic01Icon, Shield01Icon } from "@hugeicons/core-free-icons";
 import type { UsageSegmentId } from "@/lib/billing-plans";
 import { AppIcon } from "@/components/icon";
 import { NumoIcon } from "@/components/numo-icon";
@@ -24,7 +24,8 @@ export const SEGMENT_UI: Record<
       | "segmentNumo"
       | "segmentDictation"
       | "segmentFeedback"
-      | "segmentAutomations";
+      | "segmentAutomations"
+      | "segmentPrSecurity";
   }
 > = {
   routines: {
@@ -51,5 +52,10 @@ export const SEGMENT_UI: Record<
     icon: FlowIcon,
     text: "text-fuchsia-600 dark:text-fuchsia-400",
     labelKey: "segmentAutomations",
+  },
+  pr_security: {
+    icon: Shield01Icon,
+    text: "text-usage-security",
+    labelKey: "segmentPrSecurity",
   },
 };

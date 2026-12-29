@@ -6,6 +6,7 @@ import { fetchClientRead } from "./client-read";
 
 import type { RepoProviderId } from "@/lib/repo-providers";
 import type { ReviewThreadState } from "@/lib/pr-review-threads";
+import type { PrSecurity } from "@/lib/pr-security";
 import type { PrTimelineEvent } from "@/lib/pr-timeline";
 import type {
   ReviewCommentReaction,
@@ -149,6 +150,23 @@ export async function fetchPullRequestApi(
   signal?: AbortSignal,
 ): Promise<PullRequestDetailResponse> {
   return parseJson(await fetchClientRead(`/api/pull-requests/${prId}`, { signal, cache: "no-store" }));
+}
+
+/** The security scan minddy keeps of a pull request (MIN-1329). */
+export async function fetchPrSecurityApi(prId: string, signal?: AbortSignal): Promise<{ security: PrSecurity }> {
+  return parseJson(await fetchClientRead(`/api/pull-requests/${prId}/security`, { signal, cache: "no-store" }));
+}
+
+/** Starts a scan, or dismisses the finding of a file or brings it back. Answers with the scan as it stands. */
+export async function changePrSecurityApi(
+  prId: string,
+  change: { action: "scan" } | { action: "dismiss" | "restore"; path: string },
+): Promise<{ security: PrSecurity }> {
+  return parseJson(await fetch(`/api/pull-requests/${prId}/security`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(change),
+  }));
 }
 
 /** The environment built from a pull request's live head (MIN-889). */

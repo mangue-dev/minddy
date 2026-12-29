@@ -189,7 +189,8 @@ interface RawPull {
   };
   base?: { ref?: string };
   commits?: number;
-  user?: { login?: string; avatar_url?: string } | null;
+  changed_files?: number;
+  user?: { id?: number; login?: string; avatar_url?: string } | null;
   requested_reviewers?: Array<{ login?: string; avatar_url?: string | null }>;
   created_at?: string;
   updated_at?: string;
@@ -221,6 +222,8 @@ function toRef(pr: RawPull, baseRepoFullName: string): PullRequestRef {
     base: pr.base?.ref,
     headSha: pr.head?.sha,
     commitCount: pr.commits,
+    changedFiles: pr.changed_files,
+    authorAccountId: pr.user?.id ? String(pr.user.id) : null,
     user: pr.user ? { login: pr.user.login ?? "", avatar_url: pr.user.avatar_url ?? null } : null,
     createdAt: pr.created_at,
     updatedAt: pr.updated_at,

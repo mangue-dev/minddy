@@ -21,8 +21,8 @@ const CustomPromptDialog = dynamic(
   { ssr: false },
 );
 
-/** What a prompt asks of the agent: an issue's brief, or fixing or reviewing a pull request. */
-export type BuildKind = IssueBriefAction | "fix" | "review";
+/** What a prompt asks of the agent: an issue's brief, or fixing or reviewing a pull request, or checking its security findings. */
+export type BuildKind = IssueBriefAction | "fix" | "review" | "security";
 
 /** The kinds a selection of issues offers, as one issue does without its comments. */
 export type SelectionBuildKind = Exclude<IssueBriefAction, "comments">;
@@ -109,6 +109,7 @@ const KIND_KEYWORDS: Record<BuildKind, string[]> = {
   custom: ["custom", "personnalisé", "personnalise", "prompt", "libre", "autre", "own"],
   fix: ["fix", "corriger", "repair", "failing", "échec", "checks", "ci"],
   review: ["review", "relire", "revue", "pull request", "pr", "bugs", "check"],
+  security: ["security", "sécurité", "vulnerability", "faille", "scan", "check"],
 };
 
 const DESTINATION_KEYWORDS = ["prompt", "agent", "build", "copy", "copier", "open", "ouvrir", "lancer", "launch"];
@@ -174,6 +175,7 @@ export function useBuildActions(options: BuildOptions) {
           : kind === "comments" ? t("actionComments")
             : kind === "fix" ? tPr("cardFix")
               : kind === "review" ? t("actionReviewPullRequest")
+                : kind === "security" ? tPr("securityCheckFindings")
                 : tIssue("actionCustomPrompt")
   ), [hasPlan, t, tIssue, tPr]);
   const kindEntries = useMemo<BuildKindEntry[] | null>(() => kinds ? kinds.map((kind) => ({

@@ -1,8 +1,8 @@
 import type { IssueBriefAction } from "@/lib/issue-prompt";
 import type { CodeTurnKind } from "./sessions";
 
-/** A Build prompt's kind: an issue's brief, or fixing or reviewing a pull request. */
-type PromptKind = IssueBriefAction | "fix" | "review";
+/** A Build prompt's kind: an issue's brief, or fixing or reviewing a pull request, or checking its security findings. */
+type PromptKind = IssueBriefAction | "fix" | "review" | "security";
 
 /**
  * What a turn started from a Build prompt asks of the agent (MIN-1216), as a
@@ -20,6 +20,7 @@ export function turnKindOf(kind: PromptKind, { hasPlan = false }: { hasPlan?: bo
     case "comments":
     case "custom":
     case "fix":
+    case "security":
       return "work";
   }
 }

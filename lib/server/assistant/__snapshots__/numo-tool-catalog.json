@@ -3828,7 +3828,7 @@
     "type": "function",
     "function": {
       "name": "update_project",
-      "description": "Update the project's own settings: identity (name, key, accent color — the icon itself is set from the project's Settings → General page, you have no tool for it), whether Smart Fill assigns issues and the per-member rules it follows (the smart_assign_* fields: automatic assignment is part of Smart Fill; its former name, Smart Assign, is no longer used in the app), the working language and the instructions Smart Fill follows (ai_language, ai_instructions), Smart Triage's mode ('rules' only — the deterministic board sort; the AI scoring pass was retired), AI review of incoming feedback, and feedback translation (enabled, team language, languages to skip). OWNER ONLY — fails for a non-owner. Changing the key rewrites how every issue is referenced (MIND-42 → NEW-42): confirm with the user before doing it. Only pass the fields to change. Automatic assignment is plan- or budget-gated: turning it ON can be refused for the owner's plan or usage budget — relay that refusal, don't retry.",
+      "description": "Update the project's own settings: identity (name, key, accent color — the icon itself is set from the project's Settings → General page, you have no tool for it), whether Smart Fill assigns issues and the per-member rules it follows (the smart_assign_* fields: automatic assignment is part of Smart Fill; its former name, Smart Assign, is no longer used in the app), the working language and the instructions Smart Fill follows (ai_language, ai_instructions), Smart Triage's mode ('rules' only — the deterministic board sort; the AI scoring pass was retired), the security scan of pull requests, AI review of incoming feedback, and feedback translation (enabled, team language, languages to skip). OWNER ONLY — fails for a non-owner. Changing the key rewrites how every issue is referenced (MIND-42 → NEW-42): confirm with the user before doing it. Only pass the fields to change. Automatic assignment is plan- or budget-gated: turning it ON can be refused for the owner's plan or usage budget — relay that refusal, don't retry.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3899,6 +3899,10 @@
               "type": "string"
             },
             "description": "Languages whose feedback should not be translated. Replaces the whole list."
+          },
+          "pr_security_scan_enabled": {
+            "type": "boolean",
+            "description": "Scan each open pull request for security risks with the decision model, on by default. It sends the changed code to an AI provider and uses the AI of the pull request's author when they are a member, otherwise the owner's."
           },
           "ai_language": {
             "type": [
@@ -4372,7 +4376,7 @@
           },
           "code_auto_fix": {
             "type": "boolean",
-            "description": "Turn on auto-fix for each pull request opened during the user's code agent conversations: the agent fixes the CI when it fails. On by default. Applies to pull requests opened from now on."
+            "description": "Turn on auto-fix for each pull request opened during the user's code agent conversations: the agent fixes the CI when it fails, and checks the files the security scan flags. On by default. Applies to pull requests opened from now on."
           },
           "code_auto_merge": {
             "type": "boolean",
@@ -7107,7 +7111,7 @@
     "type": "function",
     "function": {
       "name": "admin_get_costs",
-      "description": "INSTANCE ADMIN. Read what the AI providers cost this instance, the same figures as the admin Costs tab: totals in USD (spend, requests, tokens, cost per million tokens, cache hit rate) with their change against the previous period of the same length, the most expensive features, models and providers, spend per feature family, and the spend per day. `unknown_cost_requests` counts requests whose price is unknown, left out of the spend; `computed_cost_requests` those priced from their tokens rather than by the provider. Optional filters narrow everything like the tab's menus: a feature family (numo, routines, automations, dictation, feedback, site, other), a model id, a provider id or, on a self-hosted instance, a usage plan (its id from admin_get_usage_plans, or \"none\" for the accounts without one; the accounts are counted by the plan they have now). Calls made with members' personal keys are never recorded, so they are not part of these figures. Aggregates only: no account, project or prompt. Read-only.",
+      "description": "INSTANCE ADMIN. Read what the AI providers cost this instance, the same figures as the admin Costs tab: totals in USD (spend, requests, tokens, cost per million tokens, cache hit rate) with their change against the previous period of the same length, the most expensive features, models and providers, spend per feature family, and the spend per day. `unknown_cost_requests` counts requests whose price is unknown, left out of the spend; `computed_cost_requests` those priced from their tokens rather than by the provider. Optional filters narrow everything like the tab's menus: a feature family (numo, routines, automations, pr_security, dictation, feedback, site, other), a model id, a provider id or, on a self-hosted instance, a usage plan (its id from admin_get_usage_plans, or \"none\" for the accounts without one; the accounts are counted by the plan they have now). Calls made with members' personal keys are never recorded, so they are not part of these figures. Aggregates only: no account, project or prompt. Read-only.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -7123,6 +7127,7 @@
               "numo",
               "routines",
               "automations",
+              "pr_security",
               "dictation",
               "feedback",
               "site",

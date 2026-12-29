@@ -224,6 +224,7 @@ export const USAGE_SEGMENTS: UsageSegment[] = [
   { id: "dictation", features: featuresOfSegment("dictation"), barClass: "bg-amber-500" },
   { id: "feedback", features: featuresOfSegment("feedback"), barClass: "bg-emerald-500" },
   { id: "automations", features: featuresOfSegment("automations"), barClass: "bg-fuchsia-500" },
+  { id: "pr_security", features: featuresOfSegment("pr_security"), barClass: "bg-usage-security" },
 ];
 
 /**

@@ -20,7 +20,7 @@ export const PROJECT_SETTINGS_NUMO_TOOLS = [
       function: {
         name: "update_project",
         description:
-          "Update the project's own settings: identity (name, key, accent color — the icon itself is set from the project's Settings → General page, you have no tool for it), whether Smart Fill assigns issues and the per-member rules it follows (the smart_assign_* fields: automatic assignment is part of Smart Fill; its former name, Smart Assign, is no longer used in the app), the working language and the instructions Smart Fill follows (ai_language, ai_instructions), Smart Triage's mode ('rules' only — the deterministic board sort; the AI scoring pass was retired), AI review of incoming feedback, and feedback translation (enabled, team language, languages to skip). OWNER ONLY — fails for a non-owner. Changing the key rewrites how every issue is referenced (MIND-42 → NEW-42): confirm with the user before doing it. Only pass the fields to change. Automatic assignment is plan- or budget-gated: turning it ON can be refused for the owner's plan or usage budget — relay that refusal, don't retry.",
+          "Update the project's own settings: identity (name, key, accent color — the icon itself is set from the project's Settings → General page, you have no tool for it), whether Smart Fill assigns issues and the per-member rules it follows (the smart_assign_* fields: automatic assignment is part of Smart Fill; its former name, Smart Assign, is no longer used in the app), the working language and the instructions Smart Fill follows (ai_language, ai_instructions), Smart Triage's mode ('rules' only — the deterministic board sort; the AI scoring pass was retired), the security scan of pull requests, AI review of incoming feedback, and feedback translation (enabled, team language, languages to skip). OWNER ONLY — fails for a non-owner. Changing the key rewrites how every issue is referenced (MIND-42 → NEW-42): confirm with the user before doing it. Only pass the fields to change. Automatic assignment is plan- or budget-gated: turning it ON can be refused for the owner's plan or usage budget — relay that refusal, don't retry.",
         parameters: {
           type: "object",
           properties: {
@@ -83,6 +83,11 @@ export const PROJECT_SETTINGS_NUMO_TOOLS = [
               description:
                 "Languages whose feedback should not be translated. Replaces the whole list.",
             },
+            pr_security_scan_enabled: {
+              type: "boolean",
+              description:
+                "Scan each open pull request for security risks with the decision model, on by default. It sends the changed code to an AI provider and uses the AI of the pull request's author when they are a member, otherwise the owner's.",
+            },
             ai_language: {
               type: ["string", "null"],
               description:
@@ -138,6 +143,7 @@ export const PROJECT_SETTINGS_NUMO_TOOLS = [
             feedback_team_language: result.project.feedback_team_language,
             feedback_no_translate_languages:
               result.project.feedback_no_translate_languages,
+            pr_security_scan_enabled: result.project.pr_security_scan_enabled,
             ai_language: result.project.ai_language ?? null,
             // Present when this call changed them: the map as it now is.
             ...(result.project.ai_instructions

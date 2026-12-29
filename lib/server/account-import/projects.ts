@@ -116,6 +116,7 @@ async function importProjectRows(
         "feedback_team_language",
         "feedback_no_translate_languages",
         "orb_seed",
+        "pr_security_scan_enabled",
       ]),
       icon_url: null,
       id: targetId,

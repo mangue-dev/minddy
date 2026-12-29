@@ -100,6 +100,9 @@ export async function updateProjectSettings({
   if (typeof input.feedback_review_enabled === "boolean") {
     updates.feedback_review_enabled = input.feedback_review_enabled;
   }
+  if (typeof input.pr_security_scan_enabled === "boolean") {
+    updates.pr_security_scan_enabled = input.pr_security_scan_enabled;
+  }
   if (typeof input.feedback_review_skip_over_budget === "boolean") {
     updates.feedback_review_skip_over_budget = input.feedback_review_skip_over_budget;
   }

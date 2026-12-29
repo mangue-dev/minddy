@@ -196,7 +196,9 @@ interface RawMr {
   sha?: string | null;
   diff_refs?: { base_sha?: string; start_sha?: string; head_sha?: string } | null;
   reviewers?: Array<{ id: number; username: string; avatar_url?: string | null }>;
-  author?: { username?: string; avatar_url?: string | null } | null;
+  /** "42", or "1000+" past what GitLab counts. Served for one merge request, not in the list. */
+  changes_count?: string | null;
+  author?: { id?: number; username?: string; avatar_url?: string | null } | null;
   created_at?: string;
   updated_at?: string;
   /** Detailed mergeability status (GitLab 15.6+). */
@@ -292,6 +294,8 @@ function toRef(mr: RawMr): PullRequestRef {
       : undefined,
     base: mr.target_branch,
     headSha: mr.sha ?? mr.diff_refs?.head_sha,
+    changedFiles: Number.parseInt(mr.changes_count ?? "", 10) || undefined,
+    authorAccountId: mr.author?.id ? String(mr.author.id) : null,
     user: mr.author
       ? { login: mr.author.username ?? "", avatar_url: mr.author.avatar_url ?? null }
       : null,
@@ -369,6 +373,9 @@ interface RawDiff {
   new_file?: boolean;
   renamed_file?: boolean;
   deleted_file?: boolean;
+  /** GitLab withholds the text of a diff past its size limits, and says so. */
+  too_large?: boolean;
+  collapsed?: boolean;
 }
 
 /** Count +/- of a unified diff (GitLab does not provide stats per file).
@@ -426,6 +433,7 @@ function toPullRequestFile(d: RawDiff): PullRequestFile {
     deletions,
     // Empty diff (binary / too big) → undefined, like `patch` GitHub.
     patch: d.diff || undefined,
+    ...(!d.diff && (d.too_large || d.collapsed) ? { patch_withheld: true } : {}),
     previous_filename: d.renamed_file ? d.old_path : undefined,
   };
 }

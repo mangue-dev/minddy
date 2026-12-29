@@ -67,7 +67,7 @@ const DENIAL_LIMIT_PER_AUTHOR = 1;
  * Counts this trigger and returns its rank in the current window, or `null`
  * if the base has not responded. `null` constitutes refusal by the caller.
  */
-async function claim(key: string): Promise<number | null> {
+async function claim(key: string, windowSeconds = MENTION_WINDOW_SECONDS): Promise<number | null> {
   try {
     const service = getServiceClient();
     const protectedKey = await shouldIndexForgeMentionKey(service);
@@ -75,11 +75,11 @@ async function claim(key: string): Promise<number | null> {
       ? await service.rpc("claim_forge_mention_protected", {
           p_legacy: key,
           p_indexed: await forgeMentionKeyIndex(key),
-          p_window_seconds: MENTION_WINDOW_SECONDS,
+          p_window_seconds: windowSeconds,
         })
       : await service.rpc("claim_forge_mention", {
           p_key: key,
-          p_window_seconds: MENTION_WINDOW_SECONDS,
+          p_window_seconds: windowSeconds,
         });
     if (error) {
       console.error("[forge-mention-guard] throttle_unavailable", error.code);
@@ -173,4 +173,35 @@ export async function claimDenialNotice(params: {
   const login = params.authorLogin?.trim().toLowerCase() || "unknown";
   const count = await claim(`denied:${repo}:${login}`);
   return count != null && count <= DENIAL_LIMIT_PER_AUTHOR;
+}
+
+/** Security scans of one pull request, and of one repository, per day (MIN-1329). */
+export const SECURITY_SCAN_LIMIT_PER_PULL_REQUEST = 20;
+export const SECURITY_SCAN_LIMIT_PER_REPO = 200;
+/** The part of it that pull requests from outside the project may use, so they never exhaust the members' own. */
+export const SECURITY_SCAN_LIMIT_FOR_OUTSIDERS = 50;
+const SECURITY_SCAN_WINDOW_SECONDS = 24 * 60 * 60;
+
+/**
+ * Counts a security scan about to spend a member's AI. On a public repository
+ * anyone opens a pull request and pushes to it in a loop, so both counters
+ * are persistent, and an unanswered count refuses like the mentions above.
+ */
+export async function claimSecurityScanRun(params: {
+  provider: RepoProviderId;
+  repoFullName: string;
+  number: number;
+  /** The author can write in a project that runs the scan. */
+  byMember: boolean;
+}): Promise<boolean> {
+  const repo = repoKey(params.provider, params.repoFullName);
+  const pullRequestCount = await claim(`security-scan:${repo}:${params.number}`, SECURITY_SCAN_WINDOW_SECONDS);
+  // A pull request over its own limit no longer uses up the repository's.
+  if (pullRequestCount == null || pullRequestCount > SECURITY_SCAN_LIMIT_PER_PULL_REQUEST) return false;
+  if (!params.byMember) {
+    const outsiderCount = await claim(`security-scan-outside:${repo}`, SECURITY_SCAN_WINDOW_SECONDS);
+    if (outsiderCount == null || outsiderCount > SECURITY_SCAN_LIMIT_FOR_OUTSIDERS) return false;
+  }
+  const repoCount = await claim(`security-scan:${repo}`, SECURITY_SCAN_WINDOW_SECONDS);
+  return repoCount != null && repoCount <= SECURITY_SCAN_LIMIT_PER_REPO;
 }

@@ -266,10 +266,10 @@ registrations; orphan cleanup then removes the object.
 The current source, copy, writer, reader, migration and proof status is tracked
 in [the closure matrix](closure-matrix.md).
 
-- `schema.json` records 213 application tables and 1,969 columns, their primary
+- `schema.json` records 216 application tables and 2,001 columns, their primary
   keys and foreign keys. It contains schema metadata, not application rows.
 - `../../../lib/server/encryption/data-policy.json` classifies every recorded
-  column exactly once. Its 178 encryption targets include the original content,
+  column exactly once. Its 179 encryption targets include the original content,
   derived copies, arbitrary user JSON, private identities, credentials and share
   tokens. The relay audit detail target was removed by an action-specific SQL
   guard and historical scrub; opaque attachment object paths replace two path
@@ -277,7 +277,7 @@ in [the closure matrix](closure-matrix.md).
   forge mention and provider-operation resource identities
   now use purpose-separated one-way equality digests. This is a target
   policy, not evidence that those columns are encrypted.
-- `consumers.json` records 2,004 TypeScript/JavaScript table, view, RPC and object-store
+- `consumers.json` records 2,017 TypeScript/JavaScript table, view, RPC and object-store
   access candidates. Dynamic table names remain explicit `null` entries requiring
   caller review. Array and Buffer constructors are excluded.
 - `sql-consumers.json` records 529 functions, six views and 403 application triggers. Function
@@ -3432,3 +3432,23 @@ and which banners its desktop app shows itself: no device name, user agent,
 address or content, so all of it stays clear. Each report overwrites the last
 one, so no history of use exists, and the row is deleted with its session. The
 previous release neither reads nor writes them.
+
+## Pull request security scans
+
+Migration `20270109200276` adds `pull_request_security_scans`, a service-only
+table with the last scan of each pull request, and
+`projects.pr_security_scan_enabled`, the owner's switch.
+
+`content` holds the flagged files (path, kinds of flaw, explanation), the
+findings someone dismissed and those already sent to an agent. A finding is
+recognized by its path and by a digest of the file's diff; the diff itself is
+never stored. `lib/server/agent/pr-security-content.ts` seals the document in a
+row-bound `encrypted_content` envelope under the system key, on the same switch
+as pull request titles, because a repository can be linked to several projects.
+The commit, the state, the counts of files, the project and the account whose
+AI ran the scan stay clear.
+
+A scan sends the changed code to the AI provider of that account and writes
+neither the code nor the answers to logs. There is no backfill worker:
+the next scan of the pull request rewrites the row. The previous release
+neither reads nor writes the table.

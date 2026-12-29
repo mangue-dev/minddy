@@ -25,6 +25,7 @@ export const SEGMENT_CHART_UI: Record<
   dictation: { fill: "fill-amber-500", progress: "[&>div]:bg-amber-500" },
   feedback: { fill: "fill-emerald-500", progress: "[&>div]:bg-emerald-500" },
   automations: { fill: "fill-fuchsia-500", progress: "[&>div]:bg-fuchsia-500" },
+  pr_security: { fill: "fill-usage-security", progress: "[&>div]:bg-usage-security" },
 };
 
 export function UsageLoadError({ onRetry }: { onRetry: () => void }) {

@@ -238,6 +238,7 @@ export const PROJECT_FIELD_COVERAGE: Readonly<Record<string, "update_project" | 
   feedback_translate_enabled: "update_project",
   feedback_team_language: "update_project",
   feedback_no_translate_languages: "update_project",
+  pr_security_scan_enabled: "update_project",
   ai_language: "update_project",
   ai_instructions: "update_project",
   automations: { humanOnly: "Retired: project automations became routines, and the core refuses it." },

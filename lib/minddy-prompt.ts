@@ -15,8 +15,8 @@ import type { WorkflowUse } from "@/lib/workflow-prompt";
  * prompt reworded there fails here.
  */
 export type MinddyPrompt =
-  /** A pull request's CI failed while auto-fix is on (lib/code-agent/auto-fix-message.ts). */
-  | { kind: "auto_fix"; reference: string; failed: number; attempt: number; max: number }
+  /** A pull request's CI failed, or its security scan flagged files, while auto-fix is on (lib/code-agent/auto-fix-message.ts). */
+  | { kind: "auto_fix"; reference: string; failed: number; flagged: number; attempt: number; max: number }
   /** An issue's Agent action, in the short form minddy's agents get (lib/issue-prompt.ts). */
   | {
     kind: "issue";
@@ -35,6 +35,8 @@ export type MinddyPrompt =
     conversations: number;
     outOfDate: boolean;
   }
+  /** Files the security scan flagged, to check (lib/pr-fix-prompt.ts). */
+  | { kind: "pull_request_security"; pullRequest: PromptPullRequestFacts; files: string[] }
   /** lib/pr-review-prompt.ts */
   | { kind: "pull_request_review"; pullRequest: PromptPullRequestFacts }
   /** Review conversations to address, each by the line it is on (lib/pr-unresolved-conversations.ts). */
@@ -60,13 +62,19 @@ export interface PromptPullRequestFacts {
   title: string | null;
 }
 
-const AUTO_FIX =
-  /^The CI of pull request (\S+) finished on commit [0-9a-f]+: (\d+) checks? failed\. [^\n]*\(fix (\d+) of (\d+) in a row\)\.\n[\s\S]*\nEnd with the cause and what you changed\.$/;
+const AUTO_FIX = new RegExp(
+  "^(?:The CI of pull request (\\S+) finished on commit [0-9a-f]+: (\\d+) checks? failed\\. (?:minddy's security scan flagged (\\d+) files?\\. )?|" +
+  "minddy's security scan of pull request (\\S+) on commit [0-9a-f]+ flagged (\\d+) files?\\. )" +
+  "[^\\n]*\\(fix (\\d+) of (\\d+) in a row\\)\\.\\n[\\s\\S]*\\nEnd with the cause and what you changed\\.$",
+);
 
 function autoFix(text: string): MinddyPrompt | null {
   const match = AUTO_FIX.exec(text);
-  return match && {
-    kind: "auto_fix", reference: match[1], failed: Number(match[2]), attempt: Number(match[3]), max: Number(match[4]),
+  if (!match) return null;
+  const [, withCi, failed = "0", flaggedToo = "0", scanned, flagged = flaggedToo, attempt, max] = match;
+  return {
+    kind: "auto_fix", reference: withCi ?? scanned, failed: Number(failed), flagged: Number(flagged),
+    attempt: Number(attempt), max: Number(max),
   };
 }
 
@@ -111,6 +119,7 @@ function bulletsUnder(text: string, header: string): string[] {
 const FIX = /^Identify what is going wrong on this pull request and fix it\.\n\n[\s\S]*\n\nInvestigate why [^\n]* until they pass\.$/;
 const NUMO_FIX = /^Help me get this pull request ready to merge, without changing its code: [^\n]*\n\n[\s\S]*\n\nRead the pull request, [^\n]* action\.$/;
 const REVIEW = /^Review this pull request\.\n\n[\s\S]*\n\nReport each finding [^\n]* wait for my instructions\.$/;
+const SECURITY = /^Check the possible security problems [^\n]*\n\n[\s\S]*\n\nEnd with each finding, [^\n]* what you changed\.$/;
 const FEEDBACK = /^Address the (?:(\d+) )?unresolved review conversations? below on this pull request\.\n\n/;
 const FEEDBACK_PLACE = /^### Conversation \d+ — (.+?)(?: \(outdated code context\))?$/gm;
 
@@ -130,6 +139,13 @@ function pullRequest(text: string): MinddyPrompt | null {
     };
   }
   if (REVIEW.test(text)) return { kind: "pull_request_review", pullRequest: facts };
+  if (SECURITY.test(text)) {
+    const files = bulletsUnder(text, "The flagged files:").map((line) => /^("(?:[^"\\]|\\.)*")/.exec(line)?.[1]);
+    return {
+      kind: "pull_request_security", pullRequest: facts,
+      files: files.flatMap((file) => (file ? [JSON.parse(file) as string] : [])),
+    };
+  }
   const feedback = FEEDBACK.exec(text);
   if (!feedback) return null;
   // A comment can quote such a heading: the prompt says how many there are.

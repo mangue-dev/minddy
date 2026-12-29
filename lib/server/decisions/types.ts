@@ -123,6 +123,12 @@ export interface DecisionMultiChoiceQuestion extends DecisionQuestionBase {
 /** A yes/no question (System One `noul`). */
 export interface DecisionBooleanQuestion extends DecisionQuestionBase {
   kind: "boolean";
+  /**
+   * What makes the answer yes, and what makes it no, when the question alone
+   * leaves room. A question about risk needs both: without them the decision
+   * model calls risky whatever touches the subject (MIN-1329).
+   */
+  criteria?: { true: string; false: string };
 }
 
 /** A graded answer on an ordered level list. */
@@ -151,9 +157,12 @@ export interface DecisionLlmRecipe {
   userMessage: string;
 }
 
-/** Everything an engine needs to answer one use case's questions. */
-export interface DecisionSpec {
-  useCase: DecisionUseCase;
+/**
+ * What the decision model reads. A caller that wants no language model behind
+ * it stops here and calls `callDecisionModel` itself, as the security scan of
+ * a pull request does (MIN-1329): its state is too large to pay one for.
+ */
+export interface DecisionModelSpec {
   /**
    * Dense structured state, System One style — the assembled facts the
    * questions are evaluated against. NEVER empty: a decision model answers confidently
@@ -163,6 +172,11 @@ export interface DecisionSpec {
    */
   state: Record<string, unknown>;
   questions: DecisionQuestion[];
+}
+
+/** Everything an engine needs to answer one use case's questions. */
+export interface DecisionSpec extends DecisionModelSpec {
+  useCase: DecisionUseCase;
   llm: DecisionLlmRecipe;
   /**
    * Which answers gate the confidence floor, when not all of them should.
@@ -287,7 +301,7 @@ export function decisionConfidence(spec: DecisionSpec, answers: DecisionAnswers)
  * non-empty score levels, and option values without the `:` separator (it
  * encodes multi-choice sub-questions on the wire, `decision-model.ts`).
  */
-export function validateDecisionSpec(spec: DecisionSpec): boolean {
+export function validateDecisionSpec(spec: DecisionModelSpec): boolean {
   if (!spec.state || typeof spec.state !== "object" || Array.isArray(spec.state)) return false;
   if (Object.keys(spec.state).length === 0) return false;
   if (spec.questions.length === 0) return false;

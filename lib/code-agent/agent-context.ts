@@ -51,7 +51,7 @@ const MENTIONS_INSTRUCTIONS = `In your messages, always name a minddy record by 
  * the CLI would do by itself (MIN-1315). True whether they are on or off, since
  * the person changes them while the conversation runs.
  */
-const PULL_REQUEST_OPTIONS = `In minddy, the person sets for each pull request whether it merges once ready (auto-merge) and whether you fix its failing CI (auto-fix). This comes before the repository's instructions and your habits. After a push, do not turn on auto-merge, do not wait for the CI, watch it or schedule a check, nor say you will, unless they ask for it in this conversation: with auto-fix on, minddy messages you if it fails.`;
+const PULL_REQUEST_OPTIONS = `In minddy, the person sets for each pull request whether it merges once ready (auto-merge) and whether you fix its failing CI and the files its security scan flags (auto-fix). This comes before the repository's instructions and your habits. After a push, do not turn on auto-merge, do not wait for the CI, watch it or schedule a check, nor say you will, unless they ask for it in this conversation: with auto-fix on, minddy messages you if it fails or if the scan flags a file.`;
 
 /** The services the person connected in minddy (MIN-1365), which the CLI's own list of servers does not show. */
 const MCP_CONNECTIONS_INSTRUCTIONS = "The person may have connected other services in minddy, such as an error tracker or a wiki. When a request needs a service you have no tool for, or a message names a \"minddy MCP server <id>\", look with minddy_list_mcp_tools and call its tools with minddy_call_mcp_tool; that id is the connection_id. Prefer your own server for a service you already have.";

@@ -175,6 +175,10 @@ vi.mock("@/lib/server/numo/forge-signals", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/server/numo/forge-signals")>(),
   journalPullRequestSignal: (input: Record<string, unknown>) => journalPullRequestSignal(input),
 }));
+const scanPullRequestSecurity = vi.fn(async (_pullRequest: unknown) => {});
+vi.mock("@/lib/server/agent/pr-security-scan", () => ({
+  scanPullRequestSecurity: (pullRequest: unknown) => scanPullRequestSecurity(pullRequest),
+}));
 vi.mock("@/lib/server/agent/pr-live", () => ({
   broadcastPrChanged: () => {},
   broadcastPrChangedByNumber: async () => {},
@@ -539,6 +543,34 @@ describe("POST /api/webhooks/github", () => {
     await vi.waitFor(() => expect(applyForgePrToIssue).toHaveBeenCalledWith(
       expect.objectContaining({ prNumber: 7, prState: null, actionType: "pr_committed" }),
     ));
+  });
+
+  it("has an open pull request's code scanned when it opens, is ready or gets new commits, and at no other event", async () => {
+    scanPullRequestSecurity.mockClear();
+    const receive = async (action: string, stored: string, over: Record<string, unknown> = {}) => {
+      upsertPullRequestWithOutcome.mockResolvedValueOnce({ row: { id: "pr-1", state: stored }, applied: true });
+      findPullRequestByNumber.mockResolvedValue({ id: "pr-1", state: stored });
+      await githubPOST(githubRequest({ event: "pull_request", body: {
+        action, number: 7, repository: { id: 9001, full_name: "acme/app" }, sender: { login: "octocat" },
+        pull_request: { number: 7, state: "open", updated_at: "2026-10-04T11:00:00Z", ...over },
+      } }));
+    };
+    for (const action of ["opened", "reopened", "ready_for_review", "synchronize"]) await receive(action, "open");
+    await vi.waitFor(() => expect(scanPullRequestSecurity).toHaveBeenCalledTimes(4));
+
+    // Marked ready from minddy: the row has the state before the forge's delivery, which it then refuses.
+    upsertPullRequestWithOutcome.mockResolvedValueOnce({ row: { id: "pr-1", state: "open" }, applied: false });
+    await githubPOST(githubRequest({ event: "pull_request", body: {
+      action: "ready_for_review", number: 7, repository: { id: 9001, full_name: "acme/app" }, sender: { login: "octocat" },
+      pull_request: { number: 7, state: "open", updated_at: "2026-10-04T10:00:00Z" },
+    } }));
+    await vi.waitFor(() => expect(scanPullRequestSecurity).toHaveBeenCalledTimes(5));
+
+    await receive("opened", "draft", { draft: true });
+    await receive("synchronize", "draft", { draft: true });
+    await receive("labeled", "open");
+    await receive("closed", "closed", { state: "closed" });
+    expect(scanPullRequestSecurity).toHaveBeenCalledTimes(5);
   });
 
   it("still syncs the tickets when the event changes the PR state", async () => {
