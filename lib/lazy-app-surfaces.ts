@@ -29,5 +29,8 @@ export const loadFileViewer = () => import("@/components/file-viewer");
 export const loadKeyboardCheatsheet = () =>
   import("@/components/keyboard-cheatsheet");
 
+export const loadCodeCliUsage = () =>
+  import("@/components/billing/code-cli-usage");
+
 export const loadCodeLaunchDialog = () =>
   import("@/components/code-agent/code-launch-dialog");

@@ -90,6 +90,14 @@ describe("claudeArgs for a teammate's conversation", () => {
   });
 });
 
+describe("claudeArgs for a read", () => {
+  it("runs none of the person's hooks (MIN-1401)", () => {
+    const args = claudeArgs({ mcpAlone: true, noHooks: true });
+    expect(JSON.parse(args[args.indexOf("--settings") + 1])).toMatchObject({ disableAllHooks: true, disableClaudeAiConnectors: true });
+    expect(claudeArgs({ mcpAlone: true }).join(" ")).not.toContain("disableAllHooks");
+  });
+});
+
 describe("claudeArgs with sent files", () => {
   it("lets the CLI read the folder of the files sent to it (MIN-1203)", () => {
     expect(claudeArgs({ filesDir: "/data/s1" }).slice(-2)).toEqual(["--add-dir", "/data/s1"]);
@@ -345,7 +353,7 @@ describe("fast mode", () => {
   it("reads the plan's usage with get_usage", async () => {
     const cli = fakeCli({ get_usage: { rate_limits_available: true } });
     await expect(cli.protocol.usage()).resolves.toEqual({ rate_limits_available: true });
-    expect(cli.requests()).toEqual([{ subtype: "get_usage" }]);
+    expect(cli.requests()).toEqual([{ subtype: "get_usage", skip_behaviors: true }]);
   });
 });
 

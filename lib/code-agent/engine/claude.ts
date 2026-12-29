@@ -75,9 +75,13 @@ async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
   }
 }
 
-/** Without a session to ask, a short-lived CLI reads it: no message is sent, so nothing is used. */
+/**
+ * Without a session to ask, a short-lived CLI reads it: no message is sent, so
+ * nothing is used. The page reads it every minute, so the CLI starts without
+ * the person's MCP servers and hooks.
+ */
 async function readUsage(): Promise<CodeCliUsage | null> {
-  const session = await launch(homedir(), claudeArgs({}), () => {});
+  const session = await launch(homedir(), claudeArgs({ mcpAlone: true, noHooks: true }), () => {}, CLAUDE_ALONE_ENV);
   void session.process.exited.then(() => session.protocol.close());
   try {
     await session.protocol.initialize();
