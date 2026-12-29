@@ -2,7 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 
-import { normalizeDesktopServerOrigin } from "@/lib/desktop/server-origin";
+import { DESKTOP_STABLE_ORIGIN } from "@/lib/desktop/config";
+import { normalizeDesktopServerOrigin, selfHostedServerOrigin } from "@/lib/desktop/server-origin";
 
 const FILE_NAME = "server.json";
 
@@ -10,13 +11,20 @@ function serverFile(): string {
   return path.join(app.getPath("userData"), FILE_NAME);
 }
 
-/** Returns the selected self-hosted origin, or null for minddy Cloud. */
+/**
+ * Returns the selected self-hosted origin, or null for minddy Cloud. A Cloud
+ * address stored by an earlier version reads as Cloud.
+ */
 export function readDesktopServerOrigin(): string | null {
   try {
     const raw: unknown = JSON.parse(readFileSync(serverFile(), "utf8"));
     if (typeof raw !== "object" || raw === null) return null;
     const origin = (raw as { origin?: unknown }).origin;
-    return origin === null ? null : normalizeDesktopServerOrigin(origin, { allowPrivateHttp: true });
+    if (origin === null) return null;
+    return selfHostedServerOrigin(
+      normalizeDesktopServerOrigin(origin, { allowPrivateHttp: true }),
+      DESKTOP_STABLE_ORIGIN,
+    );
   } catch {
     return null;
   }

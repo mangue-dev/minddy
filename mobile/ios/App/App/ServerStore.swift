@@ -38,14 +38,22 @@ enum ServerStore {
     /// configured: the debug override lasts one launch only, so a server equal
     /// to it must be stored, or the next launch from the home screen would
     /// fall back to Cloud.
+    ///
+    /// Cloud's domain without `www.` is Cloud too: it only redirects there, and
+    /// the app would open that redirect in the browser as another site.
     static func storedOrigin(forChosen origin: String, cloud: String) -> String? {
-        origin == cloud ? nil : origin
+        guard let chosen = URL(string: origin) else { return origin }
+        let apex = cloud.replacingOccurrences(of: "://www.", with: "://")
+        return url(chosen, isWithin: cloud) || url(chosen, isWithin: apex) ? nil : origin
     }
 
-    /// The self-hosted server the user entered, validated again on every read.
+    /// The self-hosted server the user entered, validated again on every read:
+    /// a Cloud address stored by an earlier version reads as Cloud.
     static var customOrigin: String? {
         get {
-            UserDefaults.standard.string(forKey: customOriginKey).flatMap(normalize)
+            UserDefaults.standard.string(forKey: customOriginKey)
+                .flatMap(normalize)
+                .flatMap { storedOrigin(forChosen: $0, cloud: configuredCloudOrigin) }
         }
         set {
             if let origin = newValue {
