@@ -50,6 +50,8 @@ vi.mock("@/lib/use-auth-sessions-query", async (importActual) => ({
   authSessionsQueryKey: ["auth-sessions"],
   useAuthSessionsQuery: () => ({ sessions: h.sessions, loading: false, failed: h.sessionsFailed }),
 }));
+// Its own suite covers it.
+vi.mock("@/components/settings/account-access-row", () => ({ AccountAccessRow: () => null }));
 vi.mock("@/lib/use-mfa-status", () => ({
   mfaStatusQueryKey: ["mfa-status"],
   useMfaStatusQuery: () => ({ status: { enabled: h.mfaEnabled, unusedRecoveryCodes: 0 } }),

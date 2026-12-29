@@ -4056,63 +4056,84 @@
     "file": "lib/server/code-sessions/runners.ts",
     "operation": "from",
     "resource": "code_runner_pairings",
-    "line": 52,
+    "line": 42,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/runners.ts",
     "operation": "from",
     "resource": "code_runner_pairings",
-    "line": 55,
+    "line": 60,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/runners.ts",
     "operation": "from",
     "resource": "code_runner_pairings",
-    "line": 87,
+    "line": 92,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/runners.ts",
     "operation": "from",
     "resource": "code_devices",
-    "line": 101,
+    "line": 106,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/runners.ts",
     "operation": "from",
     "resource": "code_runner_credentials",
-    "line": 117,
+    "line": 122,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/runners.ts",
     "operation": "from",
     "resource": "code_runner_pairings",
-    "line": 150,
+    "line": 155,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/runners.ts",
     "operation": "from",
     "resource": "code_runner_credentials",
-    "line": 172,
+    "line": 177,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/runners.ts",
     "operation": "from",
     "resource": "code_runner_credentials",
-    "line": 182,
+    "line": 187,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/runners.ts",
+    "operation": "from",
+    "resource": "code_runner_credentials",
+    "line": 194,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/runners.ts",
+    "operation": "from",
+    "resource": "code_runner_credentials",
+    "line": 210,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/runners.ts",
+    "operation": "from",
+    "resource": "code_devices",
+    "line": 213,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/runners.ts",
     "operation": "from",
     "resource": "code_runner_pairings",
-    "line": 189,
+    "line": 219,
     "storage": false
   },
   {
@@ -4420,35 +4441,35 @@
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 456,
+    "line": 460,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 478,
+    "line": 482,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "categories",
-    "line": 536,
+    "line": 540,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issue_categories",
-    "line": 560,
+    "line": 564,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "rpc",
     "resource": "next_issue_number",
-    "line": 846,
+    "line": 850,
     "storage": false
   },
   {
@@ -4700,7 +4721,7 @@
     "file": "lib/server/embeddings.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 261,
+    "line": 243,
     "storage": false
   },
   {
@@ -6618,7 +6639,7 @@
     "file": "lib/server/feedback/forced-tool-call.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 173,
+    "line": 175,
     "storage": false
   },
   {
@@ -6877,98 +6898,98 @@
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 184,
+    "line": 188,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 207,
+    "line": 211,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 290,
+    "line": 294,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 305,
+    "line": 309,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "rpc",
     "resource": "claim_feedback_posts_for_review",
-    "line": 332,
+    "line": 336,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 393,
+    "line": 397,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "rpc",
     "resource": "claim_feedback_post_for_review",
-    "line": 443,
+    "line": 447,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 487,
+    "line": 491,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "feedback_merge_rejections",
-    "line": 498,
+    "line": 502,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "feedback_merge_rejections",
-    "line": 499,
+    "line": 503,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 514,
+    "line": 518,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 734,
+    "line": 743,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 744,
+    "line": 753,
     "storage": false
   },
   {
     "file": "lib/server/feedback/review.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 846,
+    "line": 855,
     "storage": false
   },
   {
@@ -8556,15 +8577,36 @@
   {
     "file": "lib/server/integrations.ts",
     "operation": "from",
-    "resource": "integrations",
-    "line": 331,
+    "resource": "projects",
+    "line": 311,
     "storage": false
   },
   {
     "file": "lib/server/integrations.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 358,
+    "line": 320,
+    "storage": false
+  },
+  {
+    "file": "lib/server/integrations.ts",
+    "operation": "from",
+    "resource": "integrations",
+    "line": 330,
+    "storage": false
+  },
+  {
+    "file": "lib/server/integrations.ts",
+    "operation": "from",
+    "resource": "integrations",
+    "line": 357,
+    "storage": false
+  },
+  {
+    "file": "lib/server/integrations.ts",
+    "operation": "from",
+    "resource": "integrations",
+    "line": 384,
     "storage": false
   },
   {
@@ -8956,14 +8998,14 @@
     "file": "lib/server/issue-relation-inference.ts",
     "operation": "from",
     "resource": "issue_relation_inferences",
-    "line": 446,
+    "line": 439,
     "storage": false
   },
   {
     "file": "lib/server/issue-relation-inference.ts",
     "operation": "from",
     "resource": "issue_relation_inferences",
-    "line": 451,
+    "line": 444,
     "storage": false
   },
   {
@@ -8977,7 +9019,7 @@
     "file": "lib/server/issue-relation-inference.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 857,
+    "line": 862,
     "storage": false
   },
   {
@@ -11028,7 +11070,28 @@
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
+    "line": 536,
+    "storage": false
+  },
+  {
+    "file": "lib/server/oauth/grants.ts",
+    "operation": "from",
+    "resource": "oauth_grants",
     "line": 546,
+    "storage": false
+  },
+  {
+    "file": "lib/server/oauth/grants.ts",
+    "operation": "from",
+    "resource": "api_keys",
+    "line": 550,
+    "storage": false
+  },
+  {
+    "file": "lib/server/oauth/grants.ts",
+    "operation": "from",
+    "resource": "oauth_grants",
+    "line": 567,
     "storage": false
   },
   {
@@ -12197,14 +12260,14 @@
     "file": "lib/server/push/send.ts",
     "operation": "from",
     "resource": "push_subscriptions",
-    "line": 88,
+    "line": 85,
     "storage": false
   },
   {
     "file": "lib/server/push/send.ts",
     "operation": "from",
     "resource": "push_subscriptions",
-    "line": 99,
+    "line": 96,
     "storage": false
   },
   {
@@ -13261,42 +13324,35 @@
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 183,
+    "line": 184,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 194,
+    "line": 195,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "issue_categories",
-    "line": 270,
+    "line": 271,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 367,
+    "line": 376,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 484,
-    "storage": false
-  },
-  {
-    "file": "lib/server/smart-assign.ts",
-    "operation": "rpc",
-    "resource": "smart_assign_backfill_candidates",
-    "line": 755,
+    "line": 493,
     "storage": false
   },
   {
@@ -13308,65 +13364,72 @@
   },
   {
     "file": "lib/server/smart-assign.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 805,
+    "operation": "rpc",
+    "resource": "smart_assign_backfill_candidates",
+    "line": 775,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 811,
+    "line": 815,
+    "storage": false
+  },
+  {
+    "file": "lib/server/smart-assign.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 821,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 890,
+    "line": 900,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 920,
+    "line": 930,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 954,
+    "line": 964,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1018,
+    "line": 1028,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1045,
+    "line": 1055,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1091,
+    "line": 1101,
     "storage": false
   },
   {
     "file": "lib/server/smart-assign.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1100,
+    "line": 1110,
     "storage": false
   },
   {
@@ -13436,28 +13499,28 @@
     "file": "lib/server/smart-fill.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 154,
+    "line": 155,
     "storage": false
   },
   {
     "file": "lib/server/smart-fill.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 161,
+    "line": 162,
     "storage": false
   },
   {
     "file": "lib/server/smart-fill.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 169,
+    "line": 170,
     "storage": false
   },
   {
     "file": "lib/server/smart-fill.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 178,
+    "line": 179,
     "storage": false
   },
   {

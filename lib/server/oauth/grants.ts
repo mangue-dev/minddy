@@ -531,6 +531,27 @@ export async function revokeMachineGrants({ userId, machineId, clientIds, accoun
   if (keyError) console.error("[oauth/grants] actor key revocation failed:", keyError.message);
 }
 
+/** How many applications hold access to the account, as Connected apps lists them. */
+export async function countGrants(userId: string): Promise<number> {
+  const { count, error } = await getServiceClient().from("oauth_grants")
+    .select("id", { count: "exact", head: true }).eq("user_id", userId).is("revoked_at", null);
+  if (error || count === null) throw new Error("Unable to count the account's grants");
+  return count;
+}
+
+/** Revokes every grant of an account at once, whatever client or machine holds it (MIN-1282). */
+export async function revokeAllGrants(userId: string): Promise<void> {
+  const service = getServiceClient();
+  const revoked = { revoked_at: new Date().toISOString() };
+  const { error } = await service.from("oauth_grants").update(revoked)
+    .eq("user_id", userId).is("revoked_at", null);
+  if (error) throw new Error("Unable to revoke the account's grants");
+  // The grant alone carries the access; its actor key only names who acted.
+  const { error: keyError } = await service.from("api_keys").update(revoked)
+    .eq("user_id", userId).is("revoked_at", null);
+  if (keyError) console.error("[oauth/grants] actor key revocation failed:", keyError.message);
+}
+
 /** Revocation by the owner (settings → Connected applications). */
 export async function revokeGrant({
   userId,

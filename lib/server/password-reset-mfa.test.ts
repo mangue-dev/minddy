@@ -4,6 +4,9 @@ import { NextRequest } from "next/server";
 const updateUser = vi.fn();
 const signOut = vi.fn();
 const liveMfaAbortSignal = vi.fn();
+const countAccountAccess = vi.fn();
+const revokeAccountAccess = vi.fn();
+const expireRunnerPairings = vi.fn();
 let claims: Record<string, unknown> = {};
 
 vi.mock("@supabase/ssr", () => ({
@@ -25,12 +28,22 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
+vi.mock("@/lib/server/account-access", () => ({
+  countAccountAccess: (...args: unknown[]) => countAccountAccess(...args),
+  revokeAccountAccess: (...args: unknown[]) => revokeAccountAccess(...args),
+}));
+vi.mock("@/lib/server/code-sessions/runners", () => ({
+  expireRunnerPairings: (...args: unknown[]) => expireRunnerPairings(...args),
+}));
+
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));
 
 const { POST } = await import("@/app/api/account/password/reset/route");
+const { DELETE, GET } = await import("@/app/api/account/access/route");
 
+const ACCESS = { computers: 1, apps: 2, apiKeys: 0 };
 const VALID_PASSWORD = "Stronger9Password";
 
 function call(body: unknown): Promise<Response> {
@@ -56,6 +69,9 @@ beforeEach(() => {
   signOut.mockResolvedValue({ error: null });
   updateUser.mockReset();
   updateUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
+  countAccountAccess.mockReset().mockResolvedValue(ACCESS);
+  revokeAccountAccess.mockReset().mockResolvedValue(undefined);
+  expireRunnerPairings.mockReset().mockResolvedValue(undefined);
   liveMfaAbortSignal.mockReset();
   liveMfaAbortSignal.mockImplementation(async () => ({
     data: {
@@ -99,7 +115,7 @@ describe("POST /api/account/password/reset", () => {
     const response = await call({ password: VALID_PASSWORD });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true });
+    expect(await response.json()).toEqual({ ok: true, access: ACCESS });
     expect(updateUser).toHaveBeenCalledWith({ password: VALID_PASSWORD });
   });
 
@@ -147,5 +163,54 @@ describe("POST /api/account/password/reset", () => {
     claims.app_metadata = {};
     claims.amr = [{ method: "password", timestamp: Math.floor(Date.now() / 1000) - 60 }];
     expect((await call({ password: VALID_PASSWORD })).status).toBe(200);
+  });
+
+  it("cuts no computer, app or key by itself, only the pairing codes still pending (MIN-1282)", async () => {
+    claims.app_metadata = {};
+    expect((await call({ password: VALID_PASSWORD })).status).toBe(200);
+    expect(expireRunnerPairings).toHaveBeenCalledWith("user-1");
+    expect(revokeAccountAccess).not.toHaveBeenCalled();
+  });
+
+  it("still succeeds when the remaining access cannot be counted", async () => {
+    claims.app_metadata = {};
+    expireRunnerPairings.mockRejectedValue(new Error("down"));
+    countAccountAccess.mockRejectedValue(new Error("down"));
+    const response = await call({ password: VALID_PASSWORD });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, access: null });
+  });
+});
+
+describe("/api/account/access", () => {
+  const disconnect = () => DELETE(
+    new NextRequest("https://www.minddy.app/api/account/access", { method: "DELETE" })
+  ) as unknown as Promise<Response>;
+
+  it("counts the caller's access, behind the second factor too", async () => {
+    const read = () => GET(new NextRequest("https://www.minddy.app/api/account/access")) as unknown as Promise<Response>;
+    expect((await read()).status).toBe(403);
+    claims.app_metadata = {};
+    expect(await (await read()).json()).toEqual({ access: ACCESS });
+    expect(countAccountAccess).toHaveBeenCalledWith("user-1");
+    countAccountAccess.mockRejectedValue(new Error("down"));
+    expect((await read()).status).toBe(500);
+  });
+
+  it("cuts the caller's access", async () => {
+    claims.app_metadata = {};
+    expect((await disconnect()).status).toBe(200);
+    expect(revokeAccountAccess).toHaveBeenCalledWith("user-1");
+  });
+
+  it("refuses a session that still owes its second factor", async () => {
+    expect((await disconnect()).status).toBe(403);
+    expect(revokeAccountAccess).not.toHaveBeenCalled();
+  });
+
+  it("reports a failure, so that the page can try again", async () => {
+    claims.app_metadata = {};
+    revokeAccountAccess.mockRejectedValue(new AggregateError([new Error("down")]));
+    expect((await disconnect()).status).toBe(500);
   });
 });

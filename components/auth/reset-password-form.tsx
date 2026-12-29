@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Unlink04Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
@@ -17,7 +19,9 @@ import {
   useInDesktopApp,
   AUTH_SUBMIT_CLASS,
 } from "@/components/auth/auth-chrome";
+import { hasAccountAccess, type AccountAccess } from "@/lib/account-access";
 import { useAuth } from "@/lib/auth-context";
+import { useAccountAccessList, useDisconnectAccountAccess } from "@/lib/use-account-access";
 import { useAnalytics } from "@/lib/use-analytics";
 import { errorReason } from "@/lib/analytics-sanitize";
 import { authErrorMessage } from "@/lib/auth-errors";
@@ -39,9 +43,15 @@ const AFTER_RESET = "/home";
  * `aal1` session: without this step, a compromised mailbox would be enough to
  * take over an account protected by MFA. This uses the same challenge and
  * recovery-code escape hatch as sign-in.
+ *
+ * Computers, connected apps and API keys keep their access after the change
+ * (MIN-1282). When there are any, a confirmation offers to disconnect them
+ * before we leave the page.
  */
 export function ResetPasswordForm() {
   const t = useTranslations("Auth");
+  const listAccess = useAccountAccessList();
+  const disconnect = useDisconnectAccountAccess();
   const router = useRouter();
   const { user, loading, needsMfaChallenge, refreshUser } = useAuth();
   const { track } = useAnalytics();
@@ -51,6 +61,8 @@ export function ResetPasswordForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** What to offer to disconnect once the password changed; `access` is null when it could not be counted. */
+  const [offer, setOffer] = useState<{ access: AccountAccess | null } | null>(null);
 
   /**
    * `unknown` means the MFA state has not been resolved yet, so neither the
@@ -107,10 +119,16 @@ export function ResetPasswordForm() {
         throw resetError;
       }
       track("password_reset_completed", {});
-      toast.success(t("resetDone"));
       // The form stays disabled while the navigation runs: the password is
       // already changed, so nothing on this screen may be submitted again.
-      router.replace(AFTER_RESET);
+      const access = (result as { access?: AccountAccess | null }).access ?? null;
+      if (access && !hasAccountAccess(access)) {
+        toast.success(t("resetDone"));
+        router.replace(AFTER_RESET);
+      } else {
+        // The dialog says the password changed: on a phone, a toast would cover its buttons.
+        setOffer({ access });
+      }
     } catch (err) {
       // Keep the raw refusal in the console. Expected cases include
       // `weak_password` (the server-side HIBP check) and `same_password`.
@@ -120,6 +138,15 @@ export function ResetPasswordForm() {
       setBusy(false);
     }
   };
+
+  const disconnectAll = async () => {
+    // After a failure the dialog stays open, to try again.
+    if (!(await disconnect())) return;
+    setOffer(null);
+    router.replace(AFTER_RESET);
+  };
+
+  const connected = offer?.access ? listAccess(offer.access) : null;
 
   if (loading || mfaStep === "unknown") {
     return (
@@ -226,6 +253,24 @@ export function ResetPasswordForm() {
           </Button>
         </form>
       </div>
+
+      <ConfirmDeleteDialog
+        icon={Unlink04Icon}
+        open={offer !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setOffer(null);
+          router.replace(AFTER_RESET);
+        }}
+        title={t("resetAccessTitle")}
+        description={connected
+          ? t("resetAccessBody", { list: connected })
+          : t("resetAccessBodyUncounted")}
+        confirmLabel={t("resetAccessConfirm")}
+        cancelLabel={t("resetAccessKeep")}
+        closeOnConfirm={false}
+        onConfirm={disconnectAll}
+      />
     </AuthColumn>
   );
 }
