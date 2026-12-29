@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ClientRect, DroppableContainer } from "@dnd-kit/core";
-import { BOARD_MOUSE_ACTIVATION_DISTANCE, boardCollision } from "./board-dnd";
+import { boardCollision } from "./board-dnd";
+import { DRAG_ACTIVATION_DISTANCE } from "./drag-feel";
 
 function rect(
   left: number,
@@ -103,8 +104,8 @@ describe("board pointer collision", () => {
   });
 
   it("resists a few pixels before a card drag starts", () => {
-    expect(BOARD_MOUSE_ACTIVATION_DISTANCE).toBeGreaterThanOrEqual(3);
-    expect(BOARD_MOUSE_ACTIVATION_DISTANCE).toBeLessThanOrEqual(5);
+    expect(DRAG_ACTIVATION_DISTANCE).toBeGreaterThanOrEqual(3);
+    expect(DRAG_ACTIVATION_DISTANCE).toBeLessThanOrEqual(5);
   });
 });
 

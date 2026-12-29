@@ -114,7 +114,7 @@ import { countLabel } from "@/components/nav-badge";
 import { DndContext, MouseSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { DRAG_ACTIVATION_DISTANCE, VERTICAL_DRAG } from "@/lib/drag-feel";
+import { DRAG_SENSOR_OPTIONS, VERTICAL_DRAG } from "@/lib/drag-feel";
 import { useDragAnnouncements, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import { DragCursor } from "@/components/drag-cursor";
 
@@ -392,9 +392,6 @@ export function SidebarRows({ sections, renderItem }: { sections: AppNavSection[
 /** Announced on a movable row, as the tabs announce Alt+Shift+Left/Right. */
 const REORDER_SHORTCUTS = "Alt+Shift+ArrowUp Alt+Shift+ArrowDown";
 
-/** Module-level, so the sensors keep their identity across renders. */
-const SIDEBAR_MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE } };
-
 /**
  * The drag context of a section's movable rows (MIN-968). Mouse only, like
  * the app tabs: on a phone, a finger on the list scrolls it.
@@ -404,7 +401,7 @@ function ReorderableSidebarList({ items, reorder, children }: {
   reorder: AppNavReorder;
   children: ReactNode;
 }) {
-  const sensors = useSensors(useSensor(MouseSensor, SIDEBAR_MOUSE_SENSOR_OPTIONS));
+  const sensors = useSensors(useSensor(MouseSensor, DRAG_SENSOR_OPTIONS));
   const announcements = useDragAnnouncements((id) => items.find((item) => item.key === id)?.label);
   const accessibility = useMemo(
     () => ({ announcements, screenReaderInstructions: { draggable: reorder.instructions }, container: dragAnnouncementHost() }),
