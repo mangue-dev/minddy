@@ -57,6 +57,13 @@ export async function fetchIssueCodeSessions(issueId: string): Promise<CodeSessi
     await fetchClientRead(`/api/code-sessions?${query}`))).sessions;
 }
 
+/** The sessions that worked on a pull request, among those the caller may read. */
+export async function fetchPullRequestCodeSessions(pullRequestId: string): Promise<CodeSession[]> {
+  const query = new URLSearchParams({ pullRequestId });
+  return (await parseJson<{ sessions: CodeSession[] }>(
+    await fetchClientRead(`/api/code-sessions?${query}`))).sessions;
+}
+
 /** The caller's own pull request and free sessions, across projects. */
 export async function fetchMyCodeSessions(): Promise<CodeSession[]> {
   return (await parseJson<{ sessions: CodeSession[] }>(

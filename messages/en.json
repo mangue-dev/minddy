@@ -4072,6 +4072,8 @@
     "fullAccessConfirmAction": "Turn on full access",
     "permissionModeNextTurn": "Applies once the agent finishes this turn",
     "pullRequest": "Pull request",
+    "agentConversations": "Agent conversations",
+    "watchesPullRequest": "Watching this pull request",
     "autoFix": "Auto-fix",
     "autoFixFailed": "Couldn't change auto-fix. Try again.",
     "autoFixFork": "Auto-fix isn't available for a pull request from a fork.",

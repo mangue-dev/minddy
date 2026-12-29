@@ -4072,6 +4072,8 @@
     "fullAccessConfirmAction": "Activar el acceso total",
     "permissionModeNextTurn": "Se aplica cuando el agente termine este turno",
     "pullRequest": "Pull request",
+    "agentConversations": "Conversaciones de agente",
+    "watchesPullRequest": "Vigila esta pull request",
     "autoFix": "Corrección automática",
     "autoFixFailed": "No se pudo cambiar la corrección automática. Inténtalo de nuevo.",
     "autoFixFork": "La corrección automática no está disponible para una pull request de un fork.",

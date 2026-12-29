@@ -481,7 +481,8 @@ async function projectCodeSessionRows(actorId: string, scope: ProjectCodeSession
 
 /**
  * Sessions of an issue, with those of the pull requests linked to it, except
- * the ones their owner took off it (MIN-1355); all
+ * the ones their owner took off it (MIN-1355); those that hold a pull
+ * request, whether or not they lead with it (MIN-1318); all
  * the caller's own sessions across projects (the assistant's history); their
  * side chats of one conversation, which the others leave out; or the sessions
  * stored as working on one of the caller's computers, teammates'
@@ -497,7 +498,7 @@ export async function listCodeSessions(actorId: string,
   const client = service();
   let query = client.from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null);
   // A side chat shows in the panel of its main conversation alone (MIN-1279), a routine's run in its history (MIN-1362).
-  if ("issueId" in scope || "mine" in scope) query = query.is("side_chat_of", null).is("routine_id", null);
+  if ("issueId" in scope || "pullRequestId" in scope || "mine" in scope) query = query.is("side_chat_of", null).is("routine_id", null);
   if ("issueId" in scope) {
     const { data: links, error: linkError } = await client.from("pull_request_issues")
       .select("pull_request_id").eq("issue_id", scope.issueId);
@@ -507,6 +508,15 @@ export async function listCodeSessions(actorId: string,
       ? query.or(`issue_id.eq.${scope.issueId},pull_request_id.in.(${pullRequestIds.join(",")})`)
       : query.eq("issue_id", scope.issueId);
     query = query.not("unlinked_issue_ids", "cs", `{${scope.issueId}}`);
+  } else if ("pullRequestId" in scope) {
+    const { data: links, error: linkError } = await client.from("code_session_pull_requests")
+      .select("session_id").eq("pull_request_id", scope.pullRequestId)
+      .order("created_at", { ascending: false }).limit(CODE_SESSION_LIST_LIMIT);
+    if (linkError) throw new Error("Unable to read the pull request's sessions");
+    const sessionIds = (links ?? []).map((link) => link.session_id as string);
+    query = sessionIds.length
+      ? query.or(`pull_request_id.eq.${scope.pullRequestId},id.in.(${sessionIds.join(",")})`)
+      : query.eq("pull_request_id", scope.pullRequestId);
   } else if ("workingOn" in scope) {
     query = query.eq("device_user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
   } else if ("sideChatsOf" in scope) {
@@ -522,7 +532,7 @@ export async function listCodeSessions(actorId: string,
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
   const readable = await accessibleProjectIds(actorId, projectsOf(rows));
   const shown = rows.filter((row) => row.project_id ? readable.has(row.project_id) : row.user_id === actorId);
-  return toViews("issueId" in scope ? await ownOrSharedCodeSessions(actorId, shown) : shown, actorId);
+  return toViews("issueId" in scope || "pullRequestId" in scope ? await ownOrSharedCodeSessions(actorId, shown) : shown, actorId);
 }
 
 /**

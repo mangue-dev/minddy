@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { CODE_AGENT_CLIS, type CodeAgentCli } from "./capabilities";
 import type { CodeEvent } from "./events";
-import type { PullRequestState } from "../pull-request-contract";
+import { isTerminalPrState, type PullRequestState } from "../pull-request-contract";
 
 /**
  * A code agent session as the API returns it (MIN-1132), and the inputs the
@@ -77,6 +77,12 @@ export interface CodeSessionPullRequest {
   branch: string | null;
   /** Whether the conversation's agent fixes its CI by itself. */
   autoFix: CodeAutoFix;
+}
+
+/** Whether the conversation's agent will fix the CI of this pull request: auto-fix is on, and it is still open. */
+export function watchesPullRequest(session: Pick<CodeSession, "pullRequests">, pullRequestId: string): boolean {
+  const held = session.pullRequests.find(({ id }) => id === pullRequestId);
+  return held?.autoFix === "on" && !isTerminalPrState(held.state);
 }
 
 /** The conversation a side chat was opened beside (MIN-1279). */
@@ -249,13 +255,14 @@ export const CODE_RECORDED_FIELDS = ["status", "nativeSessionId", "cliVersion", 
   readonly (keyof UpdateCodeSessionInput)[];
 
 /**
- * Which sessions a list returns: an issue's (with its pull requests'), the
- * caller's own outside issues, or the caller's own that a computer left
- * running or waiting; or the caller's side chats of a conversation, which the
- * first two leave out (MIN-1279).
+ * Which sessions a list returns: an issue's (with its pull requests'), those
+ * that worked on a pull request (MIN-1318), the caller's own outside issues,
+ * or the caller's own that a computer left running or waiting; or the caller's
+ * side chats of a conversation, which the first three leave out (MIN-1279).
  */
 export const listCodeSessionsSchema = z.union([
   z.object({ issueId: z.uuid() }).strict(),
+  z.object({ pullRequestId: z.uuid() }).strict(),
   z.object({ mine: z.literal(true) }).strict(),
   z.object({ workingOn: z.uuid() }).strict(),
   z.object({ sideChatsOf: z.uuid() }).strict(),
