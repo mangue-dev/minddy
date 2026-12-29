@@ -36,6 +36,8 @@ export function claudeArgs(options: {
   instructions?: string | null;
   /** Loads none of the person's MCP servers: minddy's, added at run time, is the only one (MIN-1215). */
   mcpAlone?: boolean;
+  /** Runs none of the person's hooks: a session opened only to read something from the CLI. */
+  noHooks?: boolean;
 }): string[] {
   return [
     "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
@@ -45,8 +47,9 @@ export function claudeArgs(options: {
     ...(options.resumeId ? [`--resume=${options.resumeId}`] : options.forkId ? [`--resume=${options.forkId}`, "--fork-session"] : []),
     ...(options.model ? ["--model", options.model] : []),
     ...(options.effort ? ["--effort", options.effort] : []),
-    ...(options.fast || options.mcpAlone ? ["--settings", JSON.stringify({
-      ...(options.fast ? { fastMode: true } : {}), ...(options.mcpAlone ? ALONE_SETTINGS : {}) })] : []),
+    ...(options.fast || options.mcpAlone || options.noHooks ? ["--settings", JSON.stringify({
+      ...(options.fast ? { fastMode: true } : {}), ...(options.mcpAlone ? ALONE_SETTINGS : {}),
+      ...(options.noHooks ? { disableAllHooks: true } : {}) })] : []),
     ...(options.filesDir ? ["--add-dir", options.filesDir] : []),
     ...(options.instructions ? ["--append-system-prompt", options.instructions] : []),
     ...(options.mcpAlone ? ["--strict-mcp-config", "--mcp-config", JSON.stringify({ mcpServers: {} })] : []),
@@ -154,9 +157,13 @@ export class ClaudeProtocol {
     return { capabilities: claudeCapabilities(init), version };
   }
 
-  /** How much of the person's plan is used (`get_usage`): what Claude Code's own `/usage` shows. */
+  /**
+   * How much of the person's plan is used (`get_usage`): what Claude Code's own
+   * `/usage` shows, without its analysis of the transcripts on the computer,
+   * which takes seconds of processor time (MIN-1401).
+   */
   usage(): Promise<Json> {
-    return this.request({ subtype: "get_usage" });
+    return this.request({ subtype: "get_usage", skip_behaviors: true });
   }
 
   /**

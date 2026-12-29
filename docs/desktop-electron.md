@@ -635,10 +635,15 @@ how much of their plan the signed-in CLIs have used
 ([code-cli-usage.tsx](../components/billing/code-cli-usage.tsx),
 [usage.ts](../lib/code-agent/usage.ts)). The main process starts a CLI
 without sending it a message and asks: Claude Code's `get_usage` control
-request, Codex's `account/rateLimits/read`. A read is reused for 20 seconds
-and dropped when a turn of that CLI ends; the page reads again every minute
-while a view is open and after each `turn_finished`. Percentages and reset
-times only: the money fields both CLIs return stay in the main process. An
+request, Codex's `account/rateLimits/read`. Claude Code starts without the
+person's MCP servers and hooks, and `skip_behaviors` leaves out its analysis of
+the local transcripts, which takes seconds. A read is reused for 20 seconds and
+dropped when a turn of that CLI ends. The usage indicator keeps the plans
+current whether or not a view is open: from the page's first idle moment, it
+reads them every minute while the window is visible, when the window shows
+again and after each `turn_finished`, so the popover opens without a read. A
+failed read keeps the last figures for 15 minutes. Percentages and reset times
+only: the money fields both CLIs return stay in the main process. An
 account without a plan (an API key) shows nothing, and OpenCode has no plan
 to read. Whether the section shows, and which agents it hides, is a
 preference of the computer (`minddy-code-cli-usage` in `localStorage`).

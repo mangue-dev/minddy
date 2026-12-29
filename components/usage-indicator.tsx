@@ -5,8 +5,7 @@ import {
   DashboardSpeedIcon,
   LoaderCircleIcon,
 } from "@hugeicons/core-free-icons";
-import { useCallback, useState } from "react";
-import dynamic from "next/dynamic";
+import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/app-link";
 import { useTranslations } from "next-intl";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -23,18 +22,28 @@ import { createCheckoutApi, createPortalApi } from "@/lib/billing-api";
 import { usePurchasesHidden } from "@/lib/native-app";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { SIDEBAR_COMPACT_CONTROL_CLASS } from "@/lib/sidebar-control-styles";
+import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { afterFirstContentIdle } from "@/lib/first-content";
+import { loadCodeCliUsage } from "@/lib/lazy-app-surfaces";
+import { lazySurface } from "@/lib/lazy-surface";
 
 import {
   UsageBudgetSummary,
   UsageSegmentBreakdown,
 } from "@/components/billing/usage-budget";
 
-// The coding agents' plans only show in the desktop app, once the popover is
-// open: their logos and bars stay out of every page's first load.
-const CodeCliUsagePopoverList = dynamic(
-  () => import("@/components/billing/code-cli-usage").then((module) => module.CodeCliUsagePopoverList),
-  { ssr: false },
-);
+// The coding agents' plans only show in the desktop app: their logos and bars
+// stay out of every page's first load. The reader brings their code once the
+// page is idle, so the popover opens with them.
+const CodeCliUsagePopoverList = lazySurface(loadCodeCliUsage, (module) => module.CodeCliUsagePopoverList);
+const CodeCliUsageReader = lazySurface(loadCodeCliUsage, (module) => module.CodeCliUsageReader);
+
+/** Reads the coding agents' plans in the background, from the page's first idle moment. */
+function CodeCliUsageBackground() {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => afterFirstContentIdle(() => setIdle(true), 5_000, 2_500), []);
+  return idle ? <CodeCliUsageReader /> : null;
+}
 
 const PLAN_LABEL_KEYS: Record<
   BillingPlanId,
@@ -65,6 +74,7 @@ export function UsageIndicator({
   } = useBillingSummary();
   const [open, setOpen] = useState(false);
   const mobile = useMobileLayout() === true;
+  const readsCodeAgents = Boolean(useCodeBridge()?.usage);
   const sidebar = variant === "sidebar";
   const rail = variant === "rail";
   const handleOpenChange = (nextOpen: boolean) => {
@@ -93,6 +103,7 @@ export function UsageIndicator({
 
   return (
     <ResponsivePopover open={open} onOpenChange={handleOpenChange}>
+      {readsCodeAgents ? <CodeCliUsageBackground /> : null}
       <AppTooltip label={tooltip} side={rail ? "right" : undefined}>
         <ResponsivePopoverTrigger asChild>
           {rail ? (
@@ -167,7 +178,7 @@ export function UsageIndicator({
       >
         <MobileSheetScrollArea>
           <UsageBreakdownBody compact touch={mobile} />
-          <CodeCliUsagePopoverList open={open} />
+          {readsCodeAgents ? <CodeCliUsagePopoverList /> : null}
         </MobileSheetScrollArea>
         <UsageFooter onNavigate={() => handleOpenChange(false)} />
       </ResponsivePopoverContent>

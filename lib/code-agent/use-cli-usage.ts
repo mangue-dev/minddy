@@ -19,8 +19,14 @@ export interface CodeUsagePreferences {
 
 const KEY = "minddy-code-cli-usage";
 const DEFAULTS: CodeUsagePreferences = { shown: true, hidden: [] };
-/** While a usage view is open, the plans are read again this often; a finished turn reads them at once. */
+/**
+ * The plans are read again this often while the window is visible, whether a
+ * usage view is open or not: one that opens shows them at once and starts no
+ * read of its own (MIN-1401). A finished turn reads them right away.
+ */
 const REFRESH_MS = 60_000;
+/** A plan that can no longer be read stays shown this long: one failed read does not blank it. */
+const KEEP_MS = 15 * 60_000;
 
 const watchers = new Set<() => void>();
 let cached: { raw: string | null; value: CodeUsagePreferences } | null = null;
@@ -84,11 +90,13 @@ const usageKey = (cli: CodeAgentCli) => ["code-cli-usage", cli] as const;
 
 /**
  * The CLIs signed in on this computer whose plan reports a usage, with it.
- * `live` reads them again while the view is open; every view reads them
- * again when a code session's turn ends. Empty on the web.
+ * Every view keeps them current, and they share their reads. Empty on the web.
  */
-export function useCodeCliUsage({ live }: { live: boolean }): {
-  /** The CLIs that can report a plan, hidden or not, for the settings. */
+export function useCodeCliUsage({ includeHidden = false }: {
+  /** Also reads the agents the person hid, which only the settings list. */
+  includeHidden?: boolean;
+} = {}): {
+  /** The CLIs that can report a plan: with `includeHidden`, the hidden ones too. */
   available: CodeAgentCli[];
   /** The plans to show: none when the person turned the section off. */
   usages: CodeCliUsage[];
@@ -99,17 +107,28 @@ export function useCodeCliUsage({ live }: { live: boolean }): {
   const queryClient = useQueryClient();
   const readable = bridge?.usage ? bridge : null;
   const connected = useMemo(
-    () => (statuses ?? []).filter((status) => status.installed && status.signedIn !== false).map((status) => status.cli),
-    [statuses],
+    () => (statuses ?? [])
+      .filter((status) => status.installed && status.signedIn !== false
+        && (includeHidden || !preferences.hidden.includes(status.cli)))
+      .map((status) => status.cli),
+    [statuses, includeHidden, preferences.hidden],
   );
   const results = useQueries({
     queries: connected.map((cli) => ({
       queryKey: usageKey(cli),
-      queryFn: () => readable!.usage!(cli),
+      queryFn: async () => {
+        const usage = await readable!.usage!(cli);
+        const last = queryClient.getQueryState<CodeCliUsage | null>(usageKey(cli));
+        // The desktop answers null for a failed read as for an account without
+        // a plan. An error keeps the last reading.
+        if (!usage && last?.data && Date.now() - last.dataUpdatedAt < KEEP_MS) throw new Error("The plan could not be read.");
+        return usage;
+      },
       enabled: readable !== null && preferences.shown,
-      staleTime: 20_000,
-      refetchInterval: live ? REFRESH_MS : (false as const),
+      staleTime: REFRESH_MS,
+      refetchInterval: REFRESH_MS,
       refetchOnWindowFocus: true,
+      retry: false,
     })),
   });
 

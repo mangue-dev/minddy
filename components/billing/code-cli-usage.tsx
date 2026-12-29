@@ -78,11 +78,17 @@ function AgentUsage({ usage }: { usage: CodeCliUsage }) {
 }
 
 /**
- * The usage popover's share: each connected agent's plan, read again while
- * the popover is open. Nothing when there is none to show.
+ * Keeps the plans current while no usage view is open, so that the popover
+ * opens on them (MIN-1401). Renders nothing.
  */
-export function CodeCliUsagePopoverList({ open }: { open: boolean }) {
-  const { usages } = useCodeCliUsage({ live: open });
+export function CodeCliUsageReader() {
+  useCodeCliUsage();
+  return null;
+}
+
+/** The usage popover's share: each connected agent's plan. Nothing when there is none to show. */
+export function CodeCliUsagePopoverList() {
+  const { usages } = useCodeCliUsage();
   if (usages.length === 0) return null;
   return (
     <div className="space-y-4 border-t border-border px-3 py-3">
@@ -104,7 +110,7 @@ export function CodeCliUsageSection() {
   const t = useTranslations("Billing");
   const bridge = useCodeBridge();
   const preferences = useCodeUsagePreferences();
-  const { available, usages, loading } = useCodeCliUsage({ live: true });
+  const { available, usages, loading } = useCodeCliUsage({ includeHidden: true });
   if (!bridge?.usage) return null;
 
   const toggleAgent = (cli: CodeAgentCli, shown: boolean) => writeCodeUsagePreferences({

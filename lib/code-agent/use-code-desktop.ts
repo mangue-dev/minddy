@@ -37,6 +37,8 @@ export function useCodeBridge(): DesktopCodeBridge | null {
  * again shows it at once and reads it again behind.
  */
 let lastStatuses: CodeCliStatus[] | null = null;
+/** Every view follows the CLIs another one found: one installed or signed in while the app is open. */
+const statusWatchers = new Set<(statuses: CodeCliStatus[]) => void>();
 const lastRepos = new Map<string, CodeRepoState | null>();
 const lastCapabilities = rememberedCodeCapabilities();
 const pendingCapabilities = new Map<string, Promise<CodeAgentCapabilities | null>>();
@@ -55,12 +57,19 @@ export function useCodeClis(): {
     if (!bridge) return;
     setChecking(true);
     try {
-      lastStatuses = await bridge.clis({ refresh });
-      setStatuses(lastStatuses);
+      const found = await bridge.clis({ refresh });
+      lastStatuses = found;
+      setStatuses(found);
+      for (const watcher of statusWatchers) watcher(found);
     } finally {
       setChecking(false);
     }
   }, [bridge]);
+
+  useEffect(() => {
+    statusWatchers.add(setStatuses);
+    return () => void statusWatchers.delete(setStatuses);
+  }, []);
 
   useEffect(() => {
     void load(false);
