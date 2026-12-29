@@ -7,6 +7,7 @@ import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeEventMessage } from "./desktop";
 import type { GitFileStat } from "./git-changes";
 import type { CodeDiffEntry } from "./turn-diff";
+import type { CodeTurnClaims } from "./worked-branches";
 
 const SESSION = "aaaaaaaa-0000-4000-8000-000000000001";
 const PROJECT = "bbbbbbbb-0000-4000-8000-000000000001";
@@ -1076,7 +1077,7 @@ describe("code session manager", () => {
       const events = (delivered: CodeEventMessage[]) => delivered.flatMap((message) => message.events)
         .flatMap((event) => (event.type === "branch" ? [{ branch: event.branch, worked: event.worked }] : []));
       function working() {
-        const worked = vi.fn(async (_cwd: string, _since: Date, _owns: (worktree: string) => boolean): Promise<string[]> => []);
+        const worked = vi.fn(async (_cwd: string, _since: Date, _claims: CodeTurnClaims): Promise<string[]> => []);
         const now = vi.fn(() => new Date("2026-12-17T10:00:00.000Z"));
         const git = { head: vi.fn(async () => at("main")), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []), worked };
         return { worked, now, git, ...setup({ now, git }) };
@@ -1107,8 +1108,8 @@ describe("code session manager", () => {
         emit({ type: "tool_started", toolId: "c1", name: "Bash", tool: { kind: "command", command: "git worktree add ../fix" } });
         emit({ type: "turn_finished", turnId: "t1", reason: "done" });
         await settled();
-        const owns = worked.mock.calls[0][2];
-        expect([owns("/fix"), owns("/other"), owns("/repo")]).toEqual([true, false, true]);
+        const { folder, worktree } = worked.mock.calls[0][2];
+        expect([folder, worktree("/fix"), worktree("/other"), worktree("/repo")]).toEqual([true, true, false, true]);
         expect(manager.inUse("/fix")).toBe(false);
       });
 
@@ -1132,17 +1133,31 @@ describe("code session manager", () => {
         ]);
       });
 
-      it("attributes nothing while another conversation works in the same folder", async () => {
+      it("claims only what its own commands made or named while another conversation works in the same folder (MIN-1402)", async () => {
         const { start, manager, options, worked } = working();
         await start();
         const { emit } = options();
         await manager.start({ sessionId: OTHER_SESSION, projectId: PROJECT, cli: "claude", model: null, effort: null,
           resumeId: null, nextSeq: 0, workspace: null });
-        options().emit({ type: "turn_started", turnId: "other" });
+        const other = options().emit;
+        const run = (send: typeof emit, toolId: string, command: string) =>
+          send({ type: "tool_started", toolId, name: "Bash", tool: { kind: "command", command } });
+        other({ type: "turn_started", turnId: "other" });
+        run(other, "o1", "git switch -c theirs");
         emit({ type: "turn_started", turnId: "t1" });
+        run(emit, "c1", "git worktree add -b mine /tmp/mine && git log theirs");
+        run(other, "o2", "ls /tmp/mine; git log mine");
+        other({ type: "turn_finished", turnId: "other", reason: "done" });
+        // Its next turn no longer names what the last one did, which ran during this one all the same.
+        other({ type: "turn_started", turnId: "other-2" });
         emit({ type: "turn_finished", turnId: "t1", reason: "done" });
         await settled();
-        expect(worked).not.toHaveBeenCalled();
+        const [theirs, mine] = worked.mock.calls.map(([, , claims]) => ({
+          folder: claims.folder, repo: claims.worktree("/repo"), worktree: claims.worktree("/tmp/mine"),
+          branches: ["mine", "theirs"].filter((branch) => claims.branch(branch)),
+        }));
+        expect(theirs).toEqual({ folder: false, repo: false, worktree: false, branches: ["theirs"] });
+        expect(mine).toEqual({ folder: false, repo: false, worktree: true, branches: ["mine"] });
       });
 
       it("leaves a branch switched to meanwhile to the conversation whose commands name it (MIN-1363)", async () => {
@@ -1183,8 +1198,8 @@ describe("code session manager", () => {
         await turn(options().emit, "2026-12-17T10:05:00.000Z");
         emit({ type: "subagent_finished", subagentId: "a", status: "done" });
         await turn(emit, "2026-12-17T10:10:00.000Z");
-        expect(worked.mock.calls.map(([, since]) => since.toISOString())).toEqual([
-          "2026-12-17T10:00:00.000Z", "2026-12-17T10:10:00.000Z",
+        expect(worked.mock.calls.map(([, since, { folder }]) => [since.toISOString(), folder])).toEqual([
+          ["2026-12-17T10:00:00.000Z", true], ["2026-12-17T10:05:00.000Z", false], ["2026-12-17T10:10:00.000Z", true],
         ]);
       });
     });

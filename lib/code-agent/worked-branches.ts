@@ -83,6 +83,23 @@ export function branchesOfReflog(entries: readonly HeadReflogEntry[], branch: st
   return { worked: [...worked], visited: [...visited].filter((name) => !worked.has(name)) };
 }
 
+/**
+ * When a branch last got a commit of its own, from its own reflog
+ * (`refs/heads/x`), newest first; null when it got none. That reflog is the
+ * repository's: it stays when the worktree the commit was made in is removed.
+ */
+export function branchCommittedAt(entries: readonly HeadReflogEntry[]): number | null {
+  return entries.find(({ message }) => COMMIT.test(message))?.at ?? null;
+}
+
+/** What one turn may call its own of what was written in the repository while it ran. */
+export interface CodeTurnClaims {
+  /** Its working folder: false when another conversation worked there meanwhile. */
+  folder: boolean;
+  worktree(path: string): boolean;
+  branch(name: string): boolean;
+}
+
 /** Characters of a turn's commands and edited paths kept to recognize the worktrees it worked in. */
 const TRACES_MAX_CHARS = 1_000_000;
 
@@ -92,19 +109,19 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const MINDDY_WORKTREE = /\/\.minddy\/worktrees\/[^/]+$/;
 
 /**
- * What a turn's tools named, to recognize the other worktrees its agent
- * worked in: another conversation's, or the person's, are not its own.
+ * What a turn's tools named, to recognize the other worktrees and the branches
+ * its agent worked in: another conversation's, or the person's, are not its own.
  */
 export class CodeWorktreeTraces {
   private readonly texts: string[] = [];
   private size = 0;
 
-  /** `made`: the worktrees the agent made, its own for the whole conversation. */
-  constructor(private readonly made: Set<string> = new Set()) {}
+  /** `made` and `started`: the worktrees and branches the agent made, its own for the whole conversation. */
+  constructor(private readonly made: Set<string> = new Set(), private readonly started: Set<string> = new Set()) {}
 
   /** The traces of the next turn. */
   next(): CodeWorktreeTraces {
-    return new CodeWorktreeTraces(this.made);
+    return new CodeWorktreeTraces(this.made, this.started);
   }
 
   add(...texts: ReadonlyArray<string | undefined>): void {
@@ -116,8 +133,36 @@ export class CodeWorktreeTraces {
   }
 
   names(branch: string): boolean {
+    // Every branch of the repository may be asked for: most are nowhere in the commands.
+    if (!this.texts.some((text) => text.includes(branch))) return false;
     // The branch itself, rather than a path that ends like it.
     return this.match(`(?:^|[\\s"'=:(]|origin/|refs/heads/)${escaped(branch)}(?:$|[\\s"';:&|)])`);
+  }
+
+  /** Whether the agent made this branch: `git switch -c`, `git checkout -b` or `git worktree add -b`. */
+  private starts(branch: string): boolean {
+    if (this.started.has(branch)) return true;
+    if (!this.names(branch) ||
+      !this.match(`\\b(?:switch|checkout|worktree\\s+add)\\b[^\\n;&|]*\\s(?:-[bBcC]|--(?:force-)?create|--orphan)[\\s=]+["']?${escaped(branch)}(?:$|[\\s"';&|)])`)) {
+      return false;
+    }
+    this.started.add(branch);
+    return true;
+  }
+
+  /**
+   * Whether a branch is this turn's rather than that of one of `others`, the
+   * turns that ran meanwhile: its agent made it, or is the only one to name it.
+   */
+  claimsBranch(branch: string, others: Iterable<CodeWorktreeTraces>): boolean {
+    if (this.starts(branch)) return true;
+    return this.names(branch) && ![...others].some((other) => other.starts(branch) || other.names(branch));
+  }
+
+  /** The same for a worktree. */
+  claimsWorktree(folder: string, others: Iterable<CodeWorktreeTraces>): boolean {
+    if (!this.holds(folder)) return false;
+    return this.made.has(folder) || ![...others].some((other) => other.holds(folder));
   }
 
   private match(pattern: string): boolean {

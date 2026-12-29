@@ -5,7 +5,9 @@ import path from "node:path";
 
 import { parseNumstat, parseUntracked, type GitFileStat } from "@/lib/code-agent/git-changes";
 import { CODE_DIFF_PATCH_MAX_CHARS, diffEntries, patchOmission, type CodeDiffEntry } from "@/lib/code-agent/turn-diff";
-import { branchesOfReflog, CODE_WORKED_BRANCHES_MAX, parseReflog } from "@/lib/code-agent/worked-branches";
+import {
+  branchCommittedAt, branchesOfReflog, CODE_WORKED_BRANCHES_MAX, parseReflog, type CodeTurnClaims,
+} from "@/lib/code-agent/worked-branches";
 import { parseWorktreeList } from "@/lib/code-agent/worktree-git";
 import { runTool } from "./tools";
 
@@ -69,12 +71,14 @@ const REFLOG_MAX = 1_000;
 
 /**
  * The branches written to since a turn started (MIN-1307), latest first: in
- * the working folder, and in the repository's other worktrees `owns` accepts.
- * Written to means committed on, or pushed after HEAD was on it. The
- * repository's default branch is left out: a pull request from it is never
- * the work of one conversation.
+ * the folders `claims` accepts, the working one and the repository's other
+ * worktrees, then among the branches it accepts by name, whose worktree may be
+ * gone already (MIN-1402). Written to means committed on, or pushed after HEAD
+ * was on it. A branch checked out in someone else's worktree is theirs, and
+ * the repository's default branch is left out: a pull request from it is
+ * never the work of one conversation.
  */
-export async function workedBranches(cwd: string, since: Date, owns: (worktree: string) => boolean): Promise<string[]> {
+export async function workedBranches(cwd: string, since: Date, claims: CodeTurnClaims): Promise<string[]> {
   const git = async (folder: string, ...args: string[]) => {
     const result = await runTool(["git", ...args], { cwd: folder, timeoutMs: GIT_TIMEOUT_MS });
     return result.ok ? result.stdout.trim() : "";
@@ -84,31 +88,51 @@ export async function workedBranches(cwd: string, since: Date, owns: (worktree: 
     "reflog", "show", `--max-count=${REFLOG_MAX}`, "--date=unix", "--format=%gd%x09%gs", ref, "--"))
     .filter((entry) => entry.at >= start);
 
-  const [top, listing, remoteHead, remoteRefs] = await Promise.all([
+  const [top, listing, remoteHead, refs] = await Promise.all([
     git(cwd, "rev-parse", "--show-toplevel"),
     git(cwd, "worktree", "list", "--porcelain"),
     git(cwd, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"),
-    git(cwd, "for-each-ref", "--format=%(refname)", "refs/remotes"),
+    git(cwd, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"),
   ]);
   const defaults = remoteHead ? [remoteHead.replace(/^origin\//, "")] : ["main", "master"];
-  const folders = parseWorktreeList(listing)
-    .filter((entry) => !entry.prunable && (entry.path === top || (existsSync(entry.path) && owns(entry.path))));
+  const worktrees = parseWorktreeList(listing)
+    .filter((entry) => !entry.prunable && (entry.path === top || existsSync(entry.path)));
+  const folders = worktrees.filter((entry) => (entry.path === top ? claims.folder : claims.worktree(entry.path)));
+  const taken = new Set(worktrees.filter((entry) => entry.path !== top && !folders.includes(entry))
+    .map((entry) => entry.branch));
+  // `refs/heads/feature/x` and `refs/remotes/origin/feature/x`, by `feature/x`.
+  const refsOf = new Map<string, { local?: string; remotes: string[] }>();
+  for (const ref of refs.split("\n")) {
+    const local = ref.startsWith("refs/heads/");
+    const name = ref.split("/").slice(local ? 2 : 3).join("/");
+    if (!name || name === "HEAD") continue;
+    const known = refsOf.get(name) ?? { remotes: [] };
+    if (local) known.local = ref;
+    else known.remotes.push(ref);
+    refsOf.set(name, known);
+  }
   const worked = new Map<string, number>();
   const add = (branch: string, at: number) => worked.set(branch, Math.max(worked.get(branch) ?? 0, at));
+  const addPushed = async (branch: string) => {
+    for (const ref of refsOf.get(branch)?.remotes ?? []) {
+      const pushed = (await reflog(cwd, ref)).find((entry) => entry.message.startsWith("update by push"));
+      if (pushed) add(branch, pushed.at);
+    }
+  };
   await Promise.all(folders.map(async (folder) => {
     const entries = await reflog(folder.path, "HEAD");
     const found = branchesOfReflog(entries, folder.branch);
     // Latest first within a folder; between folders, by the time of their last entry.
     const last = entries[0]?.at ?? 0;
     found.worked.forEach((branch, index) => add(branch, last - index / 1_000));
-    await Promise.all(found.visited.slice(0, CODE_WORKED_BRANCHES_MAX).map(async (branch) => {
-      // `refs/remotes/origin/feature/x` read as `feature/x`.
-      const remotes = remoteRefs.split("\n").filter((ref) => ref.split("/").slice(3).join("/") === branch);
-      for (const ref of remotes) {
-        const pushed = (await reflog(folder.path, ref)).find((entry) => entry.message.startsWith("update by push"));
-        if (pushed) add(branch, pushed.at);
-      }
-    }));
+    await Promise.all(found.visited.slice(0, CODE_WORKED_BRANCHES_MAX).map(addPushed));
+  }));
+  const named = [...refsOf].filter(([branch]) =>
+    !worked.has(branch) && !taken.has(branch) && !defaults.includes(branch) && claims.branch(branch));
+  await Promise.all(named.slice(0, CODE_WORKED_BRANCHES_MAX).map(async ([branch, { local }]) => {
+    const committed = local ? branchCommittedAt(await reflog(cwd, local)) : null;
+    if (committed !== null) add(branch, committed);
+    else await addPushed(branch);
   }));
   return [...worked].filter(([branch]) => !defaults.includes(branch))
     .sort((a, b) => b[1] - a[1]).map(([branch]) => branch).slice(0, CODE_WORKED_BRANCHES_MAX);
