@@ -1,4 +1,5 @@
 import { hashKey, isCancelledError, onlineManager, type QueryClient } from "@tanstack/react-query";
+import { cachedQuery } from "./cached-query";
 import { appTabRoute } from "./app-tab-location";
 import { isCachedTabReconciliation, navigationPreparationHasRead, navigationPreparationPriority, subscribeNavigationPreparation } from "./navigation-preparation-priority";
 import { PageApiError, type PageSummary } from "./pages-api";
@@ -79,7 +80,7 @@ export function createPageNavigationPreparation(client: QueryClient) {
   const yieldRead = () => {
     if (!reading) return;
     const key = pageKey(reading.pageId);
-    if (client.getQueryCache().find({ queryKey: key, exact: true })?.getObserversCount()) return;
+    if (cachedQuery(client, key)?.getObserversCount()) return;
     reading = undefined;
     priority.release();
     void client.cancelQueries({ queryKey: key, exact: true });

@@ -194,6 +194,21 @@ describe("page collaboration carets (MIN-688)", () => {
     bob.close();
   });
 
+  it("wakes for nothing while nobody edits the page", async () => {
+    const realtime = sharedBroadcast();
+    const reader = open(realtime.client, "alice", "alice-session");
+    const bob = open(realtime.client, "bob", "bob-session");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(vi.getTimerCount()).toBe(0);
+    bob.publish(caret);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    bob.publish(null);
+    expect(vi.getTimerCount()).toBe(0);
+    reader.close();
+    bob.close();
+  });
+
   it("accepts a session's carets after its handle is recreated", async () => {
     const realtime = sharedBroadcast();
     const seen: PeerCaret[][] = [];

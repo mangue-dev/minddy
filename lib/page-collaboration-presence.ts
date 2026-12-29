@@ -192,7 +192,10 @@ export function openPageCollaborationPresence({
   const peers = new Map<string, { caret: PeerCaret; heardAt: number }>();
   const lastSeq = new Map<string, number>();
 
-  const emit = () => onPeers([...peers.values()].map((entry) => entry.caret));
+  const emit = () => {
+    watchCarets();
+    onPeers([...peers.values()].map((entry) => entry.caret));
+  };
 
   const receive = (value: unknown) => {
     const message = readMessage(value);
@@ -239,8 +242,16 @@ export function openPageCollaborationPresence({
   };
 
   // The heartbeat keeps a still, focused caret alive on other screens; the
-  // sweep drops carets whose publisher went silent.
-  const heartbeat = setInterval(() => {
+  // sweep drops carets whose publisher went silent. A page nobody edits, which
+  // has neither, wakes for nothing (MIN-1332).
+  let heartbeat: ReturnType<typeof setInterval> | null = null;
+  function watchCarets() {
+    const needed = !closed && (latest !== null || peers.size > 0);
+    if (needed === (heartbeat !== null)) return;
+    if (heartbeat) clearInterval(heartbeat);
+    heartbeat = needed ? setInterval(beat, 1_000) : null;
+  }
+  function beat() {
     if (latest && Date.now() - sentAt >= CARET_HEARTBEAT_MS) schedule();
     let dropped = false;
     for (const [id, entry] of peers) {
@@ -250,7 +261,7 @@ export function openPageCollaborationPresence({
       }
     }
     if (dropped) emit();
-  }, 1_000);
+  }
 
   const connect = () => {
     const version = ++connectVersion;
@@ -322,6 +333,7 @@ export function openPageCollaborationPresence({
       const withdrawn = latest !== null && caret === null;
       latest = caret;
       if (closed) return;
+      watchCarets();
       if (withdrawn) {
         // A departure goes out at once: a lingering caret misleads more than
         // a late one.
@@ -339,7 +351,7 @@ export function openPageCollaborationPresence({
       connectVersion += 1;
       if (timer) clearTimeout(timer);
       if (retry) clearTimeout(retry);
-      clearInterval(heartbeat);
+      watchCarets();
       stopWatching();
       disconnect();
     },

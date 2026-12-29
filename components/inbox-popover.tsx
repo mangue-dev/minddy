@@ -34,6 +34,11 @@ export const InboxPopover = memo(function InboxPopover({ open, onOpenChange: set
   const anchor = useRef({
     getBoundingClientRect: () => visibleTrigger()?.getBoundingClientRect()
       ?? new DOMRect(window.innerWidth / 2, window.innerHeight - 72, 0, 0),
+    // The popover follows this element when it moves, resizes or hides. Reading
+    // its place on every frame kept the page drawing while the inbox was open.
+    get contextElement() {
+      return visibleTrigger();
+    },
   });
 
   // The notification a launch asked to show. `seq` makes a second request for
@@ -83,7 +88,6 @@ export const InboxPopover = memo(function InboxPopover({ open, onOpenChange: set
         align="start"
         sideOffset={8}
         collisionPadding={collisionPadding}
-        updatePositionStrategy="always"
         className="mobile-inbox-sheet app-desktop:rounded-[1.75rem] h-[min(600px,calc(100dvh-96px))] max-h-[var(--radix-popover-content-available-height)] w-[480px] max-w-[calc(100vw-24px)] gap-0 overflow-hidden p-0"
         onOpenAutoFocus={(event) => {
           event.preventDefault();

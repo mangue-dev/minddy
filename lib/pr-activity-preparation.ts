@@ -1,4 +1,5 @@
 import { hashKey, type QueryClient } from "@tanstack/react-query";
+import { cachedQuery } from "./cached-query";
 import { prActivityPreparationQueries } from "./pr-activity-query";
 import { pullRequestAccountRetryAt } from "./pull-request-query";
 import { navigationPreparationHasRead, navigationPreparationOwnsRead, navigationPreparationPending, subscribeNavigationPreparation } from "./navigation-preparation-priority";
@@ -32,7 +33,7 @@ export function createPrActivityPreparation(
   };
   const cancelUnobserved = () => {
     for (const [hash, key] of active) {
-      if (client.getQueryCache().find({ queryKey: key, exact: true })?.getObserversCount() === 0) {
+      if (cachedQuery(client, key)?.getObserversCount() === 0) {
         active.delete(hash);
         void client.cancelQueries({ queryKey: key, exact: true });
       }
@@ -73,6 +74,8 @@ export function createPrActivityPreparation(
   const changed = () => {
     if (disposed) return;
     cancel?.(); cancel = undefined;
+    // Without a pull request to prepare, the cache's events concern nothing here.
+    if (!ids.length && !active.size) return;
     if (!visible() || otherTransport()) { cancelUnobserved(); return; }
     enqueue();
   };

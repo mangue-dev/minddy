@@ -88,3 +88,24 @@ it("hands each orb to its own successor when several orbs change at once", () =>
   expect(drawn()).toEqual(["working", "searching"]);
   act(() => root.unmount());
 });
+
+it("asks for no frame out of sight, even once its change of state is over", () => {
+  vi.stubGlobal("IntersectionObserver", class {
+    observe() {}
+    disconnect() {}
+  });
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const root = createRoot(document.createElement("div"));
+  // Past the orbs the tests before left: each one restarts the simulated clock.
+  vi.advanceTimersByTime(180_000);
+  act(() => root.render(<AgentOrb key="first" state="working" />));
+  expect(vi.getTimerCount()).toBe(0);
+  orb.pause.mockClear();
+  // The second carries on from the first, at the display's rate, then rests.
+  act(() => root.render(<AgentOrb key="second" state="searching" />));
+  vi.advanceTimersByTime(ORB_MORPH_MS);
+  expect(orb.pause).toHaveBeenCalledOnce();
+  expect(orb.play).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
+  act(() => root.unmount());
+});

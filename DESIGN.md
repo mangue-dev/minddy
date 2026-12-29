@@ -399,8 +399,8 @@ Exceptions, which need no dialog:
   - An endless "this is running" movement (`text-shimmer`, `icon-shimmer`,
     `AgentOrb`) repaints the page on each frame, so it is drawn by the shared
     20-frames-per-second clock of `lib/ambient-motion.ts`, never by a frame
-    loop of its own. A new one is added there, unless it animates only
-    `transform` or `opacity`.
+    loop of its own, and only while it is on screen. A new one is added there,
+    unless it animates only `transform` or `opacity`.
     An `AgentOrb` glides from one state to the next (`lib/orb-morph.ts`), also
     when the next action is another line.
   - A surface enters with `ease-out` and leaves about 20% faster than it

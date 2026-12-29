@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { onAmbientFrame } from "@/lib/ambient-motion";
+import { onAmbientFrameInSight } from "@/lib/ambient-motion";
 import { mountMorphingOrb, ORB_MORPH_MS, type MorphingOrbState, type OrbPose } from "@/lib/orb-morph";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +37,9 @@ function takeLeftPose(): OrbPose | null {
  * same state share one clock, and from one state to another the sphere keeps
  * turning while its dots change (`lib/orb-morph.ts`).
  * The package redraws at the display's rate; here it draws one frame on each
- * step of the app's slow clock (`lib/ambient-motion.ts`) and rests in between.
+ * step of the app's slow clock (`lib/ambient-motion.ts`), rests in between, and
+ * asks for no frame while it is out of sight. `contain-strict` keeps each of its
+ * frames from repainting what surrounds it.
  *
  * The orb is tuned to read at 20px. The negative margin gives it the 16px box
  * of `TOOL_ICON_CLASS`, so a line keeps its height and its label does not move
@@ -46,16 +48,19 @@ function takeLeftPose(): OrbPose | null {
 export function AgentOrb({ state, className }: { state: AgentOrbState; className?: string }) {
   const ref = useRef<SVGSVGElement>(null);
   useLayoutEffect(() => {
-    if (!ref.current) return;
+    const svg = ref.current;
+    if (!svg) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const from = still ? null : takeLeftPose();
-    const orb = mountMorphingOrb(ref.current, { state, size: SIZE, from });
+    const orb = mountMorphingOrb(svg, { state, size: SIZE, from });
     if (still) return orb.destroy;
     // The short change of state plays at the display's rate, then the slow clock takes over.
     const settledAt = from ? performance.now() + ORB_MORPH_MS : 0;
+    // Out of sight, the slow clock never comes: the change of state ends by itself.
+    const settle = from ? setTimeout(orb.pause, ORB_MORPH_MS) : undefined;
     if (!from) orb.pause();
     let frame = 0;
-    const stop = onAmbientFrame((now) => {
+    const stop = onAmbientFrameInSight(svg, (now) => {
       if (now < settledAt) return;
       cancelAnimationFrame(frame);
       // `play` asks for the next frame. This one, asked just after, runs in
@@ -65,6 +70,7 @@ export function AgentOrb({ state, className }: { state: AgentOrbState; className
     });
     return () => {
       stop();
+      clearTimeout(settle);
       cancelAnimationFrame(frame);
       const now = performance.now();
       left = [...left.filter(({ at }) => now - at <= HANDOFF_MS), { pose: orb.pose(), at: now }];
@@ -80,7 +86,7 @@ export function AgentOrb({ state, className }: { state: AgentOrbState; className
       height={SIZE}
       viewBox={`0 0 ${SIZE} ${SIZE}`}
       fill="currentColor"
-      className={cn("-m-0.5 size-5 shrink-0", className)}
+      className={cn("-m-0.5 size-5 shrink-0 contain-strict", className)}
     />
   );
 }
