@@ -17,6 +17,7 @@ import {
   startAccountGitConnectApi,
   startGitIdentityConnectApi,
 } from "@/lib/git-integration-api";
+import { useRefreshGitAccountNames } from "@/lib/use-refresh-git-account-names";
 import {
   gitConnectionsQueryKey,
   useGitConnectionsQuery,
@@ -136,6 +137,7 @@ export function AccountGitConnectionsSection() {
 
   const { connections, providers, loading } = useGitConnectionsQuery();
   const { identities, loading: identitiesLoading } = useGitIdentitiesQuery();
+  useRefreshGitAccountNames();
 
   const [toDisconnect, setToDisconnect] = useState<GitConnection | null>(null);
   const [toRevoke, setToRevoke] = useState<GitIdentity | null>(null);

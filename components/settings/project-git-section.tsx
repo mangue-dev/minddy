@@ -26,6 +26,7 @@ import {
   GIT_LINKED_PROJECTS_KEY,
   projectGitLinkQueryKey,
   useProjectGitLinkQuery,
+  useProjectGitWarningsQuery,
 } from "@/lib/use-project-git-link-query";
 import { getRepoProvider } from "@/lib/repo-providers";
 import {
@@ -78,10 +79,11 @@ export function ProjectGitSection({ project }: { project: Project }) {
     link,
     isOwner,
     providers,
-    writeMissingUrl: fetchedWriteMissingUrl,
-    pushMissingUrl,
     loading,
   } = useProjectGitLinkQuery(projectId);
+  // Asked of GitHub, apart from the link: the section shows without waiting.
+  const { writeMissingUrl: fetchedWriteMissingUrl, pushMissingUrl } =
+    useProjectGitWarningsQuery(projectId, isOwner && link?.provider === "github");
 
   // The one wizard that links a repository; `resumeConnectionId` is the
   // connection the forge just created, when the user comes back from it.

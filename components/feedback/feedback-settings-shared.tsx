@@ -83,6 +83,11 @@ export async function feedbackApi<T>(
   return data as T;
 }
 
+export const feedbackSettingsQueryOptions = (projectId: string) => ({
+  queryKey: feedbackSettingsKey(projectId),
+  queryFn: () => feedbackApi<FeedbackSettingsData>(`/api/projects/${projectId}/feedback/settings`),
+});
+
 /**
  * The state of the board and the gestures that write it — for the page as for the
  * wizard. Both ride this hook at the same time; React Query deduplicates on
@@ -94,10 +99,7 @@ export function useFeedbackBoardSettings(projectId: string) {
   const key = feedbackSettingsKey(projectId);
   const [busy, setBusy] = useState(false);
 
-  const { data, isPending } = useQuery({
-    queryKey: key,
-    queryFn: () => feedbackApi<FeedbackSettingsData>(settingsPath),
-  });
+  const { data, isPending } = useQuery(feedbackSettingsQueryOptions(projectId));
 
   /**
    * Optimist (MIN-40): patch it immediately so that the switch follows

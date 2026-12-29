@@ -13,6 +13,7 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useReducedMotion } from "framer-motion";
+import { useQueryClient, type FetchQueryOptions } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { trackEvent } from "@/lib/analytics";
@@ -54,6 +55,8 @@ type SettingsShellProps = {
   tabs: SettingsTab[];
   /** Former `?tab=` values mapped to the tab that now holds their cards. */
   tabAliases?: Readonly<Record<string, string>>;
+  /** What a tab reads to show its cards, started when its row is reached. */
+  tabReads?: (tab: string) => FetchQueryOptions<unknown>[];
   /**
    * “Filter the 18 settings…”. A FUNCTION, not a string: the namespace
    * differs (account / project) so the translation comes from the page, but the
@@ -153,6 +156,7 @@ export function SettingsShell({
   defaultTab,
   tabs,
   tabAliases,
+  tabReads,
   audience,
   filterPlaceholder,
   browse,
@@ -167,6 +171,7 @@ export function SettingsShell({
         defaultTab={defaultTab}
         tabs={tabs}
         tabAliases={tabAliases}
+        tabReads={tabReads}
         audience={audience}
         filterPlaceholder={filterPlaceholder}
       />
@@ -179,6 +184,7 @@ function SettingsTabs({
   defaultTab,
   tabs,
   tabAliases,
+  tabReads,
   audience,
   filterPlaceholder,
   browse,
@@ -253,6 +259,12 @@ function SettingsTabs({
     },
     [fallback, pathname, replaceQuery, searchParams],
   );
+
+  // Fresh data is left alone: `prefetchQuery` honors the cache's age.
+  const queryClient = useQueryClient();
+  const warmTab = (value: string) => {
+    for (const read of tabReads?.(value) ?? []) void queryClient.prefetchQuery(read);
+  };
 
   // `?section=`: the palette does not just open the right tab, it
   // name the card. The parameter is CONSUMED as soon as it is read — copied as it stands
@@ -411,6 +423,7 @@ function SettingsTabs({
             items={visibleTabs}
             value={activeTab}
             onValueChange={setActiveTab}
+            onIntent={warmTab}
             hrefForValue={(value) => {
               const base = projectId ? projectPath(projectId, "settings") : "/settings";
               return value === defaultTab ? base : `${base}?tab=${encodeURIComponent(value)}`;

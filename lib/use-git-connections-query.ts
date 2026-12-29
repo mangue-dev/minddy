@@ -5,6 +5,11 @@ import { fetchGitConnectionsApi } from "./git-integration-api";
 
 export const gitConnectionsQueryKey = ["git-connections"] as const;
 
+export const gitConnectionsQueryOptions = {
+  queryKey: gitConnectionsQueryKey,
+  queryFn: fetchGitConnectionsApi,
+};
+
 /**
  * Account git connections (sanitized) + providers configured.
  *
@@ -13,11 +18,7 @@ export const gitConnectionsQueryKey = ["git-connections"] as const;
  * look for connections for a closed modal.
  */
 export function useGitConnectionsQuery(enabled = true) {
-  const { data, isPending } = useQuery({
-    queryKey: gitConnectionsQueryKey,
-    queryFn: fetchGitConnectionsApi,
-    enabled,
-  });
+  const { data, isPending } = useQuery({ ...gitConnectionsQueryOptions, enabled });
   return {
     connections: data?.connections ?? [],
     providers: data?.providers ?? [],

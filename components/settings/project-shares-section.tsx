@@ -40,7 +40,7 @@ import { ViewShareDialog, viewShareKey } from "@/components/view-share-flow";
 import { descendantIds } from "@/lib/pages";
 import { usePagesQuery } from "@/lib/use-pages-query";
 import { pagePath, projectHref, recordRef } from "@/lib/app-urls";
-import { fetchProjectShares, projectSharesKey, type ProjectShares } from "@/lib/project-shares";
+import { projectSharesKey, projectSharesQueryOptions, type ProjectShares } from "@/lib/project-shares";
 import { CollaborationBoardGroup } from "@/components/settings/collaboration-board-group";
 import { useShareOnBoard } from "@/components/share-board-switch";
 import { Switch } from "@/components/ui/switch";
@@ -265,11 +265,7 @@ export function ProjectSharesSection({ projectId, isOwner }: { projectId: string
   const tc = useTranslations("Common");
   const queryClient = useQueryClient();
   const reachability = usePublicReachability();
-  const { data, isPending, isError } = useQuery({
-    queryKey: sharesKey(projectId),
-    queryFn: () => fetchProjectShares(projectId),
-    staleTime: 30_000,
-  });
+  const { data, isPending, isError } = useQuery(projectSharesQueryOptions(projectId));
   const shares = data?.shares ?? [];
   const boardEnabled = data?.boardEnabled ?? false;
   const [target, setTarget] = useState<ProjectShareSummary | null>(null);

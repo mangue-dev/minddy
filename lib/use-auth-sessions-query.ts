@@ -12,12 +12,11 @@ async function fetchAuthSessions(): Promise<AuthSessionSummary[]> {
   return sessions;
 }
 
+export const authSessionsQueryOptions = { queryKey: authSessionsQueryKey, queryFn: fetchAuthSessions };
+
 /** The account's live sessions, listed in Security settings. */
 export function useAuthSessionsQuery() {
-  const { data, isPending, isError } = useQuery({
-    queryKey: authSessionsQueryKey,
-    queryFn: fetchAuthSessions,
-  });
+  const { data, isPending, isError } = useQuery(authSessionsQueryOptions);
   return { sessions: data ?? [], loading: isPending, failed: isError };
 }
 

@@ -39,6 +39,7 @@ import { AccountSmartFillSection } from "@/components/settings/account-smart-fil
 import { AccountNumoMemorySection } from "@/components/settings/account-numo-memory-section";
 import { AccountNumoWatchesSection } from "@/components/settings/account-numo-watches-section";
 import { AccountNumoSection } from "@/components/settings/account-numo-section";
+import { accountSettingsTabReads } from "@/components/settings/settings-tab-reads";
 import {
   ACCOUNT_SETTINGS_DEFAULT_TAB,
   ACCOUNT_SETTINGS_TAB_ALIASES,
@@ -224,6 +225,7 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
       defaultTab={ACCOUNT_SETTINGS_DEFAULT_TAB}
       tabs={tabs}
       tabAliases={ACCOUNT_SETTINGS_TAB_ALIASES}
+      tabReads={(tab) => accountSettingsTabReads(tab, user.id)}
       filterPlaceholder={(count) => t("filterPlaceholder", { count })}
     />
   );

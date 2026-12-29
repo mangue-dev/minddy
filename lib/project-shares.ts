@@ -20,6 +20,12 @@ export async function fetchProjectShares(projectId: string): Promise<ProjectShar
   return { shares: data.shares, boardEnabled: data.board_enabled === true };
 }
 
+export const projectSharesQueryOptions = (projectId: string) => ({
+  queryKey: projectSharesKey(projectId),
+  queryFn: () => fetchProjectShares(projectId),
+  staleTime: 30_000,
+});
+
 /** Put a link on the collaboration board, or take it off. */
 export async function setShareOnBoardApi(
   projectId: string,

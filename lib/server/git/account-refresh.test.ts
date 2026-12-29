@@ -3,11 +3,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 /**
  * MIN-154, half 2: the burst guard from `refreshForgeAccountNames`.
  *
- * What he should be holding is two sentences. **Only one forge round trip**
- * per window — the settings page mounts its two requests together
- * (`useGitIdentitiesQuery` + `useGitConnectionsQuery`), and opening the tab does not have to replay three calls. But **both queries read after
- * writing**: a guard who simply dates the pass would let the second one return to base before the first one had written there, and the expired name
- * would appear on the very load that was supposed to correct it.
+ * It holds two promises. **Only one forge round trip** per window: two screens
+ * that list the accounts, or one reopened, do not replay three calls. And
+ * **every caller learns the result of the pass**: the lists were read before
+ * it wrote (MIN-1414), so a caller told "nothing changed" while the pass still
+ * runs would keep the expired name.
  *
  * The forge is on a leash here (`forgeAnswer`): this is the only way to
  * place the second request DURING the first, where the bug lived.
@@ -31,7 +31,9 @@ vi.mock("./user-identities", () => ({
     _provider: string,
     account: { accountLogin: string | null },
   ) => {
+    const changed = stored !== account.accountLogin;
     stored = account.accountLogin ?? "";
+    return changed;
   },
 }));
 
@@ -48,7 +50,7 @@ vi.mock("./github-user-auth", () => ({
 vi.mock("./connections", () => ({
   findReusableConnection: async () => null,
   listUserInstallations: async () => [],
-  updateConnectionAccount: async () => {},
+  updateConnectionAccount: async () => false,
 }));
 vi.mock("./github-app", () => ({ getInstallationAccount: async () => null }));
 vi.mock("./gitlab-app", () => ({
@@ -65,21 +67,29 @@ beforeEach(() => {
   armForge();
 });
 
-it("makes the concurrent request wait instead of letting it read the old name", async () => {
+it("makes the concurrent request wait and tells it about the new name", async () => {
   const { refreshForgeAccountNames } = await import("./account-refresh");
 
   const first = refreshForgeAccountNames("user-1");
-  // What the SECOND request would see in the base when we give it back control.
   let seenBySecond: string | null = null;
-  const second = refreshForgeAccountNames("user-1").then(() => {
+  const second = refreshForgeAccountNames("user-1").then((changed) => {
     seenBySecond = stored;
+    return changed;
   });
 
   releaseForge();
-  await Promise.all([first, second]);
+  await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
 
   expect(forgeCalls).toBe(1);
   expect(seenBySecond).toBe("nouveau-nom");
+});
+
+it("reports no change when every name is current", async () => {
+  const { refreshForgeAccountNames } = await import("./account-refresh");
+  stored = "nouveau-nom";
+
+  releaseForge();
+  await expect(refreshForgeAccountNames("user-1")).resolves.toBe(false);
 });
 
 it("does not ask the forge again during the guard window", async () => {

@@ -28,14 +28,18 @@ const NO_MEMBERS: MembersResponse = {
   canComment: true,
 };
 
+export const membersQueryOptions = (projectId: string) => ({
+  queryKey: membersKey(projectId),
+  queryFn: () => fetchMembersApi(projectId),
+});
+
 export function useMembersQuery(projectId: string | null, enabled: boolean) {
   const queryClient = useQueryClient();
 
   // A share guest (MIN-1065) gets names and faces only, from the same route.
   const on = enabled && !!projectId;
   const { data, isPending } = useQuery({
-    queryKey: membersKey(projectId ?? ""),
-    queryFn: () => fetchMembersApi(projectId as string),
+    ...membersQueryOptions(projectId ?? ""),
     enabled: on,
   });
 

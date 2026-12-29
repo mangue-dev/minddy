@@ -2,6 +2,7 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SettingsShell } from "./settings-shell";
 
 const replace = vi.hoisted(() => vi.fn());
@@ -43,8 +44,8 @@ vi.mock("@/lib/app-tab-route-context", () => ({
   useAppTabRoute: () => ({ pathname: "/settings", searchParams: new URLSearchParams(search.value) }),
 }));
 vi.mock("@/components/sidebar-nav-rail", () => ({
-  SidebarNavRail: ({ items, onValueChange }: { items: { value: string; label: string }[]; onValueChange: (v: string) => void }) => (
-    <div>{items.map((item) => <button key={item.value} onClick={() => onValueChange(item.value)}>{item.label}</button>)}</div>
+  SidebarNavRail: ({ items, onValueChange, onIntent }: { items: { value: string; label: string }[]; onValueChange: (v: string) => void; onIntent: (v: string) => void }) => (
+    <div>{items.map((item) => <button key={item.value} onFocus={() => onIntent(item.value)} onClick={() => onValueChange(item.value)}>{item.label}</button>)}</div>
   ),
 }));
 
@@ -70,8 +71,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const render = () => act(() => root.render(
-  <SettingsShell
+const readInbox = vi.fn(async () => "inbox data");
+const render = (client = new QueryClient()) => act(() => root.render(
+  <QueryClientProvider client={client}><SettingsShell
     title="Settings"
     defaultTab="general"
     filterPlaceholder={() => "Filter"}
@@ -79,7 +81,8 @@ const render = () => act(() => root.render(
       { value: "general", label: "General", content: "general content" },
       { value: "inbox", label: "Inbox", content: "inbox content" },
     ]}
-  />,
+    tabReads={(tab) => tab === "inbox" ? [{ queryKey: ["inbox"], queryFn: readInbox, staleTime: 60_000 }] : []}
+  /></QueryClientProvider>,
 ));
 
 describe("SettingsShell tab switching", () => {
@@ -99,6 +102,19 @@ describe("SettingsShell tab switching", () => {
     act(() => host.querySelectorAll("button")[0].click());
     expect(window.location.search).toBe("");
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("SettingsShell tab preparation", () => {
+  it("starts a tab's reads when its row is reached, once while they are fresh", async () => {
+    const client = new QueryClient();
+    render(client);
+    expect(readInbox).not.toHaveBeenCalled();
+    await act(async () => host.querySelectorAll("button")[1].focus());
+    expect(client.getQueryData(["inbox"])).toBe("inbox data");
+    await act(async () => host.querySelectorAll("button")[0].focus());
+    await act(async () => host.querySelectorAll("button")[1].focus());
+    expect(readInbox).toHaveBeenCalledTimes(1);
   });
 });
 

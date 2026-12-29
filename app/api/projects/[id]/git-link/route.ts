@@ -147,7 +147,8 @@ async function pushEventMissingUrl(
 
 /**
  * GET /api/projects/[id]/git-link
- * - default: { link, isOwner, providers[], writeMissingUrl, pushMissingUrl }.
+ * - default: { link, isOwner, providers[] }, from the database alone.
+ * - ?warnings=1: { writeMissingUrl, pushMissingUrl } (asks GitHub, owner only).
  * - ?candidates=<connectionId>: { candidates } (connection repositories, owner).
  */
 export async function GET(request: NextRequest, { params }: RouteContext) {
@@ -206,17 +207,21 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     }
   }
 
-  const linkRead = getProjectLink(id);
-  // In parallel with providers: it's a GitHub call, it has no reason
-  // to wait for the connection lookups to complete.
-  const writeMissing = linkRead.then((link) =>
-    issueSyncWriteMissingUrl(id, link, access.isOwner));
-  const pushMissing = linkRead.then((link) =>
-    pushEventMissingUrl(id, link, access.isOwner));
+  // Subquery: what the GitHub installation has not granted. Apart from the
+  // link (MIN-1414), which every issue panel reads too: GitHub's answer time
+  // must not hold it back.
+  if (request.nextUrl.searchParams.has("warnings")) {
+    const link = access.isOwner ? await getProjectLink(id) : null;
+    const [writeMissingUrl, pushMissingUrl] = await Promise.all([
+      issueSyncWriteMissingUrl(id, link, access.isOwner),
+      pushEventMissingUrl(id, link, access.isOwner),
+    ]);
+    return NextResponse.json({ writeMissingUrl, pushMissingUrl });
+  }
 
   // Providers configured + possible reusable connection (owner only).
-  const [link, providers, writeMissingUrl, pushMissingUrl] = await Promise.all([
-    linkRead,
+  const [link, providers] = await Promise.all([
+    getProjectLink(id),
     Promise.all(
       ACTIVE_PROVIDERS.map(async (p) => {
         const configured = isProviderConfigured(p.id);
@@ -233,16 +238,12 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
         };
       }),
     ),
-    writeMissing,
-    pushMissing,
   ]);
 
   return NextResponse.json({
     link,
     isOwner: access.isOwner,
     providers,
-    writeMissingUrl,
-    pushMissingUrl,
   });
 }
 

@@ -5,6 +5,8 @@ import { fetchAiKeysApi } from "./agent-keys-api";
 
 export const aiKeysQueryKey = ["ai-keys"] as const;
 
+export const aiKeysQueryOptions = { queryKey: aiKeysQueryKey, queryFn: fetchAiKeysApi };
+
 /**
  * BYOK account keys (sanitized: provider + prefix, never the key).
  *
@@ -18,8 +20,7 @@ export const aiKeysQueryKey = ["ai-keys"] as const;
  */
 export function useAiKeysQuery({ enabled = true }: { enabled?: boolean } = {}) {
   const { data, isPending } = useQuery({
-    queryKey: aiKeysQueryKey,
-    queryFn: fetchAiKeysApi,
+    ...aiKeysQueryOptions,
     enabled,
   });
   // `sharedAi`: whether the shared AI serves this account (MIN-864), unknown until read.

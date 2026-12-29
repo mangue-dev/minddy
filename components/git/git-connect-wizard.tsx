@@ -41,6 +41,7 @@ import { ACTIVE_PROVIDERS, type RepoProviderId } from "@/lib/repo-providers";
 import { GitRelayNote, GitUnavailableAction } from "@/components/git/git-availability";
 import type { CandidateRepo } from "@/lib/types";
 import { gitConnectionsQueryKey, useGitConnectionsQuery } from "@/lib/use-git-connections-query";
+import { useRefreshGitAccountNames } from "@/lib/use-refresh-git-account-names";
 import {
   GIT_LINKED_PROJECTS_KEY,
   projectGitLinkQueryKey,
@@ -125,6 +126,7 @@ export function GitConnectWizard({
   const tCreation = useTranslations("Creation");
   const queryClient = useQueryClient();
   const { connections, providers, loading: providersLoading } = useGitConnectionsQuery(open);
+  useRefreshGitAccountNames(open);
   const linkable = useLinkableProjects(target.kind === "pick" ? target.linkedProjectIds : NO_PROJECTS);
 
   const [pickedProjectId, setPickedProjectId] = useState<string | null>(null);

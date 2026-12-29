@@ -44,6 +44,14 @@ export interface ProjectGitLinkResponse {
   link: ProjectGitLink | null;
   isOwner: boolean;
   providers: ProviderConnectInfo[];
+}
+
+/**
+ * What the GitHub installation of a linked repository has not granted. Read
+ * apart from the link (MIN-1414): each one asks GitHub, and the link must not
+ * wait for it.
+ */
+export interface ProjectGitWarnings {
   /**
  * URL where to grant “Issues (Write)” when sync is active but
  * the GitHub installation only accepted reading: the import works, the
@@ -74,6 +82,12 @@ export async function fetchProjectGitLinkApi(
   projectId: string,
 ): Promise<ProjectGitLinkResponse> {
   return parseJson(await fetch(`/api/projects/${projectId}/git-link`));
+}
+
+export async function fetchProjectGitWarningsApi(
+  projectId: string,
+): Promise<ProjectGitWarnings> {
+  return parseJson(await fetch(`/api/projects/${projectId}/git-link?warnings=1`));
 }
 
 export async function fetchGitCandidatesApi(
@@ -191,6 +205,17 @@ export interface GitConnectionsResponse {
 
 export async function fetchGitConnectionsApi(): Promise<GitConnectionsResponse> {
   return parseJson(await fetch("/api/account/git-connections"));
+}
+
+/** Reads the account names from the forges again; `changed` when one was renamed. */
+export async function refreshGitAccountNamesApi(): Promise<{ changed: boolean }> {
+  return parseJson(
+    await fetch("/api/account/git-connections", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "refresh_names" }),
+    }),
+  );
 }
 
 /**

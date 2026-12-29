@@ -80,10 +80,13 @@ export function normalizeNumoPreferences(body: Partial<NumoPreferences> & Pick<N
   };
 }
 export const saveNumoPreferencesApi = (patch: NumoPreferencesPatch) => requestNumoPreferences(patch);
+export const numoPreferencesQueryOptions = {
+  queryKey: numoPreferencesQueryKey,
+  queryFn: () => requestNumoPreferences(),
+};
 export function useNumoPreferencesQuery() {
   return useQuery({
-    queryKey: numoPreferencesQueryKey,
-    queryFn: () => requestNumoPreferences(),
+    ...numoPreferencesQueryOptions,
     select: normalizeNumoPreferences,
   });
 }

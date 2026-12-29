@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "me" } }) }));
 vi.mock("@/lib/projects-context", () => ({ useProjects: () => ({ projects: h.projects }) }));
+vi.mock("@/lib/use-refresh-git-account-names", () => ({ useRefreshGitAccountNames: () => {} }));
 vi.mock("@/lib/use-git-connections-query", () => ({
   useGitConnectionsQuery: () => ({
     connections: h.connections,
