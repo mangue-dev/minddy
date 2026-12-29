@@ -64,10 +64,10 @@ const ROUTINE_INSTRUCTIONS = "This conversation is a run of a routine: minddy st
  * their apps. MIN-1410: `pkill -f "next-server" -n` on macOS, where `-n` after
  * the pattern is a second pattern, stopped minddy's window and Chrome's tabs,
  * whose command lines hold `--num-raster-threads`. This text is on Claude
- * Code's command line, where a pattern can match it too: name no server, browser or
- * short option here that an agent may search for.
+ * Code's command line, where a pattern can match it too: name no server,
+ * browser or short option here that an agent may search for.
  */
-const PROCESS_INSTRUCTIONS = "minddy, its other conversations and the person's apps run as the same user as you: a signal you send can stop them. Stop only processes you started, by their process id or the port they listen on. If you must match by name with pkill or killall, use a pattern only your process has, list what it matches with pgrep first, and put every option before the pattern: on macOS, an option after it is read as a second pattern.";
+const PROCESS_INSTRUCTIONS = "minddy, its other conversations and the person's apps run as the same user as you: a signal you send can stop them. Stop only processes you started, by process id or port. Before a pkill or killall, list what its pattern matches with pgrep, and put every option before the pattern: on macOS, one after it is a second pattern.";
 
 const WORKTREE_FOR: Record<CodeWorkspaceRequest["kind"], string> = {
   issue: "an issue, shared by every conversation about it",

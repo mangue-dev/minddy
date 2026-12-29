@@ -22,7 +22,7 @@ export const EXTERNAL_KILL_RELOAD_INTERVAL_MS = 60_000;
  * reason alone is not enough: `forcefullyCrashRenderer`, which ends a hung
  * window, is `killed` too, with exit code 2.
  */
-const EXTERNAL_KILL_EXIT_CODES: ReadonlySet<number> = new Set([9, 15]);
+const EXTERNAL_KILL_EXIT_CODES = [9, 15];
 
 interface RendererRecoveryOptions {
   origin: () => string;
@@ -73,11 +73,11 @@ export function createRendererRecovery(options: RendererRecoveryOptions) {
         failureReported = false;
       } catch { /* Local documents are not remote retry destinations. */ }
     },
-    rendererGone(reason: string, exitCode?: number) {
+    rendererGone(reason: string, exitCode = 0) {
       if (reason === "clean-exit" || options.unavailable()) return;
       const at = navigation;
       const crashEpisode = episode;
-      const fromOutside = reason === "killed" && exitCode !== undefined && EXTERNAL_KILL_EXIT_CODES.has(exitCode);
+      const fromOutside = reason === "killed" && EXTERNAL_KILL_EXIT_CODES.includes(exitCode);
       // Loading synchronously inside render-process-gone can crash Electron's
       // main process. Also let a newer navigation or quit cancel this work.
       options.defer(() => {
