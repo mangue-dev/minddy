@@ -5906,7 +5906,7 @@
     "securityDismissed": "Descartado",
     "securityActionFailed": "No se pudo actualizar el análisis. Inténtalo de nuevo.",
     "securityFileFlagged": "Señalado por el análisis de seguridad",
-    "securityCheckFindings": "Comprobar los archivos señalados",
+    "securityFixRisks": "Corregir los riesgos de seguridad",
     "cardSecurityFlagged": "{count, plural, one {Seguridad: # archivo señalado} other {Seguridad: # archivos señalados}}",
     "securityKindInjection": "Inyección",
     "securityKindAuthentication": "Autenticación ausente o defectuosa",

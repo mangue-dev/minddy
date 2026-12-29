@@ -68,6 +68,7 @@ import { useProjectCapabilities } from "@/lib/use-project-capabilities";
 import { usePrStateChange } from "./use-pr-state-change";
 import { PrReadinessBadge, PrReadinessControl, PrReadinessMenuItem } from "@/components/pull-requests/pr-readiness";
 import { PrInsights } from "@/components/pull-requests/pr-insights";
+import { pullRequestBuildKinds } from "@/components/pull-requests/pr-build-kinds";
 import { PrSecurityRow } from "@/components/pull-requests/pr-security-row";
 import { PrCodeSessions, usePrCodeSessions } from "@/components/pull-requests/pr-code-sessions";
 import { PrRequestReview } from "@/components/pull-requests/pr-request-review";
@@ -595,9 +596,6 @@ export function ThreadComment({
   );
 }
 
-// The pull request's Build kinds (MIN-1206), the fix first while it fails.
-const PR_KINDS: readonly BuildKind[] = ["review", "custom"];
-const PR_FAILING_KINDS: readonly BuildKind[] = ["fix", ...PR_KINDS];
 const PR_SECURITY_BUILD_KINDS: readonly BuildKind[] = ["security"];
 
 /**
@@ -1394,19 +1392,25 @@ export function PrDetail({
   const readSource = useMemo(() => ({
     issue: readIssue ? issueIdentifier(readIssue.project_key, readIssue.number) : null,
   }), [readIssue]);
+  // The security row's prompt (MIN-1329). It stays out of the general fix: these
+  // findings are to check first. The row and the page's own menu both offer it.
+  const securityPrompt = () => buildPullRequestSecurityPrompt(feedbackContext, flaggedFindings);
   // Build (MIN-1206), the page's one way to hand the pull request to an
-  // agent, failing or not: a review, its own instructions, and the fix
-  // first while something stands in its way. Custom, at minddy's agent,
+  // agent, failing or not: a review, its own instructions, and first the fix
+  // while something stands in its way, then the security findings. Custom, at minddy's agent,
   // sends the instructions alone: the conversation is on the branch already.
+  const flagged = showSecurity && flaggedFindings.length > 0;
+  const buildKinds = useMemo(() => pullRequestBuildKinds({ failing: prFailing, flagged }), [prFailing, flagged]);
   const prBuild = useBuildActions({
     prompt: (kind, { request }) => (
       kind === "fix" ? fixPrompt
+        : kind === "security" ? securityPrompt()
         : kind === "review" ? buildPullRequestReviewPrompt(feedbackContext, readSource)
           : kind === "custom" && request ? buildPullRequestCustomPrompt(feedbackContext, readSource, request)
             : null
     ),
-    kinds: prFailing ? PR_FAILING_KINDS : PR_KINDS,
-    primaryKind: prFailing ? "fix" : "review",
+    kinds: buildKinds,
+    primaryKind: buildKinds[0],
     bareCustomInAgent: true,
     agent: prAgent,
     agentLabel: tCode("startOnPullRequest"),
@@ -1415,10 +1419,8 @@ export function PrDetail({
     shortcuts: !isTerminal && !inPanel,
   });
   useBuildShortcuts(prBuild, !isTerminal && !loading);
-  // The security row's own prompt (MIN-1329). It stays out of the general fix:
-  // these findings are to check first, and only the row says how sure they are.
   const securityBuild = useBuildActions({
-    prompt: () => buildPullRequestSecurityPrompt(feedbackContext, flaggedFindings),
+    prompt: securityPrompt,
     kinds: PR_SECURITY_BUILD_KINDS,
     primaryKind: "security",
     agent: prAgent,

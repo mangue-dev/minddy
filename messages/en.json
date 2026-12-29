@@ -5906,7 +5906,7 @@
     "securityDismissed": "Dismissed",
     "securityActionFailed": "Couldn't update the scan. Try again.",
     "securityFileFlagged": "Flagged by the security scan",
-    "securityCheckFindings": "Check the flagged files",
+    "securityFixRisks": "Fix the security risks",
     "cardSecurityFlagged": "{count, plural, one {Security: # file flagged} other {Security: # files flagged}}",
     "securityKindInjection": "Injection",
     "securityKindAuthentication": "Missing or broken sign-in check",

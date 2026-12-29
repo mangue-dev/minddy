@@ -5906,7 +5906,7 @@
     "securityDismissed": "Verworfen",
     "securityActionFailed": "Die Analyse konnte nicht aktualisiert werden. Versuche es noch einmal.",
     "securityFileFlagged": "Von der Sicherheitsanalyse gemeldet",
-    "securityCheckFindings": "Gemeldete Dateien prüfen",
+    "securityFixRisks": "Sicherheitsrisiken beheben",
     "cardSecurityFlagged": "{count, plural, one {Sicherheit: # Datei gemeldet} other {Sicherheit: # Dateien gemeldet}}",
     "securityKindInjection": "Injection",
     "securityKindAuthentication": "Fehlende oder fehlerhafte Authentifizierung",

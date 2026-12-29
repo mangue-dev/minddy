@@ -175,7 +175,7 @@ export function useBuildActions(options: BuildOptions) {
           : kind === "comments" ? t("actionComments")
             : kind === "fix" ? tPr("cardFix")
               : kind === "review" ? t("actionReviewPullRequest")
-                : kind === "security" ? tPr("securityCheckFindings")
+                : kind === "security" ? tPr("securityFixRisks")
                 : tIssue("actionCustomPrompt")
   ), [hasPlan, t, tIssue, tPr]);
   const kindEntries = useMemo<BuildKindEntry[] | null>(() => kinds ? kinds.map((kind) => ({

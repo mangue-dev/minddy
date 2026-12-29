@@ -132,7 +132,7 @@ function usePromptContent(prompt: MinddyPrompt | null, context: AssistantPageCon
     case "pull_request_security":
       return {
         icon: BUILD_KIND_ICONS.security,
-        title: tPr("securityCheckFindings"),
+        title: tPr("securityFixRisks"),
         recordChips: PULL_REQUEST_CHIPS,
         record: <PullRequestRecord {...prompt.pullRequest} context={context} />,
         details: <Rows rows={prompt.files.map((file) => ({ icon: BUILD_KIND_ICONS.security, text: file }))} />,

@@ -5906,7 +5906,7 @@
     "securityDismissed": "Ignorato",
     "securityActionFailed": "Impossibile aggiornare l'analisi. Riprova.",
     "securityFileFlagged": "Segnalato dall'analisi di sicurezza",
-    "securityCheckFindings": "Verifica i file segnalati",
+    "securityFixRisks": "Correggi i rischi di sicurezza",
     "cardSecurityFlagged": "{count, plural, one {Sicurezza: # file segnalato} other {Sicurezza: # file segnalati}}",
     "securityKindInjection": "Injection",
     "securityKindAuthentication": "Autenticazione assente o difettosa",
