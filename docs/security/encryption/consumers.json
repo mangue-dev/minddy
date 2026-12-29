@@ -1802,42 +1802,42 @@
     "file": "lib/server/account-import/projects.ts",
     "operation": "from",
     "resource": "objectives",
-    "line": 218,
+    "line": 219,
     "storage": false
   },
   {
     "file": "lib/server/account-import/projects.ts",
     "operation": "from",
     "resource": "objectives",
-    "line": 226,
+    "line": 227,
     "storage": false
   },
   {
     "file": "lib/server/account-import/projects.ts",
     "operation": "from",
     "resource": "objectives",
-    "line": 228,
+    "line": 229,
     "storage": false
   },
   {
     "file": "lib/server/account-import/projects.ts",
     "operation": "from",
     "resource": "categories",
-    "line": 240,
+    "line": 241,
     "storage": false
   },
   {
     "file": "lib/server/account-import/projects.ts",
     "operation": "from",
     "resource": "categories",
-    "line": 247,
+    "line": 248,
     "storage": false
   },
   {
     "file": "lib/server/account-import/projects.ts",
     "operation": "from",
     "resource": "categories",
-    "line": 249,
+    "line": 250,
     "storage": false
   },
   {
@@ -2174,6 +2174,20 @@
     "operation": "from",
     "resource": "project_git_links",
     "line": 63,
+    "storage": false
+  },
+  {
+    "file": "lib/server/agent/pr-security-payer.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 44,
+    "storage": false
+  },
+  {
+    "file": "lib/server/agent/pr-security-store.ts",
+    "operation": "from",
+    "resource": "pull_request_security_scans",
+    "line": 53,
     "storage": false
   },
   {
@@ -3384,70 +3398,70 @@
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 45,
+    "line": 48,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_session_pull_requests",
-    "line": 71,
+    "line": 74,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_session_pull_requests",
-    "line": 88,
+    "line": 91,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_session_pull_requests",
-    "line": 112,
+    "line": 115,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_session_pull_requests",
-    "line": 133,
+    "line": 136,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 209,
+    "line": 225,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_session_pull_requests",
-    "line": 224,
+    "line": 240,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 229,
+    "line": 245,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 251,
+    "line": 267,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_session_pull_requests",
-    "line": 257,
+    "line": 273,
     "storage": false
   },
   {
@@ -13758,35 +13772,35 @@
     "file": "lib/server/update-project.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 191,
+    "line": 194,
     "storage": false
   },
   {
     "file": "lib/server/update-project.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 242,
+    "line": 245,
     "storage": false
   },
   {
     "file": "lib/server/update-project.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 254,
+    "line": 257,
     "storage": false
   },
   {
     "file": "lib/server/update-project.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 267,
+    "line": 270,
     "storage": false
   },
   {
     "file": "lib/server/update-project.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 287,
+    "line": 290,
     "storage": false
   },
   {

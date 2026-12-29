@@ -34,6 +34,16 @@ const PopoverActionContext = createContext<{
   skipFocusRestore: { current: boolean };
 } | null>(null);
 
+/** For an action the popover does not see as a click on one of its buttons, such as an item of a menu it holds. */
+export function useClosePrInsightPopover() {
+  const actions = useContext(PopoverActionContext);
+  return () => {
+    if (!actions) return;
+    actions.skipFocusRestore.current = true;
+    actions.close();
+  };
+}
+
 /** Close action popovers before opening a sidebar or dialog. */
 export function PrInsightPopover({ children, open, onOpenChange }: {
   children: ReactNode;
@@ -133,6 +143,7 @@ export function PrInsightRow({
   detailsTestId,
   ariaLabel,
   showTitle = true,
+  framed = false,
   open,
   onOpenChange,
   onSelect,
@@ -150,6 +161,8 @@ export function PrInsightRow({
   detailsTestId?: string;
   ariaLabel?: string;
   showTitle?: boolean;
+  /** The details are cards of their own, set in a thin frame: they bring their heading and their scroll area. */
+  framed?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -183,12 +196,16 @@ export function PrInsightRow({
           align="end"
           data-testid={detailsTestId}
           aria-label={label}
-          className="w-[min(26rem,calc(100vw-2rem))] p-3"
+          className={cn("w-[min(26rem,calc(100vw-2rem))]", framed ? "rounded-[calc(var(--radius-md)+4px)] p-1" : "p-3")}
         >
-          {showTitle ? <h3 className="mb-3 text-sm font-medium">{label}</h3> : null}
-          <div className="max-h-[min(28rem,60dvh)] min-w-0 overflow-y-auto">
-            {children}
-          </div>
+          {framed ? children : (
+            <>
+              {showTitle ? <h3 className="mb-3 text-sm font-medium">{label}</h3> : null}
+              <div className="max-h-[min(28rem,60dvh)] min-w-0 overflow-y-auto">
+                {children}
+              </div>
+            </>
+          )}
         </PrInsightPopoverContent>
       </PrInsightPopover>
     </PropertyRow>

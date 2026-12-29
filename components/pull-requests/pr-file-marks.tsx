@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { AppIcon } from "@/components/icon";
-import { FileAddIcon as FilePlus, FileEditIcon as FilePen, FileRemoveIcon as FileMinus, FileSymlinkIcon as FileSymlink } from "@hugeicons/core-free-icons";
+import { FileAddIcon as FilePlus, FileEditIcon as FilePen, FileRemoveIcon as FileMinus, FileSymlinkIcon as FileSymlink, SecurityWarningIcon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import { FILE_STATUS_LABELS, type FileStatus } from "@/lib/pr-file-tree";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -124,5 +124,18 @@ export function DiffCounters({
         </AppTooltip>
       )}
     </span>
+  );
+}
+
+/** A file the security scan flagged, still to check (MIN-1329). */
+export function SecurityFlagIcon({ className }: { className?: string }) {
+  const label = useTranslations("PullRequests")("securityFileFlagged");
+  return (
+    <AppTooltip label={label}>
+      <span className={cn("shrink-0 text-destructive", className)}>
+        <AppIcon icon={SecurityWarningIcon} className="size-3.5" aria-hidden />
+        <span className="sr-only">{label}</span>
+      </span>
+    </AppTooltip>
   );
 }

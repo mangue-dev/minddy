@@ -21,6 +21,7 @@
     "numo_wake",
     "numo_home_brief",
     "merge_message",
+    "pr_security",
     "ai_routing",
     "code_title",
     "import_map",
@@ -81,6 +82,13 @@
         "brief_split"
       ],
       "barClass": "bg-fuchsia-500"
+    },
+    {
+      "id": "pr_security",
+      "features": [
+        "pr_security"
+      ],
+      "barClass": "bg-usage-security"
     }
   ],
   "usageHistoryFeatures": [
@@ -105,6 +113,7 @@
     "numo_wake",
     "numo_home_brief",
     "merge_message",
+    "pr_security",
     "ai_routing",
     "code_title",
     "import_map",
@@ -145,6 +154,7 @@
     "numo_comment": "historyFeatureNumoComment",
     "numo_home_brief": "historyFeatureNumoHomeBrief",
     "numo_wake": "historyFeatureNumoWake",
+    "pr_security": "historyFeaturePrSecurity",
     "routine_code": "historyFeatureRoutineCode",
     "smart_assign": "historyFeatureSmartAssign",
     "smart_fill": "historyFeatureSmartFill",
@@ -177,6 +187,7 @@
     "numo_home_brief": "numo_home_brief",
     "numo_wake": "numo_wake",
     "pr_review": null,
+    "pr_security": "pr_security",
     "routine_code": "routine_code",
     "routine_compute": null,
     "sandbox_compute": null,
@@ -211,6 +222,7 @@
     "numo_home_brief": "numo",
     "numo_wake": "numo",
     "pr_review": "other",
+    "pr_security": "pr_security",
     "routine_code": "routines",
     "routine_compute": "other",
     "sandbox_compute": "other",
@@ -244,6 +256,7 @@
     "numo_home_brief",
     "numo_wake",
     "pr_review",
+    "pr_security",
     "routine_code",
     "routine_compute",
     "sandbox_compute",
@@ -260,7 +273,7 @@
     },
     {
       "id": "numo",
-      "usd": 98
+      "usd": 100
     },
     {
       "id": "dictation",
@@ -273,6 +286,10 @@
     {
       "id": "automations",
       "usd": 425
+    },
+    {
+      "id": "pr_security",
+      "usd": 22
     }
   ]
 }

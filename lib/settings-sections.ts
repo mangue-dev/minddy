@@ -2,7 +2,7 @@ import { projectPath } from "./app-urls";
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import type { AppIcon } from "@/components/icon";
 import { useMemo } from "react";
-import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, ServerStack01Icon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, Mail01Icon as Mail, CalendarClockIcon, CodeSimpleIcon as Code2, Download, Folder01Icon, GitBranchIcon as GitBranch, GitPullRequestIcon as GitPullRequest, ImportIcon, InboxIcon as Inbox, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
+import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, ServerStack01Icon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, Mail01Icon as Mail, CalendarClockIcon, CodeSimpleIcon as Code2, Download, Folder01Icon, GitBranchIcon as GitBranch, GitPullRequestIcon as GitPullRequest, ImportIcon, InboxIcon as Inbox, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, Shield01Icon, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import { useDesktopWindowMaterial } from "@/lib/desktop/use-window-material";
 import { useCanShareLinks } from "@/lib/use-public-reachability";
@@ -103,10 +103,11 @@ export const PROJECT_SETTINGS_MEMBER_TABS: readonly ProjectSettingsTab[] = [
 export const AI_ACCOUNT_SETTINGS_TABS: readonly AccountSettingsTab[] = ["smart-fill", "numo"];
 export const AI_PROJECT_SETTINGS_TABS: readonly ProjectSettingsTab[] = ["smart-fill"];
 
-/** Sections of AI features on tabs that stay: feedback's review and translation. */
+/** Sections of AI features on tabs that stay: feedback's review and translation, the security scan. */
 const AI_SETTINGS_SECTIONS: readonly SettingsSectionId[] = [
   "project-feedback-review",
   "project-feedback-translation",
+  "project-pr-security",
 ];
 
 /** Sections that need an embedding model (MIN-1182): issue indexing. */
@@ -225,6 +226,7 @@ export const SETTINGS_SECTIONS = {
   projectFeedbackTranslation: "project-feedback-translation",
   projectFeedbackParticipants: "project-feedback-participants",
   projectGit: "project-git",
+  projectPrSecurity: "project-pr-security",
   projectCodeRepo: "project-code-repo",
   projectImport: "project-import",
   projectIntegrations: "project-integrations",
@@ -1104,6 +1106,17 @@ export function useSettingsSections(): SettingsSection[] {
         keywords: [
           "git", "github", "gitlab", "dépôt", "depot", "repo", "repository",
           "lier", "link", "branche", "branch", "pull request",
+        ],
+      }),
+      project({
+        id: SETTINGS_SECTIONS.projectPrSecurity,
+        tab: "git",
+        icon: Shield01Icon,
+        title: tSettings("prSecurityLabel"),
+        parentTitle: tSettings("gitTab"),
+        keywords: [
+          "security", "sécurité", "securite", "vulnerability", "vulnérabilité", "faille",
+          "scan", "analyse", "pull request", "pr", "jev", "ai", "ia",
         ],
       }),
       project({

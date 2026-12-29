@@ -18,6 +18,7 @@ export type AdminCostGroupId =
   | "numo"
   | "routines"
   | "automations"
+  | "pr_security"
   | "dictation"
   | "feedback"
   | "site"
@@ -27,6 +28,7 @@ export const ADMIN_COST_GROUPS: AdminCostGroupId[] = [
   "numo",
   "routines",
   "automations",
+  "pr_security",
   "dictation",
   "feedback",
   "site",

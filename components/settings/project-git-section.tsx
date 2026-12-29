@@ -35,7 +35,9 @@ import {
   SettingsRow,
 } from "@/components/settings/settings-ui";
 import { EmptyScene } from "@/components/empty-scene";
+import { PrSecuritySetting } from "@/components/settings/pr-security-setting";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
+import type { Project } from "@/lib/types";
 import { MetaList } from "@/components/ui/meta-list";
 
 const GitBranchSceneIcon = ({
@@ -62,7 +64,8 @@ const PROVIDER_ICON = { github: Github, gitlab: Gitlab } as const;
  * activated, the unidirectional synchronization of depot exits (MIN-97). Owner
  * only to mutate; members see read-only status.
  */
-export function ProjectGitSection({ projectId }: { projectId: string }) {
+export function ProjectGitSection({ project }: { project: Project }) {
+  const projectId = project.id;
   const t = useTranslations("Settings");
   const tc = useTranslations("Common");
   const format = useFormatter();
@@ -306,6 +309,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
                 </p>
               )}
             </SettingsRow>}
+            <PrSecuritySetting project={project} isOwner={isOwner} />
           </>,
         )}
 

@@ -18,7 +18,7 @@ import {
 import { DECISION_MODEL_CONFIG_KEY } from "@/lib/ai-model-config";
 import { DECISION_MODEL_TIMEOUT_MS, type DecisionModelFailure } from "@/lib/decision-engine";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
-import { clamp01, type DecisionAnswer, type DecisionAnswers, type DecisionSpec } from "@/lib/server/decisions/types";
+import { clamp01, type DecisionAnswer, type DecisionAnswers, type DecisionModelSpec, type DecisionSpec } from "@/lib/server/decisions/types";
 import { aiDeclinedInBackground } from "@/lib/server/ai-consent";
 import { hasInstancePlanBudget } from "@/lib/server/usage";
 import {
@@ -146,7 +146,7 @@ async function resolveDecisionApiKey(billTo: AiUsageBillTo, route?: DecisionRout
 
 type WireQuestion =
   | { type: "choice"; criteria: Record<string, string>; instructions: string }
-  | { type: "noul"; instructions: string }
+  | { type: "noul"; instructions: string; criteria?: { true: string; false: string } }
   | { type: "score"; criteria: { value: number; label: string }[]; instructions: string };
 
 /**
@@ -163,7 +163,7 @@ type WireQuestion =
  * guaranteed separator-free (`validateDecisionSpec`), so the prefix split
  * on the way back is unambiguous.
  */
-export function expandDecisionQuestions(spec: DecisionSpec): Record<string, WireQuestion> {
+export function expandDecisionQuestions(spec: DecisionModelSpec): Record<string, WireQuestion> {
   const questions: Record<string, WireQuestion> = {};
   const describe = (label: string, description?: string): string =>
     description ? `${label} — ${description}` : label;
@@ -190,7 +190,11 @@ export function expandDecisionQuestions(spec: DecisionSpec): Record<string, Wire
         }
         break;
       case "boolean":
-        questions[question.key] = { type: "noul", instructions: question.label };
+        questions[question.key] = {
+          type: "noul",
+          instructions: question.label,
+          ...(question.criteria ? { criteria: question.criteria } : {}),
+        };
         break;
       case "score":
         questions[question.key] = {
@@ -219,7 +223,7 @@ function noulConfidence(p: number): number {
  * over its `<key>:<value>` noul questions). Parsed tolerantly on the
  * envelope, strictly on every value. */
 export function parseDecisionAnswers(
-  spec: DecisionSpec,
+  spec: DecisionModelSpec,
   data: unknown
 ): { answers: DecisionAnswers } | { error: string } {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
@@ -504,7 +508,7 @@ export interface DecisionModelResult {
  * Logs carry the model id and the reason — never the state or the answers.
  */
 export async function callDecisionModel(
-  spec: DecisionSpec,
+  spec: DecisionModelSpec,
   ctx: DecisionCallContext,
   options: {
     model?: string;
@@ -609,7 +613,7 @@ export async function callDecisionModel(
  * vocabulary — which the runner reads as "decision model unavailable".
  */
 export async function runModelDecision(
-  spec: DecisionSpec,
+  spec: DecisionModelSpec,
   ctx: DecisionCallContext
 ): Promise<DecisionModelResult | null> {
   const call = await callDecisionModel(spec, ctx);

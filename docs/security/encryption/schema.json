@@ -1355,6 +1355,11 @@
         "type": "text",
         "nullable": true,
         "generated": false
+      },
+      "pr_security_scan_enabled": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -13611,6 +13616,105 @@
       {
         "table": "users",
         "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "pull_request_security_scans": {
+    "columns": {
+      "pull_request_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "run_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "revision": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "head_sha": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "state": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "skip_reason": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "project_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "payer_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "scanned_files": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "missed_files": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "content": {
+        "type": "jsonb",
+        "nullable": true,
+        "generated": false
+      },
+      "encrypted_content": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "encryption_version": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "started_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "finished_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "pull_request_id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "payer_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "projects",
+        "column": "project_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "pull_requests",
+        "column": "pull_request_id",
         "targetColumn": "id"
       }
     ]

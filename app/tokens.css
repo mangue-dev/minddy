@@ -258,6 +258,8 @@
   --color-priority-low: var(--priority-low);
   --color-priority-medium: var(--priority-medium);
   --color-priority-high: var(--priority-high);
+  /* The security scan's share of the usage bar. */
+  --color-usage-security: var(--usage-security);
   --color-priority-urgent: var(--priority-urgent);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
@@ -435,6 +437,7 @@
      holds 3:1 on white, the bar for a graphic; dark keeps the Figma hues. */
   --status-triage: #e5690f;
   --status-in-progress: #b0890b;
+  --usage-security: oklch(0.6 0.118 184.7);
   --status-in-review: #aa41ff;
   --status-done: #15a321;
   --status-canceled: #d62115;
@@ -538,6 +541,7 @@
   /* Status and priority dark: the Figma hues, already bright on near black. */
   --status-triage: #fa8028;
   --status-in-progress: #fadb28;
+  --usage-security: oklch(0.777 0.152 181.9);
   --status-in-review: #aa41ff;
   --status-done: #1dd82c;
   --status-canceled: #d62115;

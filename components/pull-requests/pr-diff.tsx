@@ -903,6 +903,9 @@ export function PrDiff({
   reviewReactions = NO_REACTIONS,
   onCommentPosted = noop,
   onThreadResolved = onCommentPosted,
+  flaggedPaths,
+  openPath = null,
+  onPathOpened,
   className,
 }: {
   files: PullRequestFile[];
@@ -941,6 +944,11 @@ export function PrDiff({
   onCommentPosted?: () => unknown;
   /** Refreshes merge readiness after resolving without replacing the diff. */
   onThreadResolved?: () => unknown;
+  /** Files with a security finding left to check, marked in the file tree. */
+  flaggedPaths?: ReadonlySet<string>;
+  /** A file to scroll to, asked from outside the diff; `onPathOpened` clears it. */
+  openPath?: string | null;
+  onPathOpened?: () => void;
   className?: string;
 }) {
   const t = useTranslations("PullRequests");
@@ -1001,6 +1009,16 @@ export function PrDiff({
     // `preventScroll`: the framing has just been done, the focus does not have to be done again.
     card?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
   }, []);
+
+  // A frame later: `jumpToFile` flushes a render, which an effect may not do.
+  useEffect(() => {
+    if (!openPath) return;
+    const frame = requestAnimationFrame(() => {
+      jumpToFile(openPath);
+      onPathOpened?.();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [openPath, onPathOpened, jumpToFile]);
 
   const commentsByPath = useMemo(() => {
     const map = new Map<string, PullRequestReviewComment[]>();
@@ -1098,6 +1116,7 @@ export function PrDiff({
                 totalAdditions={totalAdd}
                 totalDeletions={totalDel}
                 showTotals={showFileTreeTotals}
+                flagged={flaggedPaths}
                 onSelect={jumpToFile}
               />
               {toolbarActions}

@@ -8,7 +8,7 @@ import type { MessageKey } from "@/lib/i18n-keys";
 /**
  * The name a user reads on a line of their usage history.
  *
- * The budget bar speaks in SEGMENTS (`USAGE_SEGMENTS`): six families, six
+ * The budget bar speaks in SEGMENTS (`USAGE_SEGMENTS`): seven families, seven
  * colours, because a bar with eighteen shares cannot be read. The history shows
  * gestures: one line is one run, and "Automations" does not say what happened.
  * Smart Assign and Smart Fill share a segment, so the segment keeps the icon

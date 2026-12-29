@@ -68,8 +68,8 @@ export function useIssueBuild({
   ), [issue, canWrite, meta]);
 
   const prompt = useCallback(async (kind: BuildKind, options: { short: boolean; request?: string }) => {
-    // Fixing and reviewing are a pull request's kinds.
-    if (!issue || kind === "fix" || kind === "review") return null;
+    // These are a pull request's kinds.
+    if (!issue || kind === "fix" || kind === "review" || kind === "security") return null;
     // The prompt describes the issue as it will be once started.
     const promptIssue = autoStarts(kind) ? { ...issue, status: "in_progress" as const } : issue;
     const fields = await input(promptIssue, options.short);

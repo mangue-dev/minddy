@@ -3185,6 +3185,7 @@
         "feedback_review_enabled",
         "feedback_review_skip_over_budget",
         "feedback_translate_enabled",
+        "pr_security_scan_enabled",
         "smart_assign_enabled",
         "content_revision"
       ],
@@ -5421,6 +5422,39 @@
       "timestamp": [
         "active_at",
         "seen_at"
+      ]
+    }
+  },
+  "pull_request_security_scans": {
+    "scope": {
+      "kind": "system",
+      "id": "00000000-0000-0000-0000-000000000000"
+    },
+    "encrypted": [
+      "content"
+    ],
+    "clear": {
+      "bounded_metadata": [
+        "missed_files",
+        "revision",
+        "scanned_files",
+        "skip_reason",
+        "state"
+      ],
+      "routing_identity": [
+        "head_sha",
+        "payer_id",
+        "project_id",
+        "pull_request_id",
+        "run_id"
+      ],
+      "timestamp": [
+        "finished_at",
+        "started_at"
+      ],
+      "encryption_metadata": [
+        "encrypted_content",
+        "encryption_version"
       ]
     }
   }

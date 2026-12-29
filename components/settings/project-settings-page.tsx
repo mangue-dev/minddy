@@ -180,7 +180,7 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
       value: "git",
       label: t("gitTab"),
       icon: GitBranch,
-      content: <ProjectGitSection projectId={project.id} />,
+      content: <ProjectGitSection project={project} />,
     },
     {
       value: "code",

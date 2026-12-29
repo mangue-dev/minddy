@@ -68,6 +68,8 @@ import { useProjectCapabilities } from "@/lib/use-project-capabilities";
 import { usePrStateChange } from "./use-pr-state-change";
 import { PrReadinessBadge, PrReadinessControl, PrReadinessMenuItem } from "@/components/pull-requests/pr-readiness";
 import { PrInsights } from "@/components/pull-requests/pr-insights";
+import { pullRequestBuildKinds } from "@/components/pull-requests/pr-build-kinds";
+import { PrSecurityRow } from "@/components/pull-requests/pr-security-row";
 import { PrCodeSessions, usePrCodeSessions } from "@/components/pull-requests/pr-code-sessions";
 import { PrRequestReview } from "@/components/pull-requests/pr-request-review";
 import { groupReviewThreads } from "@/lib/pr-review-threads";
@@ -137,7 +139,10 @@ import {
   buildPullRequestFeedbackPrompt,
   unresolvedReviewThreads,
 } from "@/lib/pr-unresolved-conversations";
-import { buildPullRequestFixPrompt } from "@/lib/pr-fix-prompt";
+import { buildPullRequestFixPrompt, buildPullRequestSecurityPrompt } from "@/lib/pr-fix-prompt";
+import { openSecurityFindings } from "@/lib/pr-security";
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
+import { usePrSecurity } from "@/lib/use-pr-security";
 import { buildPullRequestCustomPrompt, buildPullRequestReviewPrompt } from "@/lib/pr-review-prompt";
 import {
   mergeDeploymentStory,
@@ -591,9 +596,7 @@ export function ThreadComment({
   );
 }
 
-// The pull request's Build kinds (MIN-1206), the fix first while it fails.
-const PR_KINDS: readonly BuildKind[] = ["review", "custom"];
-const PR_FAILING_KINDS: readonly BuildKind[] = ["fix", ...PR_KINDS];
+const PR_SECURITY_BUILD_KINDS: readonly BuildKind[] = ["security"];
 
 /**
  * The detail's header: the bar of the Code review page, or the content of the
@@ -674,6 +677,11 @@ export function PrDetail({
     deploymentStartedAt,
     deploymentDurationMs,
   } = usePullRequestDeploymentQuery(item.prId, pr?.headSha ?? null, checkDeploymentUrl);
+  const securityScan = usePrSecurity(item.prId);
+  const hasAi = useAiRoleAvailable("llm");
+  const { security } = securityScan;
+  const flaggedFindings = useMemo(() => openSecurityFindings(security), [security]);
+  const flaggedPaths = useMemo(() => new Set(flaggedFindings.map((finding) => finding.path)), [flaggedFindings]);
   const {
     comments,
     timeline,
@@ -875,6 +883,13 @@ export function PrDetail({
   // `pr` of the forge's GET (the truth): the forge wins as soon as it responds.
   const isDraft = pr?.draft ?? item.pr_state === "draft";
   const isTerminal = isTerminalPrState(item.pr_state);
+  // A closed pull request is not scanned anymore: only a result it already has is worth a row.
+  // Where no AI serves the account, a scan nobody can run is not announced either.
+  const showSecurity = securityScan.loading ? hasAi : security
+    ? security.enabled && (security.scannedFiles > 0 || (!isTerminal && (hasAi || security.status !== "no_ai")))
+    : !isTerminal && hasAi;
+  const [openDiffPath, setOpenDiffPath] = useState<string | null>(null);
+  const clearOpenDiffPath = useCallback(() => setOpenDiffPath(null), []);
   const badgeState = isDraft && !isTerminal ? "draft" : item.pr_state;
   // A "generate then merge" job ends when the PR reads merged.
   useEffect(() => {
@@ -1133,6 +1148,11 @@ export function PrDetail({
     setTab("files");
   };
 
+  const openFlaggedFile = (path: string) => {
+    setOpenDiffPath(path);
+    setTab("files");
+  };
+
   const finishFileReview = () => {
     resetReviewDraft();
     setReviewVerdict(null);
@@ -1372,19 +1392,25 @@ export function PrDetail({
   const readSource = useMemo(() => ({
     issue: readIssue ? issueIdentifier(readIssue.project_key, readIssue.number) : null,
   }), [readIssue]);
+  // The security row's prompt (MIN-1329). It stays out of the general fix: these
+  // findings are to check first. The row and the page's own menu both offer it.
+  const securityPrompt = () => buildPullRequestSecurityPrompt(feedbackContext, flaggedFindings);
   // Build (MIN-1206), the page's one way to hand the pull request to an
-  // agent, failing or not: a review, its own instructions, and the fix
-  // first while something stands in its way. Custom, at minddy's agent,
+  // agent, failing or not: a review, its own instructions, and first the fix
+  // while something stands in its way, then the security findings. Custom, at minddy's agent,
   // sends the instructions alone: the conversation is on the branch already.
+  const flagged = showSecurity && flaggedFindings.length > 0;
+  const buildKinds = useMemo(() => pullRequestBuildKinds({ failing: prFailing, flagged }), [prFailing, flagged]);
   const prBuild = useBuildActions({
     prompt: (kind, { request }) => (
       kind === "fix" ? fixPrompt
+        : kind === "security" ? securityPrompt()
         : kind === "review" ? buildPullRequestReviewPrompt(feedbackContext, readSource)
           : kind === "custom" && request ? buildPullRequestCustomPrompt(feedbackContext, readSource, request)
             : null
     ),
-    kinds: prFailing ? PR_FAILING_KINDS : PR_KINDS,
-    primaryKind: prFailing ? "fix" : "review",
+    kinds: buildKinds,
+    primaryKind: buildKinds[0],
     bareCustomInAgent: true,
     agent: prAgent,
     agentLabel: tCode("startOnPullRequest"),
@@ -1393,6 +1419,12 @@ export function PrDetail({
     shortcuts: !isTerminal && !inPanel,
   });
   useBuildShortcuts(prBuild, !isTerminal && !loading);
+  const securityBuild = useBuildActions({
+    prompt: securityPrompt,
+    kinds: PR_SECURITY_BUILD_KINDS,
+    primaryKind: "security",
+    agent: prAgent,
+  });
   // A review conversation's own fix, under the thread (MIN-1206).
   const reviewThreadActions = useMemo(() => ({
     prompt: (thread: (typeof unresolvedThreads)[number]) => buildPullRequestFeedbackPrompt(feedbackContext, [thread]),
@@ -1816,6 +1848,17 @@ export function PrDetail({
           {loading ? <PrStatusSkeleton /> : (
             <div className="flex flex-col">
               <PrInsights
+                security={showSecurity ? (
+                  <PrSecurityRow
+                    security={security}
+                    loading={securityScan.loading}
+                    build={securityBuild}
+                    onOpenFile={openFlaggedFile}
+                    onScan={securityScan.scan}
+                    onDismissedChange={securityScan.setDismissed}
+                    pending={securityScan.pending}
+                  />
+                ) : null}
                 readiness={effectiveReadiness}
                 checks={checks}
                 provider={item.provider}
@@ -2017,6 +2060,9 @@ export function PrDetail({
                     reviewReactions={reviewReactions}
                     onCommentPosted={refreshReviewState}
                     onThreadResolved={refetchPr}
+                    flaggedPaths={flaggedPaths}
+                    openPath={openDiffPath}
+                    onPathOpened={clearOpenDiffPath}
                     toolbarActions={
                       <PrCommitsPopover
                         prId={item.prId}

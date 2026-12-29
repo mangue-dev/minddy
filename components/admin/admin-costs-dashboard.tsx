@@ -100,6 +100,7 @@ const GROUP_UI: Record<AdminCostGroupId, { icon: AppIcon; text: string; bar: str
   numo: { icon: SEGMENT_UI.numo.icon, text: SEGMENT_UI.numo.text, bar: "bg-blue-500", labelKey: "costs.groups.numo" },
   routines: { icon: SEGMENT_UI.routines.icon, text: SEGMENT_UI.routines.text, bar: "bg-sky-500", labelKey: "costs.groups.routines" },
   automations: { icon: SEGMENT_UI.automations.icon, text: SEGMENT_UI.automations.text, bar: "bg-fuchsia-500", labelKey: "costs.groups.automations" },
+  pr_security: { icon: SEGMENT_UI.pr_security.icon, text: SEGMENT_UI.pr_security.text, bar: "bg-usage-security", labelKey: "costs.groups.pr_security" },
   dictation: { icon: SEGMENT_UI.dictation.icon, text: SEGMENT_UI.dictation.text, bar: "bg-amber-500", labelKey: "costs.groups.dictation" },
   feedback: { icon: SEGMENT_UI.feedback.icon, text: SEGMENT_UI.feedback.text, bar: "bg-emerald-500", labelKey: "costs.groups.feedback" },
   site: { icon: Globe02Icon, text: "text-rose-600 dark:text-rose-400", bar: "bg-rose-500", labelKey: "costs.groups.site" },

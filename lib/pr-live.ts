@@ -30,9 +30,10 @@ export function pullRequestTopic(prId: string): string {
  * `pr` — the header: status, CI checks, approvals, merge methods;
  * `conversation` — the thread (messages, activity, thread reactions);
  * `commits` — the Commits tab;
- * `reviewComments` — line comments, their threads and their reactions.
+ * `reviewComments` — line comments, their threads and their reactions;
+ * `security` — the security scan, which minddy keeps itself (MIN-1329).
  */
-export type PrLivePart = "pr" | "conversation" | "commits" | "reviewComments";
+export type PrLivePart = "pr" | "conversation" | "commits" | "reviewComments" | "security";
 
 /**
  * React Query caches to invalidate for these parts (see `lib/use-pull-request-queries.ts`).
@@ -71,6 +72,9 @@ export function prLiveQueryKeys(prId: string, parts: PrLivePart[]): QueryKey[] {
       case "reviewComments":
         push(["pr-review-comments"]);
         break;
+      case "security":
+        push(["pr-security", prId]);
+        break;
     }
   }
   return keys;
@@ -78,7 +82,7 @@ export function prLiveQueryKeys(prId: string, parts: PrLivePart[]): QueryKey[] {
 
 /** The parts of a received message, filtered from what is not a message. */
 export function parsePrLiveParts(raw: unknown): PrLivePart[] {
-  const known: PrLivePart[] = ["pr", "conversation", "commits", "reviewComments"];
+  const known: PrLivePart[] = ["pr", "conversation", "commits", "reviewComments", "security"];
   if (!Array.isArray(raw)) return [];
   return raw.filter((p): p is PrLivePart => known.includes(p as PrLivePart));
 }

@@ -15,7 +15,7 @@ import type { AiTaskTier, LlmCallKey } from "@/lib/ai-router";
 import type { MessageKey } from "@/lib/i18n-keys";
 
 /** The families of the usage bar, in bar order (`USAGE_SEGMENTS`). */
-export type UsageSegmentId = "routines" | "numo" | "dictation" | "feedback" | "automations";
+export type UsageSegmentId = "routines" | "numo" | "dictation" | "feedback" | "automations" | "pr_security";
 
 /**
  * - `billable`: counted in the usage bar, listed in a segment.
@@ -99,6 +99,9 @@ export const AI_FEATURE_SPECS = [
     id: "merge_message", kind: "billable", segment: "automations", label: "historyFeatureMergeMessage",
     tier: "light", callKey: "merge_message_model",
   },
+  // The security scan of a pull request (MIN-1329): the decision model's batches and
+  // the explanation of each flagged file. Its own line in the bar, so its price is plain.
+  { id: "pr_security", kind: "billable", segment: "pr_security", label: "historyFeaturePrSecurity" },
   // The Auto router's classification of a Numo request (MIN-1097).
   { id: "ai_routing", kind: "billable", segment: "numo", label: "historyFeatureAiRouting" },
   // The title Numo's titler writes for a code agent conversation (MIN-1197).

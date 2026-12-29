@@ -208,7 +208,7 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
     "smart_assign_rules", "auto_assign_enabled", "feedback_review_enabled",
     "feedback_review_skip_over_budget", "automations_enabled", "automations",
     "feedback_translate_enabled", "feedback_team_language",
-    "feedback_no_translate_languages", "orb_seed", "ai_language"];
+    "feedback_no_translate_languages", "orb_seed", "ai_language", "pr_security_scan_enabled"];
   const ownedProjects = await Promise.all(ownedProjectRows.map(async (row) => {
     const plain = await decodeProject(row, userId);
     return {

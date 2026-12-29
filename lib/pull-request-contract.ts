@@ -83,6 +83,11 @@ export interface PullRequestRef {
       fetching one PR (never in the list); GitLab does not return it, so it stays
       `undefined` and the caller falls back to the commit list length. */
   commitCount?: number;
+  /** Files the PR changes, all of them, when the forge counts them (one PR read
+      on its own). The file list is bounded; this number is not. */
+  changedFiles?: number;
+  /** Stable forge account id of the author: who they are in minddy, never by login. */
+  authorAccountId?: string | null;
   /** Author and opening date: `body` opens the thread as a comment, it needs its header. */
   user?: ForgeAccount | null;
   createdAt?: string;
@@ -177,6 +182,8 @@ export interface PullRequestFile {
   additions: number;
   deletions: number;
   patch?: string;
+  /** GitLab only: the diff exists but the forge did not send it (too large). */
+  patch_withheld?: boolean;
   /** Path before the PR when the file was renamed: it addresses the base version. */
   previous_filename?: string;
 }

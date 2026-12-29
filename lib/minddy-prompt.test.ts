@@ -4,7 +4,7 @@ import type { ChecksSummary } from "@/lib/agent-api";
 import { buildAutoFixMessage } from "@/lib/code-agent/auto-fix-message";
 import { buildShortIssuePrompt } from "@/lib/issue-prompt";
 import { buildPageTaskPrompt } from "@/lib/pages-prompt";
-import { buildPullRequestFixPrompt, buildPullRequestNumoFixPrompt } from "@/lib/pr-fix-prompt";
+import { buildPullRequestFixPrompt, buildPullRequestNumoFixPrompt, buildPullRequestSecurityPrompt } from "@/lib/pr-fix-prompt";
 import { buildPullRequestReviewPrompt } from "@/lib/pr-review-prompt";
 import { buildPullRequestFeedbackPrompt, type PullRequestFeedbackThread } from "@/lib/pr-unresolved-conversations";
 import { buildScratchpadPrompt } from "@/lib/scratchpad-prompt";
@@ -35,7 +35,22 @@ const thread = (path: string, line: number, body = "Please rename this.") => ({
 describe("readMinddyPrompt", () => {
   it.each([[1, "#12"], [3, "!7"]])("reads auto-fix's message (%i failed checks on %s)", (failed, reference) => {
     const text = buildAutoFixMessage({ reference, headSha: "0123456789abcdef", failed, attempt: 2 });
-    expect(readMinddyPrompt(text)).toEqual({ kind: "auto_fix", reference, failed, attempt: 2, max: 3 });
+    expect(readMinddyPrompt(text)).toEqual({ kind: "auto_fix", reference, failed, flagged: 0, attempt: 2, max: 3 });
+  });
+
+  it.each([[0, 1], [0, 2], [1, 1], [3, 2]])("reads auto-fix's message for %i failed checks and %i flagged files", (failed, flagged) => {
+    const findings = Array.from({ length: flagged }, (_, index) => ({ path: `src/${index}.ts`, kinds: ["injection" as const] }));
+    const text = buildAutoFixMessage({ reference: "#12", headSha: "0123456789abcdef", failed, attempt: 1, findings });
+    expect(readMinddyPrompt(text)).toEqual({ kind: "auto_fix", reference: "#12", failed, flagged, attempt: 1, max: 3 });
+  });
+
+  it("reads the flagged files to check, whatever their names", () => {
+    const paths = ["app/a b.ts", 'app/"quoted".ts', "app/new\nline.ts"];
+    const text = buildPullRequestSecurityPrompt(context, paths.map((path) => (
+      { path, kinds: ["origin" as const], explanation: 'It says "yes".\nAlways.', uncertain: false })));
+    expect(readMinddyPrompt(text)).toEqual({
+      kind: "pull_request_security", pullRequest: { number: 12, title: context.title }, files: paths,
+    });
   });
 
   it.each([

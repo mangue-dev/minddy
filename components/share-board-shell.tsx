@@ -139,6 +139,7 @@ function guestProject(project: SharedBoard["project"]): Project {
     orb_seed: project.orb_seed,
     smart_assign_enabled: false,
     auto_assign_enabled: false,
+    pr_security_scan_enabled: false,
     smart_assign_rules: {},
   } as Project;
 }

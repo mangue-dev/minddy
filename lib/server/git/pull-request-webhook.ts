@@ -8,6 +8,7 @@ import type { RepoProviderId } from "@/lib/repo-providers";
 import { applyForgePrToIssue } from "@/lib/server/agent/pr-activity";
 import { backfillPendingPrComments } from "@/lib/server/agent/pr-comment-sync";
 import { broadcastPrChanged, broadcastPrChangedByNumber } from "@/lib/server/agent/pr-live";
+import { scanPullRequestSecurity } from "@/lib/server/agent/pr-security-scan";
 import {
   notifyPullRequestOpened, notifyPullRequestOwners, notifyPullRequestReviewRequested,
 } from "@/lib/server/agent/pr-notify";
@@ -93,6 +94,13 @@ export async function handleForgePullRequestEvent(event: ForgePullRequestEvent):
     await followPullRequests(event, [ingested]);
     // A draft now ready takes the auto-merge that waited for it (MIN-1315).
     afterOrNow(() => enablePendingAutoMerge([ingested]));
+  }
+  // Opened, reopened, ready for review or given new commits: the security scan
+  // reads the new head once (MIN-1329). Drafts wait until they are ready. A
+  // stale delivery counts too: the row may already hold this state because it
+  // was set from minddy, and the scan reads the forge again before it starts.
+  if (ingested?.state === "open" && (event.pushedCommits || event.state === "open")) {
+    afterOrNow(() => scanPullRequestSecurity(ingested));
   }
 
   await event.afterIngest?.();

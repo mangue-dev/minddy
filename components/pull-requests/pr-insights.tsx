@@ -136,6 +136,8 @@ function insightActionList(insight: PrInsight): { which: "top" | "bottom"; actio
 }
 
 interface PrInsightsProps {
+  /** The security scan's row, above every other. */
+  security?: ReactNode;
   readiness: PullRequestReadiness | null;
   checks: ChecksSummary | null;
   provider: RepoProviderId;
@@ -309,6 +311,7 @@ export function PrInsights(props: PrInsightsProps) {
   ];
   return (
     <div data-testid="pr-insights" className="flex w-full min-w-0 flex-col">
+      {props.security}
       {rows.map((row) => <div key={row.id} data-tone={row.tone}>{row.content}</div>)}
     </div>
   );

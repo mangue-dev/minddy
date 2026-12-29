@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { PullRequestFile } from "@/lib/agent-api";
 import { buildFileTree, type FileTreeNode } from "@/lib/pr-file-tree";
-import { DiffCounters, FileStatusIcon } from "@/components/pull-requests/pr-file-marks";
+import { DiffCounters, FileStatusIcon, SecurityFlagIcon } from "@/components/pull-requests/pr-file-marks";
 import { oncePerPress } from "@/lib/overlay-dismiss";
 import {
   Tooltip,
@@ -87,6 +87,7 @@ function TreeRows({
   nodes,
   depth,
   closed,
+  flagged,
   onToggleDir,
   onSelect,
 }: {
@@ -94,6 +95,7 @@ function TreeRows({
   depth: number;
   /** Files CLOSED: everything is open at the start, we only note the difference. */
   closed: ReadonlySet<string>;
+  flagged?: ReadonlySet<string>;
   onToggleDir: (path: string) => void;
   onSelect: (path: string) => void;
 }) {
@@ -134,6 +136,7 @@ function TreeRows({
                   nodes={node.children}
                   depth={depth + 1}
                   closed={closed}
+                  flagged={flagged}
                   onToggleDir={onToggleDir}
                   onSelect={onSelect}
                 />
@@ -154,6 +157,7 @@ function TreeRows({
               <span className="ml-1.5 min-w-0 flex-1 font-mono text-xs break-words">
                 <Segmented label={node.label} />
               </span>
+              {flagged?.has(node.path) ? <SecurityFlagIcon className="mt-px ml-2" /> : null}
               <DiffCounters
                 additions={node.additions}
                 deletions={node.deletions}
@@ -172,6 +176,7 @@ export function PrFileTreeButton({
   totalAdditions,
   totalDeletions,
   showTotals = true,
+  flagged,
   onSelect,
 }: {
   files: PullRequestFile[];
@@ -179,6 +184,8 @@ export function PrFileTreeButton({
   totalDeletions: number;
   /** Keep aggregate counts in standalone diffs that have no PR header. */
   showTotals?: boolean;
+  /** Files with a security finding left to check (MIN-1329). */
+  flagged?: ReadonlySet<string>;
   /** Takes to the file: the parent unfolds the card, then scrolls through it. */
   onSelect: (path: string) => void;
 }) {
@@ -286,6 +293,7 @@ export function PrFileTreeButton({
             nodes={tree}
             depth={0}
             closed={closed}
+            flagged={flagged}
             onToggleDir={toggleDir}
             onSelect={select}
           />

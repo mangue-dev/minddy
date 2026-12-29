@@ -82,9 +82,13 @@ function usePromptContent(prompt: MinddyPrompt | null, context: AssistantPageCon
       return {
         icon: CancelCircleIcon,
         failed: true,
-        title: tPr("cardChecksFailed", { count: prompt.failed }),
+        title: prompt.failed > 0
+          ? tPr("cardChecksFailed", { count: prompt.failed }) : tPr("cardSecurityFlagged", { count: prompt.flagged }),
         recordChips: PULL_REQUEST_CHIPS,
         meta: t("autoFixAttempt", { attempt: prompt.attempt, max: prompt.max }),
+        details: prompt.failed > 0 && prompt.flagged > 0
+          ? <Rows rows={[{ icon: BUILD_KIND_ICONS.security, text: tPr("cardSecurityFlagged", { count: prompt.flagged }) }]} />
+          : undefined,
         record: <PullRequestRecord reference={prompt.reference} context={context} />,
       };
     case "issue": {
@@ -125,6 +129,14 @@ function usePromptContent(prompt: MinddyPrompt | null, context: AssistantPageCon
         details: <Rows rows={rows} />,
       };
     }
+    case "pull_request_security":
+      return {
+        icon: BUILD_KIND_ICONS.security,
+        title: tPr("securityFixRisks"),
+        recordChips: PULL_REQUEST_CHIPS,
+        record: <PullRequestRecord {...prompt.pullRequest} context={context} />,
+        details: <Rows rows={prompt.files.map((file) => ({ icon: BUILD_KIND_ICONS.security, text: file }))} />,
+      };
     case "pull_request_review":
       return {
         icon: BUILD_KIND_ICONS.review,

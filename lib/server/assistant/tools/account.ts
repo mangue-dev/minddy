@@ -112,7 +112,7 @@ export const ACCOUNT_NUMO_TOOLS = [
             code_auto_fix: {
               type: "boolean",
               description:
-                "Turn on auto-fix for each pull request opened during the user's code agent conversations: the agent fixes the CI when it fails. On by default. Applies to pull requests opened from now on.",
+                "Turn on auto-fix for each pull request opened during the user's code agent conversations: the agent fixes the CI when it fails, and checks the files the security scan flags. On by default. Applies to pull requests opened from now on.",
             },
             code_auto_merge: {
               type: "boolean",

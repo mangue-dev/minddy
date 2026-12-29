@@ -616,6 +616,8 @@ export interface Project {
   /** Seed of the orb generated, when the draw was restarted. `null` = never
  restarted, and the seed remains the id — always read via `projectOrbSeed()`. */
   orb_seed: string | null;
+  /** The security scan of the project's pull requests (MIN-1329), on by default. */
+  pr_security_scan_enabled?: boolean;
   /** Smart Assign: auto-assign unassigned issues past triage (opt-in, owner-set). */
   smart_assign_enabled: boolean;
   /** "Assign from" (MIN-957): the status from which Smart Assign may assign
@@ -696,6 +698,7 @@ export interface ProjectUpdateInput {
   key?: string;
   color?: string | null;
   smart_assign_enabled?: boolean;
+  pr_security_scan_enabled?: boolean;
   smart_assign_from_status?: SmartAssignFromStatus;
   smart_assign_rules?: Record<string, string>;
   /** Smart Triage mode (MIN-566) — validated server-side against the known

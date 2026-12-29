@@ -11,7 +11,7 @@
  */
 
 /** Extensions rendered side by side, with their MIME type served by the proxy. */
-const IMAGE_TYPES: Record<string, string> = {
+export const IMAGE_TYPES: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
@@ -32,11 +32,11 @@ const IMAGE_TYPES: Record<string, string> = {
  * upon finding, but it just says it. Outside of this list and outside of the images, an unpatched file is considered "too large": this is the most frequent case (lockfiles, large JSON, data), and the only one where "see on GitHub"
  * really learns something.
  */
-const BINARY_EXTENSIONS = new Set([
+export const BINARY_EXTENSIONS: ReadonlySet<string> = new Set([
   "pdf", "zip", "gz", "tgz", "bz2", "xz", "7z", "rar", "tar",
-  "woff", "woff2", "ttf", "otf", "eot",
-  "mp3", "wav", "ogg", "flac", "m4a",
-  "mp4", "webm", "mov", "avi", "mkv",
+  "woff", "woff2", "ttf", "otf", "eot", "ttc",
+  "mp3", "wav", "ogg", "flac", "m4a", "aac", "opus", "aiff", "wma", "mid",
+  "mp4", "webm", "mov", "avi", "mkv", "m4v", "mpg", "mpeg", "wmv", "flv", "ogv",
   "exe", "dll", "so", "dylib", "bin", "o", "a", "class", "jar", "wasm",
   "psd", "ai", "sketch", "fig", "xcf",
   "db", "sqlite", "sqlite3", "pyc", "node",
@@ -44,7 +44,8 @@ const BINARY_EXTENSIONS = new Set([
 
 export type NoPatchKind = "image" | "binary" | "unchanged" | "tooLarge";
 
-function extensionOf(filename: string): string {
+/** The lower-case extension of a path, or an empty string when it has none. */
+export function extensionOf(filename: string): string {
   const base = filename.split("/").pop()?.toLowerCase() ?? "";
   return base.includes(".") ? (base.split(".").pop() ?? "") : "";
 }

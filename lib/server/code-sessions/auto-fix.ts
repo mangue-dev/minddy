@@ -4,6 +4,7 @@ import { buildAutoFixMessage } from "@/lib/code-agent/auto-fix-message";
 import { CODE_AUTO_FIX_MAX_ATTEMPTS } from "@/lib/code-agent/sessions";
 import { prIdentifier } from "@/lib/repo-providers";
 import { notifyPullRequestChecksFailed } from "@/lib/server/agent/pr-notify";
+import { markSecurityAsked, readSecurityToFix } from "@/lib/server/agent/pr-security-auto-fix";
 import { resolvePrScope, type PrScope } from "@/lib/server/agent/pr-scope";
 import { findPullRequest, rowProvider, type PullRequestRow } from "@/lib/server/agent/pull-requests";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -11,15 +12,17 @@ import { createCodeCommand, readCodeCommand } from "./remote";
 import { authorizeCodeSession, CODE_SESSION_LIST_LIMIT, type CodeSessionRow } from "./repository";
 
 /**
- * Auto-fix of a pull request's CI (MIN-1252). A conversation's owner turns it
- * on for each of its pull requests; when the CI of one ends red, the
- * conversation gets a message asking the agent for a fix, as if its owner had
- * sent it from another device. The server watches and the message is an
- * ordinary command, so it works the same with every CLI.
+ * Auto-fix of a pull request (MIN-1252). A conversation's owner turns it on
+ * for each of its pull requests; when the CI of one ends red, or the security
+ * scan flags it (MIN-1329), the conversation gets a message asking the agent
+ * for a fix, as if its owner had sent it from another device. The server
+ * watches and the message is an ordinary command, so it works the same with
+ * every CLI.
  *
- * One fix per commit, and `CODE_AUTO_FIX_MAX_ATTEMPTS` in a row at most, the
- * count starting over when the CI passes. Beyond, it stops until the owner
- * turns it on again.
+ * One fix per commit and failure, and `CODE_AUTO_FIX_MAX_ATTEMPTS` in a row at most, the
+ * count starting over when the CI passes, or the repository has none, with
+ * nothing left to check. Beyond, it stops until the owner turns it on again. Findings wait for the CI to end:
+ * most often both go in the same message.
  */
 
 /** What one conversation keeps of its auto-fix of one pull request. */
@@ -145,6 +148,9 @@ async function moveAutoFix(link: AutoFixLink,
   return true;
 }
 
+/** How long after a scan started a forge may still not list the checks of its commit. */
+const CHECKS_LISTED_WITHIN_MS = 30_000;
+
 async function runAutoFix(userId: string, link: AutoFixLink, pullRequest: PullRequestRow): Promise<void> {
   const headSha = pullRequest.head_sha;
   if (link.auto_fix_attempts > CODE_AUTO_FIX_MAX_ATTEMPTS) return;
@@ -155,27 +161,52 @@ async function runAutoFix(userId: string, link: AutoFixLink, pullRequest: PullRe
   const scope = await resolvePrScope(userId, pullRequest);
   if (!scope?.canWrite) return;
 
-  const summary = await scope.forge.listChecks({ ...scope.call, sha: headSha });
-  if (summary.state === "success") {
-    if (link.auto_fix_attempts > 0) await moveAutoFix(link, { auto_fix_attempts: 0 });
+  const readChecks = (sha: string) => scope.forge.listChecks({ ...scope.call, sha });
+  const summary = await readChecks(headSha);
+  // While a check runs, its own end brings the next event.
+  if (summary.state === "pending") return;
+  const failing = summary.state === "failure"
+    ? summary.checks.filter((check) => check.state === "failure" && !check.inconclusive).length : 0;
+  const asked = link.auto_fix_head_sha === headSha;
+  const lost = await undelivered(userId, link);
+  const resend = asked && lost;
+  const security = await readSecurityToFix(pullRequest, userId, headSha, lost ? link.auto_fix_head_sha : null);
+  // No check at all: the repository has no CI, or the scan ended before the
+  // forge listed the checks of a commit just pushed. Findings wait for those.
+  if (summary.state === null && security.findings.length > 0 && security.scannedAt) {
+    const left = Date.parse(security.scannedAt) + CHECKS_LISTED_WITHIN_MS - Date.now();
+    if (left > 0) {
+      await new Promise((resolve) => setTimeout(resolve, left));
+      const current = await findPullRequest(pullRequest.id);
+      if (current) await runAutoFix(userId, link, current);
+      return;
+    }
+  }
+  // A commit's red CI is asked for once, and so is each finding. One may end
+  // after the other's message left: it then gets its own.
+  const checksAsked = asked && !resend && !security.askedAlone;
+  const failed = checksAsked ? 0 : failing;
+  if (failed === 0 && security.findings.length === 0) {
+    // Healthy again: the count starts over. Not while the scan runs, its end
+    // looks here again, nor on the commit whose findings were just asked for.
+    if (link.auto_fix_attempts === 0 || security.running || (asked && security.askedAlone)) return;
+    // Without a check, a clean scan tells it, where the commit asked for had
+    // none either: elsewhere this one's checks are only not listed yet.
+    const healthy = summary.state === "success" || (summary.state === null && !asked && security.scannedAt !== null
+      && link.auto_fix_head_sha !== null && (await readChecks(link.auto_fix_head_sha)).state === null);
+    if (healthy) await moveAutoFix(link, { auto_fix_attempts: 0 });
     return;
   }
-  // While a check runs, its own end brings the next event.
-  if (summary.state !== "failure") return;
-  const failed = summary.checks.filter((check) => check.state === "failure" && !check.inconclusive).length;
-  if (failed === 0) return;
   // A newer commit has its own CI, whose end is another event.
   if ((await readOwnBranch(scope))?.headSha !== headSha) return;
 
-  const resend = link.auto_fix_head_sha === headSha;
-  if (resend && !(await undelivered(userId, link))) return;
   const attempt = resend ? link.auto_fix_attempts : link.auto_fix_attempts + 1;
   const claimed = { auto_fix_attempts: attempt, auto_fix_head_sha: headSha, auto_fix_command_id: null };
   // Several events tell the same red CI: the first one to write it sends the message.
   if (!(await moveAutoFix(link, claimed))) return;
   if (attempt > CODE_AUTO_FIX_MAX_ATTEMPTS) {
     // It gives up: from here the red CI is its owner's to know.
-    await notifyPullRequestChecksFailed(pullRequest);
+    if (failing > 0) await notifyPullRequestChecksFailed(pullRequest);
     return;
   }
 
@@ -189,6 +220,7 @@ async function runAutoFix(userId: string, link: AutoFixLink, pullRequest: PullRe
       kind: "send",
       text: buildAutoFixMessage({
         reference: prIdentifier(rowProvider(pullRequest), pullRequest.number), headSha, failed, attempt,
+        findings: security.findings,
       }),
       model: access.row.model, effort: access.row.effort, fastMode: access.row.fast_mode === true,
       permissionMode: access.row.permission_mode,
@@ -204,6 +236,9 @@ async function runAutoFix(userId: string, link: AutoFixLink, pullRequest: PullRe
     return;
   }
   await moveAutoFix({ ...link, ...claimed }, { auto_fix_command_id: result.command.id });
+  if (security.findings.length > 0 || security.askedAlone) {
+    await markSecurityAsked(pullRequest.id, headSha, security.findings, failed === 0 && !checksAsked);
+  }
   if (access.row.status === "idle") {
     // Boards say what the agent was asked to do.
     const { error } = await getServiceClient().from("code_sessions").update({ turn_kind: "work" })
@@ -213,9 +248,9 @@ async function runAutoFix(userId: string, link: AutoFixLink, pullRequest: PullRe
 }
 
 /**
- * Looks at the CI of these pull requests where a conversation watches it, and
- * asks for a fix where it ended red. Best effort: a failure is logged, and
- * the next event looks again.
+ * Looks at the CI and the security scan of these pull requests where a
+ * conversation watches them, and asks for a fix where one failed. Best effort:
+ * a failure is logged, and the next event looks again.
  */
 export async function checkCodeAutoFix(pullRequests: readonly PullRequestRow[]): Promise<void> {
   if (pullRequests.length === 0) return;

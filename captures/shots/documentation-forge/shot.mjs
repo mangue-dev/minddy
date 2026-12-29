@@ -131,6 +131,13 @@ function fixtures(projectId) {
       mergeMethods: MERGE_METHODS, mergePolicy: null, readiness, reviewThreads: [],
     },
     readiness,
+    // The greeting function is the one code file: tests are not read.
+    security: {
+      security: {
+        enabled: true, status: "clear", headSha: HEAD_SHA, findings: [], scannedFiles: 1, missedFiles: 0,
+        canScan: false, canDismiss: false,
+      },
+    },
     projectId,
   };
 }
@@ -147,6 +154,7 @@ function demoResponse(path, search, data) {
   if (path === "/api/pull-requests/readiness") return { readiness: { [PR_ID]: data.readiness }, unavailablePrIds: [] };
   const prBase = `/api/pull-requests/${PR_ID}`;
   if (path === prBase) return data.detail;
+  if (path === `${prBase}/security`) return data.security;
   if (path === `${prBase}/readiness`) return { provider: "github", readiness: data.readiness };
   if (path === `${prBase}/comments`) return { comments: [], timeline: [], reactions: [] };
   if (path === `${prBase}/commits`) return { commits: COMMITS, truncated: false };
