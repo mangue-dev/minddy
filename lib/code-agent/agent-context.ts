@@ -59,6 +59,16 @@ const MCP_CONNECTIONS_INSTRUCTIONS = "The person may have connected other servic
 /** A routine's run (MIN-1362): what it would ask is answered without anyone reading it. */
 const ROUTINE_INSTRUCTIONS = "This conversation is a run of a routine: minddy started it on a schedule, and nobody is following it. Do not ask questions and do not wait for a confirmation or an approval: whatever you ask is answered automatically. When something is unclear, take the most reasonable option and say so. When a step cannot be done, or would destroy something the instructions do not mention, leave it out and carry on with the rest. End with a short message on what you did and what is left to do: the person reads it later, in the routine's history.";
 
+/**
+ * The agent runs as the person's own user, so a signal it sends reaches any of
+ * their apps. MIN-1410: `pkill -f "next-server" -n` on macOS, where `-n` after
+ * the pattern is a second pattern, stopped minddy's window and Chrome's tabs,
+ * whose command lines hold `--num-raster-threads`. This text is on Claude
+ * Code's command line, where a pattern can match it too: name no server, browser or
+ * short option here that an agent may search for.
+ */
+const PROCESS_INSTRUCTIONS = "minddy, its other conversations and the person's apps run as the same user as you: a signal you send can stop them. Stop only processes you started, by their process id or the port they listen on. If you must match by name with pkill or killall, use a pattern only your process has, list what it matches with pgrep first, and put every option before the pattern: on macOS, an option after it is read as a second pattern.";
+
 const WORKTREE_FOR: Record<CodeWorkspaceRequest["kind"], string> = {
   issue: "an issue, shared by every conversation about it",
   pull_request: "a pull request, on its head branch",
@@ -126,6 +136,7 @@ export function codeAgentContext({ workspace, project, ownFolder, worktree, git,
     ownFolder !== null ? ownFolderContext(ownFolder, project, workspace, minddy)
       : worktree ? worktreeContext(workspace, branch) : git ? repositoryContext(workspace, branch) : plainFolderContext(workspace),
   ];
+  lines.push(PROCESS_INSTRUCTIONS);
   if (workspace?.issueId && !workspace.issueHidden) {
     lines.push(minddy
       ? `This conversation is about minddy issue ${workspace.issueId}. Read its description, plan and comments with minddy's MCP tools (minddy_get_issue) when the request depends on them.`

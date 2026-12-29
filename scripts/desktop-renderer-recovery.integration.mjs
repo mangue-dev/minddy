@@ -19,7 +19,8 @@ let loads = 0;
 const sockets = new Set();
 const server = createServer((request, response) => {
   loads++;
-  response.writeHead(200, { "Content-Type": "text/html", "X-Minddy-Desktop-Chrome": "integrated" });
+  // The native dialogs follow this cookie before the system language.
+  response.writeHead(200, { "Content-Type": "text/html", "Set-Cookie": "NEXT_LOCALE=en; Path=/", "X-Minddy-Desktop-Chrome": "integrated" });
   if (request.url.startsWith("/stall")) {
     response.write('<!doctype html><html><head><style>body{background:#000}</style></head><body>');
     return;
@@ -93,6 +94,33 @@ try {
   assert.equal(await electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getURL()), `${origin}/projects/demo?view=issues`);
   assert.equal(await electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('document.querySelector("h1").textContent')), "Recovery demo");
   results.checks.push("Explicit Reload window returns to the synthetic app document");
+  if (process.platform !== "win32") {
+    // What a loose `pkill` does to the window (MIN-1410): the page comes back by
+    // itself once, then the recovery document stops a repeated kill.
+    const killRenderer = async () => {
+      const pid = await electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getOSProcessId());
+      process.kill(pid, "SIGTERM");
+      const deadline = Date.now() + 10_000;
+      while (Date.now() < deadline) {
+        const current = await electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getOSProcessId());
+        if (current && current !== pid) return;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      throw new Error("No renderer replaced the killed one");
+    };
+    const beforeKill = loads;
+    await killRenderer();
+    await waitForDocument(false);
+    assert.equal(loads, beforeKill + 1);
+    assert.equal(await electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getURL()), `${origin}/projects/demo?view=issues`);
+    results.checks.push("A renderer stopped by SIGTERM reloads its last route by itself");
+    await killRenderer();
+    await waitForDocument(true);
+    assert.equal(loads, beforeKill + 1);
+    results.checks.push("A second SIGTERM within a minute displays the local recovery document");
+    await electron.evaluate(({ BrowserWindow }, url) => { void BrowserWindow.getAllWindows()[0].loadURL(url).catch(() => {}); }, `${origin}/home`);
+    await waitForDocument(false);
+  }
   // Inspect the real native dialog arguments and choose actions deterministically.
   // No system sheet or account-specific content is included in the capture.
   await electron.evaluate(({ dialog }) => {

@@ -33,7 +33,8 @@ function escapeHtml(value: string): string {
     .replaceAll(">", "&gt;");
 }
 
-function retryUrlForOrigin(activeOrigin: string, attemptedUrl: string): string {
+/** The page a retry opens: the attempted one, or Home when the server changed since. */
+export function retryUrlForOrigin(activeOrigin: string, attemptedUrl: string): string {
   const origin = new URL(activeOrigin).origin;
   try {
     const attempted = new URL(attemptedUrl);
