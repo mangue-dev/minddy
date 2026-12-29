@@ -523,6 +523,8 @@ export interface ChatInputHandle {
   append: (text: string) => void;
   /** Put the caret at the end of the composer, leaving its text as it is. */
   focus: () => void;
+  /** Send what the composer holds, as its send button does: nothing while it is empty or cannot send. */
+  submit: () => void;
 }
 
 export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
@@ -1714,7 +1716,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           // A prompt written with typed mentions fills the composer with pills, as a paste of them does.
           el.replaceChildren(...composerNodesFromMarkdown(text, (link) => fillOptionRef.current(link)));
           syncMentionSlots();
-          setIsEmpty(false);
+          setIsEmpty(!el.textContent?.trim());
           el.focus();
           const sel = window.getSelection();
           if (sel) {
@@ -1731,8 +1733,9 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           if (el) focusContentEditableAtEnd(el);
         },
         append: appendDictated,
+        submit: handleSubmit,
       }),
-      [publishDraft, appendDictated, syncMentionSlots]
+      [publishDraft, appendDictated, syncMentionSlots, handleSubmit]
     );
 
     useEffect(() => {

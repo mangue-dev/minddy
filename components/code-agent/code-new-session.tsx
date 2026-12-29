@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -125,8 +125,12 @@ export function CodeNewSession({
   initialMessage?: string;
   /** What Build's message asks of the agent (MIN-1216); a message of the person's own is work. */
   initialTurnKind?: CodeTurnKind | null;
-  /** Sends `initialMessage` as soon as it can, instead of leaving it to send. */
-  autoSend?: boolean;
+  /**
+   * Sends `initialMessage` as soon as it can, instead of leaving it to send;
+   * "checking" while the surface still reads whether it may. Until it leaves,
+   * the composer stays empty rather than show a message it is about to lose.
+   */
+  autoSend?: boolean | "checking";
   /** The files `autoSend` sends with it. */
   initialAttachments?: ResourceInput[];
   /** What the person has in front of them: the page's context, or the record the conversation is about. */
@@ -183,7 +187,10 @@ export function CodeNewSession({
   const memory = useCodeComposerMemory();
   // A message prepared elsewhere with its workflow opens as the pill and the person's words (MIN-1284).
   const [opened] = useState(() => openWorkflowMessage(initialMessage ?? ""));
-  const kept = useKeptCodeDraft(memoryKey, opened.request || undefined);
+  // About to leave on its own (`autoSend`): kept out of the composer, unless the person already wrote in it.
+  const [held, setHeld] = useState(() => autoSend !== false && !!initialMessage?.trim()
+    && (memoryKey === null || memory?.drafts.get(memoryKey) === undefined));
+  const kept = useKeptCodeDraft(memoryKey, held ? undefined : opened.request || undefined);
   const [workflow, attachWorkflow] = useAttachedWorkflow(memoryKey, opened.use);
   const [pending, setShownPending] = useState<CodeStartingMemory | null>(
     () => (memoryKey === null ? null : memory?.starting.get(memoryKey) ?? null),
@@ -260,6 +267,8 @@ export function CodeNewSession({
     // A model to choose is said by the picker itself.
     blocked && blocked !== "no_model" ? { reason: blocked } : problem;
   const starting = pending !== null;
+  // The composer looks the same from the moment the message is about to leave until it has.
+  const leaving = starting || (held && blocked === null);
   // Without its folder here, the project says so in the app's empty state, above what the view lists.
   const missingProjectId = local && !starting && shownProblem?.reason === "no_repo" ? projectId : null;
   const repoMissing = missingProjectId !== null;
@@ -379,17 +388,37 @@ export function CodeNewSession({
   };
 
   // Sent on its own (`autoSend`), once this composer could send it: the CLI
-  // known, signed in, the project's folder there or done without. A blocked start keeps the
-  // message written in, as without it.
-  const autoReady = autoSend && !!initialMessage?.trim() && !!cli && statuses !== null && blocked === null
+  // known, signed in, the project's folder there or done without. A blocked start has the
+  // message written in, as without it: once lifted, it leaves as the person left it there.
+  const autoReady = autoSend === true && !!initialMessage?.trim() && !!cli && statuses !== null && blocked === null
     && repoLoaded && (machine.chosenId !== null || bridge !== null) && !starting;
   const autoSent = useRef(false);
+  // The prepared message's files, which the composer does not hold: they go with the first message it sends.
+  const carried = useRef(autoSend === false ? undefined : initialAttachments);
+  const sendWritten = (text: string, resources: ResourceInput[], background = false) => {
+    const files = [...carried.current ?? [], ...resources];
+    carried.current = undefined;
+    void start(text, files, background);
+  };
   useEffect(() => {
     if (!autoReady || autoSent.current || !initialMessage) return;
     autoSent.current = true;
+    if (!held) {
+      inputRef.current?.submit();
+      return;
+    }
+    setHeld(false);
+    // Kept as an empty draft: a composer mounted again while it starts does not write it back.
     inputRef.current?.fill("");
+    carried.current = undefined;
     void start(opened.request, initialAttachments);
-  }, [autoReady, initialMessage, opened, initialAttachments, start]);
+  }, [autoReady, initialMessage, held, opened, initialAttachments, start]);
+  // Before the paint, so that a start blocked from the outset opens on its message.
+  useLayoutEffect(() => {
+    if (!held || blocked === null) return;
+    setHeld(false);
+    if (opened.request) inputRef.current?.fill(opened.request);
+  }, [held, blocked, opened]);
 
   // No computer can run it (MIN-1214): what is missing, and how to add one, in place of the composer.
   if (!machine.chosenId && !bridge) {
@@ -460,17 +489,17 @@ export function CodeNewSession({
           // Its steps say what to do: a review of the recent changes needs no words.
           allowEmpty={workflow?.kind === "follow"}
           {...kept}
-          onSend={(text, resources) => (onSend ? handOff(text, resources) : void start(text, resources))}
-          backgroundSend={{ label: t("backgroundSend"), onSend: (text, resources) => void start(text, resources, true) }}
+          onSend={(text, resources) => (onSend ? handOff(text, resources) : sendWritten(text, resources))}
+          backgroundSend={{ label: t("backgroundSend"), onSend: (text, resources) => sendWritten(text, resources, true) }}
           onEmptyChange={(empty) => {
             composerEmpty.current = empty;
           }}
           {...attachProps}
           contextSlot={(attachments: ChatInputContextAttachments) => (
             <AssistantContextBar
-              // Once sent, they show on the message.
-              lead={starting ? [] : workflowContextItems(workflow, () => attachWorkflow(null))}
-              chips={starting ? [] : chips}
+              // Sent, they show on the message.
+              lead={leaving ? [] : workflowContextItems(workflow, () => attachWorkflow(null))}
+              chips={leaving ? [] : chips}
               resources={attachments.resources}
               pending={attachments.pending}
               disabledKeys={ignoredContext}
@@ -487,7 +516,7 @@ export function CodeNewSession({
           mentionables={mentions.mentionables}
           onMentionQuery={mentions.onMentionQuery}
           commands={commands}
-          disabled={starting}
+          disabled={leaving}
           sendDisabled={blocked !== null}
           sendDisabledTooltip={blocked === "no_repo" ? (local ? t("repoMissing") : t("remoteRepoMissing"))
             : blocked === "folder_required" ? t("withoutFolderUnsupported")

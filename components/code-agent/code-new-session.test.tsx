@@ -81,7 +81,7 @@ vi.mock("@/components/assistant/chat-input", () => ({
     { initialValue, draftHtml, onDraftHtmlChange, onEmptyChange, onSend, backgroundSend, disabled, sendDisabled, contextSlot }: {
       initialValue?: string; draftHtml?: string; onDraftHtmlChange?: (html: string) => void;
       onEmptyChange?: (empty: boolean) => void;
-      onSend: (text: string) => void; backgroundSend?: { onSend: (text: string, attachments: []) => void }; disabled?: boolean; sendDisabled?: boolean;
+      onSend: (text: string, attachments: []) => void; backgroundSend?: { onSend: (text: string, attachments: []) => void }; disabled?: boolean; sendDisabled?: boolean;
       contextSlot?: (attachments: { resources: []; pending: [] }) => ReactNode;
     },
     ref,
@@ -90,6 +90,12 @@ vi.mock("@/components/assistant/chat-input", () => ({
     useImperativeHandle(ref, () => ({
       fill: (text: string) => {
         if (field.current) field.current.value = text;
+      },
+      submit: () => {
+        const text = field.current?.value ?? "";
+        if (!text || disabled || sendDisabled) return;
+        if (field.current) field.current.value = "";
+        onSend(text, []);
       },
     }));
     return (
@@ -105,7 +111,7 @@ vi.mock("@/components/assistant/chat-input", () => ({
             onEmptyChange?.(event.target.value === "");
           }}
         />
-        <button type="button" disabled={sendDisabled} onClick={() => onSend(field.current?.value ?? "")}>Send</button>
+        <button type="button" disabled={sendDisabled} onClick={() => onSend(field.current?.value ?? "", [])}>Send</button>
         <button type="button" onClick={() => {
           const text = field.current?.value ?? "";
           if (field.current) field.current.value = "";
@@ -569,6 +575,73 @@ describe("the model a conversation starts on (MIN-1234)", () => {
     expect(field().value).toBe("Fix the login page");
     // The picker asks for it: no warning on top.
     expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+});
+
+describe("a message about to leave on its own (MIN-1405)", () => {
+  const page = { projectId: "p1", issueId: "i1", issueIdentifier: "WEB-12", issueTitle: "Dark theme" };
+
+  it("never shows in the composer, from the check that lets it leave to its start", async () => {
+    h.start.mockReturnValue(new Promise(() => {}));
+    await render(true, "Implement WEB-12", { autoSend: "checking", pageContext: page });
+    expect(field().value).toBe("");
+    expect(field().disabled).toBe(true);
+    expect(host.querySelector(".context-pill")).toBeNull();
+    expect(h.start).not.toHaveBeenCalled();
+    await render(true, "Implement WEB-12", { autoSend: true, pageContext: page });
+    expect(h.start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message: "Implement WEB-12", context: page }));
+    expect(host.querySelector("[data-sent]")?.textContent).toBe("Implement WEB-12");
+    expect(field().value).toBe("");
+  });
+
+  it("is written in once something prevents its start, for the person to edit", async () => {
+    await render(true, "Implement WEB-12", { autoSend: "checking" });
+    h.capabilities = { defaultModel: null, models: [{ id: "glm", label: "GLM", efforts: [] }] };
+    await render(true, "Implement WEB-12", { autoSend: "checking" });
+    expect(field().value).toBe("Implement WEB-12");
+    expect(field().disabled).toBe(false);
+  });
+
+  it("does not replace what the person made of it when the composer shows again", async () => {
+    h.capabilities = { defaultModel: null, models: [{ id: "glm", label: "GLM", efforts: [] }] };
+    await render(true, "Implement WEB-12", { autoSend: true });
+    await type("Implement WEB-12 without the tests");
+    await render(false);
+    await render(true, "Implement WEB-12", { autoSend: true });
+    expect(field().value).toBe("Implement WEB-12 without the tests");
+  });
+
+  const file = { kind: "file" as const, file_name: "mockup.png", storage_path: "chat/u1/mockup.png", mime_type: "image/png", size_bytes: 12 };
+
+  it("leaves as the person edited it once what prevented its start is lifted, with its files", async () => {
+    h.start.mockReturnValue(new Promise(() => {}));
+    h.capabilities = { defaultModel: null, models: [{ id: "glm", label: "GLM", efforts: [] }] };
+    await render(true, "Implement WEB-12", { autoSend: true, initialAttachments: [file] });
+    await type("Implement WEB-12 without the tests");
+    expect(h.start).not.toHaveBeenCalled();
+    h.capabilities = null;
+    await render(true, "Implement WEB-12", { autoSend: true, initialAttachments: [file] });
+    expect(h.start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      message: "Implement WEB-12 without the tests", attachments: [expect.objectContaining({ file_name: "mockup.png" })],
+    }));
+  });
+
+  it("does not leave once the person erased it", async () => {
+    h.capabilities = { defaultModel: null, models: [{ id: "glm", label: "GLM", efforts: [] }] };
+    await render(true, "Implement WEB-12", { autoSend: true });
+    await type("");
+    h.capabilities = null;
+    await render(true, "Implement WEB-12", { autoSend: true });
+    expect(h.start).not.toHaveBeenCalled();
+    expect(field().disabled).toBe(false);
+  });
+
+  it("comes back to the composer when its start fails", async () => {
+    h.start.mockResolvedValue({ ok: false, reason: "clone_failed" });
+    await render(true, "Implement WEB-12", { autoSend: true });
+    expect(h.start).toHaveBeenCalledOnce();
+    expect(field().value).toBe("Implement WEB-12");
+    expect(field().disabled).toBe(false);
   });
 });
 

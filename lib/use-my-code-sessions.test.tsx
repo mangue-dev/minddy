@@ -246,6 +246,19 @@ describe("a conversation Build prepares (MIN-1206)", () => {
     expect(current.view).toMatchObject({ kind: "new", draft: { autoSend: true, draft: { fromFork: true } } });
   });
 
+  it("says a message is about to leave while it looks for an agent at work, and nothing of one to review (MIN-1405)", async () => {
+    let answer = (_sessions: unknown) => {};
+    h.list.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    await mount();
+    let opened: Promise<void> = Promise.resolve();
+    await act(async () => { opened = current.openDraft(pullRequestCodeDraft(target(), "Fix the checks.")); });
+    expect(current.view).toMatchObject({ kind: "new", draft: { autoSend: "checking" } });
+    await act(async () => { answer([]); await opened; });
+    expect(current.view).toMatchObject({ kind: "new", draft: { autoSend: true } });
+    await run({ ...freeCodeDraft("p1", "Set up the feedback board."), autoSend: false });
+    expect(current.view.kind === "new" && current.view.draft?.autoSend).toBeUndefined();
+  });
+
   it("leaves alone the conversation opened while it looked for one at work", async () => {
     h.bridge = {};
     let answer = (_sessions: unknown) => {};
