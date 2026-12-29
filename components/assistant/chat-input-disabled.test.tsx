@@ -76,6 +76,23 @@ it("takes a dropped file when it is available", async () => {
   expect(addFiles).toHaveBeenCalledOnce();
 });
 
+it("submits what it holds, a prepared prompt unchanged, and nothing while it cannot send (MIN-1405)", async () => {
+  const input = createRef<ChatInputHandle>();
+  const onSend = vi.fn();
+  const prompt = "Implement minddy issue WEB-12.\n\nFirst call `minddy_get_issue`, then follow the *brief* it returns.\n- Project (id: p1)\n  - Issue";
+  await render(false, { ref: input, onSend, sendDisabled: true });
+  await act(async () => input.current?.fill(prompt));
+  await act(async () => input.current?.submit());
+  expect(onSend).not.toHaveBeenCalled();
+  await render(false, { ref: input, onSend });
+  await act(async () => input.current?.submit());
+  expect(onSend).toHaveBeenCalledOnce();
+  expect(onSend.mock.lastCall?.[0]).toBe(prompt);
+  expect(host.querySelector("[role=textbox]")?.textContent).toBe("");
+  await act(async () => input.current?.submit());
+  expect(onSend).toHaveBeenCalledOnce();
+});
+
 it("is empty again once filled with nothing (MIN-1405)", async () => {
   const input = createRef<ChatInputHandle>();
   const onEmptyChange = vi.fn();

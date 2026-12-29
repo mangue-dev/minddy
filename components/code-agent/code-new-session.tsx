@@ -389,17 +389,30 @@ export function CodeNewSession({
 
   // Sent on its own (`autoSend`), once this composer could send it: the CLI
   // known, signed in, the project's folder there or done without. A blocked start has the
-  // message written in, as without it.
+  // message written in, as without it: once lifted, it leaves as the person left it there.
   const autoReady = autoSend === true && !!initialMessage?.trim() && !!cli && statuses !== null && blocked === null
     && repoLoaded && (machine.chosenId !== null || bridge !== null) && !starting;
   const autoSent = useRef(false);
+  // The prepared message's files, which the composer does not hold: they go with the first message it sends.
+  const carried = useRef(autoSend === false ? undefined : initialAttachments);
+  const sendWritten = (text: string, resources: ResourceInput[], background = false) => {
+    const files = [...carried.current ?? [], ...resources];
+    carried.current = undefined;
+    void start(text, files, background);
+  };
   useEffect(() => {
     if (!autoReady || autoSent.current || !initialMessage) return;
     autoSent.current = true;
+    if (!held) {
+      inputRef.current?.submit();
+      return;
+    }
     setHeld(false);
+    // Kept as an empty draft: a composer mounted again while it starts does not write it back.
     inputRef.current?.fill("");
+    carried.current = undefined;
     void start(opened.request, initialAttachments);
-  }, [autoReady, initialMessage, opened, initialAttachments, start]);
+  }, [autoReady, initialMessage, held, opened, initialAttachments, start]);
   // Before the paint, so that a start blocked from the outset opens on its message.
   useLayoutEffect(() => {
     if (!held || blocked === null) return;
@@ -476,8 +489,8 @@ export function CodeNewSession({
           // Its steps say what to do: a review of the recent changes needs no words.
           allowEmpty={workflow?.kind === "follow"}
           {...kept}
-          onSend={(text, resources) => (onSend ? handOff(text, resources) : void start(text, resources))}
-          backgroundSend={{ label: t("backgroundSend"), onSend: (text, resources) => void start(text, resources, true) }}
+          onSend={(text, resources) => (onSend ? handOff(text, resources) : sendWritten(text, resources))}
+          backgroundSend={{ label: t("backgroundSend"), onSend: (text, resources) => sendWritten(text, resources, true) }}
           onEmptyChange={(empty) => {
             composerEmpty.current = empty;
           }}
