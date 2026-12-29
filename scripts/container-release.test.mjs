@@ -4,6 +4,7 @@ import test from "node:test";
 
 const dockerignore = readFileSync(new URL("../.dockerignore", import.meta.url), "utf8");
 const dockerfile = readFileSync(new URL("../Dockerfile", import.meta.url), "utf8");
+const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const containerArtifact = readFileSync(
   new URL("./add-container-release-artifact.mjs", import.meta.url),
   "utf8",
@@ -23,8 +24,12 @@ test("keeps runtime email templates in the container build context", () => {
 test("copies dependency patches before the frozen container install", () => {
   const patchCopyIndex = dockerfile.indexOf("COPY patches ./patches");
   const installIndex = dockerfile.indexOf("pnpm install --frozen-lockfile");
+  const patched = Object.keys(packageJson.pnpm.patchedDependencies ?? {}).length > 0;
 
-  assert.ok(patchCopyIndex >= 0);
+  assert.ok(installIndex >= 0);
+  // Without a patched dependency there is no patches/ directory, and copying it
+  // fails the image build.
+  assert.equal(patchCopyIndex >= 0, patched);
   assert.ok(patchCopyIndex < installIndex);
   assert.match(dockerignore, /^\.deepsec$/m);
 });

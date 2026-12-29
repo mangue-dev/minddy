@@ -1,6 +1,6 @@
 import "server-only";
 
-import webpush from "web-push";
+import { generateVAPIDKeys } from "web-push";
 
 import { getDeploymentEdition } from "@/lib/env";
 import {
@@ -95,7 +95,7 @@ function parseRow(raw: string | null): InstanceVapidPair | null {
 }
 
 function newRow(createdBy: string | null): string {
-  const keys = webpush.generateVAPIDKeys();
+  const keys = generateVAPIDKeys();
   return JSON.stringify({
     public_key: keys.publicKey,
     private_key: keys.privateKey,

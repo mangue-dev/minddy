@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
-vi.mock("web-push", () => ({ default: {
+vi.mock("web-push", () => ({
   setVapidDetails: () => { throw new Error("MIN591_PRIVATE_VAPID_SENTINEL"); },
-} }));
+}));
 import { configureWebPush, isPushConfigured } from "./vapid";
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 it.each(["subject", "key"])("does not log private VAPID %s configuration in production", (failure) => {

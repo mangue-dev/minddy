@@ -24,7 +24,7 @@ vi.mock("web-push", () => {
     }
   }
   return {
-    default: { generateRequestDetails: H.generateRequestDetails },
+    generateRequestDetails: H.generateRequestDetails,
     WebPushError,
   };
 });

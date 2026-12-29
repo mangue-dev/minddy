@@ -30,6 +30,10 @@ updates:
         versions: ["1.97.0"]
       - dependency-name: "@oxlint/plugins"
         versions: ["1.97.0"]
+      # DiceBear 10 and later redraw the default avatar of every account that
+      # has no picture. Stay on 9 until that change is wanted (MIN-1393).
+      - dependency-name: "@dicebear/*"
+        versions: [">=10"]
     groups:
       minor-and-patch:
         patterns:
