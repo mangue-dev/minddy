@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, InboxIcon, Menu09Icon, MoreHorizontalIcon, Search01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Home01Icon, InboxIcon, Menu09Icon, MoreHorizontalIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { NumoFace } from "@/components/numo-face";
 import { cn } from "@/lib/utils";
 import { Phone } from "./app-window";
@@ -12,7 +12,7 @@ import { NumoChat } from "./numo-chat";
 function PhoneBar() {
   return (
     <div className="mx-auto mt-2 mb-6 grid h-12 w-[284px] shrink-0 grid-cols-5 place-items-center rounded-full border border-border bg-background shadow-lg">
-      <HugeiconsIcon icon={Menu09Icon} className="size-[22px]" />
+      <HugeiconsIcon icon={Home01Icon} className="size-[22px]" />
       <HugeiconsIcon icon={Search01Icon} className="size-[22px]" />
       <HugeiconsIcon icon={InboxIcon} className="size-[22px]" />
       <NumoFace className="size-[22px] text-foreground" />
@@ -28,6 +28,7 @@ export function PhoneConversation({ className }: { className?: string }) {
   return (
     <Phone className={className}>
       <p className="flex h-12 shrink-0 items-center gap-3 px-4 text-[15px] font-semibold">
+        <HugeiconsIcon icon={Menu09Icon} className="size-5 shrink-0" />
         <span className="min-w-0 flex-1 truncate">{t("fig_issueExpired")}</span>
         <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4 text-muted-foreground" />
       </p>

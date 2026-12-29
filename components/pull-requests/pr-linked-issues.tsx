@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { COARSE_HIT_AREA } from "@/components/ui/touch-target";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, Cancel01Icon, Link02Icon, Unlink04Icon } from "@hugeicons/core-free-icons";
@@ -23,8 +25,10 @@ export function linkedIssues(item: PullRequestListItem): NonNullable<PullRequest
 }
 
 /** Show one issue inline, or keep all linked issues together in a popover. */
-export function PrLinkedIssues({ item, onOpenIssue }: {
+export function PrLinkedIssues({ item, onOpenIssue, inBody = false }: {
   item: PullRequestListItem;
+  /** Under the title, where a phone shows them: the count keeps its words. */
+  inBody?: boolean;
   onOpenIssue: (issueId: string, projectId: string) => void;
 }) {
   const t = useTranslations("PullRequests");
@@ -55,7 +59,7 @@ export function PrLinkedIssues({ item, onOpenIssue }: {
             <button
               type="button"
               onClick={() => onOpenIssue(first.id, first.project_id)}
-              className="flex min-w-0 items-center gap-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn("flex min-w-0 items-center gap-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", inBody && `relative ${COARSE_HIT_AREA}`)}
             >
               <HugeiconsIcon icon={Link02Icon} data-testid="pr-issue-link-icon" className="size-3.5 shrink-0" aria-hidden />
               <span className="truncate">{issueIdentifier(first.project_key, first.number)}</span>
@@ -69,11 +73,11 @@ export function PrLinkedIssues({ item, onOpenIssue }: {
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button variant="ghost" size="sm"
-              aria-label={compact ? t("linkedIssues", { count: issues.length }) : undefined}
+              aria-label={compact && !inBody ? t("linkedIssues", { count: issues.length }) : undefined}
               className="h-6 gap-1 px-1.5 font-sans text-xs font-normal text-muted-foreground">
               <HugeiconsIcon icon={Link02Icon} className="size-3.5" aria-hidden />
               {/* The count alone stays readable where the label would be cut short. */}
-              {compact ? issues.length : <>
+              {compact && !inBody ? issues.length : <>
                 {t("linkedIssues", { count: issues.length })}
                 <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5" aria-hidden />
               </>}

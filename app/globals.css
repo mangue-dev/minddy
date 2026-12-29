@@ -122,8 +122,8 @@ html[data-native-mobile] .auth-column {
    start`, components/mobile/native-appearance.tsx), 0 in full screen: the
    header's first control starts after them. The app's own pages only: a
    sheet is centred on a tablet, away from that corner. */
-html[data-native-mobile] .app-shell .app-content-header > div {
-  padding-inline-start: calc(var(--app-content-header-pad-x) + var(--window-controls-inline-start, 0px));
+html[data-native-mobile] .app-shell .app-content-header {
+  padding-inline-start: var(--window-controls-inline-start, 0px);
 }
 
 /* The auth screens' first appearance (MIN-781): the form's blocks (heading,
@@ -4168,6 +4168,10 @@ html[data-integrated-caption-controls] {
      (`--device-corner-radius`, components/mobile/native-appearance.tsx), so
      they are concentric with the screen like native sheets; elsewhere, 24px. */
   --mobile-page-radius: var(--device-corner-radius, 24px);
+  /* The radius the page starts its slide with. None where the screen's
+     corners are unknown or square: they grow with the gesture, or a round
+     corner would pop up in a square one. */
+  --mobile-page-radius-start: 0px;
   /* A sheet is rounder than a card and tighter than the screen: about six
      tenths of the screen's corner, as measured on iOS sheets (38pt under a
      62pt corner). 24px where the device does not say. */
@@ -4515,32 +4519,83 @@ html[data-integrated-caption-controls] {
   .mobile-bottom-sheet [data-mobile-sheet-toolbar] { top: var(--mobile-sheet-top); right: calc(var(--mobile-sheet-column) + var(--mobile-sheet-close-inset)); min-height: 44px; }
   /* The notebook's save check mirrors the close button, level with the toolbar. */
   .mobile-bottom-sheet [data-mobile-sheet-save] { top: var(--mobile-sheet-top); left: var(--mobile-sheet-top); }
-  .mobile-nav-sheet :is([data-sidebar-navigation-item], [data-sidebar-filter-result], [data-navigation-href], [data-sidebar-back]) { min-height: 44px; }
-  .mobile-nav-sheet [data-sidebar-filter-result] { min-width: 44px; }
-  .mobile-nav-sheet :is([data-mobile-collection-navigation], [data-sidebar-browse-collection]) button { min-height: 44px; }
-  .mobile-nav-sheet [class~="group/project"] button { min-height: 44px; min-width: 44px; opacity: 1; pointer-events: auto; }
-  .mobile-nav-sheet :is([data-sidebar-footer], [data-sidebar-project-context], .secondary-sidebar-header) button { min-height: 44px; min-width: 44px; }
-  .mobile-nav-sheet [data-sidebar-page-row] button { min-height: 44px; min-width: 44px; }
-  .mobile-nav-sheet [data-sidebar-page-row-actions] { opacity: 1; }
-  .mobile-nav-sheet .sidebar-brand-row button { min-height: 44px; }
-  /* The navigation sheet (components/mobile-navigation.tsx): one level of
-     destinations in a bottom sheet of a fixed height, so switching to the
-     page's own list does not resize it. The sidebar frame takes the sheet's
-     own surface. */
-  .mobile-nav-sheet[data-slot="sheet-content"] {
-    height: var(--mobile-sheet-room);
-    gap: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-  .mobile-nav-sheet [data-mobile-sidebar] { flex: 1; min-height: 0; background: transparent; }
-  /* The account row heads the sheet, level with its close button: every
-     control there is a 44px pill, the usage in the rows' type size. */
-  .mobile-nav-sheet [data-sidebar-footer] button {
-    min-height: 44px;
+  /* A sheet closes with its own button and has no sidebar under it. */
+  :is(.mobile-bottom-sheet, .mobile-assistant-sheet) [data-mobile-menu-trigger] { display: none; }
+  /* A list browsed in the sidebar may bring its page's own notice. */
+  .mobile-sidebar-panel .app-content-header { display: none; }
+  .mobile-sidebar-panel :is([data-sidebar-navigation-item], [data-sidebar-filter-result], [data-navigation-href], [data-sidebar-back]) { min-height: 44px; }
+  .mobile-sidebar-panel [data-sidebar-filter-result] { min-width: 44px; }
+  .mobile-sidebar-panel :is([data-mobile-collection-navigation], [data-sidebar-browse-collection]) button { min-height: 44px; }
+  .mobile-sidebar-panel [class~="group/project"] button { min-height: 44px; min-width: 44px; opacity: 1; pointer-events: auto; }
+  .mobile-sidebar-panel :is([data-sidebar-footer], [data-sidebar-project-context], .secondary-sidebar-header) button { min-height: 44px; min-width: 44px; }
+  .mobile-sidebar-panel [data-sidebar-page-row] button { min-height: 44px; min-width: 44px; }
+  .mobile-sidebar-panel [data-sidebar-page-row-actions] { opacity: 1; }
+  /* Every control of the account row is a 44px pill, the usage in the rows'
+     type size. */
+  .mobile-sidebar-panel [data-sidebar-footer] button {
     border-radius: 9999px;
     font-size: 0.875rem;
+  }
+
+  /* The sidebar under the page (components/mobile-sidebar-reveal.tsx). It
+     stays still at the left edge; the page above it slides aside, on the
+     sidebar's gray, and rounds its left corners like the screen's. */
+  --mobile-sidebar-width: calc(min(100vw - 3.5rem, 20rem) + env(safe-area-inset-left));
+  --mobile-sidebar-duration: 320ms;
+  --mobile-sidebar-motion: var(--mobile-sidebar-duration) cubic-bezier(0.32, 0.72, 0, 1);
+  .app-workspace { background: var(--sidebar); }
+  .mobile-sidebar-panel {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 0;
+    width: var(--mobile-sidebar-width);
+    padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    overflow: hidden;
+    visibility: hidden;
+    /* Out of the way only once the page covers it again. */
+    transition: visibility 0s 320ms;
+    /* The lists' edge fades take the colour under them. */
+    --card: var(--sidebar);
+  }
+  [data-mobile-sidebar-reveal][data-shown] .mobile-sidebar-panel {
+    visibility: visible;
+    transition: none;
+  }
+  .app-workspace > .app-shell {
+    position: relative;
+    z-index: 1;
+    transition: transform var(--mobile-sidebar-motion), border-radius var(--mobile-sidebar-motion), box-shadow var(--mobile-sidebar-motion);
+  }
+  .app-workspace > .app-shell:is([data-mobile-sidebar-open], [data-mobile-sidebar-dragging]) {
+    box-shadow: -6px 0 24px oklch(0.2 0.02 266 / 0.06);
+    will-change: transform;
+  }
+  .app-workspace > .app-shell[data-mobile-sidebar-open] {
+    transform: translate3d(var(--mobile-sidebar-width), 0, 0);
+    border-radius: var(--mobile-page-radius) 0 0 var(--mobile-page-radius);
+  }
+  /* Under round screen corners of a known radius, the page wears that radius
+     for the whole slide, as native apps do: at rest the screen itself hides
+     its corners. They square off again only once the page is back, so that a
+     screenshot shows no gray corner. */
+  &[data-round-screen] {
+    --mobile-page-radius-start: var(--mobile-page-radius);
+    .app-workspace > .app-shell {
+      transition: transform var(--mobile-sidebar-motion), border-radius 0s var(--mobile-sidebar-duration), box-shadow var(--mobile-sidebar-motion);
+    }
+    .app-workspace > .app-shell[data-mobile-sidebar-open] { transition-delay: 0s; }
+  }
+  /* What is left of the page on screen: one tap returns to it. */
+  [data-mobile-sidebar-dismiss] {
+    position: absolute;
+    inset: 0 0 0 var(--mobile-sidebar-width);
+    z-index: 2;
+    outline-offset: -4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    --mobile-sidebar-duration: 0ms;
+    .mobile-sidebar-panel { transition: none; }
   }
   .mobile-bottom-sheet :is([data-slot="side-panel-header"], [data-slot="side-panel-footer"]) {
     border: 0;
@@ -5304,12 +5359,6 @@ html[data-integrated-caption-controls] {
       top: auto;
       bottom: max(4px, min(var(--mobile-sheet-bottom-right-radius) * 0.95 - 22px, (var(--mobile-sheet-column) - 44px) / 2));
       right: max(4px, min(var(--mobile-sheet-bottom-right-radius) * 0.95 - 22px, (var(--mobile-sheet-column) - 44px) / 2));
-    }
-    /* The navigation sheet's account row kept the top close button's room
-       (`pr-16`, components/app-sidebar.tsx): it now runs to the column, its
-       right padding the same as its left. */
-    .mobile-nav-sheet [data-sidebar-footer] {
-      padding-right: 0.5rem;
     }
     /* Above an open keyboard the corner is square: the button sits at the
        content's foot, centred in the column. */

@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
+import { MobileContentHeader } from "@/components/mobile-content-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RoutineDetailSkeleton } from "@/components/routines/routine-detail-skeleton";
@@ -552,7 +553,7 @@ export function RoutinesPanel({
           <RoutineDetailSkeleton />
         ) : projectsLoading ? (
           // Whether the home can be offered is not known yet.
-          <div className="flex-1" />
+          <MobileContentHeader title={t("title")} />
         ) : canCreate ? (
           /* Nothing selected: the routines home (MIN-983), where a routine
              starts — described to Numo, from an example, or by hand. */
@@ -564,13 +565,19 @@ export function RoutinesPanel({
         ) : routines.length === 0 ? (
           /* NO routine and no way to create one: the pane says WHY, in large,
              the same sentence as the column. */
-          <div className="flex flex-1 flex-col items-center justify-center p-6">
-            <EmptyScene icon={ROUTINE_ICON} title={emptyTitle} />
-          </div>
+          <>
+            <MobileContentHeader title={t("title")} />
+            <div className="flex flex-1 flex-col items-center justify-center p-6">
+              <EmptyScene icon={ROUTINE_ICON} title={emptyTitle} />
+            </div>
+          </>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6">
-            <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
-          </div>
+          <>
+            <MobileContentHeader title={t("title")} />
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6">
+              <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
+            </div>
+          </>
         )}
       </div>
 

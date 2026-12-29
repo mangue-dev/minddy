@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { MobileContentHeader } from "@/components/mobile-content-header";
 import Link from "@/components/app-link";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -31,13 +32,13 @@ export function InviteLinkLanding(props:
 
   if (props.state === "unavailable") {
     return (
-      <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">
+      <Landing>
         <h1 className="font-display text-xl font-semibold">{t("inviteLinkUnavailableTitle")}</h1>
         <p className="max-w-md text-sm text-muted-foreground">{t("inviteLinkUnavailableDescription")}</p>
         <Button asChild variant="outline">
           <Link href="/home">{tBoard("backToHome")}</Link>
         </Button>
-      </div>
+      </Landing>
     );
   }
 
@@ -70,7 +71,7 @@ export function InviteLinkLanding(props:
       : t("inviteLinkRoleReader");
 
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">
+    <Landing>
       <h1 className="font-display text-xl font-semibold">
         {t("inviteLinkTitle", { project: props.projectName })}
       </h1>
@@ -85,6 +86,13 @@ export function InviteLinkLanding(props:
           {t("join")}
         </Button>
       </div>
-    </div>
+    </Landing>
   );
+}
+
+function Landing({ children }: { children: ReactNode }) {
+  return <>
+    <MobileContentHeader />
+    <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">{children}</div>
+  </>;
 }

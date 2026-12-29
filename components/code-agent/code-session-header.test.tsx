@@ -54,7 +54,7 @@ it("stays in place without a conversation, and writes the title when it comes", 
   await render(null);
   const bar = header();
   expect(bar).not.toBeNull();
-  expect(bar!.textContent).toBe("");
+  expect(bar!.querySelector("h1")).toBeNull();
 
   await render("a", "Fix the login page");
   expect(header()).toBe(bar);

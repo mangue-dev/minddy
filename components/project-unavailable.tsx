@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileContentHeader } from "@/components/mobile-content-header";
 import Link from "@/components/app-link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,8 @@ import type { ProjectLookup } from "@/lib/use-project-lookup";
 export function ProjectUnavailable({ lookup }: { lookup: Pick<ProjectLookup, "state" | "error" | "retry"> }) {
   const t = useTranslations("Board");
   if (lookup.state === "error") {
-    return (
+    return <>
+      <MobileContentHeader />
       <ReadFailureNotice
         error={lookup.error}
         className="px-6 py-20"
@@ -23,9 +25,10 @@ export function ProjectUnavailable({ lookup }: { lookup: Pick<ProjectLookup, "st
         retryLabel={t("readRetry")}
         onRetry={lookup.retry}
       />
-    );
+    </>;
   }
-  return (
+  return <>
+    <MobileContentHeader />
     <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">
       <h1 className="font-display text-xl font-semibold">{t("projectNotFoundTitle")}</h1>
       <p className="text-sm text-muted-foreground">{t("projectNotFoundDescription")}</p>
@@ -33,5 +36,5 @@ export function ProjectUnavailable({ lookup }: { lookup: Pick<ProjectLookup, "st
         <Link href="/home">{t("backToHome")}</Link>
       </Button>
     </div>
-  );
+  </>;
 }

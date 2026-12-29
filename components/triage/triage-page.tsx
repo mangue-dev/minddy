@@ -1,5 +1,7 @@
 "use client";
 
+import { MobileContentHeader } from "@/components/mobile-content-header";
+import { MobileHeaderActions } from "@/components/mobile-header-actions";
 import { PAGE_HEADING_GAP, PAGE_SCROLL, PAGE_TITLE_FIELD } from "@/components/page-heading";
 import { issueHref, projectPath, resolveIssueRef } from "@/lib/app-urls";
 import { TruncatedText } from "@/components/ui/truncated-text";
@@ -11,7 +13,7 @@ import { useMobileCollectionState } from "@/lib/mobile-collection-state";
 
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, CircleDotDashedIcon as CircleDotDashed, Copy01Icon, CheckIcon, Delete02Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, CircleDotDashedIcon as CircleDotDashed, Copy01Icon, CheckIcon, Delete02Icon, CheckmarkCircle02Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { TRASH_RETENTION_DAYS } from "@/lib/trash-retention";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
@@ -20,8 +22,7 @@ import { useRouter } from "next/navigation";
 import { AppTabRouteBoundary, useAppTabRoute } from "@/lib/app-tab-route-context";
 import { useTranslations, useFormatter } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { SplitButton } from "@/components/ui/split-button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -394,11 +395,12 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
 
   if (!project) {
     if (projectLookup.state === "loading") {
-      return (
+      return <>
+        <MobileContentHeader />
         <div className="px-6 py-10">
           <Skeleton className="h-8 w-64" />
         </div>
-      );
+      </>;
     }
     return <ProjectUnavailable lookup={projectLookup} />;
   }
@@ -624,32 +626,6 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
               {/* Same order as the actions of a pull request (pr-detail):
  the neutral action, then the refusal, then the acceptance last
  — the gesture that advances the ticket is always on the right. */}
-              {!readOnly && mobile && (
-              // Three labeled buttons overflow a phone's header: the
-              // duplicate, the rarest outcome, moves under the refusal's
-              // chevron, as spam does on the feedback page.
-              <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                <SplitButton
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => openConfirm("decline", selected)}
-                  menuLabel={t("markDuplicate")}
-                  menu={
-                    <DropdownMenuItem onSelect={() => setDuplicateTarget(selected)}>
-                      <HugeiconsIcon icon={Copy01Icon} className="size-4" />
-                      {t("markDuplicate")}
-                    </DropdownMenuItem>
-                  }
-                >
-                  {t("decline")}
-                </SplitButton>
-                {/* As tall as the split button, which a phone's header grows to 40px. */}
-                <Button size="sm" className="min-h-10" onClick={() => openConfirm("accept", selected)}>
-                  <HugeiconsIcon icon={CheckIcon} />
-                  {t("accept")}
-                </Button>
-              </div>
-              )}
               {!readOnly && !mobile && (
               <div className="ml-auto flex shrink-0 items-center gap-1.5">
                 <Button variant="outline" size="sm" onClick={() => setDuplicateTarget(selected)}>
@@ -670,8 +646,35 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
                 </Button>
               </div>
               )}
-              <ProjectShareButton projectId={project.id} className={readOnly ? "ml-auto" : undefined} />
+              <ProjectShareButton projectId={project.id} className={readOnly || mobile ? "ml-auto" : undefined} />
+              {/* The rarest outcome. The two answers have their own line on a phone. */}
+              {!readOnly && mobile && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon-sm" aria-label={tCommon("moreActions")}>
+                      <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setDuplicateTarget(selected)}>
+                      <HugeiconsIcon icon={Copy01Icon} className="size-4" />
+                      {t("markDuplicate")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </AppContentHeader>
+            {!readOnly && mobile && (
+              <MobileHeaderActions>
+                <Button variant="destructive" size="sm" onClick={() => openConfirm("decline", selected)}>
+                  <span className="truncate">{t("decline")}</span>
+                </Button>
+                <Button size="sm" onClick={() => openConfirm("accept", selected)}>
+                  <HugeiconsIcon icon={CheckIcon} />
+                  <span className="truncate">{t("accept")}</span>
+                </Button>
+              </MobileHeaderActions>
+            )}
 
             <PageScroll data-above-dock={canComment || undefined} className={PAGE_SCROLL}>
               <div className="mx-auto flex max-w-content flex-col gap-6">
@@ -833,6 +836,7 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
           /* Nothing in the yard: the same scene the whole page used to show,
              kept in the pane now that the sidebar stays up. */
           <div className="flex h-full flex-col">
+            <MobileContentHeader title={t("title")} />
             <PageScroll className="px-6 py-8">
               <div className="mx-auto max-w-content">
                 <EmptyScene icon={CircleDotDashed} title={t("emptyTitle")} />
@@ -840,9 +844,12 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
             </PageScroll>
           </div>
         ) : (
-          <div className="flex flex-1 items-center justify-center p-6">
-            <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
-          </div>
+          <>
+            <MobileContentHeader title={t("title")} />
+            <div className="flex flex-1 items-center justify-center p-6">
+              <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
+            </div>
+          </>
         )}
       </div>
 

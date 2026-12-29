@@ -33,6 +33,7 @@ final class NavigationBar: UIView {
 
     /// What stands in for an item whose icon the page did not send.
     private static let fallbackSymbols: [String: String] = [
+        "home": "house",
         "menu": "line.2.horizontal",
         "search": "magnifyingglass",
         "inbox": "tray",

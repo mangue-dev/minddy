@@ -19,6 +19,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { useAppNavigation, useAppRouter } from "@/lib/use-app-router";
+import { MobileContentHeader } from "@/components/mobile-content-header";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -500,11 +501,12 @@ function ProjectBoard() {
 
   if (!project) {
     if (projectLookup.state === "loading") {
-      return (
+      return <>
+        <MobileContentHeader />
         <div className="px-6 py-10">
           <Skeleton className="h-8 w-64" />
         </div>
-      );
+      </>;
     }
     return <ProjectUnavailable lookup={projectLookup} />;
   }
@@ -531,6 +533,8 @@ function ProjectBoard() {
            an existing backlog, the conversation with Numo. Import and seeding
            stay with the owner: the API reserves them, and the owner pays for
            the call. */
+        <>
+        <MobileContentHeader title={project.name} />
         <PageScroll className="px-6 py-8">
           <div className="mx-auto max-w-content">
             <EmptyScene icon={BOARD_ICON} title={t("emptyTitle")}>
@@ -580,6 +584,7 @@ function ProjectBoard() {
             </EmptyScene>
           </div>
         </PageScroll>
+        </>
       ) : (
         <>
           {activeFamily ? (
@@ -742,7 +747,7 @@ function ProjectBoard() {
 
 export default function ProjectPage() {
   return (
-    <Suspense fallback={<div className="px-6 py-10"><Skeleton className="h-8 w-64" /></div>}>
+    <Suspense fallback={<><MobileContentHeader /><div className="px-6 py-10"><Skeleton className="h-8 w-64" /></div></>}>
       <AppTabRouteBoundary><ProjectBoard /></AppTabRouteBoundary>
     </Suspense>
   );

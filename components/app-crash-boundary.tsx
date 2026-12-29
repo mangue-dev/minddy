@@ -8,6 +8,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Comment01Icon } from "@hugeicons/core-free-icons";
 import Link from "@/components/app-link";
 import { CrashReport } from "@/components/crash-report";
+import { MobileContentHeader } from "@/components/mobile-content-header";
 import { LazyToaster } from "@/components/lazy-toaster";
 import { Button } from "@/components/ui/button";
 import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
@@ -63,6 +64,8 @@ function ViewCrash({ pathname }: { pathname: string }, { error }: ErrorInfo) {
 function CrashedView({ error, pathname }: { error: unknown; pathname: string }) {
   const tCommon = useTranslations("Common");
   return (
+    <div className="flex h-full min-h-0 flex-col">
+    <MobileContentHeader />
     <CrashReport
       error={error}
       placement="pane"
@@ -72,6 +75,7 @@ function CrashedView({ error, pathname }: { error: unknown; pathname: string }) 
       )}
       renderReport={(report) => <ReportCrashButton report={report} />}
     />
+    </div>
   );
 }
 

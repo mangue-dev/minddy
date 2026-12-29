@@ -15,7 +15,7 @@ const InboxContent = dynamic(() => import("@/components/inbox-content"), {
 });
 
 function visibleTrigger() {
-  return Array.from(document.querySelectorAll<HTMLElement>("[data-inbox-trigger], [data-mobile-menu-trigger]"))
+  return Array.from(document.querySelectorAll<HTMLElement>("[data-inbox-trigger], [data-nav-slot='inbox']"))
     .find((element) => element.getBoundingClientRect().width > 0);
 }
 

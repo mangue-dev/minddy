@@ -140,6 +140,17 @@ classes from spreading and the lavender out of the code.
   The choice weighs width (desktop from 1024px, 1200px in portrait), the
   shorter side of phones, touch and orientation. Plain width breakpoints
   (`desktop:` 1024px, `wide:` 1200px) are for content grids only.
+- **A phone's navigation.** The sidebar sits under the page, on the left
+  (`components/mobile-sidebar-reveal.tsx`): the menu button or a swipe to the
+  right uncovers it. The bottom bar holds Home, search, the inbox, Numo and
+  New. Every page has an `AppContentHeader`, which always starts with the menu
+  button; a page without a header on the desktop, or in an empty or loading
+  state, renders `MobileContentHeader`. A control with its own sideways
+  gesture carries `data-swipe-ignore`.
+- **A phone's header.** One line that never overflows, checked at 320px and
+  in the longest locale: the menu button, the page's name, which truncates,
+  then icon buttons. Actions with a label go on their own line under it
+  (`MobileHeaderActions`), two at most, and the rest in the More menu.
 - **Surfaces adapt, callers don't.** `Dialog`, `AlertDialog` and `SidePanel`
   become bottom sheets on phones; `ResponsivePopover` is a popover on desktop
   and a sheet on mobile; `DropdownMenu` submenus become inline accordions

@@ -55,6 +55,7 @@ export function CodeSessionHeader({ session, actions, pullRequestSlotRef }: {
   pullRequestSlotRef?: Ref<HTMLDivElement>;
 }) {
   const t = useTranslations("Assistant");
+  const tNav = useTranslations("Nav");
   const navigation = useNavigationContextActions(session ? agentSessionHref(session.id) : null);
   const title = session ? session.title ?? CODE_AGENT_CLI_LABELS[session.cli] : null;
   const sideChat = useUnreadSideChat(session?.id ?? null);
@@ -62,7 +63,7 @@ export function CodeSessionHeader({ session, actions, pullRequestSlotRef }: {
   const arrives = useTitleArrival(session?.id ?? null, title);
   // Its owner's alone, as in the menu.
   const rename = actions.find((action) => action.id === CODE_SESSION_RENAME_ACTION);
-  if (!session || title === null) return <AppContentHeader />;
+  if (!session || title === null) return <AppContentHeader mobileTitle={tNav("agentsPage")} />;
   return (
     <AppContentHeader contentClassName="gap-1.5">
       <h1 className={cn(APP_CONTENT_HEADER_LEADING_INSET, "min-w-0 flex-1 text-sm font-semibold")}>

@@ -1039,13 +1039,13 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProject, homeSections, navLocation, triageCounts, homeBadge, projectContext.tabActions, agentsAllowed, hasAi, t, tBilling]);
 
-  // The inbox is a slot of the bottom bar on a phone, and a rail button on
-  // the desktop: neither lists it among the rows.
+  // Home and the inbox are slots of the bottom bar on a phone: its sidebar
+  // does not list them among the rows.
   const homeMobileSections = useMemo(
     () =>
       homeSections.map((section) => ({
         ...section,
-        items: section.items.filter((item) => item.key !== "inbox"),
+        items: section.items.filter((item) => item.key !== "inbox" && item.key !== "home"),
       })),
     [homeSections],
   );
@@ -1080,7 +1080,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     useAccountActions();
 
   // Both layouts share the virtualized command palette and full data index.
-  // Mobile account destinations also appear in the navigation sheet.
+  // Mobile account destinations also appear in the sidebar's footer.
   const paletteGroups = useMemo(
     () => [
       ...shellCommandGroups,
@@ -1119,7 +1119,6 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         })),
       }] });
     });
-    // The inbox has its own slot in the bottom bar (MIN-907).
     const root = toMenuSections(homeMobileSections).map((section) => ({ ...section,
       items: section.items.map((item) => {
         const projectId = projectIdFromNavKey(item.key);
@@ -1135,11 +1134,9 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     const resourcePanel = projectPanel?.sections?.flatMap((section) => section.items).find((item) => item.panel && item.active)?.panel;
     const globalPanel = root.flatMap((section) => section.items).find((item) => item.panel?.sidebarRoute === pathname)?.panel
       ?? (pathname === "/settings" ? settingsPanel() : pathname === "/trash" || pathname === "/library" || pathname === "/admin" ? { key: pathname, title: t(pathname === "/trash" ? "trash" : pathname === "/library" ? "library" : "adminDashboard"), sidebarRoute: pathname, backBadge: homeBackBadge } : undefined);
-    return { sections: root, projects: switcherProjects, homeBadge, homeBadgeLabel, inboxCount, inboxBadgeLabel: t("inboxBadge", { count: inboxCount }), initialPanels: projectPanel ? [projectPanel, ...(resourcePanel ? [resourcePanel] : [])] : globalPanel ? [globalPanel] : [] };
-    // `homeBadge` is a fresh element each render; `toSortEverywhere` and the
-    // assignment warnings it is built from are the real dependencies.
+    return { sections: root, homeAlertLabel: smartAssignAlert ? t("smartAssignIncomplete") : undefined, inboxCount, inboxBadgeLabel: t("inboxBadge", { count: inboxCount }), initialPanels: projectPanel ? [projectPanel, ...(resourcePanel ? [resourcePanel] : [])] : globalPanel ? [globalPanel] : [] };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projects, switcherProjects, homeMobileSections, inboxCount, currentProject, pathname, navLocation, triageCounts, projectContext.tabActions, agentsAllowed, hasAi, t, projectBackBadge, homeBackBadge, homeBadgeLabel, toSortEverywhere, smartAssignWarnings.length]);
+  }, [projects, homeMobileSections, inboxCount, currentProject, pathname, navLocation, triageCounts, projectContext.tabActions, agentsAllowed, hasAi, t, projectBackBadge, homeBackBadge, smartAssignAlert]);
 
   // Opening the palette arms the cross-project index if idle hasn't yet, and
   // revalidates it when the snapshot has aged (no-op while fresh).
