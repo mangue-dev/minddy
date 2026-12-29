@@ -408,7 +408,9 @@ export function useSettingsSections(): SettingsSection[] {
         keywords: [
           "sessions", "session", "appareils", "devices", "déconnexion",
           "deconnexion", "sign out", "log out", "déconnecter", "deconnecter",
-          "autres appareils", "other devices",
+          "autres appareils", "other devices", "ordinateurs", "computers",
+          "applications connectées", "applications connectees", "connected apps",
+          "clés api", "cles api", "api keys",
         ],
       }),
       account({

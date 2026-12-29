@@ -20,6 +20,7 @@ import type {AuthSessionSummary} from "@/lib/types";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { TextLinesSkeleton, RowsSkeleton } from "@/components/loading-skeletons";
 import { MetaList } from "@/components/ui/meta-list";
+import { AccountAccessRow } from "@/components/settings/account-access-row";
 import { LocalAccountPasswordGroup } from "@/components/settings/local-account-password";
 
 /**
@@ -50,7 +51,9 @@ import { LocalAccountPasswordGroup } from "@/components/settings/local-account-p
  * account's live sessions (`/api/account/sessions`). Each other session can be
  * ended on its own, and one explicit gesture ends every other one at once,
  * apart from the automatic cut when two-factor authentication is turned on. This device stays signed in:
- * `scope: "others"` keeps the current refresh token.
+ * `scope: "others"` keeps the current refresh token. What does not depend on a
+ * session (runners, connected apps, project API keys) has its own row,
+ * `account-access-row.tsx` (MIN-1282).
  */
 
 export function AccountSecuritySection() {
@@ -288,6 +291,7 @@ export function AccountSecuritySection() {
             </p>
           )}
         </SettingsRow>
+        <AccountAccessRow />
         {sessionsLoading ? (
           <RowsSkeleton rows={2} leading="avatar" secondLine rowClassName="py-3" />
         ) : sessionsFailed ? (

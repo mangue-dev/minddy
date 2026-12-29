@@ -41,7 +41,7 @@ vi.mock("next-intl/server", () => ({
 }));
 
 const { POST } = await import("@/app/api/account/password/reset/route");
-const { DELETE } = await import("@/app/api/account/access/route");
+const { DELETE, GET } = await import("@/app/api/account/access/route");
 
 const ACCESS = { computers: 1, apps: 2, apiKeys: 0 };
 const VALID_PASSWORD = "Stronger9Password";
@@ -182,10 +182,20 @@ describe("POST /api/account/password/reset", () => {
   });
 });
 
-describe("DELETE /api/account/access", () => {
+describe("/api/account/access", () => {
   const disconnect = () => DELETE(
     new NextRequest("https://www.minddy.app/api/account/access", { method: "DELETE" })
   ) as unknown as Promise<Response>;
+
+  it("counts the caller's access, behind the second factor too", async () => {
+    const read = () => GET(new NextRequest("https://www.minddy.app/api/account/access")) as unknown as Promise<Response>;
+    expect((await read()).status).toBe(403);
+    claims.app_metadata = {};
+    expect(await (await read()).json()).toEqual({ access: ACCESS });
+    expect(countAccountAccess).toHaveBeenCalledWith("user-1");
+    countAccountAccess.mockRejectedValue(new Error("down"));
+    expect((await read()).status).toBe(500);
+  });
 
   it("cuts the caller's access", async () => {
     claims.app_metadata = {};

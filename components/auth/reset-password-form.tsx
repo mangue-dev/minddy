@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Unlink04Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
@@ -21,6 +21,7 @@ import {
 } from "@/components/auth/auth-chrome";
 import { hasAccountAccess, type AccountAccess } from "@/lib/account-access";
 import { useAuth } from "@/lib/auth-context";
+import { useAccountAccessList, useDisconnectAccountAccess } from "@/lib/use-account-access";
 import { useAnalytics } from "@/lib/use-analytics";
 import { errorReason } from "@/lib/analytics-sanitize";
 import { authErrorMessage } from "@/lib/auth-errors";
@@ -49,7 +50,8 @@ const AFTER_RESET = "/home";
  */
 export function ResetPasswordForm() {
   const t = useTranslations("Auth");
-  const format = useFormatter();
+  const listAccess = useAccountAccessList();
+  const disconnect = useDisconnectAccountAccess();
   const router = useRouter();
   const { user, loading, needsMfaChallenge, refreshUser } = useAuth();
   const { track } = useAnalytics();
@@ -138,24 +140,13 @@ export function ResetPasswordForm() {
   };
 
   const disconnectAll = async () => {
-    const response = await fetch("/api/account/access", { method: "DELETE" }).catch(() => null);
-    if (!response?.ok) {
-      // The dialog stays open: trying again finishes what is left.
-      toast.error(t("resetAccessFailed"));
-      return;
-    }
-    toast.success(t("resetAccessDone"));
+    // After a failure the dialog stays open, to try again.
+    if (!(await disconnect())) return;
     setOffer(null);
     router.replace(AFTER_RESET);
   };
 
-  const connected = offer?.access
-    ? format.list([
-        offer.access.computers > 0 && t("resetAccessComputers", { count: offer.access.computers }),
-        offer.access.apps > 0 && t("resetAccessApps", { count: offer.access.apps }),
-        offer.access.apiKeys > 0 && t("resetAccessApiKeys", { count: offer.access.apiKeys }),
-      ].filter((item) => item !== false), { type: "conjunction" })
-    : null;
+  const connected = offer?.access ? listAccess(offer.access) : null;
 
   if (loading || mfaStep === "unknown") {
     return (
