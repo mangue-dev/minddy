@@ -25,8 +25,9 @@ function refocusCard(issueId: string) {
  * The card menu's "Reorder" entries (WCAG 2.5.7): the gesture that reorders a
  * column by dragging, without dragging. Offered only where a drop would
  * reorder, under manual sort; the position comes from the same calculation as
- * a drop on the card's neighbor. The columns are read at selection time, so
- * the builder keeps its identity and the cards do not re-render with them.
+ * a drop on the card's neighbor. The columns and the board's other entries are
+ * read when a menu opens, so the builder keeps its identity and the cards do
+ * not re-render with them.
  */
 export function useBoardReorderActions({
   columns,
@@ -46,9 +47,11 @@ export function useBoardReorderActions({
   columnsRef.current = columns;
   const moveRef = useRef(move);
   moveRef.current = move;
+  const extraRef = useRef(extra);
+  extraRef.current = extra;
 
   const build = useCallback((issue: Issue): ContextMenuAction[] => {
-    const own = extra?.(issue) ?? [];
+    const own = extraRef.current?.(issue) ?? [];
     if (!enabled) return own;
     const columnItems = (current: Issue) => {
       const items = columnsRef.current.find((column) => column.status.value === current.status)?.items ?? [];
@@ -80,7 +83,7 @@ export function useBoardReorderActions({
       },
       ...own,
     ];
-  }, [enabled, extra, t]);
+  }, [enabled, t]);
 
   return enabled || extra ? build : undefined;
 }

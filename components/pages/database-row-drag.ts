@@ -41,7 +41,8 @@ export function trackRowDrag({
   /** The ids of the rows that move, in order. */
   dragged: readonly string[];
   onBegin: () => void;
-  /** The row under the pointer, or null over a dragged row or outside. */
+  /** The row under the pointer, or null over a dragged row or outside. Called
+      when it changes, not on every move. */
   onTarget: (target: RowDropTarget | null) => void;
   onDrop: (target: RowDropTarget) => void;
   onEnd: () => void;
@@ -86,12 +87,13 @@ export function trackRowDrag({
       .elementFromPoint(pointerX, pointerY)
       ?.closest<HTMLTableRowElement>("tr[data-entry-id]");
     const id = row && table.contains(row) ? row.dataset.entryId : undefined;
-    if (!row || !id || dragged.includes(id)) {
-      target = null;
-    } else {
+    let next: RowDropTarget | null = null;
+    if (row && id && !dragged.includes(id)) {
       const box = row.getBoundingClientRect();
-      target = { id, above: pointerY < box.top + box.height / 2 };
+      next = { id, above: pointerY < box.top + box.height / 2 };
     }
+    if (next?.id === target?.id && next?.above === target?.above) return;
+    target = next;
     onTarget(target);
   };
 

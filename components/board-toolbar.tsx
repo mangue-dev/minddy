@@ -19,7 +19,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { DragCursor } from "@/components/drag-cursor";
-import { DRAG_ACTIVATION_DISTANCE, DRAGGED_PILL_BG, HORIZONTAL_DRAG, SETTLE_DROP_ANIMATION } from "@/lib/drag-feel";
+import { DRAG_SENSOR_OPTIONS, DRAGGED_PILL_BG, HORIZONTAL_DRAG, SETTLE_DROP_ANIMATION } from "@/lib/drag-feel";
 import {
   SortableContext,
   arrayMove,
@@ -697,7 +697,7 @@ export function BoardToolbar({
   const tabSensors = useSensors(
     // MouseSensor + a small distance so a plain click still selects the view;
     // only a >6px drag starts a reorder (same pattern as the issue cards).
-    useSensor(MouseSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE } })
+    useSensor(MouseSensor, DRAG_SENSOR_OPTIONS)
   );
   // The pill currently being dragged — rendered in a fixed-size DragOverlay so
   // it never stretches/squishes to match the slot it hovers.

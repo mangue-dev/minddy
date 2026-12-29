@@ -9,6 +9,13 @@ import { defaultDropAnimationSideEffects, type DropAnimation, type Modifier } fr
 export const DRAG_ACTIVATION_DISTANCE = 4;
 
 /**
+ * Mouse and pointer sensor options shared by every drag. One object, not an
+ * inline literal: dnd-kit rebuilds its context when a sensor's options change
+ * identity, which re-renders every draggable under it on each parent render.
+ */
+export const DRAG_SENSOR_OPTIONS = { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE } };
+
+/**
  * A released overlay settles where its item now stands: in its new place
  * after a reorder, back at its origin after a cancel. Without it the overlay
  * vanished and the item reappeared on the spot.

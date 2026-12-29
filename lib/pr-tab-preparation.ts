@@ -1,4 +1,5 @@
 import { hashKey, isCancelledError, onlineManager, type Query, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
+import { cachedQuery } from "./cached-query";
 import { prepareAppTabSurface } from "./app-tab-surfaces";
 import { hasReachedFirstContent, onFirstContent } from "./first-content";
 import { preparePageNavigation } from "./use-pages-query";
@@ -110,7 +111,7 @@ export function createPrTabPreparation(
     const reader = pair.readers.get(identity);
     if (!reader) return;
     pair.readers.delete(identity);
-    const query = client.getQueryCache().find({ queryKey: reader.key, exact: true });
+    const query = cachedQuery(client, reader.key);
     // A foreground observer may already have installed newer ordinary options.
     // Restore only the exact temporary function this preparation operation owns.
     if (query && query.options.queryFn === reader.installed) query.setOptions({ ...query.options, queryFn: reader.original });
@@ -235,7 +236,7 @@ export function createPrTabPreparation(
       read.cancelled = true; attempted.delete(read.identity); refreshPending(read.identity);
       return;
     }
-    if (read.cancelled || client.getQueryCache().find({ queryKey: read.key, exact: true })?.getObserversCount()) return;
+    if (read.cancelled || cachedQuery(client, read.key)?.getObserversCount()) return;
     if (!disposed && visible() && onlineManager.isOnline() &&
         (activeQueryHashes.has(read.identity) || intendedQueryHashes.has(read.identity))) return;
     read.cancelled = true;
@@ -460,7 +461,7 @@ export function createPrTabPreparation(
         // Query.fetch may resolve prior data after a reverted cancellation.
         // Observe the exact operation's cancellation before that cached result
         // can mark a body prepared or consume its restored preparation attempt.
-        const operation = client.getQueryCache().find({ queryKey: read.key, exact: true })?.promise;
+        const operation = cachedQuery(client, read.key)?.promise;
         void operation?.catch((error: unknown) => { if (isCancelledError(error)) read.cancelled = true; });
         void pending.finally(() => {
           const pair = pairedReads.get(identity)?.pair;

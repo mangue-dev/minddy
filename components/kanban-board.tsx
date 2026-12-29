@@ -23,6 +23,7 @@ import {
   type SensorOptions,
 } from "@dnd-kit/core";
 import { DragCursor } from "@/components/drag-cursor";
+import { DRAG_SENSOR_OPTIONS } from "@/lib/drag-feel";
 import { cn } from "@/lib/utils";
 import type { IssueStatus, StatusMeta } from "@/lib/issue-constants";
 import type {
@@ -55,7 +56,6 @@ import type { RelationKinds } from "@/lib/use-relation-mutations";
 import { boardComparatorFactory } from "@/lib/smart-triage";
 import { createBoardColumnsBuilder } from "@/lib/board-columns";
 import {
-  BOARD_MOUSE_ACTIVATION_DISTANCE,
   boardCollision,
   captureBoardDragPreview,
   createBoardBoundsModifier,
@@ -395,11 +395,7 @@ export const KanbanBoard = memo(function KanbanBoard({
   // board is a swipeable stack of full-width columns and DnD would fight the
   // scroll, so touch never starts a drag (status changes go through the card →
   // side panel instead). Desktop mouse drag is unchanged.
-  const sensors = useSensors(
-    useSensor(MouseSensor, {
-      activationConstraint: { distance: BOARD_MOUSE_ACTIVATION_DISTANCE },
-    }),
-  );
+  const sensors = useSensors(useSensor(MouseSensor, DRAG_SENSOR_OPTIONS));
 
   // Fade the left/right edges of the board while more columns lie off-screen.
   const {

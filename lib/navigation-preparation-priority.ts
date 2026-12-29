@@ -1,4 +1,5 @@
 import { hashKey, type Query, type QueryClient } from "@tanstack/react-query";
+import { cachedQuery } from "./cached-query";
 
 type Priority = { owners: Set<object>; reads: Map<object, Map<string, readonly unknown[]>>; listeners: Set<() => void> };
 const priorities = new WeakMap<QueryClient, Priority>();
@@ -22,7 +23,7 @@ export function navigationPreparationPending(client: QueryClient): boolean {
 export function navigationPreparationOwnsRead(client: QueryClient, key: readonly unknown[]): boolean {
   const state = priorities.get(client);
   return !!state && [...state.reads.values()].some((reads) => reads.has(hashKey(key))) &&
-    client.getQueryCache().find({ queryKey: key, exact: true })?.isActive() === false;
+    cachedQuery(client, key)?.isActive() === false;
 }
 
 export function navigationPreparationHasRead(client: QueryClient): boolean {

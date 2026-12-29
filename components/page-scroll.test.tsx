@@ -106,4 +106,18 @@ describe("PageScroll", () => {
     await scrollTo(el, 300);
     expect(mask(el)).toBe("");
   });
+
+  it("fades beside the scroller when it is given the page's background", async () => {
+    const el = await mount({ fadeFrom: "from-background" });
+    const edges = () => [...el.parentElement!.querySelectorAll<HTMLElement>(":scope > [aria-hidden]")]
+      .map((edge) => (edge.className.includes("top-0") ? "top" : "bottom"));
+    setGeometry(el, { scrollHeight: 1000, clientHeight: 400 });
+    await scrollTo(el, 0);
+    expect(edges()).toEqual(["bottom"]);
+    await scrollTo(el, 300);
+    expect(edges()).toEqual(["top", "bottom"]);
+    await scrollTo(el, 600);
+    expect(edges()).toEqual(["top"]);
+    expect(mask(el)).toBe("");
+  });
 });

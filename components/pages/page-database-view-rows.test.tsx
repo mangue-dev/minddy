@@ -10,6 +10,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 const h = vi.hoisted(() => ({
   pages: [] as unknown[],
   cellRenders: new Map<string, number>(),
+  viewRenders: 0,
+  updateView: vi.fn(),
+  hidden: [] as string[],
   onOpen: vi.fn(),
   members: [] as never[],
   viewsReady: true,
@@ -21,15 +24,18 @@ const h = vi.hoisted(() => ({
 vi.mock("@/lib/use-mobile-layout", () => ({ useMobileLayout: () => false }));
 vi.mock("@/lib/use-media-query", () => ({ useMediaQuery: () => false }));
 vi.mock("@/lib/use-pages-query", () => ({
-  usePagesQuery: () => ({
-    pages: h.pages,
-    loading: h.loading,
-    createPage: vi.fn(),
-    duplicatePage: vi.fn(),
-    trashPage: vi.fn(),
-    updatePage: vi.fn(),
-    prefetchPage: vi.fn(),
-  }),
+  usePagesQuery: () => {
+    h.viewRenders += 1;
+    return {
+      pages: h.pages,
+      loading: h.loading,
+      createPage: vi.fn(),
+      duplicatePage: vi.fn(),
+      trashPage: vi.fn(),
+      updatePage: vi.fn(),
+      prefetchPage: vi.fn(),
+    };
+  },
 }));
 vi.mock("@/lib/use-members-query", () => ({ useMembersQuery: () => ({ members: h.members }) }));
 vi.mock("@/lib/use-project-capabilities", () => ({
@@ -38,10 +44,10 @@ vi.mock("@/lib/use-project-capabilities", () => ({
 vi.mock("@/lib/use-page-database", () => ({
   usePageDatabase: () => ({ saveSchema: vi.fn(), pending: false }),
 }));
-const config = { sort: "position", descending: false, filters: { match: "and", conditions: [] }, hidden: [] };
+const noFilter = { match: "and", conditions: [] };
 vi.mock("@/lib/use-page-database-views", () => ({
   usePageDatabaseViews: () => ({
-    views: [], active: null, config, ready: h.viewsReady, update: vi.fn(), select: vi.fn(), create: vi.fn(), rename: vi.fn(), remove: vi.fn(), move: vi.fn(),
+    views: [], active: null, config: { sort: "position", descending: false, filters: noFilter, hidden: h.hidden }, ready: h.viewsReady, update: h.updateView, select: vi.fn(), create: vi.fn(), rename: vi.fn(), remove: vi.fn(), move: vi.fn(),
   }),
 }));
 vi.mock("./page-promotion-context", () => ({ usePromotePage: () => vi.fn(), usePromotePages: () => vi.fn() }));
@@ -76,8 +82,10 @@ beforeEach(() => {
   h.pages = [entry("a", "a0"), entry("b", "a1"), entry("c", "a2")];
   h.cellRenders.clear();
   h.onOpen.mockClear();
+  h.updateView.mockClear();
   h.viewsReady = true;
   h.loading = false;
+  h.hidden = [];
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -89,12 +97,12 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function render() {
+async function render(onOpen: (id: string) => void = h.onOpen) {
   await act(async () => {
     root.render(
       <NextIntlClientProvider locale="en" messages={en}>
         <TooltipProvider>
-          <PageDatabaseView projectId="p1" database={database} onOpen={h.onOpen} />
+          <PageDatabaseView projectId="p1" database={database} onOpen={onOpen} />
         </TooltipProvider>
       </NextIntlClientProvider>,
     );
@@ -174,4 +182,69 @@ it("shows placeholder rows until the entries arrive, never an empty table", asyn
   await render();
   expect(host.querySelectorAll("tr[data-loading-row]")).toHaveLength(0);
   expect(host.querySelectorAll("tr[data-entry-id]")).toHaveLength(3);
+});
+
+it("re-renders no entry when a drag starts, and draws the drop line", async () => {
+  await render();
+  const before = new Map(h.cellRenders);
+  const rows = ["a", "b", "c"].map(row);
+  rows.forEach((element, index) => {
+    element.getBoundingClientRect = () => new DOMRect(0, index * 40, 300, 40);
+  });
+  document.elementFromPoint = (_x, y) => rows[Math.floor(y / 40)] ?? null;
+  // jsdom scrolls nothing, and the drag scrolls near the window's top.
+  document.documentElement.scrollBy = () => {};
+  const handle = row("a").querySelector<HTMLElement>(`[aria-label="${t.entryActions}"]`)!;
+  const move = (y: number) => window.dispatchEvent(new MouseEvent("mousemove", { clientX: 5, clientY: y, bubbles: true, cancelable: true }));
+  await act(async () => {
+    handle.dispatchEvent(new MouseEvent("mousedown", { clientX: 5, clientY: 5, button: 0, bubbles: true, cancelable: true }));
+    move(20);
+  });
+  expect(document.querySelector(".block-drag-ghost")).not.toBeNull();
+  expect(h.cellRenders).toEqual(before);
+
+  await act(async () => move(45));
+  expect(row("b").className).toContain("after:top-0");
+  expect(h.cellRenders.get("a")).toBe(before.get("a"));
+  expect(h.cellRenders.get("c")).toBe(before.get("c"));
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  });
+  expect(document.querySelector(".block-drag-ghost")).toBeNull();
+  expect(row("b").className).not.toContain("after:top-0");
+});
+
+it("shows a column at its width while its edge is dragged, without rendering the view", async () => {
+  await render();
+  const edge = host.querySelector<HTMLElement>('[data-database-column-resizer="title"]')!;
+  edge.parentElement!.getBoundingClientRect = () => new DOMRect(0, 0, 240, 40);
+  const pointer = (target: EventTarget, type: string, x: number) =>
+    target.dispatchEvent(new MouseEvent(type, { clientX: x, button: 0, bubbles: true, cancelable: true }));
+  const minWidth = () => Number.parseFloat(host.querySelector("table")!.style.minWidth);
+  const width = minWidth();
+  await act(async () => { pointer(edge, "pointerdown", 100); });
+  const renders = h.viewRenders;
+  await act(async () => { pointer(window, "pointermove", 130); });
+  expect(minWidth()).toBe(width + 30);
+  await act(async () => { pointer(window, "pointermove", 160); });
+  expect(minWidth()).toBe(width + 60);
+  expect(h.viewRenders).toBe(renders);
+  await act(async () => { pointer(window, "pointerup", 160); });
+  expect(h.updateView).toHaveBeenCalledWith({ widths: { title: 300 } });
+});
+
+it("re-renders no entry for a view that shows the same columns", async () => {
+  await render();
+  const before = new Map(h.cellRenders);
+  // A new callback renders the view; the entries have nothing new to show.
+  h.hidden = [];
+  const views = h.viewRenders;
+  await render(() => {});
+  expect(h.viewRenders).toBeGreaterThan(views);
+  expect(h.cellRenders).toEqual(before);
+
+  const cells = row("a").querySelectorAll("td").length;
+  h.hidden = [OWNER];
+  await render(() => {});
+  expect(row("a").querySelectorAll("td")).toHaveLength(cells - 1);
 });

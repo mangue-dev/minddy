@@ -6,6 +6,7 @@ import {
   type Ref,
   type UIEvent,
 } from "react";
+import { ScrollFadeEdges } from "@/components/scroll-fade-edges";
 import { cn } from "@/lib/utils";
 import { useScrollFade } from "@/lib/use-scroll-fade";
 
@@ -17,6 +18,14 @@ type PageScrollProps = ComponentPropsWithoutRef<"div"> & {
    * fade them too. Edges are still measured, so the fade returns at once.
    */
   fade?: boolean;
+  /**
+   * The background behind the page, as a Tailwind `from-` class: the edges
+   * then fade beside the scroller instead of masking it. They look the same on
+   * a plain background. A mask over a large database costs up to three times
+   * the work for each hovered row and each scrolled frame, on a screen of
+   * ordinary density (MIN-1413).
+   */
+  fadeFrom?: string;
 };
 
 function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
@@ -32,12 +41,13 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
 export function PageScroll({
   ref,
   fade = true,
+  fadeFrom,
   className,
   style,
   onScroll,
   ...props
 }: PageScrollProps) {
-  const { ref: fadeRef, scrollProps } = useScrollFade<HTMLDivElement>(
+  const { ref: fadeRef, scrollProps, edges } = useScrollFade<HTMLDivElement>(
     "y",
     "var(--page-scroll-fade)",
   );
@@ -59,13 +69,23 @@ export function PageScroll({
     [measure, onScroll],
   );
 
-  return (
+  const beside = fadeFrom !== undefined;
+  const scroller = (
     <div
       {...props}
       ref={setRef}
       onScroll={handleScroll}
-      style={fade && scrollProps.style ? { ...style, ...scrollProps.style } : style}
-      className={cn("scrollbar-pane-inset min-h-0 flex-1 overflow-y-auto", className)}
+      style={fade && !beside && scrollProps.style ? { ...style, ...scrollProps.style } : style}
+      // Isolated like a masked scroller: what floats inside it stays under the
+      // fade, and under what floats over the page.
+      className={cn("scrollbar-pane-inset min-h-0 flex-1 overflow-y-auto", beside && "isolate", className)}
     />
+  );
+  if (!beside) return scroller;
+  return (
+    <div className="relative isolate flex min-h-0 flex-1 flex-col">
+      {scroller}
+      {fade && <ScrollFadeEdges edges={edges} from={fadeFrom} className="h-(--page-scroll-fade)" />}
+    </div>
   );
 }

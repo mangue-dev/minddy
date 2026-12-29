@@ -6,7 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, ArrowDown01Icon, Delete02Icon, Edit04Icon, LoaderCircleIcon } from "@hugeicons/core-free-icons";
 import { DndContext, DragOverlay, MouseSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { DragCursor } from "@/components/drag-cursor";
-import { DRAG_ACTIVATION_DISTANCE, DRAGGED_PILL_BG, HORIZONTAL_DRAG, SETTLE_DROP_ANIMATION } from "@/lib/drag-feel";
+import { DRAG_SENSOR_OPTIONS, DRAGGED_PILL_BG, HORIZONTAL_DRAG, SETTLE_DROP_ANIMATION } from "@/lib/drag-feel";
 import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
@@ -129,7 +129,7 @@ export function DatabaseViewStrip({ views, activeId, canWrite, compact = false, 
   const [renameTarget, setRenameTarget] = useState<SavedDatabaseView | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SavedDatabaseView | null>(null);
   // A plain click selects; only a drag of more than 6px reorders.
-  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE } }));
+  const sensors = useSensors(useSensor(MouseSensor, DRAG_SENSOR_OPTIONS));
   const announcements = useDragAnnouncements((id) => views.find((view) => view.id === id)?.name);
   const viewInstructions = useStripInstructions("view");
   const active = views.find((view) => view.id === activeId) ?? null;

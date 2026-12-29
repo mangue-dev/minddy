@@ -111,6 +111,17 @@ describe("account-owned PR activity preparation", () => {
     prepared.client.clear();
   });
 
+  it("schedules nothing on cache events without a pull request to prepare", () => {
+    const { client, tasks, preparation } = setup([]);
+    client.setQueryData(["issues", "any"], []);
+    expect(tasks.size).toBe(0);
+    preparation.update(["p0"]);
+    expect(tasks.size).toBe(1);
+    preparation.update([]);
+    expect(tasks.size).toBe(0);
+    preparation.dispose(); client.clear();
+  });
+
   it("reapplies a confirmed reaction to an older activity preparation response", async () => {
     let now = 10; vi.spyOn(Date, "now").mockImplementation(() => now);
     const prepared = setup(["p0"]);

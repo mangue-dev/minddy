@@ -16,7 +16,7 @@ import {
 } from "@dnd-kit/core";
 import { CodeUnreadDot } from "@/components/code-agent/code-activity-signal";
 import { DragCursor } from "@/components/drag-cursor";
-import { DRAG_ACTIVATION_DISTANCE, HORIZONTAL_DRAG, SETTLE_DROP_ANIMATION } from "@/lib/drag-feel";
+import { DRAG_SENSOR_OPTIONS, HORIZONTAL_DRAG, SETTLE_DROP_ANIMATION } from "@/lib/drag-feel";
 import {
   SortableContext,
   arrayMove,
@@ -89,8 +89,6 @@ const FLARE_ROOM = 12;
 /** Extra space before the "+" (or the "more tabs" menu), on top of the tab
  *  gap: as far from the last tab as from the pane below it (8px). */
 const NEW_TAB_OFFSET = 4;
-/** Module-level, so the sensors keep their identity across strip renders. */
-const MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE } };
 
 export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; onNewTabWarm?: () => void }) {
   const { tabs: sessionTabs, activeId, session, busy, error, loading, loadError, reload } = useAppTabs();
@@ -153,7 +151,7 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
     const max = box.right - Number.parseFloat(style.paddingRight) - draggingNodeRect.right;
     return { ...transform, x: Math.min(Math.max(transform.x, min), Math.max(max, min)) };
   }], []);
-  const sensors = useSensors(useSensor(MouseSensor, MOUSE_SENSOR_OPTIONS));
+  const sensors = useSensors(useSensor(MouseSensor, DRAG_SENSOR_OPTIONS));
   const [dragged, setDragged] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<AppTab | null>(null);

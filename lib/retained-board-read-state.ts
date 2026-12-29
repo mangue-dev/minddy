@@ -1,5 +1,6 @@
 import { expandProjectSegment, subscribeRefRegistry } from "./ref-registry";
 import { notifyManager, type QueryClient, type QueryObserverOptions } from "@tanstack/react-query";
+import { cachedQuery } from "./cached-query";
 import { isDefinitiveReadError } from "./backend-availability";
 import type { RetainedAppView } from "./retained-app-views";
 import { GLOBAL_BOARD_PREREQUISITE_KEYS, projectBoardKeys, sameQueryKey } from "./query-keys";
@@ -40,7 +41,7 @@ export function subscribeRetainedBoardReadState(client: QueryClient, view: Retai
 }
 
 function expiredBoardQuery(client: QueryClient, key: readonly unknown[]) {
-  const query = client.getQueryCache().find({ queryKey: key, exact: true });
+  const query = cachedQuery(client, key);
   // Query instances retain observer options, although QueryOptions omits staleTime.
   const option = (query?.options as QueryObserverOptions | undefined)?.staleTime;
   const staleTime = typeof option === "function" && query ? option(query) : option;
@@ -50,7 +51,7 @@ function expiredBoardQuery(client: QueryClient, key: readonly unknown[]) {
 /** React Activity resumes effects without remounting query observers. */
 export function refreshRetainedBoard(client: QueryClient, view: RetainedAppView) {
   return Promise.all(retainedBoardKeys(view).map((queryKey) => {
-    const query = client.getQueryCache().find({ queryKey, exact: true });
+    const query = cachedQuery(client, queryKey);
     if (!query || (query.state.status !== "error" && !query.isStale() && !expiredBoardQuery(client, queryKey))) return;
     return client.refetchQueries({ queryKey, exact: true }, { cancelRefetch: false });
   }));

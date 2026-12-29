@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AMBIENT_FRAME_MS, driveAmbientAnimations, onAmbientFrame } from "./ambient-motion";
+import { AMBIENT_FRAME_MS, driveAmbientAnimations, onAmbientFrame, onAmbientFrameInSight } from "./ambient-motion";
 
 let visibility: DocumentVisibilityState;
 function setVisibility(state: DocumentVisibilityState) {
@@ -17,8 +17,32 @@ beforeEach(() => {
 afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
+
+/** The screen, as the page's observers see it: nothing is on it until `show`. */
+function stubScreen() {
+  const observers = new Map<Element, IntersectionObserverCallback>();
+  vi.stubGlobal("IntersectionObserver", class {
+    private element: Element | undefined;
+    constructor(private callback: IntersectionObserverCallback) {}
+    observe(element: Element) {
+      this.element = element;
+      observers.set(element, this.callback);
+    }
+    disconnect() {
+      if (this.element) observers.delete(this.element);
+    }
+  });
+  const report = (element: Element, isIntersecting: boolean) =>
+    observers.get(element)?.([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+  return {
+    show: (element: Element) => report(element, true),
+    hide: (element: Element) => report(element, false),
+    watched: () => observers.size,
+  };
+}
 
 describe("the shared slow clock", () => {
   it("runs one timer for all, and none once nothing moves", () => {
@@ -51,6 +75,25 @@ describe("the shared slow clock", () => {
   });
 });
 
+describe("out of sight", () => {
+  it("stops the clock until the element is back on screen", () => {
+    const screen = stubScreen();
+    const element = document.createElement("span");
+    const step = vi.fn();
+    const stop = onAmbientFrameInSight(element, step);
+    expect(vi.getTimerCount()).toBe(0);
+    screen.show(element);
+    vi.advanceTimersByTime(AMBIENT_FRAME_MS * 2);
+    expect(step).toHaveBeenCalledTimes(2);
+    screen.hide(element);
+    expect(vi.getTimerCount()).toBe(0);
+    screen.show(element);
+    stop();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(screen.watched()).toBe(0);
+  });
+});
+
 describe("the shimmers", () => {
   function shimmer(animationName: string) {
     const element = document.createElement("span");
@@ -61,7 +104,7 @@ describe("the shimmers", () => {
     document.body.append(element);
     const send = (type: string) =>
       element.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { animationName }));
-    return { animation, send };
+    return { element, animation, send };
   }
 
   it("move with the clock, and are never moved again once the page cancels them", () => {
@@ -81,6 +124,36 @@ describe("the shimmers", () => {
     expect(label.animation.currentTime).toBeNull();
     expect(icon.animation.currentTime).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
+    release();
+  });
+
+  it("rest out of sight, and come back where they would have been", () => {
+    const screen = stubScreen();
+    const release = driveAmbientAnimations();
+    const label = shimmer("text-shimmer");
+    label.send("animationstart");
+    expect(vi.getTimerCount()).toBe(0);
+    screen.show(label.element);
+    vi.advanceTimersByTime(AMBIENT_FRAME_MS);
+    screen.hide(label.element);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(AMBIENT_FRAME_MS * 9);
+    expect(label.animation.currentTime).toBe(AMBIENT_FRAME_MS);
+    screen.show(label.element);
+    vi.advanceTimersByTime(AMBIENT_FRAME_MS);
+    expect(label.animation.currentTime).toBe(AMBIENT_FRAME_MS * 11);
+    release();
+    expect(screen.watched()).toBe(0);
+  });
+
+  it("are let go when the page cancels them out of sight", () => {
+    const screen = stubScreen();
+    const release = driveAmbientAnimations();
+    const gone = shimmer("text-shimmer");
+    gone.send("animationstart");
+    gone.animation.currentTime = null;
+    shimmer("text-shimmer").send("animationstart");
+    expect(screen.watched()).toBe(1);
     release();
   });
 

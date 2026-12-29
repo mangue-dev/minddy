@@ -708,6 +708,13 @@ html.dark {
   syntax: "*";
   inherits: false;
 }
+/* Set on `body` by the scroll lock of every modal, and read by nothing in it.
+   Inherited, it restyled the whole page once more each time a dialog, a side
+   panel or a menu opened or closed (MIN-1332). */
+@property --removed-body-scroll-bar-size {
+  syntax: "*";
+  inherits: false;
+}
 @keyframes collapsible-down {
   from { height: 0; opacity: 0; }
   to { height: var(--radix-collapsible-content-height); opacity: 1; }

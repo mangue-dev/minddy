@@ -33,16 +33,8 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { boardRowHeight } from "@/lib/board-windowing";
 import { STATUSES } from "@/lib/issue-constants";
-import { DRAG_ACTIVATION_DISTANCE } from "@/lib/drag-feel";
 
 const STATUS_IDS = new Set<string>(STATUSES.map((s) => s.value));
-
-/**
- * The app-wide resistance before a card drag starts (lib/drag-feel.ts):
- * enough that a click on a card never turns into a one-pixel drag, short
- * enough that the overlay follows a deliberate move from its first frames.
- */
-export const BOARD_MOUSE_ACTIVATION_DISTANCE = DRAG_ACTIVATION_DISTANCE;
 
 const CARD_SELECTOR = "[data-issue-id]";
 const COLUMN_SCROLLER_SELECTOR = "[data-board-column-scroller]";
