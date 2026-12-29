@@ -166,6 +166,27 @@ if (!serverImages.server) {
 const kit = assembleKit(repo, path.join(OUT_DIR, "self-host"));
 console.log(`[build:desktop] self-hosting kit: ${Object.keys(kit.manifest.files).length} files`);
 
+/**
+ * The shell only asks whether a path is a public page (`window-routes.ts`):
+ * it gets the paths of `lib/public-routes.ts`, worked out here from that
+ * table, without the metadata of each page. Another import from that module
+ * fails the build.
+ */
+const publicRoutePaths = {
+  name: "public-route-paths",
+  setup({ onLoad }) {
+    onLoad({ filter: /[\\/]lib[\\/]public-routes\.ts$/ }, async ({ path: file }) => {
+      const table = await build({
+        entryPoints: [file], bundle: true, write: false, format: "esm", platform: "node",
+        tsconfig: path.join(repo, "tsconfig.json"), logLevel: "silent",
+      });
+      const source = Buffer.from(table.outputFiles[0].contents).toString("base64");
+      const { PUBLIC_ROUTE_PATHS } = await import(`data:text/javascript;base64,${source}`);
+      return { contents: `export const PUBLIC_ROUTE_PATHS = new Set(${JSON.stringify([...PUBLIC_ROUTE_PATHS])});` };
+    });
+  },
+};
+
 const result = await build({
   entryPoints: [
     path.join(repo, "desktop", "src", "main.ts"),
@@ -197,6 +218,7 @@ const result = await build({
   tsconfig: path.join(repo, "desktop", "tsconfig.json"),
   logLevel: "info",
   metafile: true,
+  plugins: [publicRoutePaths],
 });
 
 // Metafile paths are relative to the CURRENT DIRECTORY, not the repository:
