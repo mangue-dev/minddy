@@ -51,6 +51,14 @@ const IMAGES_MAX = CODE_IMAGES_MAX;
 const IMAGES_MAX_CHARS = 600_000;
 /** How long the previews of one event may take before it goes on without them. */
 const IMAGES_TIMEOUT_MS = 10_000;
+/**
+ * How long a session stays at rest before its CLI is closed (MIN-1399): it
+ * holds memory, a git watcher and its worktree. The next message starts it
+ * again, on the same CLI session.
+ */
+export const CODE_SESSION_IDLE_MS = 15 * 60_000;
+/** A check this late means that the computer slept: the time spent asleep does not count as rest. */
+const SLEPT_MS = 60_000;
 /** Notes kept for a conversation that takes none now, the latest ones. */
 const WAITING_NOTES_MAX = 10;
 
@@ -163,6 +171,8 @@ interface LiveSession {
   carriedSince: Date | null;
   /** The sub-agents at work, which may outlive the turn that started them. */
   subagents: Set<string>;
+  /** What a turn that ended left at work, sub-agents and workflows; a turn cut short takes it along, as `codeActivity` reads it. */
+  background: Set<string>;
   /** The commands left in the background and still running, by the call that started each. */
   commands: Set<string>;
   /** The page read, or being read, of each local server among them, by the same call. */
@@ -209,6 +219,33 @@ interface LiveSession {
   reportedPaths: Set<string>;
   /** Another conversation worked in the same folder during the running turn. */
   shared: boolean;
+  /** The CLI's own session holds messages: starting again continues it. */
+  resumable: boolean;
+  /** When something last happened in it: an event, or a person who opened it or acted on it. */
+  activeAt: number;
+  /** The next look at whether it is at rest. */
+  idleTimer: ReturnType<typeof setTimeout> | null;
+  /**
+   * Set once the CLI is closed for being at rest, resolved when it stopped.
+   * The session stays held, with its events and what starts it again.
+   */
+  retired: Promise<void> | null;
+  /** A message waits for the closed CLI to start again: its end is not told, the conversation goes on. */
+  waking: boolean;
+  /** minddy's tools were out of reach: in this start, and in the one closed at rest before it, which said so. */
+  withoutMinddy: { now: boolean; before: boolean };
+}
+
+/**
+ * Whether closing a session's CLI would lose nothing: no turn, sub-agent,
+ * background command or scheduled turn, nobody asked anything, no event
+ * waiting, and a session of the CLI's own to come back to if anything was said.
+ */
+export function isCodeSessionAtRest(session: Pick<LiveSession,
+  "run" | "turnId" | "requests" | "background" | "commands" | "waiting" | "capabilities" | "nativeSessionId" | "resumable">): boolean {
+  return session.run !== null && session.turnId === null && session.requests.size === 0 && session.background.size === 0 &&
+    session.commands.size === 0 && session.waiting === 0 && session.run.scheduled?.() !== true &&
+    (!session.resumable || (session.capabilities.resume && session.nativeSessionId !== null));
 }
 
 /** What waits for a conversation's next step from the one beside it (side-chat.ts). */
@@ -269,10 +306,10 @@ export class CodeSessionManager {
   }
 
   start(input: CodeStartInput): Promise<CodeStartResult> {
-    const live = this.sessions.get(input.sessionId);
-    if (live?.running) return Promise.resolve({ ok: true, capabilities: live.capabilities });
     const pending = this.starting.get(input.sessionId);
     if (pending) return pending.result;
+    const live = this.sessions.get(input.sessionId);
+    if (live?.running && !live.retired) return Promise.resolve({ ok: true, capabilities: live.capabilities });
     const entry = { cancelled: false, result: Promise.resolve<CodeStartResult>({ ok: false, reason: "failed" }) };
     this.starting.set(input.sessionId, entry);
     entry.result = this.launch(input, () => entry.cancelled).finally(() => this.starting.delete(input.sessionId));
@@ -281,7 +318,7 @@ export class CodeSessionManager {
 
   /** The sessions whose CLI runs, for a page that has just loaded. */
   live(): string[] {
-    return [...this.sessions].filter(([, session]) => session.running && session.run).map(([id]) => id);
+    return [...this.sessions].filter(([, session]) => session.running && session.run && !session.retired).map(([id]) => id);
   }
 
   private async launch(input: CodeStartInput, cancelled: () => boolean): Promise<CodeStartResult> {
@@ -289,7 +326,12 @@ export class CodeSessionManager {
     if (!adapter) return { ok: false, reason: "unsupported" };
     if (!(await this.deps.installed(input.cli))) return { ok: false, reason: "cli_missing" };
     const { projectId, sideChat } = input;
-    const copies = sideChat !== undefined && input.resumeId === null;
+    // Closed at rest: its CLI stops before another one opens the same session.
+    // That session is the one to continue, saved by the page or not.
+    const before = this.sessions.get(input.sessionId);
+    if (before?.retired) await before.retired;
+    const resumeId = before?.retired ? (before.resumable ? before.nativeSessionId : null) : input.resumeId;
+    const copies = sideChat !== undefined && resumeId === null;
     if (copies && !this.forkSource(input)) {
       return { ok: false, reason: "failed", message: "The main conversation has not started: there is nothing to open a side chat from." };
     }
@@ -319,11 +361,13 @@ export class CodeSessionManager {
 
     const inRepository = repository !== null && canonical(cwd) === canonical(repository);
     const session: LiveSession = {
-      cli: input.cli, cwd, input, nativeSessionId: input.resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
+      cli: input.cli, cwd, input, nativeSessionId: resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
       requests: new Map(), pickedMode: null, turnId: null, closing: false, branch: null, inRepository, ownFolder,
-      worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), commands: new Set(), serverPages: new Map(), traces: new CodeWorktreeTraces(), turnHead: null, reportedFiles: false, files: new Map(),
+      worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), background: new Set(), commands: new Set(), serverPages: new Map(), traces: new CodeWorktreeTraces(), turnHead: null, reportedFiles: false, files: new Map(),
       filesDir: null, reads: new Map(), knownImages: new Set(), writing: new Map(), opening: copies, notesSent: 0, turnOptions: null, minddy: false, queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
+      resumable: resumeId !== null, activeAt: Date.now(), idleTimer: null, retired: null, waking: false,
+      withoutMinddy: { now: false, before: before?.retired ? before.withoutMinddy.now : false },
     };
     const [mcp, mcpAlone, head, files, filesDir] = await Promise.all([
       this.deps.mcp(input),
@@ -350,7 +394,7 @@ export class CodeSessionManager {
         model: input.model,
         effort: input.effort,
         fast: codeFastFor(capabilities, input.model, input.fast),
-        resumeId: input.resumeId,
+        resumeId,
         forkId: copies ? this.forkSource(input) : null,
         filesDir,
         mcp,
@@ -379,12 +423,55 @@ export class CodeSessionManager {
     session.run = run;
     if (!mcp) this.emit(input.sessionId, session, mcpUnavailable(input.cli));
     // The CLI's session may have moved on outside minddy since; it is resumed as it is.
-    if (input.resumeId) this.emit(input.sessionId, session, { type: "resumed", external: false });
+    if (resumeId) this.emit(input.sessionId, session, { type: "resumed", external: false });
     // The branch it starts on, which another conversation of the worktree may have changed.
     if (session.branch) this.emit(input.sessionId, session, { type: "branch", branch: session.branch });
     if (copies) this.mailOf(sideChat.sessionId).sideChatOpen = true;
     this.handMail(input.sessionId);
+    this.watchRest(input.sessionId, session);
     return { ok: true, capabilities };
+  }
+
+  /** Looks at the session again once it could have been at rest for long enough. */
+  private watchRest(sessionId: string, session: LiveSession, delay = CODE_SESSION_IDLE_MS): void {
+    if (session.idleTimer) clearTimeout(session.idleTimer);
+    const due = Date.now() + delay;
+    session.idleTimer = setTimeout(() => {
+      if (Date.now() - due > SLEPT_MS) session.activeAt = Date.now();
+      void this.closeAtRest(sessionId, session);
+    }, delay);
+    session.idleTimer.unref?.();
+  }
+
+  /** Closes a session's CLI once it has been at rest for `CODE_SESSION_IDLE_MS`, else looks again later. */
+  private async closeAtRest(sessionId: string, session: LiveSession): Promise<void> {
+    const held = () => this.sessions.get(sessionId) === session && session.running;
+    // How long until it may close.
+    const left = () => (isCodeSessionAtRest(session)
+      ? Math.min(CODE_SESSION_IDLE_MS, session.activeAt + CODE_SESSION_IDLE_MS - Date.now()) : CODE_SESSION_IDLE_MS);
+    // What the last turn still has to report: the files it changed, its branch.
+    if (held() && left() <= 0) await Promise.allSettled([session.settled, session.reports, session.queue]);
+    if (!held()) return;
+    const wait = left();
+    if (wait > 0) {
+      this.watchRest(sessionId, session, wait);
+      return;
+    }
+    session.closing = true;
+    session.retired = session.run!.close().catch(() => {}).then(() => this.end(sessionId, session));
+  }
+
+  /** Starts again a session closed at rest, for the message that needs it. False when it could not. */
+  private async wake(session: LiveSession, { sessionId, model, effort, fast }: CodeSendInput): Promise<boolean> {
+    session.waking = true;
+    await session.retired;
+    // Not when the conversation was closed for good meanwhile.
+    const result = this.sessions.has(sessionId) && await this.start({
+      ...session.input, model, effort, ...(fast === undefined ? {} : { fast }), nextSeq: session.nextSeq,
+    });
+    if (result && result.ok) return true;
+    this.deps.deliver({ sessionId, events: [], ended: true });
+    return false;
   }
 
   /** The CLI session a side chat copies: the one its main conversation runs now, else the saved one. */
@@ -398,11 +485,11 @@ export class CodeSessionManager {
     return held;
   }
 
-  /** The conversations a session's notes go to: its main one, or its side chats that run here. */
+  /** The conversations a session's notes go to: its main one, or its side chats that run here or were closed at rest. */
   private notedBy(sessionId: string, session: LiveSession): string[] {
     const main = session.input.sideChat?.sessionId;
     if (main) return [main];
-    return [...this.sessions].flatMap(([id, other]) => (other.input.sideChat?.sessionId === sessionId && other.running ? [id] : []));
+    return [...this.sessions].flatMap(([id, other]) => (other.input.sideChat?.sessionId === sessionId && (other.running || other.retired) ? [id] : []));
   }
 
   private sendNotes(sessionId: string, session: LiveSession, notes: readonly string[]): void {
@@ -446,9 +533,12 @@ export class CodeSessionManager {
   }
 
   async send(input: CodeSendInput): Promise<boolean> {
+    const resting = this.sessions.get(input.sessionId);
+    if (resting?.retired && !(await this.wake(resting, input))) return false;
     const session = this.sessions.get(input.sessionId);
     if (!session?.running || !session.run) return false;
     if (input.model && !isDeclaredCodeModel(session.capabilities, input.model, input.effort)) return false;
+    session.activeAt = Date.now();
     const { pickedMode } = session;
     const attachments = input.attachments ?? [];
     let files: CodeCliFile[] = [];
@@ -482,6 +572,7 @@ export class CodeSessionManager {
       ...(input.fast === undefined ? {} : { fast: codeFastFor(session.capabilities, input.model, input.fast) }) };
     const { opening } = session;
     session.opening = false;
+    session.resumable = true;
     session.notesSent = 0;
     session.turnOptions = options;
     // What follows a command would be its arguments: the notes wait for the next message.
@@ -499,7 +590,8 @@ export class CodeSessionManager {
    */
   async setPermissionMode({ sessionId, mode }: CodePermissionModeInput): Promise<CodePermissionModeOutcome> {
     const session = this.sessions.get(sessionId);
-    if (!session?.running || !session.run) return "next_turn";
+    if (!session?.running || !session.run || session.retired) return "next_turn";
+    session.activeAt = Date.now();
     const declared = codePermissionModeOf(session.capabilities, mode)?.id;
     if (!declared) return "refused";
     if (!session.run.setPermissionMode) return "next_turn";
@@ -522,7 +614,7 @@ export class CodeSessionManager {
 
   async interrupt(sessionId: string): Promise<boolean> {
     const session = this.sessions.get(sessionId);
-    if (!session?.running || !session.run || !session.capabilities.interrupt) return false;
+    if (!session?.running || !session.run || session.retired || !session.capabilities.interrupt) return false;
     await session.run.interrupt();
     return true;
   }
@@ -577,6 +669,8 @@ export class CodeSessionManager {
   attach(sessionId: string, afterSeq: number): CodeAttachResult | null {
     const session = this.sessions.get(sessionId);
     if (!session) return this.starting.has(sessionId) ? { running: false, events: [] } : null;
+    // Someone opened the conversation, maybe to write in it.
+    session.activeAt = Date.now();
     return { running: session.running, events: session.buffer.filter((event) => event.seq > afterSeq) };
   }
 
@@ -587,8 +681,9 @@ export class CodeSessionManager {
     if (session) {
       this.sessions.delete(sessionId);
       session.closing = true;
+      if (session.idleTimer) clearTimeout(session.idleTimer);
       for (const { abort } of session.serverPages.values()) abort.abort();
-      await session.run?.close();
+      await (session.retired ?? session.run?.close());
     }
     await starting?.result;
   }
@@ -618,7 +713,7 @@ export class CodeSessionManager {
   /** Whether a CLI of this app runs in a folder, mid-turn or between two. */
   inUse(cwd: string): boolean {
     const folder = canonical(cwd);
-    return [...this.sessions.values()].some((session) => canonical(session.cwd) === folder);
+    return [...this.sessions.values()].some((session) => session.running && canonical(session.cwd) === folder);
   }
 
   /**
@@ -645,6 +740,12 @@ export class CodeSessionManager {
   private emit(sessionId: string, session: LiveSession, event: CodeAdapterEvent, shown = false): void {
     const current = this.sessions.get(sessionId);
     if (current && current !== session) return;
+    session.activeAt = Date.now();
+    if (event.type === "error" && event.code === "mcp_unavailable") {
+      session.withoutMinddy.now = true;
+      // The person did not see the CLI close: nothing new to them.
+      if (session.withoutMinddy.before) return;
+    }
     if (event.type === "approval" && !shown && !session.input.neverAsks && fullAccess(session)) {
       // An answer that did not go through leaves the person to give it.
       session.run!.respond(event.requestId, ALLOW).catch(() => this.emit(sessionId, session, event, true));
@@ -813,8 +914,18 @@ export class CodeSessionManager {
       const reported = workingPath(session.cwd, event.path);
       if (reported) session.reportedPaths.add(reported);
     }
-    if (event.type === "subagent_started") session.subagents.add(event.subagentId);
-    if (event.type === "subagent_finished") session.subagents.delete(event.subagentId);
+    if (event.type === "subagent_started") {
+      session.subagents.add(event.subagentId);
+      session.background.add(`subagent:${event.subagentId}`);
+    }
+    if (event.type === "subagent_finished") {
+      session.subagents.delete(event.subagentId);
+      session.background.delete(`subagent:${event.subagentId}`);
+    }
+    if (event.type === "workflow") {
+      if (event.status === "running") session.background.add(`workflow:${event.workflowId}`);
+      else session.background.delete(`workflow:${event.workflowId}`);
+    }
     if (event.type === "background_command") {
       if (event.state === "running") session.commands.add(event.toolId);
       else {
@@ -842,6 +953,7 @@ export class CodeSessionManager {
     }
     if (event.type === "turn_finished" && !event.parent) {
       session.turnId = null;
+      if (event.reason !== "done") session.background.clear();
       // The turn used some of the plan: the next read asks the CLI again.
       this.usageReads.delete(session.cli);
       session.reports = Promise.allSettled([session.reports, this.readGitState(sessionId, session),
@@ -985,7 +1097,8 @@ export class CodeSessionManager {
       this.stamp(sessionId, session, { type: "background_command", toolId, state: "interrupted" });
     }
     session.running = false;
-    this.deps.deliver({ sessionId, events: [], ended: true });
+    if (session.idleTimer) clearTimeout(session.idleTimer);
+    if (!session.waking) this.deps.deliver({ sessionId, events: [], ended: true });
   }
 }
 

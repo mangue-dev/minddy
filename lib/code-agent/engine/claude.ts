@@ -137,6 +137,7 @@ export const claudeAdapter: CodeAgentAdapter = {
       permissionMode: () => session.protocol.permissionMode,
       interrupt: () => session.protocol.interrupt(),
       stopCommand: (toolId) => session.protocol.stopCommand(toolId),
+      scheduled: () => session.parser.scheduled,
       respond: async (requestId, answer) => session.protocol.respond(requestId, answer),
       close: async () => {
         closing = true;
