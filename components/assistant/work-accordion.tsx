@@ -2,9 +2,10 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { PreviewHoldContext } from "@/components/preview-hold";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { transitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -116,6 +117,11 @@ export function WorkAccordion({
   );
 }
 
+interface TurnLayoutProps {
+  work: ReactNode | null;
+  children: ReactNode;
+}
+
 /**
  * One turn: its work, then its answer. The work shows for as long as the turn
  * runs, even when all there is so far is the answer being written, so nothing
@@ -124,8 +130,25 @@ export function WorkAccordion({
  *
  * The space between the two is the one the accordion puts between its own
  * lines: text that turns out to introduce more work joins it without moving.
+ *
+ * While a preview opened from the turn is on screen, the turn stays as it was:
+ * its work would fold or regroup and close the preview with it (MIN-1397). It
+ * catches up as soon as the preview has closed.
  */
-export function TurnLayout({ work, children }: { work: ReactNode | null; children: ReactNode }) {
+export function TurnLayout(props: TurnLayoutProps) {
+  const [previews, setPreviews] = useState(0);
+  const hold = useCallback(() => {
+    setPreviews((count) => count + 1);
+    return () => setPreviews((count) => count - 1);
+  }, []);
+  return (
+    <PreviewHoldContext.Provider value={hold}>
+      <TurnContent {...props} held={previews > 0} />
+    </PreviewHoldContext.Provider>
+  );
+}
+
+const TurnContent = memo(function TurnContent({ work, children }: TurnLayoutProps & { held: boolean }) {
   const reducedMotion = useReducedMotion();
   return (
     <div className="flex flex-col gap-4">
@@ -144,4 +167,4 @@ export function TurnLayout({ work, children }: { work: ReactNode | null; childre
       {children}
     </div>
   );
-}
+}, (_before, after) => after.held);
