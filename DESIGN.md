@@ -414,6 +414,9 @@ Exceptions, which need no dialog:
     unless it animates only `transform` or `opacity`.
     An `AgentOrb` glides from one state to the next (`lib/orb-morph.ts`), also
     when the next action is another line.
+  - The entrance of a large surface animates `opacity` and `transform` only,
+    never `filter: blur()`: the blur is computed again on every frame, and the
+    page drops frames as it opens.
   - A surface enters with `ease-out` and leaves about 20% faster than it
     entered. Menus, popovers, selects, hover cards and tooltips take 150ms in
     and 120ms out; dialogs 200ms and 150ms.

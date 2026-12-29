@@ -128,14 +128,15 @@ html[data-native-mobile] .app-shell .app-content-header {
 
 /* The auth screens' first appearance (MIN-781): the form's blocks (heading,
    providers, separator, fields, button, footer link) arrive one after the
-   other, and the showcase pane eases in from the side behind them. The
-   landing's curve; `backwards` only, so nothing keeps a filter afterwards
-   (see `.reveal`). Stopped by `prefers-reduced-motion`. */
+   other, and the showcase pane eases in from the side behind them, its
+   caption rising in turn. The landing's curve. Opacity and transform only:
+   a blur here was computed again on every frame, over a pane half the window
+   wide whose own content was still moving, and halved the frame rate
+   (MIN-1411). Stopped by `prefers-reduced-motion`. */
 @keyframes auth-rise {
   from {
     opacity: 0;
     transform: translateY(10px);
-    filter: blur(6px);
   }
   to {
     opacity: 1;
@@ -146,7 +147,6 @@ html[data-native-mobile] .app-shell .app-content-header {
   from {
     opacity: 0;
     transform: translateX(24px) scale(0.985);
-    filter: blur(8px);
   }
   to {
     opacity: 1;
@@ -165,9 +165,13 @@ html[data-native-mobile] .app-shell .app-content-header {
 .auth-showcase-enter {
   animation: auth-pane-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards;
 }
+.auth-showcase-caption {
+  animation: auth-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+}
 @media (prefers-reduced-motion: reduce) {
   .auth-stagger > * > *,
-  .auth-showcase-enter {
+  .auth-showcase-enter,
+  .auth-showcase-caption {
     animation: none;
   }
 }
