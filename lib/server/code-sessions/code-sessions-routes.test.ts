@@ -743,6 +743,25 @@ describe("code session routes", () => {
     expect(ownerMine.body.sessions.map((session) => session.id)).toEqual([fromIssue]);
   });
 
+  it("lists all of the caller's own conversations, however many, the latest first (MIN-1403)", async () => {
+    await createSession(OWNER, { origin: "free" });
+    const [stored] = state.db.tables.code_sessions;
+    // The ids go up while the dates jump around: the order read is not the order shown.
+    const rows = Array.from({ length: 1101 }, (_, index) => ({
+      ...stored, id: `ffffffff-0000-4000-8000-${String(index).padStart(12, "0")}`,
+      updated_at: new Date(Date.UTC(2026, 0, 1) + (index * 7 % 1101) * 60_000).toISOString(),
+    }));
+    const latestFirst = rows.toSorted((a, b) => (a.updated_at < b.updated_at ? 1 : -1)).map((row) => row.id);
+    state.db.tables.code_sessions = [
+      ...rows,
+      { ...stored, id: crypto.randomUUID(), archived_at: new Date().toISOString() },
+      { ...stored, id: crypto.randomUUID(), side_chat_of: rows[0].id },
+      { ...stored, id: crypto.randomUUID(), user_id: MEMBER },
+    ];
+    const mine = await as<{ sessions: Array<{ id: string }> }>(OWNER, () => listRoute.GET(request("/api/code-sessions?mine=1")));
+    expect(mine.body.sessions.map((session) => session.id)).toEqual(latestFirst);
+  });
+
   it("lists the conversations that worked on a pull request, led with or not, to those who can open them (MIN-1318)", async () => {
     const link = (session: string) => state.db.tables.code_session_pull_requests.push({ session_id: session,
       pull_request_id: PULL_REQUEST, auto_fix: false, auto_fix_attempts: 0, created_at: new Date().toISOString() });

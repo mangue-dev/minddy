@@ -49,7 +49,7 @@ const SESSION_COLUMNS =
   "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
   "updated_at, archived_at, pinned_at, unread_since, without_folder, side_chat_of, routine_id, unlinked_issue_ids";
 
-/** Sessions one list returns at most, newest first. */
+/** Sessions one list returns at most, newest first. The caller's own list is whole (`ownCodeSessionRows`). */
 export const CODE_SESSION_LIST_LIMIT = 100;
 
 export interface CodeSessionRow {
@@ -479,6 +479,35 @@ async function projectCodeSessionRows(actorId: string, scope: ProjectCodeSession
   }
 }
 
+/** Under the rows one PostgREST read returns at most (1000): a full page says there may be more. */
+const OWN_SESSION_PAGE = 500;
+/** Sessions whose links are looked up at once: their ids travel in the request's URL. */
+const VIEW_BATCH = 100;
+
+/**
+ * Every conversation of the caller's, except side chats and routine runs
+ * (MIN-1403): the page counts, filters and groups them itself, since their
+ * titles are sealed. Read by id, an order that a conversation active meanwhile
+ * keeps, so none is missed between two pages.
+ */
+async function ownCodeSessionRows(actorId: string): Promise<CodeSessionRow[]> {
+  const rows: CodeSessionRow[] = [];
+  for (;;) {
+    let query = service().from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null)
+      .is("side_chat_of", null).is("routine_id", null).eq("user_id", actorId);
+    const last = rows.at(-1);
+    if (last) query = query.gt("id", last.id);
+    const { data, error } = await query.order("id", { ascending: true }).limit(OWN_SESSION_PAGE);
+    if (error) throw new Error("Unable to list code sessions");
+    const page = (data ?? []) as unknown as CodeSessionRow[];
+    rows.push(...page);
+    if (page.length < OWN_SESSION_PAGE) return rows;
+  }
+}
+
+const latestFirst = (rows: CodeSessionRow[]) =>
+  rows.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+
 /**
  * Sessions of an issue, with those of the pull requests linked to it, except
  * the ones their owner took off it (MIN-1355); those that hold a pull
@@ -495,10 +524,18 @@ export async function listCodeSessions(actorId: string,
     if (!(await accessibleProjectIds(actorId, [scope.projectId])).has(scope.projectId)) return [];
     return toViews(await projectCodeSessionRows(actorId, scope), actorId);
   }
+  if ("mine" in scope) {
+    const own = latestFirst(await ownCodeSessionRows(actorId));
+    const readable = await accessibleProjectIds(actorId, projectsOf(own));
+    const shown = own.filter((row) => !row.project_id || readable.has(row.project_id));
+    const batches = Array.from({ length: Math.ceil(shown.length / VIEW_BATCH) },
+      (_, index) => shown.slice(index * VIEW_BATCH, (index + 1) * VIEW_BATCH));
+    return (await Promise.all(batches.map((batch) => toViews(batch, actorId)))).flat();
+  }
   const client = service();
   let query = client.from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null);
   // A side chat shows in the panel of its main conversation alone (MIN-1279), a routine's run in its history (MIN-1362).
-  if ("issueId" in scope || "pullRequestId" in scope || "mine" in scope) query = query.is("side_chat_of", null).is("routine_id", null);
+  if ("issueId" in scope || "pullRequestId" in scope) query = query.is("side_chat_of", null).is("routine_id", null);
   if ("issueId" in scope) {
     const { data: links, error: linkError } = await client.from("pull_request_issues")
       .select("pull_request_id").eq("issue_id", scope.issueId);
@@ -519,17 +556,13 @@ export async function listCodeSessions(actorId: string,
       : query.eq("pull_request_id", scope.pullRequestId);
   } else if ("workingOn" in scope) {
     query = query.eq("device_user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
-  } else if ("sideChatsOf" in scope) {
-    query = query.eq("user_id", actorId).eq("side_chat_of", scope.sideChatsOf);
   } else {
-    // The pinned ones first: the limit must not drop one that is old.
-    query = query.eq("user_id", actorId).order("pinned_at", { ascending: false, nullsFirst: false });
+    query = query.eq("user_id", actorId).eq("side_chat_of", scope.sideChatsOf);
   }
   const { data, error } = await query.order("updated_at", { ascending: false })
     .limit(CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list code sessions");
-  const rows = ((data ?? []) as unknown as CodeSessionRow[])
-    .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+  const rows = latestFirst((data ?? []) as unknown as CodeSessionRow[]);
   const readable = await accessibleProjectIds(actorId, projectsOf(rows));
   const shown = rows.filter((row) => row.project_id ? readable.has(row.project_id) : row.user_id === actorId);
   return toViews("issueId" in scope || "pullRequestId" in scope ? await ownOrSharedCodeSessions(actorId, shown) : shown, actorId);
