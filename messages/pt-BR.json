@@ -4354,8 +4354,9 @@
     "sharedName": "{name} ({owner})",
     "share": "Compartilhar com projetos",
     "shareTitle": "Compartilhar {name}",
-    "shareHelp": "Os membros que podem editar um projeto marcado executam agentes de código neste computador nesse projeto, com as CLIs e as contas dele. O agente pode executar qualquer comando com a conta de usuário deste computador. Esses membros não podem mudar as pastas dele nem usá-lo em outros projetos.",
-    "shareNoProjects": "Você ainda não pode editar nenhum projeto.",
+    "shareHelp": "Os membros que podem editar estes projetos podem executar agentes de código neste computador. O agente pode executar qualquer comando com a conta de usuário deste computador.",
+    "shareChoose": "Escolher projetos",
+    "shareNoProjects": "Você não tem nenhum projeto com o qual compartilhá-lo.",
     "shareUpdateFirst": "Atualize este computador para compartilhá-lo.",
     "shareFailed": "Não foi possível salvar o compartilhamento.",
     "sharedWith": "{count, plural, =0 {Não compartilhado} one {Compartilhado com # projeto} other {Compartilhado com # projetos}}",
@@ -4363,7 +4364,6 @@
     "sharedInfoLabel": "Sobre este computador compartilhado",
     "sharedInfo": "{owner} compartilhou este computador com o projeto. O agente trabalha nele só neste projeto, com o seu acesso ao minddy e sem os servidores MCP do computador. O OpenCode não está disponível para você nele.",
     "wizardShareTitle": "Compartilhar com sua equipe",
-    "wizardShareDesc": "Opcional. Escolha os projetos cujos membros podem usar este computador.",
     "wizardDone": "Concluir"
   },
   "Projects": {

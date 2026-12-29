@@ -299,8 +299,8 @@ export function AddMachineWizard({ open, onOpenChange }: { open: boolean; onOpen
     ...(shareable ? [{
       id: "share" as const,
       title: t("wizardShareTitle"),
-      subtitle: t("wizardShareDesc"),
-      submitLabel: t("wizardDone"),
+      subtitle: t("shareHelp"),
+      submitLabel: shared.length > 0 ? t("wizardDone") : tCommon("skip"),
       content: <CodeMachineShareProjects value={shared} onChange={setShared} disabled={sharing} />,
     }] : []),
   ];
