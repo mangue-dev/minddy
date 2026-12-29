@@ -5,6 +5,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/settings-sections";
 import { beginPendingNavigation } from "@/lib/pending-navigation";
 import { takeSettingsSectionFocus } from "@/lib/settings-section-focus";
+import { warmQueries } from "@/lib/warm-queries";
 
 export type SettingsTab = {
   value: string;
@@ -55,7 +57,8 @@ type SettingsShellProps = {
   tabs: SettingsTab[];
   /** Former `?tab=` values mapped to the tab that now holds their cards. */
   tabAliases?: Readonly<Record<string, string>>;
-  /** What a tab reads to show its cards, started when its row is reached. */
+  /** What a tab reads to show its cards: run behind the open tab, and at once
+      when the tab's row is reached. */
   tabReads?: (tab: string) => FetchQueryOptions<unknown>[];
   /**
    * “Filter the 18 settings…”. A FUNCTION, not a string: the namespace
@@ -83,6 +86,8 @@ type SettingsShellProps = {
     page shares (MIN-983). */
 const SETTINGS_MAX_WIDTH = "max-w-content";
 
+/** The head start of the open tab's reads over those of the other tabs. */
+const WARM_DELAY_MS = 150;
 /** The time the ring lasts: that of placing the eye, no more. */
 const FOCUS_HIGHLIGHT_MS = 2000;
 /** Beyond that, the requested section will not arrive (tab without it, rights which do not
@@ -265,6 +270,18 @@ function SettingsTabs({
   const warmTab = (value: string) => {
     for (const read of tabReads?.(value) ?? []) void queryClient.prefetchQuery(read);
   };
+  // Every other tab is read behind the open one, so that none waits for the
+  // server at the click, touch screens included. The open tab goes first: its
+  // own reads have WARM_DELAY_MS to leave.
+  const otherReads = useEffectEvent(() =>
+    visibleTabs.filter((tab) => tab.value !== activeTab).flatMap((tab) => tabReads?.(tab.value) ?? []));
+  const tabNames = visibleTabs.map((tab) => tab.value).join();
+  useEffect(() => {
+    if (browse) return;
+    let stop: (() => void) | undefined;
+    const timer = setTimeout(() => { stop = warmQueries(queryClient, otherReads()); }, WARM_DELAY_MS);
+    return () => { clearTimeout(timer); stop?.(); };
+  }, [browse, pathname, tabNames, queryClient]);
 
   // `?section=`: the palette does not just open the right tab, it
   // name the card. The parameter is CONSUMED as soon as it is read — copied as it stands

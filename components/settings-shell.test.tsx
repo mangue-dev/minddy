@@ -118,6 +118,26 @@ describe("SettingsShell tab preparation", () => {
   });
 });
 
+describe("SettingsShell background reads", () => {
+  beforeEach(() => { vi.useFakeTimers(); readInbox.mockClear(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("reads the other tabs behind the open one", async () => {
+    const client = new QueryClient();
+    render(client);
+    expect(readInbox).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+    expect(client.getQueryData(["inbox"])).toBe("inbox data");
+  });
+
+  it("leaves the open tab to its own queries", async () => {
+    search.value = "tab=inbox";
+    render();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+    expect(readInbox).not.toHaveBeenCalled();
+  });
+});
+
 describe("SettingsShell before the router commits its address", () => {
   beforeEach(() => {
     live.pathname = "/all";

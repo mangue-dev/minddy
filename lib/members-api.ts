@@ -183,6 +183,11 @@ export async function fetchInviteLinkApi(projectId: string): Promise<InviteLinkI
   return parseJson(await fetch(`/api/projects/${projectId}/invite-link`, { cache: "no-store" }));
 }
 
+/** The invite link if the project already has one; reading it creates none. */
+export async function peekInviteLinkApi(projectId: string): Promise<InviteLinkInfo | null> {
+  return parseJson(await fetch(`/api/projects/${projectId}/invite-link?peek=1`, { cache: "no-store" }));
+}
+
 export async function updateInviteLinkRoleApi(
   projectId: string,
   access: MemberAccessInput,

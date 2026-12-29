@@ -2,7 +2,8 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Download01Icon, Upload01Icon, FileImportIcon, Delete02Icon } from "@hugeicons/core-free-icons";
-import {useEffect, useRef, useState} from "react";
+import {useRef, useState} from "react";
+import { useQuery } from "@tanstack/react-query";
 import {useTranslations} from "next-intl";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import {useAuth} from "@/lib/auth-context";
+import { deletionPreviewQueryOptions } from "@/lib/deletion-preview";
 import {SettingsGroup, SettingsRow} from "@/components/settings/settings-ui";
 import {SETTINGS_SECTIONS} from "@/lib/settings-sections";
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from "@/components/ui/dialog";
@@ -24,14 +26,6 @@ import { needsStagedUpload, stageUpload } from "@/lib/staged-upload-client";
  * your data (art. 15 and 20) and delete your account (art. 17) the blind man. Entering the address is
  * the last detent.
  */
-
-interface DeletionPreview {
-  ownedProjects: Array<{ id: string; name: string; memberCount: number }>;
-  issueCount: number;
-  affectedMemberCount: number;
-  commentCount: number;
-  hasActiveSubscription: boolean;
-}
 
 interface ImportSummary {
   remappedIds: number;
@@ -48,7 +42,6 @@ export function AccountDataSection() {
   const [importResult, setImportResult] = useState<ImportSummary | null>(null);
   const [importResultOpen, setImportResultOpen] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<DeletionPreview | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -66,24 +59,10 @@ export function AccountDataSection() {
     ? providers.includes("email")
     : user?.app_metadata?.provider === "email";
 
-  // The preview is loaded during editing, not when opening the dialog: that's what
-  // that we want to read BEFORE clicking, not after.
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const response = await fetch("/api/account/deletion-preview");
-        if (!response.ok) return;
-        const data = (await response.json()) as DeletionPreview;
-        if (!cancelled) setPreview(data);
-      } catch {
-        // Silent: the preview enriches the screen, its absence does not break it.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Read with the screen, not when the dialog opens: this is what people want
+  // to know BEFORE they click. Counted again on every visit; a failure is
+  // silent, since the preview enriches the screen without being required.
+  const { data: preview } = useQuery({ ...deletionPreviewQueryOptions, refetchOnMount: "always" });
 
   const handleExport = async () => {
     setExporting(true);
