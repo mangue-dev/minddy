@@ -54,6 +54,7 @@ classes from spreading and the lavender out of the code.
 | Status surfaces | `bg-surface-info`, `-success`, `-warning`, `-danger` |
 | Success and warning text | `text-success`, `text-warning-strong` |
 | Accent | `bg-primary`, `text-primary`, `bg-surface-brand` (an accent tint) |
+| Inline code in running text | `INLINE_CODE_CLASS`, or `INLINE_CODE_CONTAINER_CLASS` on the parent (`components/inline-code.ts`): the accent (`text-inline-code`) on a light tint of it, on every surface; a fenced block keeps its syntax colors |
 | Issue status and priority | `fill-status-done`, `bg-status-in-review`, `fill-priority-high`… |
 | Category colors | `Dot` (`components/ui/color-dot.tsx`), which darkens the pale hues in light mode |
 | Danger | `text-destructive`, `bg-destructive-surface`, `bg-destructive-button` |

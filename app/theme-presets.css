@@ -169,6 +169,7 @@ html:not(.dark)[data-theme-light="catppuccin-latte"] {
   --popover-foreground: #4c4f69;
   --primary: #8839ef;
   --primary-foreground: #ffffff;
+  --inline-code: color-mix(in oklab, var(--primary) 50%, var(--foreground));
   --secondary: #e6e9ef;
   --secondary-foreground: #4c4f69;
   --muted: #e6e9ef;
@@ -346,6 +347,7 @@ html.dark[data-theme-dark="nord-dark"] {
   --popover-foreground: #eceff4;
   --primary: #88c0d0;
   --primary-foreground: #2e3440;
+  --inline-code: color-mix(in oklab, var(--primary) 80%, var(--foreground));
   --secondary: #3b4252;
   --secondary-foreground: #eceff4;
   --muted: #3b4252;

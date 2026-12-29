@@ -223,6 +223,7 @@
   --color-control: var(--control);
   --color-control-hover: var(--control-hover);
   --color-primary-hover: var(--primary-hover);
+  --color-inline-code: var(--inline-code);
   --color-foreground-hover: var(--foreground-hover);
   --color-destructive-surface: var(--destructive-surface);
   --color-destructive-surface-hover: var(--destructive-surface-hover);
@@ -391,6 +392,7 @@
   --control: oklch(0.972 0.003 264);
   --control-hover: oklch(0.938 0.003 264);
   --primary-hover: var(--primary);
+  --inline-code: var(--primary);
   --foreground-hover: var(--foreground);
   --destructive-button: var(--destructive);
   --destructive-button-foreground: oklch(0.985 0 0);
@@ -503,6 +505,7 @@
   --control: oklch(0.245 0.006 250);
   --control-hover: oklch(0.285 0.006 250);
   --primary-hover: var(--primary);
+  --inline-code: var(--primary);
   --foreground-hover: var(--foreground);
   --destructive-button: oklch(0.50 0.20 22.216);
   --destructive-button-foreground: oklch(0.985 0 0);
@@ -618,6 +621,9 @@
 @supports (color: color-mix(in oklab, red, blue)) {
   :root {
     --primary-hover: color-mix(in oklab, var(--primary) 90%, var(--background));
+    /* The text of inline code sits on a tint of the accent: in light mode the
+       accent alone falls under 4.5:1 there in several palettes. */
+    --inline-code: color-mix(in oklab, var(--primary) 75%, var(--foreground));
     --foreground-hover: color-mix(in oklab, var(--foreground) 90%, var(--background));
     --destructive-surface: color-mix(in oklab, var(--destructive) 10%, var(--background));
     --destructive-surface-hover: color-mix(in oklab, var(--destructive) 20%, var(--background));
@@ -634,6 +640,7 @@
 
   .dark {
     --primary-hover: color-mix(in oklab, var(--primary) 90%, var(--background));
+    --inline-code: var(--primary);
     --foreground-hover: color-mix(in oklab, var(--foreground) 90%, var(--background));
     --destructive-surface: color-mix(in oklab, var(--destructive) 20%, var(--background));
     --destructive-surface-hover: color-mix(in oklab, var(--destructive) 30%, var(--background));
