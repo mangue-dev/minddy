@@ -89,6 +89,30 @@ expectStored(
     "https://minddy-min907.vercel.app",
     "a server equal to the debug override is stored, so it outlives that launch"
 )
+for address in ["https://minddy.app", "https://minddy.app/", " https://MINDDY.app ", "https://minddy.app:443", "https://www.minddy.app:443"] {
+    expectStored(
+        ServerStore.normalize(address).flatMap { ServerStore.storedOrigin(forChosen: $0, cloud: cloud) },
+        nil,
+        "\(address) is minddy Cloud"
+    )
+}
+for server in ["https://preview.minddy.app", "https://minddy.app:8443", "https://minddy.app.example.com", "https://www.example.com", selfHosted] {
+    expectStored(
+        ServerStore.storedOrigin(forChosen: server, cloud: cloud),
+        server,
+        "\(server) is another server"
+    )
+}
+
+// Registered defaults last for this process only: nothing is written to disk.
+func storeEarlierChoice(_ origin: String) {
+    UserDefaults.standard.register(defaults: ["minddy.serverOrigin": origin])
+}
+storeEarlierChoice("https://minddy.app")
+expectStored(ServerStore.customOrigin, nil, "a Cloud address stored by an earlier version reads as Cloud")
+expectStored(ServerStore.origin, cloud, "the app then loads minddy Cloud")
+storeEarlierChoice(selfHosted)
+expectStored(ServerStore.customOrigin, selfHosted, "a stored self-hosted server is kept")
 
 if failures > 0 {
     print("\(failures) failed")

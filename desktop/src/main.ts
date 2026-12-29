@@ -26,6 +26,7 @@ import {
   DESKTOP_ENTRY_PATH,
   DESKTOP_ORIGIN,
   DESKTOP_PROTOCOL,
+  DESKTOP_STABLE_ORIGIN,
   desktopProtocolArguments,
   withDesktopUserAgent,
 } from "@/lib/desktop/config";
@@ -81,6 +82,7 @@ import {
   serverChoiceUrl,
   type ServerChoiceView,
 } from "@/lib/desktop/server-choice";
+import { selfHostedServerOrigin } from "@/lib/desktop/server-origin";
 import { routeDisposition } from "@/lib/desktop/window-routes";
 import { parseWnsHelperChannel } from "@/lib/desktop/wns";
 import {
@@ -667,7 +669,13 @@ function applyServerOrigin(
   }
 }
 
-function setCustomServer(next: string): void {
+function setCustomServer(chosen: string): void {
+  const next = selfHostedServerOrigin(chosen, DESKTOP_STABLE_ORIGIN);
+  // Choosing Cloud's own address is choosing Cloud.
+  if (next === null) {
+    useMinddyCloud();
+    return;
+  }
   writeDesktopServerOrigin(next);
   applyServerOrigin(next, "/signup");
 }

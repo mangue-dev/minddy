@@ -69,3 +69,14 @@ export function normalizeDesktopServerOrigin(
   }
   return url.origin;
 }
+
+/**
+ * The self-hosted server a normalized origin stands for, or null when it is
+ * minddy Cloud. Cloud's domain without `www.` is Cloud too: it only redirects
+ * there, and the navigation guard would open that redirect in the browser as
+ * another site (MIN-1288).
+ */
+export function selfHostedServerOrigin(origin: string, cloudOrigin: string): string | null {
+  const apexOrigin = cloudOrigin.replace("://www.", "://");
+  return origin === cloudOrigin || origin === apexOrigin ? null : origin;
+}

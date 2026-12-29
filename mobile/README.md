@@ -40,7 +40,9 @@ server-choice page. The address entered there is stored in the app's user
 defaults and loaded from the next launch on.
 
 The rules are the desktop app's: an origin only, HTTPS for remote servers, HTTP
-for `localhost` and loopback addresses alone.
+for `localhost` and loopback addresses alone. minddy Cloud's address, with or
+without `www`, selects Cloud and is never stored as a server; one stored by an
+earlier version reads as Cloud.
 
 Four properties protect that choice:
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPrivateHttpOrigin, normalizeDesktopServerOrigin } from "./server-origin";
+import { isPrivateHttpOrigin, normalizeDesktopServerOrigin, selfHostedServerOrigin } from "./server-origin";
 
 describe("normalizeDesktopServerOrigin", () => {
   it("accepts HTTPS servers and removes a trailing slash", () => {
@@ -47,6 +47,29 @@ describe("normalizeDesktopServerOrigin", () => {
       "https://tickets.example.com?next=/home",
     ]) {
       expect(() => normalizeDesktopServerOrigin(address)).toThrow();
+    }
+  });
+});
+
+describe("selfHostedServerOrigin", () => {
+  const cloud = "https://www.minddy.app";
+  const chosen = (address: string) => selfHostedServerOrigin(normalizeDesktopServerOrigin(address), cloud);
+
+  it("reads minddy Cloud's address as Cloud, with or without www", () => {
+    for (const address of [cloud, "https://minddy.app", "https://minddy.app/", " https://MINDDY.app:443 "]) {
+      expect(chosen(address)).toBeNull();
+    }
+  });
+
+  it("keeps every other server", () => {
+    for (const address of [
+      "https://preview.minddy.app",
+      "https://minddy.app:8443",
+      "https://minddy.app.example.com",
+      "https://www.example.com",
+      "http://localhost:6463",
+    ]) {
+      expect(chosen(address)).toBe(address);
     }
   });
 });
