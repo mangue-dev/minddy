@@ -30,6 +30,7 @@ import { ProjectOrb } from "@/components/project-orb";
 import { UserAvatar } from "@/components/user-avatar";
 import { NumoFace } from "@/components/numo-face";
 import { McpServiceLogo } from "@/components/mcp-service-logo";
+import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { filterMentionItems } from "@/lib/mention-menu";
 import { StatusIndicator } from "@/components/issue-indicators";
 import { SemanticSearchingHint, type SemanticSearchStatus } from "@/components/semantic-searching-hint";
@@ -112,14 +113,20 @@ export function sectionedMentions(options: readonly MentionOption[]) {
 }
 
 /** The header of a mention section, translated. `count` is the number of
-    options under it: "Mentioned by Numo" agrees with it where the language
+    options under it: "Mentioned by Claude Code" agrees with it where the language
     inflects. */
 export function useMentionSectionLabel(): (id: string, count?: number) => string | null {
   const t = useTranslations("Picker");
   return useCallback((id, count = 1) => {
     switch (id as MentionSectionId) {
-      case "fromNumo":
-        return t("mentionSectionFromNumo", { count });
+      case "from:numo":
+        return t("mentionSectionCitedBy", { name: "Numo", count });
+      case "from:claude":
+        return t("mentionSectionCitedBy", { name: CODE_AGENT_CLI_LABELS.claude, count });
+      case "from:codex":
+        return t("mentionSectionCitedBy", { name: CODE_AGENT_CLI_LABELS.codex, count });
+      case "from:opencode":
+        return t("mentionSectionCitedBy", { name: CODE_AGENT_CLI_LABELS.opencode, count });
       case "subpages":
         return t("mentionSectionSubpages");
       case "relations":

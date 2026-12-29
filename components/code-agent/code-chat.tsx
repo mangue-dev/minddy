@@ -19,6 +19,7 @@ import { matchAskUserAnswers } from "@/lib/ask-user";
 import { buildAssistantBlocks, copyableMessageIds, type AssistantTurn } from "@/lib/assistant-turns";
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput, Project } from "@/lib/types";
+import type { MentionOption } from "@/components/mention-suggest";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { codeModelLabel, lastTurnOnModel } from "@/lib/code-agent/model-options";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
@@ -29,6 +30,7 @@ import { codeContextUsage } from "@/lib/code-agent/context-usage";
 import { currentCodeTodos } from "@/lib/code-agent/todos";
 import { useSeeCodeSession } from "@/lib/code-agent/code-activity";
 import { useNumoMentionables } from "@/lib/use-numo-mentionables";
+import { useCitedMentions } from "@/lib/use-cited-mentions";
 import { MentionLinksProvider } from "@/components/mention-links";
 import {
   queueCodeMessage, queuedCodeMessages, subscribeCodeQueue, unqueueCodeMessage, type QueuedCodeMessage,
@@ -450,6 +452,17 @@ export function CodeChat({
 
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(session?.projectId ?? null);
+  // The menu keeps its pull requests a few minutes: one the agent just opened may not be among them yet.
+  const { mentionables: catalog } = mentions;
+  const sessionPullRequests = session?.pullRequests;
+  const offered = useMemo<MentionOption[]>(() => {
+    const listed = new Set(catalog.flatMap((option) => (option.type === "pull_request" ? [option.id] : [])));
+    const missing = (sessionPullRequests ?? []).filter((pullRequest) => !listed.has(pullRequest.id));
+    return missing.length === 0 ? catalog
+      : [...catalog, ...missing.map(({ id, ref }) => ({ type: "pull_request" as const, id, label: ref }))];
+  }, [catalog, sessionPullRequests]);
+  // What the agent cited leads the menu, as what Numo cited does in its own (MIN-1396).
+  const mentionables = useCitedMentions(offered, messages, cli);
 
   const header = headerStart ? (
     <div className={cn(CODE_COLUMN, "flex shrink-0 items-center gap-2 pt-1")}>
@@ -732,7 +745,7 @@ export function CodeChat({
                     />
                   ) : undefined}
                   {...attachProps}
-                  mentionables={mentions.mentionables}
+                  mentionables={mentionables}
                   onMentionQuery={mentions.onMentionQuery}
                   commands={commands}
                   onAbort={capabilities?.interrupt === false ? undefined : () => void controller.interrupt()}

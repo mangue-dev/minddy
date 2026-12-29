@@ -80,6 +80,14 @@ with a project), their enabled MCP connections and pull requests, the open
 ones first and the completed ones after (`GET /api/pull-requests`). None of
 them loads before the first `@`.
 
+In a conversation, what its agent mentioned leads the menu, under a section
+that names it: Numo (MIN-969), or the CLI of a code conversation (MIN-1396).
+`lib/cited-mentions.ts` moves the options the menu already has, the latest
+message first and eight at most, so a target the menu does not offer stays
+out; `lib/use-cited-mentions.ts` plugs it into both composers. A code
+conversation also offers its own pull requests, because the menu's list is
+cached and can miss one the agent just opened.
+
 Pages belong to their project's wiki, so a surface with a project offers only
 that project's pages. A surface without one (the task notebook, the home
 composer, the Numo panel outside a project) offers the pages of every project

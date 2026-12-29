@@ -3360,7 +3360,7 @@
     "mentionSectionRelations": "Beziehungen",
     "mentionSectionThisIssue": "Dieses Ticket",
     "mentionSectionThisObjective": "Dieses Ziel",
-    "mentionSectionFromNumo": "{count, plural, one {Von Numo erwähnt} other {Von Numo erwähnt}}"
+    "mentionSectionCitedBy": "{count, plural, one {Von {name} erwähnt} other {Von {name} erwähnt}}"
   },
   "Plan": {
     "tabDescription": "Beschreibung",
