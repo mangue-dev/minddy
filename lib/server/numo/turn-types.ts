@@ -41,7 +41,7 @@ export interface NumoTurnIntent {
   /** Routine operation identity; the turn id is the occurrence identity. */
   routineId?: string | null;
   routineOrigin?: "scheduled" | "manual" | "event" | "database" | null;
-  routineProvenance?: { eventId: string; subjectId: string; subjectType: "issue" | "page" | "feedback"; causeRoutineIds?: string[] } | null;
+  routineProvenance?: { eventId: string; subjectId: string; subjectType: "issue" | "page" | "feedback"; causeRoutineIds?: string[]; emptiedStatus?: string } | null;
   routineScheduledFor?: string | null;
   /** Shared cap across every generation of the operation. */
   operationBudgetUsd?: number | null;

@@ -716,6 +716,28 @@
       ],
       "functionReferences": []
     },
+    "capture_routine_column_emptied()": {
+      "sha256": "8813d1888bee85f36f81774383a3022cb34f839824b5597e6752d70edfb03313",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "issues",
+        "projects",
+        "agent_routines",
+        "routine_events"
+      ],
+      "protectedRelations": [
+        "issues",
+        "projects",
+        "agent_routines"
+      ],
+      "functionReferences": [
+        "routine_event_actor"
+      ]
+    },
     "code_sessions_fill_device_user()": {
       "sha256": "2577867c6c89a17884d4f6bc027d7152b4ffb8f15def390a0f7dcfa850734cbc",
       "securityDefiner": false,
@@ -8625,6 +8647,10 @@
     "issues.issues_sync_objective_status": {
       "function": "issues_sync_objective_status()",
       "definition": "CREATE TRIGGER issues_sync_objective_status AFTER INSERT OR DELETE OR UPDATE ON issues FOR EACH ROW EXECUTE FUNCTION issues_sync_objective_status()"
+    },
+    "issues.routine_column_emptied_event": {
+      "function": "capture_routine_column_emptied()",
+      "definition": "CREATE TRIGGER routine_column_emptied_event AFTER UPDATE ON issues REFERENCING OLD TABLE AS old_issues NEW TABLE AS new_issues FOR EACH STATEMENT EXECUTE FUNCTION capture_routine_column_emptied()"
     },
     "numo_notes.numo_notes_guard_content": {
       "function": "guard_numo_note_content()",

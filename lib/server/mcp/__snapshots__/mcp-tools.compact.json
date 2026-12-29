@@ -5096,7 +5096,7 @@
   {
     "name": "minddy_create_routine",
     "title": "Create routine",
-    "description": "Create a ROUTINE: an instruction that starts a private Numo conversation on a schedule or a product event — triage, status change, assignment, comment, feedback, or database entry. It is NOT a recurring ticket (that is an issue with a `recurrence`) . Choose one trigger: schedule, event, or a new page database entry. Changes Minddy data; not advertised as idempotent. Returns JSON text; failures use { error: { code, message } }.",
+    "description": "Create a ROUTINE: an instruction that starts a private Numo conversation on a schedule or a product event — triage, status change, a board column becoming empty, assignment, comment, feedback, or database entry. It is NOT a recurring ticket (that is an issue with a `recurrence`) . Changes Minddy data; not advertised as idempotent. Returns JSON text; failures use { error: { code, message } }.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5134,6 +5134,7 @@
                   "enum": [
                     "issue.created",
                     "issue.status_changed",
+                    "issue.column_emptied",
                     "issue.assigned",
                     "issue.comment_added",
                     "feedback.received"
@@ -5195,7 +5196,7 @@
               "additionalProperties": false
             }
           ],
-          "description": "One trigger. Omit for a schedule; cadence fields are schedule-only. A status event requires its target status; a comment requires a followed issueId; a database requires databaseId. Conditions are nested and/or groups with children or typed leaves (field, operator, optional value/propertyId). An unmatched item stays armed until an edit satisfies the conditions; status exit cancels it. Resolve all IDs in this project. Max depth 6, 64 nodes, 16 KiB. No code or arbitrary expressions."
+          "description": "One trigger. Omit for a schedule; cadence fields are schedule-only. A status event requires its target status; issue.column_emptied requires the status of the column, and fires when the last issue leaves it (its conditions read that issue); a comment requires a followed issueId; a database requires databaseId. Conditions are nested and/or groups with children or typed leaves (field, operator, optional value/propertyId). An unmatched item stays armed until an edit satisfies the conditions; status exit cancels it, and so does an issue entering the emptied column. Resolve all IDs in this project. Max depth 6, 64 nodes, 16 KiB. No code or arbitrary expressions."
         },
         "prompt": {
           "type": "string",
@@ -5401,6 +5402,7 @@
                   "enum": [
                     "issue.created",
                     "issue.status_changed",
+                    "issue.column_emptied",
                     "issue.assigned",
                     "issue.comment_added",
                     "feedback.received"
@@ -5462,7 +5464,7 @@
               "additionalProperties": false
             }
           ],
-          "description": "One trigger. Omit for a schedule; cadence fields are schedule-only. A status event requires its target status; a comment requires a followed issueId; a database requires databaseId. Conditions are nested and/or groups with children or typed leaves (field, operator, optional value/propertyId). An unmatched item stays armed until an edit satisfies the conditions; status exit cancels it. Resolve all IDs in this project. Max depth 6, 64 nodes, 16 KiB. No code or arbitrary expressions."
+          "description": "One trigger. Omit for a schedule; cadence fields are schedule-only. A status event requires its target status; issue.column_emptied requires the status of the column, and fires when the last issue leaves it (its conditions read that issue); a comment requires a followed issueId; a database requires databaseId. Conditions are nested and/or groups with children or typed leaves (field, operator, optional value/propertyId). An unmatched item stays armed until an edit satisfies the conditions; status exit cancels it, and so does an issue entering the emptied column. Resolve all IDs in this project. Max depth 6, 64 nodes, 16 KiB. No code or arbitrary expressions."
         },
         "routine_id": {
           "type": "string",

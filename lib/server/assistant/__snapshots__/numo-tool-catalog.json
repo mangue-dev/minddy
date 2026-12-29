@@ -5145,7 +5145,7 @@
     "type": "function",
     "function": {
       "name": "create_routine",
-      "description": "Create a ROUTINE: an instruction that starts a private Numo conversation on a schedule or a product event — triage, status change, assignment, comment, feedback, or database entry. It is NOT a recurring ticket (that is an issue with a `recurrence`) . Choose one trigger: schedule, event, or a new page database entry. Every occurrence has its own Numo conversation and history. There is NO name to pass: minddy writes the routine's title from its instruction, and rewrites it whenever the instruction changes. `prompt` IS the instruction Numo receives, so WRITE it from the user's request rather than copying their sentence. Numo uses Minddy tools directly; a project does not need a linked repository to create or run a routine. An occurrence never gets instance administration (the AI model configuration, AI costs or accounts): a routine whose instruction needs it reports that an instance administrator must do that step in a Numo conversation or through background Numo, so tell the user. An occurrence runs unattended and cannot ask questions: when a real decision is missing, it leaves a note for the owner instead. OWNER ONLY: only the project's owner can create a routine, because it is their usage budget that leaves every occurrence — a member gets a refusal, and there is no way around it. An occurrence stops at 15% of the owner's monthly usage budget by default — it cannot silently take the whole month (`max_spend_percent`). It cannot create a routine in Code mode, which runs a code agent on the owner's computer: the owner sets that up on the Routines page.",
+      "description": "Create a ROUTINE: an instruction that starts a private Numo conversation on a schedule or a product event — triage, status change, a board column becoming empty, assignment, comment, feedback, or database entry. It is NOT a recurring ticket (that is an issue with a `recurrence`) . Choose one trigger: schedule, event, or a new page database entry. Every occurrence has its own Numo conversation and history. There is NO name to pass: minddy writes the routine's title from its instruction, and rewrites it whenever the instruction changes. `prompt` IS the instruction Numo receives, so WRITE it from the user's request rather than copying their sentence. Numo uses Minddy tools directly; a project does not need a linked repository to create or run a routine. An occurrence never gets instance administration (the AI model configuration, AI costs or accounts): a routine whose instruction needs it reports that an instance administrator must do that step in a Numo conversation or through background Numo, so tell the user. An occurrence runs unattended and cannot ask questions: when a real decision is missing, it leaves a note for the owner instead. OWNER ONLY: only the project's owner can create a routine, because it is their usage budget that leaves every occurrence — a member gets a refusal, and there is no way around it. An occurrence stops at 15% of the owner's monthly usage budget by default — it cannot silently take the whole month (`max_spend_percent`). It cannot create a routine in Code mode, which runs a code agent on the owner's computer: the owner sets that up on the Routines page.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -5184,6 +5184,7 @@
                     "enum": [
                       "issue.created",
                       "issue.status_changed",
+                      "issue.column_emptied",
                       "issue.assigned",
                       "issue.comment_added",
                       "feedback.received"
@@ -5724,7 +5725,7 @@
                 "additionalProperties": false
               }
             ],
-            "description": "One trigger. Omit for a schedule; cadence fields are schedule-only. A status event requires its target status; a comment requires a followed issueId; a database requires databaseId. Conditions are nested and/or groups with children or typed leaves (field, operator, optional value/propertyId). An unmatched item stays armed until an edit satisfies the conditions; status exit cancels it. Resolve all IDs in this project. Max depth 6, 64 nodes, 16 KiB. No code or arbitrary expressions."
+            "description": "One trigger. Omit for a schedule; cadence fields are schedule-only. A status event requires its target status; issue.column_emptied requires the status of the column, and fires when the last issue leaves it (its conditions read that issue); a comment requires a followed issueId; a database requires databaseId. Conditions are nested and/or groups with children or typed leaves (field, operator, optional value/propertyId). An unmatched item stays armed until an edit satisfies the conditions; status exit cancels it, and so does an issue entering the emptied column. Resolve all IDs in this project. Max depth 6, 64 nodes, 16 KiB. No code or arbitrary expressions."
           },
           "frequency": {
             "type": "string",
@@ -5848,6 +5849,7 @@
                     "enum": [
                       "issue.created",
                       "issue.status_changed",
+                      "issue.column_emptied",
                       "issue.assigned",
                       "issue.comment_added",
                       "feedback.received"
@@ -6388,7 +6390,7 @@
                 "additionalProperties": false
               }
             ],
-            "description": "One trigger. Omit for a schedule; cadence fields are schedule-only. A status event requires its target status; a comment requires a followed issueId; a database requires databaseId. Conditions are nested and/or groups with children or typed leaves (field, operator, optional value/propertyId). An unmatched item stays armed until an edit satisfies the conditions; status exit cancels it. Resolve all IDs in this project. Max depth 6, 64 nodes, 16 KiB. No code or arbitrary expressions."
+            "description": "One trigger. Omit for a schedule; cadence fields are schedule-only. A status event requires its target status; issue.column_emptied requires the status of the column, and fires when the last issue leaves it (its conditions read that issue); a comment requires a followed issueId; a database requires databaseId. Conditions are nested and/or groups with children or typed leaves (field, operator, optional value/propertyId). An unmatched item stays armed until an edit satisfies the conditions; status exit cancels it, and so does an issue entering the emptied column. Resolve all IDs in this project. Max depth 6, 64 nodes, 16 KiB. No code or arbitrary expressions."
           },
           "frequency": {
             "type": "string",

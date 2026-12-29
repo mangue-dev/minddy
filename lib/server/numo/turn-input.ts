@@ -245,6 +245,7 @@ export async function buildExecutionInput(input: {
   if (mode.routineId) {
     const timing = intent.routineOrigin === "scheduled"
       ? `scheduled for ${intent.routineScheduledFor ?? "an unspecified time"}`
+      : intent.routineProvenance?.emptiedStatus ? `triggered because no issue of the project was left in status "${intent.routineProvenance.emptiedStatus}" (the last one to leave it was issue ${intent.routineProvenance.subjectId}, event ${intent.routineProvenance.eventId})`
       : intent.routineProvenance ? `triggered by ${intent.routineProvenance.subjectType} ${intent.routineProvenance.subjectId} (event ${intent.routineProvenance.eventId})` : "started manually";
     turnPrompt += `\n## Routine occurrence
 - This is one occurrence of routine ${mode.routineId}, ${timing}. The owner is not assumed to be watching the first response.

@@ -8,6 +8,11 @@ describe("routine trigger and condition contract", () => {
     for (const trigger of [{ type: "event", event: "issue.status_changed" }, { type: "event", event: "issue.comment_added" }, { type: "database" }, { type: "schedule", conditions: {} }]) expect(() => parseRoutineTrigger(trigger)).toThrow();
     expect(parseRoutineTrigger({ type: "event", event: "issue.status_changed", status: "triage" })).toHaveProperty("status", "triage");
   });
+  it("requires the column a routine watches, and refuses a target it does not use", () => {
+    const emptied = { type: "event", event: "issue.column_emptied" };
+    expect(parseRoutineTrigger({ ...emptied, status: "todo", delayMinutes: 10 })).toEqual({ ...emptied, status: "todo", delayMinutes: 10 });
+    for (const trigger of [emptied, { ...emptied, status: "unknown" }, { ...emptied, status: "todo", issueId: id }, { ...emptied, status: "todo", assigneeId: id }]) expect(() => parseRoutineTrigger(trigger)).toThrow();
+  });
   it("waits for categories and assignment added after triage, with nested AND/OR", () => {
     const tree: RoutineCondition = { operator: "and", children: [{ field: "status", operator: "eq", value: "triage" }, { operator: "or", children: [{ field: "category", operator: "contains", value: id }, { field: "category", operator: "contains", value: other }] }, { field: "assignee", operator: "eq", value: id }] };
     const trigger = parseRoutineTrigger({ type: "event", event: "issue.status_changed", status: "triage", conditions: tree });

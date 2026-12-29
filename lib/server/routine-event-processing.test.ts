@@ -8,7 +8,10 @@ vi.mock("@/lib/server/project-access", () => ({
   hasProjectAccess: async (userId: string) => h.roles[userId] ? { role: h.roles[userId] } : null,
 }));
 vi.mock("@/lib/server/routine-content", () => ({ decodeRoutine: async (row: unknown) => row }));
-vi.mock("@/lib/server/issue-store", () => ({ decodeIssue: async (row: unknown) => row }));
+vi.mock("@/lib/server/issue-store", () => ({
+  decodeIssue: async (row: unknown) => row,
+  issueStore: (client: { from: (table: string) => unknown }) => client.from("issues"),
+}));
 vi.mock("@/lib/server/page-content", () => ({ decodePage: async (row: unknown) => row }));
 vi.mock("@/lib/server/routine-occurrences", () => ({ startRoutineOccurrence: h.start }));
 vi.mock("@/lib/server/numo/turns", () => ({ executeNumoTurn: h.execute }));
@@ -22,6 +25,7 @@ vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({
     q.select = q.order = () => q;
     q.eq = q.is = (key: string, value: unknown) => { filters.push(row => row[key] === value); return q; };
     q.neq = (key: string, value: unknown) => { filters.push(row => row[key] !== value); return q; };
+    q.lt = (key: string, value: number) => { filters.push(row => Number(row[key]) < value); return q; };
     q.in = (key: string, values: unknown[]) => { filters.push(row => values.includes(row[key])); return q; };
     q.lte = (key: string, value: string) => { filters.push(row => String(row[key]) <= value); return q; };
     q.limit = (n: number) => { cap = n; return q; };
@@ -326,5 +330,99 @@ describe("Numo event batches (MIN-926)", () => {
     expect(h.tables.routine_events[0].processed_at).toBeTruthy();
     expect(h.tables.routine_events[0].error_code).toBeNull();
     expect(h.route).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a board column that becomes empty (MIN-1381)", () => {
+  const other = randomUUID();
+  const watch = (patch: Record<string, unknown> = {}) => { h.tables.agent_routines[0].trigger = { type: "event", event: "issue.column_emptied", status: "todo", ...patch }; };
+  /** `id` emptied `column`; `issue` is the last one that left it. */
+  const empty = (id: number, issue = subject, column = "todo", after: Record<string, unknown> = { status: "in_progress" }) =>
+    h.tables.routine_events.push({ id, project_id: project, subject_id: issue, subject_type: "issue", event: "issue.column_emptied", before_state: { status: column }, after_state: after, cause_routine_id: null, cause_routine_ids: [], lease_token: String(id), attempts: 1 });
+  const states = () => h.tables.routine_armings.map(a => a.state);
+  const elapse = () => { for (const a of h.tables.routine_armings) a.retry_at = new Date(0).toISOString(); };
+  beforeEach(() => {
+    watch();
+    h.tables.issues = [
+      { id: subject, project_id: project, status: "in_progress", assignee_id: null, deleted_at: null },
+      { id: other, project_id: project, status: "in_progress", assignee_id: null, deleted_at: null },
+    ];
+  });
+
+  it("starts one occurrence that names the column", async () => {
+    empty(1);
+    await processRoutineEvents();
+    expect(h.start).toHaveBeenCalledTimes(1);
+    expect(h.start).toHaveBeenCalledWith(expect.objectContaining({ origin: "event", provenance: expect.objectContaining({ subjectId: subject, emptiedStatus: "todo" }) }));
+    expect(states()).toEqual(["consumed"]);
+  });
+
+  it("ignores another column, and issues that merely enter or leave this one", async () => {
+    empty(1, subject, "backlog");
+    emit(2, "issue.status_changed", { status: "in_progress" });
+    emit(3, "issue.status_changed", { status: "todo" });
+    emit(4, "issue.created", { status: "todo" });
+    await processRoutineEvents();
+    expect(h.start).not.toHaveBeenCalled();
+    expect(states()).toEqual([]);
+  });
+
+  it("starts when the last issue went to the trash", async () => {
+    h.tables.issues[0].deleted_at = new Date().toISOString();
+    empty(1, subject, "todo", { status: "todo", deleted: h.tables.issues[0].deleted_at });
+    await processRoutineEvents();
+    expect(h.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up the wait when any issue fills the column during the delay", async () => {
+    watch({ delayMinutes: 10 });
+    empty(1);
+    await processRoutineEvents();
+    expect(states()).toEqual(["armed"]);
+    h.tables.issues[1].status = "todo";
+    elapse();
+    await processRoutineEvents();
+    expect(h.start).not.toHaveBeenCalled();
+    expect(states()).toEqual(["cancelled"]);
+  });
+
+  it("keeps the wait whatever happens next to the issue that left", async () => {
+    watch({ delayMinutes: 10 });
+    empty(1);
+    emit(2, "issue.updated", { status: "in_progress", deleted: new Date().toISOString() });
+    await processRoutineEvents();
+    elapse();
+    await processRoutineEvents();
+    expect(h.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts once when the column empties twice during the delay", async () => {
+    watch({ delayMinutes: 10 });
+    empty(1);
+    empty(2, other);
+    await processRoutineEvents();
+    expect(states()).toEqual(["cancelled", "armed"]);
+    elapse();
+    await processRoutineEvents();
+    expect(h.start).toHaveBeenCalledTimes(1);
+    expect(h.start).toHaveBeenCalledWith(expect.objectContaining({ provenance: expect.objectContaining({ subjectId: other }) }));
+  });
+
+  it("applies the conditions to the last issue that left", async () => {
+    watch({ conditions: { field: "status", operator: "eq", value: "done" } });
+    empty(1);
+    await processRoutineEvents();
+    expect(h.start).not.toHaveBeenCalled();
+    empty(2, other, "todo", { status: "done" });
+    await processRoutineEvents();
+    expect(h.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not restart from a column its own occurrence emptied", async () => {
+    empty(1);
+    h.tables.routine_events[0].cause_routine_ids = [routine];
+    await processRoutineEvents();
+    expect(h.start).not.toHaveBeenCalled();
+    expect(states()).toEqual([]);
   });
 });

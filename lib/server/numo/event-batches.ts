@@ -43,7 +43,7 @@ export interface NumoEventBatch {
 /**
  * The deterministic, deliberately broad filter. It drops Numo's writes,
  * maintenance (re-sealing, rollovers, recurrence), edits that only move or
- * re-derive a row, and routine runs that ended well. Which pull request
+ * re-derive a row, emptied board columns, and routine runs that ended well. Which pull request
  * gestures are journaled at all is decided in SQL (`capture_numo_event`).
  * Everything else is left to the decision model (MIN-928), which knows what
  * the user cares about.
@@ -54,6 +54,8 @@ export interface NumoEventBatch {
  */
 export function isBatchableEvent(event: BatchableEvent): boolean {
   if (event.actor_kind === "numo" || event.actor_kind === "maintenance") return false;
+  // Derived for routines; the status change behind it is already in the batch.
+  if (event.event === "issue.column_emptied") return false;
   if (event.event === "routine.finished") return event.after_state?.status === "failed";
   const changed = event.changed_fields;
   if (changed && ["issue.updated", "page.updated", "feedback.updated"].includes(event.event)) {

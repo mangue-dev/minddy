@@ -434,5 +434,6 @@
   "20270109200273_feedback_embedding_version.sql": "77a21be89b9bb5b938ad67db4f6eb0061e550bb39c7f7d18fda4ac4598644ac7",
   "20270109200274_foreign_key_indexes.sql": "10a44f561d45dd5635c00b9bf984ad8997ef0a4c1de0b35d767c8af299625e34",
   "20270109200275_smaller_storage_quotas.sql": "dfcdd5e8477b4967abadad9e2e03e43f9a73c02464df4680ecdccee9ca439d19",
-  "20270109200276_pull_request_security_scans.sql": "64af76428472188d3e0d699726a7c577b1ef41d41ae12d57a4d4002dcf054b37"
+  "20270109200276_pull_request_security_scans.sql": "64af76428472188d3e0d699726a7c577b1ef41d41ae12d57a4d4002dcf054b37",
+  "20270109200277_routine_column_emptied.sql": "69134d2d1f46ac39afe6b95b8a99f2f57d794e5f3e3d9fda466c7a2e45a6cecd"
 }

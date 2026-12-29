@@ -4,7 +4,7 @@ import { createContext, useContext, useId, useRef, useState, type ReactNode } fr
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, ArrowDown01Icon, CheckIcon, Clock01Icon, DatabaseIcon, Delete02Icon, FlashIcon, CircleDotDashedIcon, MessageMultiple01Icon, SignalHighIcon, Tag01Icon, TriangleIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowDown01Icon, CheckIcon, Clock01Icon, DatabaseIcon, Delete02Icon, FlashIcon, CircleDotDashedIcon, KanbanIcon, MessageMultiple01Icon, SignalHighIcon, Tag01Icon, TriangleIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -149,7 +149,7 @@ export function RoutineTriggerFields({ projectId, value, onChange, hideLegend = 
   ] as const;
   const mode = value.type === "schedule" ? "schedule" : "event";
   const eventIcons = {
-    "issue.created": icon(Add01Icon), "issue.status_changed": fieldIcons.status, "issue.assigned": fieldIcons.assignee,
+    "issue.created": icon(Add01Icon), "issue.status_changed": fieldIcons.status, "issue.column_emptied": icon(KanbanIcon), "issue.assigned": fieldIcons.assignee,
     "issue.comment_added": icon(MessageMultiple01Icon), "feedback.received": icon(MessageMultiple01Icon),
   };
   const eventChoices = [...ROUTINE_EVENTS.map(id => ({ id, label: t(`event_${id.replaceAll(".", "_")}` as "event_issue_created"), icon: eventIcons[id] })), { id: databaseEntryEvent, label: t("trigger_database"), icon: icon(DatabaseIcon) }];
@@ -157,7 +157,7 @@ export function RoutineTriggerFields({ projectId, value, onChange, hideLegend = 
   const changeEvent = (event: string) => {
     if (value.type === "schedule" || event === (value.type === "database" ? databaseEntryEvent : value.event)) return;
     if (event === databaseEntryEvent) { onChange({ type: "database", databaseId: "", delayMinutes: value.delayMinutes }); return; }
-    onChange({ type: "event", event: event as typeof ROUTINE_EVENTS[number], ...(event === "issue.status_changed" ? { status: "triage" } : {}), ...(event === "issue.comment_added" ? { issueId: "" } : {}), delayMinutes: value.delayMinutes, conditions: value.type === "event" && event !== "feedback.received" ? value.conditions : undefined });
+    onChange({ type: "event", event: event as typeof ROUTINE_EVENTS[number], ...(event === "issue.status_changed" ? { status: "triage" } : {}), ...(event === "issue.column_emptied" ? { status: "todo" } : {}), ...(event === "issue.comment_added" ? { issueId: "" } : {}), delayMinutes: value.delayMinutes, conditions: value.type === "event" && event !== "feedback.received" ? value.conditions : undefined });
   };
   const conditionsHelp = `${t("conditionsHelp")} ${t("triggerWaitingHelp")}`;
   const delay = value.type === "schedule" ? 0 : value.delayMinutes ?? 0;
@@ -188,6 +188,7 @@ export function RoutineTriggerFields({ projectId, value, onChange, hideLegend = 
           <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
             <ChoiceField label={t("eventLabel")} value={value.type === "database" ? databaseEntryEvent : value.event} choices={eventChoices} onChange={changeEvent} />
             {value.type === "event" && value.event === "issue.status_changed" && <ChoiceField label={t("targetStatus")} help={t("triggerStatusWaitingHelp")} value={value.status ?? "triage"} choices={statusChoices} icon={fieldIcons.status} onChange={status => onChange({ ...value, status })} />}
+            {value.type === "event" && value.event === "issue.column_emptied" && <ChoiceField label={t("emptiedColumn")} help={t("triggerColumnWaitingHelp")} value={value.status ?? "todo"} choices={statusChoices} icon={fieldIcons.status} onChange={status => onChange({ ...value, status })} />}
             {value.type === "event" && value.event === "issue.assigned" && <ChoiceField label={t("targetPerson")} help={t("triggerAssignmentWaitingHelp")} value={value.assigneeId ?? ""} choices={[{ id: "", label: t("anyPerson"), icon: fieldIcons.assignee }, ...people]} loading={peopleLoading} onChange={assigneeId => onChange({ ...value, assigneeId: assigneeId || undefined })} />}
             {value.type === "event" && value.event === "issue.comment_added" && <ChoiceField label={t("followedIssue")} missing={highlightMissing && !value.issueId} value={value.issueId ?? ""} choices={(issues.data ?? []).map(i => ({ id: i.id, label: i.title, icon: <StatusIndicator status={i.status} className="size-4" /> }))} icon={fieldIcons.status} loading={issues.isPending} onChange={issueId => onChange({ ...value, issueId })} />}
             {value.type === "database" && <ChoiceField label={t("databaseLabel")} help={t("triggerDatabaseWaitingHelp")} missing={highlightMissing && !value.databaseId} value={value.databaseId} choices={pages.filter(p => p.database_schema != null).map(p => ({ id: p.id, label: p.title, icon: icon(DatabaseIcon) }))} icon={icon(DatabaseIcon)} loading={pagesLoading} onChange={databaseId => { if (databaseId !== value.databaseId) onChange({ type: "database", databaseId, delayMinutes: value.delayMinutes }); }} />}

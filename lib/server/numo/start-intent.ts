@@ -78,7 +78,7 @@ export interface StartNumoIntentInput {
   routine?: {
     id: string;
     origin: "scheduled" | "manual" | "event" | "database";
-    provenance?: { eventId: string; subjectId: string; subjectType: "issue" | "page" | "feedback"; causeRoutineIds?: string[] };
+    provenance?: { eventId: string; subjectId: string; subjectType: "issue" | "page" | "feedback"; causeRoutineIds?: string[]; emptiedStatus?: string };
     scheduledFor: string | null;
     budgetUsd: number | null;
     budgetPercent: number;

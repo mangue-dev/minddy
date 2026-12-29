@@ -62,6 +62,10 @@ describe("the batch filter", () => {
     expect(isBatchableEvent({ ...event, event: "issue.assigned", actor_kind: "system" })).toBe(true);
   });
 
+  it("drops an emptied board column, whose status change is already in the batch", () => {
+    expect(isBatchableEvent({ ...event, event: "issue.column_emptied", actor_kind: "user" })).toBe(false);
+  });
+
   it("drops reorders and maintenance, keeps any edit that touches content or workflow", () => {
     expect(isBatchableEvent({ ...event, event: "issue.updated", changed_fields: ["position"] })).toBe(false);
     // Every write of a protected issue bumps its revision, a reorder included.
