@@ -14,7 +14,8 @@ import type { BuildActions } from "./build-actions";
  * The Agent button (MIN-1206), the same on every record: it opens a menu of
  * every destination (minddy's code agent, each connected app, the
  * clipboard), each with the kinds of prompt the record offers. It runs
- * nothing by itself: the person always picks where the prompt goes.
+ * nothing by itself: the person always picks where the prompt goes. A record
+ * with a single kind runs it from the destination, without a submenu.
  *
  * `actions` comes from `useBuildActions`, whose `dialog` the caller renders
  * once: a ⋯ menu beside the button shares it.
@@ -29,10 +30,12 @@ export function BuildButton({ actions, variant = "outline", size = "sm", label, 
   className?: string;
 }) {
   const { entries, kindEntries, primaryKind, label: ownLabel, run } = actions;
+  const kinds = kindEntries && kindEntries.length > 1 ? kindEntries : null;
   return (
     <DropdownMenu>
+      {/* It opens a menu: the popover that may hold it has to stay. */}
       <DropdownMenuTrigger asChild disabled={disabled}>
-        <Button type="button" variant={variant} size={size} className={className}>
+        <Button type="button" variant={variant} size={size} className={className} data-keep-popover-open>
           {label ?? ownLabel}
           <ChevronDown aria-hidden="true" />
         </Button>
@@ -43,14 +46,14 @@ export function BuildButton({ actions, variant = "outline", size = "sm", label, 
             {/* minddy's own agent stands apart from the prompts that leave minddy. */}
             {index > 0 && entry.destination.kind !== "agent" && entries[index - 1].destination.kind === "agent"
               ? <DropdownMenuSeparator /> : null}
-            {kindEntries ? (
+            {kinds ? (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   {entry.icon}
                   {entry.label}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {kindEntries.map((kind) => (
+                  {kinds.map((kind) => (
                     <DropdownMenuItem key={kind.kind} onSelect={() => run(entry.destination, kind.kind)}>
                       {kind.icon}
                       {kind.label}

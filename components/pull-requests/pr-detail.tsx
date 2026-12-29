@@ -1849,8 +1849,7 @@ export function PrDetail({
                 security={showSecurity ? (
                   <PrSecurityRow
                     security={security}
-                    destinations={securityBuild.entries}
-                    onSend={(entry) => securityBuild.run(entry.destination)}
+                    build={securityBuild}
                     onOpenFile={openFlaggedFile}
                     onScan={securityScan.scan}
                     onDismissedChange={securityScan.setDismissed}

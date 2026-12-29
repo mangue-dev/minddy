@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BuildEntry } from "@/components/agent/build-actions";
+import type { BuildActions, BuildEntry } from "@/components/agent/build-actions";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { PrSecurity, PrSecurityFinding } from "@/lib/pr-security";
 import messages from "@/messages/en.json";
@@ -36,8 +36,8 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-const row = (value: PrSecurity | null, destinations: BuildEntry[] = [agent, copy]) => (
-  <PrSecurityRow security={value} destinations={destinations} onSend={on.send} onOpenFile={on.openFile}
+const row = (value: PrSecurity | null, entries: BuildEntry[] = [agent, copy]) => (
+  <PrSecurityRow security={value} build={{ entries, kindEntries: [{ kind: "security" }], primaryKind: "security", label: "Agent", run: on.send } as unknown as BuildActions} onOpenFile={on.openFile}
     onScan={on.scan} onDismissedChange={on.dismiss} pending={false} />
 );
 const render = (content: React.ReactNode) => act(async () => root.render(
@@ -45,12 +45,19 @@ const render = (content: React.ReactNode) => act(async () => root.render(
 ));
 const pill = () => host.querySelector<HTMLButtonElement>('[data-testid="pr-status-card-security"]')!;
 const panel = () => document.querySelector<HTMLElement>('[data-testid="pr-security-popover"]')!;
-const open = async (value: PrSecurity | null, destinations?: BuildEntry[]) => {
-  await render(row(value, destinations));
+const open = async (value: PrSecurity | null, entries?: BuildEntry[]) => {
+  await render(row(value, entries));
   await act(async () => pill().click());
 };
 const press = (name: string) => act(async () =>
   [...panel().querySelectorAll("button")].find((button) => (button.getAttribute("aria-label") ?? button.textContent) === name)!.click());
+
+const menuItems = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+/** The Agent button opens its menu on the key: jsdom has no pointer events. */
+const openMenu = () => act(async () => {
+  [...panel().querySelectorAll("button")].find((button) => button.textContent === "Agent")!
+    .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+});
 
 describe("the security row", () => {
   it.each([
@@ -69,7 +76,8 @@ describe("the security row", () => {
 
   it("lists what to check, opens a file, and sends the prompt or dismisses a finding", async () => {
     await open(security({ status: "flagged", missedFiles: 1, findings: [finding("app/users.ts", { kinds: ["injection", "origin"], uncertain: true })] }));
-    expect(panel().textContent).toContain("Injection Origin of a request not checked");
+    expect([...panel().querySelectorAll('[data-slot="badge"]')].map((kind) => kind.textContent))
+      .toEqual(["Injection", "Origin of a request not checked"]);
     expect(panel().textContent).toContain("The name goes into the query.");
     expect(panel().textContent).toContain("A second read did not find the problem.");
     expect(panel().textContent).toContain("1 file could not be scanned");
@@ -77,8 +85,11 @@ describe("the security row", () => {
 
     await press("Dismiss");
     expect(on.dismiss).toHaveBeenCalledExactlyOnceWith("app/users.ts", true);
-    await press("Copy as prompt");
-    expect(on.send).toHaveBeenCalledExactlyOnceWith(copy);
+    await openMenu();
+    expect(menuItems().map((item) => item.textContent)).toEqual(["Launch an agent", "Copy as prompt"]);
+    await act(async () => menuItems()[1].click());
+    expect(on.send.mock.calls[0][0]).toEqual(copy.destination);
+    expect(panel()).toBeNull();
     await act(async () => pill().click());
     await press("app/users.ts");
     expect(on.openFile).toHaveBeenCalledExactlyOnceWith("app/users.ts");
@@ -86,10 +97,11 @@ describe("the security row", () => {
 
   it("keeps the copy where no agent can run, and offers nothing to send once every finding is dismissed", async () => {
     await open(security({ status: "flagged", findings: [finding("a.ts")] }), [copy]);
-    expect(panel().textContent).toContain("Copy as prompt");
-    expect(panel().textContent).not.toContain("Launch an agent");
+    await openMenu();
+    expect(menuItems().map((item) => item.textContent)).toEqual(["Copy as prompt"]);
+    await act(async () => menuItems()[0].dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     await render(row(security({ findings: [finding("a.ts", { dismissed: true })] })));
-    expect(panel().textContent).not.toContain("Copy as prompt");
+    expect(panel().textContent).not.toContain("Agent");
     await press("Put back to check");
     expect(on.dismiss).toHaveBeenCalledExactlyOnceWith("a.ts", false);
   });
