@@ -306,6 +306,32 @@ export async function revokeIntegration({
   return { ok: true };
 }
 
+/** The projects whose integration keys a person manages: those they own, trashed ones included. */
+async function ownedProjectIds(userId: string): Promise<string[]> {
+  const { data, error } = await getServiceClient().from("projects").select("id").eq("owner_id", userId);
+  if (error) throw new Error("Unable to read the owned projects");
+  return (data as Array<{ id: string }>).map((project) => project.id);
+}
+
+/** How many live integration keys the projects a person owns have. */
+export async function countOwnedIntegrations(userId: string): Promise<number> {
+  const projectIds = await ownedProjectIds(userId);
+  if (projectIds.length === 0) return 0;
+  const { count, error } = await getServiceClient().from("integrations")
+    .select("id", { count: "exact", head: true }).in("project_id", projectIds).is("revoked_at", null);
+  if (error || count === null) throw new Error("Unable to count the integration keys");
+  return count;
+}
+
+/** Revokes every integration key of the projects a person owns (MIN-1282). */
+export async function revokeOwnedIntegrations(userId: string): Promise<void> {
+  const projectIds = await ownedProjectIds(userId);
+  if (projectIds.length === 0) return;
+  const { error } = await getServiceClient().from("integrations")
+    .update({ revoked_at: new Date().toISOString() }).in("project_id", projectIds).is("revoked_at", null);
+  if (error) throw new Error("Unable to revoke the integration keys");
+}
+
 /**
  * Give a live integration a new key. The hash is replaced in place, so the old
  * key is refused as soon as this write lands, while the name, the webhook, the

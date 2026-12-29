@@ -36,6 +36,14 @@ function pairingCode(): string {
   return code;
 }
 
+/** Ends the pairing codes of an account that no machine used yet. */
+export async function expireRunnerPairings(userId: string): Promise<void> {
+  const now = new Date().toISOString();
+  const { error } = await service().from("code_runner_pairings").update({ expires_at: now })
+    .eq("user_id", userId).is("consumed_at", null).gt("expires_at", now);
+  if (error) throw new Error("Unable to expire the pairing codes");
+}
+
 /**
  * Makes a pairing code for the caller. The machine it will create gets its
  * id now, so the page can watch it come online, and the name and icon chosen
@@ -48,10 +56,7 @@ export async function createRunnerPairing(userId: string, input: { name: string 
   const id = randomUUID();
   const deviceId = randomUUID();
   const expiresAt = new Date(Date.now() + RUNNER_PAIRING_TTL_MS).toISOString();
-  const now = new Date().toISOString();
-  const { error: expireError } = await service().from("code_runner_pairings").update({ expires_at: now })
-    .eq("user_id", userId).is("consumed_at", null).gt("expires_at", now);
-  if (expireError) throw new Error("Unable to expire the previous pairing codes");
+  await expireRunnerPairings(userId);
   const { error } = await service().from("code_runner_pairings").insert({
     id,
     user_id: userId,
@@ -182,6 +187,31 @@ export async function verifyRunnerToken(token: string): Promise<RunnerIdentity |
     if (banned === false) await client.from("code_runner_credentials").update({ last_used_at: new Date().toISOString() }).eq("id", row.id);
   }
   return { userId: row.user_id, deviceId: row.device_id };
+}
+
+/** How many runners hold a machine token of the account. */
+export async function countRunners(userId: string): Promise<number> {
+  const { data, error } = await service().from("code_runner_credentials").select("device_id")
+    .eq("user_id", userId).is("revoked_at", null);
+  if (error) throw new Error("Unable to count the account's runners");
+  return new Set((data as Array<{ device_id: string }>).map((row) => row.device_id)).size;
+}
+
+/**
+ * Cuts every runner of an account at once and removes it from the list, as
+ * `removeCodeDevice` does for one (MIN-1282). The access its CLIs hold is an
+ * OAuth grant: the caller revokes those too. Desktop installations stay
+ * listed: they act with their owner's session, not with a machine token.
+ */
+export async function removeAllRunners(userId: string): Promise<void> {
+  const client = service();
+  // A code not used yet would bring a machine back.
+  await expireRunnerPairings(userId);
+  const { error: revokeError } = await client.from("code_runner_credentials")
+    .update({ revoked_at: new Date().toISOString() }).eq("user_id", userId).is("revoked_at", null);
+  if (revokeError) throw new Error("Unable to revoke the machine tokens");
+  const { error } = await client.from("code_devices").delete().eq("user_id", userId).eq("kind", "runner");
+  if (error) throw new Error("Unable to remove the runners");
 }
 
 /** Drops pairing codes past their time, used or not: a code is worth nothing after it. */

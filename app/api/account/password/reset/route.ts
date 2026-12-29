@@ -3,7 +3,9 @@ import { getTranslations } from "next-intl/server";
 
 import { hasMfaEnabled } from "@/lib/mfa";
 import { passwordMeetsPolicy } from "@/lib/password-policy";
+import { countAccountAccess } from "@/lib/server/account-access";
 import { getAuthedUser } from "@/lib/server/api-auth";
+import { expireRunnerPairings } from "@/lib/server/code-sessions/runners";
 import {
   REAUTH_REQUIRED_CODE,
   hasFreshAal2Verification,
@@ -19,6 +21,12 @@ import {
  * last 15 minutes (MIN-1106): any open session could otherwise set a new
  * password, and that password then confirms an account deletion. The other
  * sessions are signed out once the password changed.
+ *
+ * Runners, connected apps and API keys keep their access (MIN-1282): the
+ * answer counts them in `access`, so that the page can offer to cut them
+ * (`DELETE /api/account/access`). `access` is null when they could not be
+ * counted. Only a pairing code nobody used yet ends here: whoever asked for it
+ * could otherwise still connect a machine.
  */
 export async function POST(request: NextRequest) {
   const auth = await getAuthedUser(request);
@@ -74,5 +82,15 @@ export async function POST(request: NextRequest) {
     console.warn("[password-reset] other_sessions_sign_out_failed");
   }
 
-  return NextResponse.json({ ok: true });
+  try {
+    await expireRunnerPairings(auth.user.id);
+  } catch {
+    console.warn("[password-reset] pairing_codes_expiry_failed");
+  }
+
+  const access = await countAccountAccess(auth.user.id).catch(() => {
+    console.warn("[password-reset] access_count_failed");
+    return null;
+  });
+  return NextResponse.json({ ok: true, access });
 }
