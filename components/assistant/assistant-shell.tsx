@@ -15,7 +15,7 @@ import {
   forwardRef,
   type ReactNode,
 } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -77,7 +77,7 @@ import {
   withPinnedContext,
 } from "@/lib/assistant-context";
 import { useNumoMentionables } from "@/lib/use-numo-mentionables";
-import { numoCitations, numoCitedMentions } from "@/lib/numo-cited-mentions";
+import { useCitedMentions } from "@/lib/use-cited-mentions";
 import { useRepositorySkills } from "@/lib/use-repository-skills";
 import { MentionLinksProvider } from "@/components/mention-links";
 import { useProjects } from "@/lib/projects-context";
@@ -424,16 +424,8 @@ export const AssistantShell = forwardRef<
     ...(message.context?.pinned ?? []).map(({ kind, ...item }) => ({ ...item, type: kind })),
   ]), [state.messages]);
   const { mentionables: catalog, links, onMentionQuery } = useNumoMentionables(projectId, messageReferences);
-  // What Numo cited leads the "@" menu (MIN-969): its latest reply first,
-  // then the earlier ones.
-  const locale = useLocale();
-  const citations = useMemo(() => numoCitations(
-    state.messages.flatMap((message) => (message.role === "assistant" && message.content ? [message.content] : [])).reverse(),
-  ), [state.messages]);
-  const mentionables = useMemo(
-    () => numoCitedMentions(catalog, citations, locale),
-    [catalog, citations, locale],
-  );
+  // What Numo cited leads the "@" menu (MIN-969).
+  const mentionables = useCitedMentions(catalog, state.messages, "numo");
 
   // Read by the send handlers without stale closures. The host may set the
   // context the same tick it dispatches a one-shot send, so the imperative

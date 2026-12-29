@@ -3350,7 +3350,7 @@
     "mentionSectionRelations": "Relations",
     "mentionSectionThisIssue": "This issue",
     "mentionSectionThisObjective": "This objective",
-    "mentionSectionFromNumo": "{count, plural, one {Mentioned by Numo} other {Mentioned by Numo}}"
+    "mentionSectionCitedBy": "{count, plural, one {Mentioned by {name}} other {Mentioned by {name}}}"
   },
   "Plan": {
     "tabDescription": "Description",

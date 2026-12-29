@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
+import type { MentionOption } from "@/components/mention-suggest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
@@ -29,13 +30,15 @@ const h = vi.hoisted(() => ({
   changeModel: vi.fn(async (_model: string | null, _effort: string | null) => {}),
   changeFast: vi.fn(async (_fast: boolean) => {}),
   commands: undefined as unknown,
+  catalog: [] as MentionOption[],
+  mentionables: undefined as MentionOption[] | undefined,
   drawn: [] as { message: unknown; toolCallResults: unknown }[],
 }));
 
 vi.mock("@/lib/use-code-session", () => ({ useCodeSession: () => h.controller }));
 vi.mock("@/lib/auth-context", () => ({ useAuthOptional: () => ({ user: { id: "owner" } }) }));
 vi.mock("@/lib/use-numo-mentionables", () => ({
-  useNumoMentionables: () => ({ mentionables: [], links: {}, scan: () => [], onMentionQuery: () => {} }),
+  useNumoMentionables: () => ({ mentionables: h.catalog, links: {}, scan: () => [], onMentionQuery: () => {} }),
 }));
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({
   useCodeRepo: () => ({ choose: vi.fn() }), useCodeBridge: () => null, useCodeDeviceId: () => null,
@@ -64,13 +67,15 @@ vi.mock("@/components/assistant/ask-user-card", () => ({
 }));
 vi.mock("@/components/assistant/chat-input", () => ({
   ChatInput: forwardRef(function ChatInput(
-    { placeholder, disabled, onAbort, onSend, isStreaming, alternateSends, commands }: {
+    { placeholder, disabled, onAbort, onSend, isStreaming, alternateSends, commands, mentionables }: {
       placeholder: string; disabled?: boolean; onAbort?: () => void; onSend: (text: string) => void; isStreaming?: boolean;
       alternateSends?: { key: string; label: string; onSend: (text: string) => void }[]; commands?: unknown;
+      mentionables?: MentionOption[];
     },
     _ref,
   ) {
     h.commands = commands;
+    h.mentionables = mentionables;
     return (
       <div data-composer>
         <textarea aria-label={placeholder} disabled={disabled} />
@@ -1233,6 +1238,44 @@ describe("CodeChat", () => {
     ));
     await render();
     expect(host.querySelector("[role=alert]")?.textContent).toBe("Not logged in · Please run /login");
+  });
+
+  describe("what the agent mentioned leads the @ menu (MIN-1396)", () => {
+    const issue = (id: string, label: string): MentionOption => ({ type: "issue", id, label });
+    const cited = () => h.mentionables?.filter((option) => option.section).map(({ label, section }) => [label, section]);
+    afterEach(() => {
+      h.catalog = [];
+    });
+
+    it("under the name of its CLI, the latest message first, without what the person or a sub-agent cited", async () => {
+      h.catalog = [issue("i-1", "MIN-1"), issue("i-2", "MIN-2"), issue("i-3", "MIN-3"), issue("i-4", "MIN-4")];
+      h.controller = controller(events(
+        { type: "user_message", text: "Look at [@](mention:issue/i-3)" },
+        { type: "turn_started", turnId: "t1", model: null, effort: null },
+        { type: "text", messageId: "m1", text: "It follows [@MIN-1](mention:issue/i-1)." },
+        { type: "tool_started", toolId: "agent", name: "Agent", tool: { kind: "other" } },
+        { type: "subagent_started", subagentId: "sub", toolId: "agent", description: "Look around", agentType: "Explore" },
+        { type: "text", messageId: "m2", text: "Found [@MIN-4](mention:issue/i-4).", parent: "sub" } as Body,
+        { type: "text", messageId: "m3", text: "Fixed in [@MIN-2](mention:issue/i-2)." },
+        { type: "turn_finished", turnId: "t1", reason: "done" },
+      ), { session: { ...SESSION, cli: "codex" } });
+      await render();
+      expect(cited()).toEqual([["MIN-2", "from:codex"], ["MIN-1", "from:codex"]]);
+      expect(h.mentionables).toHaveLength(h.catalog.length);
+    });
+
+    it("with a pull request it just opened, which the menu's list does not have yet", async () => {
+      h.catalog = [{ type: "pull_request", id: "pr-1", label: "#11", detail: "Older" }];
+      h.controller = controller(events(
+        { type: "user_message", text: "Open the pull request" },
+        { type: "text", messageId: "m1", text: "Opened [@#12](mention:pull_request/pr-2), after [@#11](mention:pull_request/pr-1)." },
+      ), { session: { ...SESSION, pullRequests: ["1", "2"].map((n) => (
+        { id: `pr-${n}`, ref: `#1${n}`, state: "open", branch: null, autoFix: "off" }
+      )) } });
+      await render();
+      expect(cited()).toEqual([["#12", "from:claude"], ["#11", "from:claude"]]);
+      expect(h.mentionables).toHaveLength(2);
+    });
   });
 
   it("offers the CLI's commands in the composer, its kept built-ins described in the reader's language (MIN-1205)", async () => {

@@ -106,7 +106,7 @@
       "components/settings/llm-model-picker.tsx",
       "components/settings/account-numo-section.tsx",
       "components/assistant/numo-intro.tsx",
-      "lib/numo-cited-mentions.ts",
+      "lib/cited-mentions.ts",
       "lib/server/numo/project-instructions-prompt.ts",
       "lib/server/mcp-oauth.ts",
       "lib/server/mcp-setup.ts",

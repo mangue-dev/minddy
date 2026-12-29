@@ -3350,7 +3350,7 @@
     "mentionSectionRelations": "Relaciones",
     "mentionSectionThisIssue": "Esta incidencia",
     "mentionSectionThisObjective": "Este objetivo",
-    "mentionSectionFromNumo": "{count, plural, one {Mencionado por Numo} other {Mencionados por Numo}}"
+    "mentionSectionCitedBy": "{count, plural, one {Mencionado por {name}} other {Mencionados por {name}}}"
   },
   "Plan": {
     "tabDescription": "Descripción",

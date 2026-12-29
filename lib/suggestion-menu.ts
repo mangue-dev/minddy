@@ -4,6 +4,8 @@
 //
 // Pure, so the grouping and the keyboard contract are tested without a DOM.
 
+import type { CodeAgentCli } from "@/lib/code-agent/capabilities";
+
 /** A run of items under one header. `id` null: items with no section. */
 export interface SuggestionSection<T> {
   id: string | null;
@@ -98,12 +100,15 @@ export function walkSuggestions(
     : stepSuggestion(current, count, direction);
 }
 
+/** Who answers in a conversation: Numo, or the CLI that runs it. */
+export type CitingAgent = "numo" | CodeAgentCli;
+
 /** The section of a mention list, by the type of what it cites. The first
     five hold what the surface being written is tied to, listed before the
-    rest: what Numo cited in the conversation, the sub-pages, the relations,
+    rest: what the agent cited in the conversation, the sub-pages, the relations,
     and the due date or plan of the very issue or objective being written. */
 export type MentionSectionId =
-  | "fromNumo"
+  | `from:${CitingAgent}`
   | "subpages"
   | "relations"
   | "thisIssue"
