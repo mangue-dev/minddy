@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
+import { buildShortIssuePrompt } from "@/lib/issue-prompt";
 import type { CodeSession } from "./sessions";
 
 const api = vi.hoisted(() => ({
@@ -81,6 +82,22 @@ describe("startCodeSession", () => {
       cli: "codex", cliVersion: null, model: null, effort: null, message: "Fix it" });
     expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ permissionMode: null }));
     expect(desktop.send).toHaveBeenCalledWith(expect.objectContaining({ permissionMode: null }));
+  });
+
+  it("names a conversation on an issue by its title or the person's request until the server titles it (MIN-1409)", async () => {
+    const request = { projectId: "p1", origin: "issue" as const, issueId: "i1", cli: "claude" as const, cliVersion: null,
+      model: null, effort: null, context: { projectId: "p1", issueId: "i1", issueTitle: "The sidebar flickers" } };
+    const titleOf = async (message: string, context = request.context as object) => {
+      await startCodeSessionOn("mini", { ...request, message, context });
+      return api.create.mock.lastCall?.[0].title;
+    };
+    const implement = buildShortIssuePrompt({ identifier: "MIN-42" }, "implement");
+    expect(await titleOf(implement)).toBe("The sidebar flickers");
+    expect(api.create.mock.lastCall?.[0].firstMessage).toBe(implement);
+    expect(await titleOf(implement, {})).toBe("Implement minddy issue MIN-42.");
+    expect(await titleOf(buildShortIssuePrompt({ identifier: "MIN-42" }, "custom", { request: "Only write the tests\nThen stop" })))
+      .toBe("Only write the tests");
+    expect(await titleOf("Why does it flicker?")).toBe("Why does it flicker?");
   });
 
   it("asks this computer or another one for a worktree only when the switch is on (MIN-1233)", async () => {
