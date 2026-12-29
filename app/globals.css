@@ -4568,7 +4568,7 @@ html[data-integrated-caption-controls] {
     transition: transform var(--mobile-sidebar-motion), border-radius var(--mobile-sidebar-motion), box-shadow var(--mobile-sidebar-motion);
   }
   .app-workspace > .app-shell:is([data-mobile-sidebar-open], [data-mobile-sidebar-dragging]) {
-    box-shadow: -6px 0 24px rgb(0 0 0 / 0.06);
+    box-shadow: -6px 0 24px oklch(0.2 0.02 266 / 0.06);
     will-change: transform;
   }
   .app-workspace > .app-shell[data-mobile-sidebar-open] {

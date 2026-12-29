@@ -180,7 +180,7 @@ export const MobileNavigation = memo(function MobileNavigation({ sections, initi
       )}>
         <Link href="/home" data-nav-slot="home" data-nav-badge={homeAlertLabel ? "" : undefined} aria-label={homeLabel} aria-current={pathname === "/home" ? "page" : undefined} className={`${NAV_SLOT} relative`}>
           <AppIcon icon={Home01Icon} className="size-[22px]" />
-          {homeAlertLabel && <span aria-hidden className="absolute top-2.5 right-[calc(50%-14px)] size-2 rounded-full bg-amber-500 ring-2 ring-background" />}
+          {homeAlertLabel && <span aria-hidden className="absolute top-2.5 right-[calc(50%-14px)] size-2 rounded-full bg-warning ring-2 ring-background" />}
         </Link>
         <button type="button" data-nav-slot="search" aria-label={t("searchPlaceholder")} onClick={onSearch} className={NAV_SLOT}><AppIcon icon={Search01Icon} className="size-[22px]" /></button>
         <button type="button" data-nav-slot="inbox" data-nav-badge={inboxCount > 0 ? "" : undefined} aria-label={inboxLabel} onClick={openInbox} className={`${NAV_SLOT} relative`}>
