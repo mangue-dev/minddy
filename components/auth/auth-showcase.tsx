@@ -52,10 +52,7 @@ export async function AuthShowcase({ pick = Math.random() }: { pick?: number }) 
           CARD_TONES[showcase.tone],
         )}
       >
-        <div
-          className="hero-reveal max-w-lg px-12 pt-16"
-          style={{ "--hero-d": 0.3 } as React.CSSProperties}
-        >
+        <div className="auth-showcase-caption max-w-lg px-12 pt-16">
           <p className="text-[clamp(1.75rem,2.5vw,2.5rem)] font-medium leading-[1.08] tracking-[-0.045em] text-balance">
             {t(showcase.title)}
           </p>

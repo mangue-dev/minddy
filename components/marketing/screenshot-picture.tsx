@@ -72,8 +72,9 @@ export function ScreenshotPicture({
           preview ? "object-contain" : "object-cover object-top",
           imgProps.className,
           !priority && [
-            "transition-[opacity,transform,filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
-            mounted && !loaded && "scale-[1.03] opacity-0 blur-md",
+            // No blur: on an image this large it costs frames (MIN-1411).
+            "transition-[opacity,scale] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+            mounted && !loaded && "scale-[1.03] opacity-0",
           ],
         )}
       />

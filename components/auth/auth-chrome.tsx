@@ -428,7 +428,7 @@ export function AuthColumn({
         <div className="mb-8 flex justify-center">
           <LogoMark asLink={!inDesktopApp} />
         </div>
-        {/* Each block of the form arrives in turn, with a short blur and fade
+        {/* Each block of the form arrives in turn, rising as it fades in
             (`.auth-stagger`, globals.css); the brand above never moves. */}
         <div className="auth-stagger w-full max-w-[380px]">{children}</div>
       </div>
