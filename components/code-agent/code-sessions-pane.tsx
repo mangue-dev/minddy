@@ -165,8 +165,8 @@ function NewFreeSession({ seed, state, projectId, pageContext, intro, initialMes
   intro: boolean;
   /** What Build wrote in the composer for the person to send (MIN-1206). */
   initialMessage?: string;
-  /** Send it at once (lib/use-my-code-sessions.ts). */
-  autoSend?: boolean;
+  /** Send it at once, or once checked (lib/use-my-code-sessions.ts). */
+  autoSend?: boolean | "checking";
   /** Opens without the project's folder, as settled in the launch dialog. */
   initialWithoutFolder?: boolean;
 }) {

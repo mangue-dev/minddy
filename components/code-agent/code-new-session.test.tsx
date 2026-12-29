@@ -572,6 +572,48 @@ describe("the model a conversation starts on (MIN-1234)", () => {
   });
 });
 
+describe("a message about to leave on its own (MIN-1405)", () => {
+  const page = { projectId: "p1", issueId: "i1", issueIdentifier: "WEB-12", issueTitle: "Dark theme" };
+
+  it("never shows in the composer, from the check that lets it leave to its start", async () => {
+    h.start.mockReturnValue(new Promise(() => {}));
+    await render(true, "Implement WEB-12", { autoSend: "checking", pageContext: page });
+    expect(field().value).toBe("");
+    expect(field().disabled).toBe(true);
+    expect(host.querySelector(".context-pill")).toBeNull();
+    expect(h.start).not.toHaveBeenCalled();
+    await render(true, "Implement WEB-12", { autoSend: true, pageContext: page });
+    expect(h.start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message: "Implement WEB-12", context: page }));
+    expect(host.querySelector("[data-sent]")?.textContent).toBe("Implement WEB-12");
+    expect(field().value).toBe("");
+  });
+
+  it("is written in once something prevents its start, for the person to edit", async () => {
+    await render(true, "Implement WEB-12", { autoSend: "checking" });
+    h.capabilities = { defaultModel: null, models: [{ id: "glm", label: "GLM", efforts: [] }] };
+    await render(true, "Implement WEB-12", { autoSend: "checking" });
+    expect(field().value).toBe("Implement WEB-12");
+    expect(field().disabled).toBe(false);
+  });
+
+  it("does not replace what the person made of it when the composer shows again", async () => {
+    h.capabilities = { defaultModel: null, models: [{ id: "glm", label: "GLM", efforts: [] }] };
+    await render(true, "Implement WEB-12", { autoSend: true });
+    await type("Implement WEB-12 without the tests");
+    await render(false);
+    await render(true, "Implement WEB-12", { autoSend: true });
+    expect(field().value).toBe("Implement WEB-12 without the tests");
+  });
+
+  it("comes back to the composer when its start fails", async () => {
+    h.start.mockResolvedValue({ ok: false, reason: "clone_failed" });
+    await render(true, "Implement WEB-12", { autoSend: true });
+    expect(h.start).toHaveBeenCalledOnce();
+    expect(field().value).toBe("Implement WEB-12");
+    expect(field().disabled).toBe(false);
+  });
+});
+
 describe("the context a new code conversation starts with (MIN-1290)", () => {
   const page = { projectId: "p1", issueId: "i1", issueIdentifier: "WEB-12", issueTitle: "Dark theme" };
   const pill = (label: string) => [...host.querySelectorAll<HTMLElement>(".context-pill")]

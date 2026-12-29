@@ -25,8 +25,11 @@ export type MyCodeView =
    */
   | { kind: "new"; draft?: {
       draft: CodeDraft; seed: number;
-      /** Send the draft's message now: no agent of the person's works on its issue or pull request. */
-      autoSend?: boolean;
+      /**
+       * Send the draft's message now: no agent of the person's works on its issue or pull request.
+       * "checking" while that is read: the message is about to leave, so the composer does not show it.
+       */
+      autoSend?: boolean | "checking";
     } }
   /**
    * A conversation, by id, or by the short code of a link; `pending` is the
@@ -162,11 +165,12 @@ export function useMyCodeSessions({ open, initialSessionId = null, initialView =
     composerMemory.withoutFolder.delete(`new:${draft.key}`);
     composerMemory.workflows.delete(`new:${draft.key}`);
     if (draft.origin === "free") setNewProjectId(draft.projectId);
-    setView({ kind: "new", draft: { draft, seed } });
+    const sends = draft.autoSend === true && draft.message.trim() !== "";
+    setView({ kind: "new", draft: { draft, seed, ...(sends ? { autoSend: "checking" } : {}) } });
     // Sent only once no agent of the person's is known to work on the
-    // same record: until that is read, the composer just shows the message.
+    // same record: until that is read, the composer waits, empty.
     const sendNow = () => {
-      if (!draft.autoSend || !draft.message.trim()) return;
+      if (!sends) return;
       setView((current) => (current?.kind === "new" && current.draft?.seed === seed
         ? { kind: "new", draft: { ...current.draft, autoSend: true } }
         : current));

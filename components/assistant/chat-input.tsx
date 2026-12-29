@@ -1714,7 +1714,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           // A prompt written with typed mentions fills the composer with pills, as a paste of them does.
           el.replaceChildren(...composerNodesFromMarkdown(text, (link) => fillOptionRef.current(link)));
           syncMentionSlots();
-          setIsEmpty(false);
+          setIsEmpty(!el.textContent?.trim());
           el.focus();
           const sel = window.getSelection();
           if (sel) {

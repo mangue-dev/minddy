@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, createRef, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ChatInput } from "./chat-input";
+import { ChatInput, type ChatInputHandle } from "./chat-input";
 
 const addFiles = vi.hoisted(() => vi.fn());
 
@@ -37,12 +37,12 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function render(disabled: boolean) {
+async function render(disabled: boolean, props: Partial<ComponentProps<typeof ChatInput>> = {}) {
   await act(async () => root.render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <ThemeProvider>
         <TooltipProvider>
-          <ChatInput placeholder="This computer is offline." onSend={() => true} disabled={disabled} />
+          <ChatInput placeholder="This computer is offline." onSend={() => true} disabled={disabled} {...props} />
         </TooltipProvider>
       </ThemeProvider>
     </NextIntlClientProvider>,
@@ -74,4 +74,14 @@ it("takes a dropped file when it is available", async () => {
   await render(false);
   await dropFile();
   expect(addFiles).toHaveBeenCalledOnce();
+});
+
+it("is empty again once filled with nothing (MIN-1405)", async () => {
+  const input = createRef<ChatInputHandle>();
+  const onEmptyChange = vi.fn();
+  await render(false, { ref: input, onEmptyChange });
+  await act(async () => input.current?.fill("Implement WEB-12"));
+  expect(onEmptyChange).toHaveBeenLastCalledWith(false);
+  await act(async () => input.current?.fill(""));
+  expect(onEmptyChange).toHaveBeenLastCalledWith(true);
 });
