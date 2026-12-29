@@ -309,13 +309,6 @@ const RULES = [
     allowed: ["lib/server/numo/journal-content.ts"],
   },
   {
-    // Numo's word on the home page (MIN-930) is retired: no code may read or
-    // write its sealed text until the table goes (MIN-1354).
-    resources: ["numo_home_briefs"],
-    access: /\.\s*from\s*\(\s*["'`]numo_home_briefs["'`]\s*\)/,
-    allowed: [],
-  },
-  {
     // Numo's reminders (MIN-923) hold the user's sealed instruction: only
     // their repository reads or writes the table, the retention sweep included.
     resources: ["numo_watches"],

@@ -2820,21 +2820,6 @@
         "require_encryption_read_committed"
       ]
     },
-    "broadcast_numo_home_brief_row()": {
-      "sha256": "79a7b55ff68ee607cf8bae4e6be33bfe8a92ec0f014489f85e703f4a7d5bb460",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "numo_home_briefs"
-      ],
-      "protectedRelations": [
-        "numo_home_briefs"
-      ],
-      "functionReferences": []
-    },
     "delete_notification_numo_note()": {
       "sha256": "8457606e9566423f4b68665bc6b35e4fbda8cca1bcd1562542b3041c12158f48",
       "securityDefiner": true,
@@ -4943,19 +4928,6 @@
       ],
       "protectedRelations": [],
       "functionReferences": []
-    },
-    "claim_numo_urgent_note(uuid,uuid,integer)": {
-      "sha256": "d9db492151442fc023ec2e5c90741ba0f5f591904a9a31cdb3107336bab4abbb",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [],
-      "protectedRelations": [],
-      "functionReferences": [
-        "claim_numo_note"
-      ]
     },
     "create_objective_guarded(uuid,uuid,jsonb)": {
       "sha256": "4097aa32b2192752a1ea24e511bde68c47050a9f8385fea37d267174dd1ee3d0",
@@ -9043,10 +9015,6 @@
     "numo_assistant_turns.numo_turn_intent_guard": {
       "function": "guard_numo_turn_intent()",
       "definition": "CREATE TRIGGER numo_turn_intent_guard BEFORE INSERT OR UPDATE ON numo_assistant_turns FOR EACH ROW EXECUTE FUNCTION guard_numo_turn_intent()"
-    },
-    "numo_home_briefs.numo_home_briefs_broadcast": {
-      "function": "broadcast_numo_home_brief_row()",
-      "definition": "CREATE TRIGGER numo_home_briefs_broadcast AFTER INSERT ON numo_home_briefs FOR EACH ROW EXECUTE FUNCTION broadcast_numo_home_brief_row()"
     },
     "page_comments.a_reclassify_unverified_check": {
       "function": "reclassify_unverified_row_check()",

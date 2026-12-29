@@ -100,7 +100,6 @@ export const ACCOUNT_TABLE_DISPOSITIONS: Readonly<Record<string, AccountTableDis
   oauth_authorization_codes: excluded(`short-lived single-use OAuth codes: ${CREDENTIAL}`),
   user_mcp_connections: excluded(`personal MCP clients with sealed headers and tokens: ${CREDENTIAL}`),
   user_mcp_oauth_attempts: excluded("short-lived single-use OAuth transactions of the account; not exported; reason not recorded"),
-  numo_home_briefs: excluded("summaries of the journal that no code writes or reads any more; the table goes in the next release"),
   numo_assistant_turns: excluded("durable Numo turn orchestration state; not exported; reason not recorded"),
   user_ai_usage_routes: excluded("routes each AI call type to an account credential; not exported; reason not recorded"),
   account_data_usage: excluded("last measured weight of the rows charged to the account; not exported; reason not recorded"),
