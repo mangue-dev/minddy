@@ -284,26 +284,36 @@ function policiesTargetARole(files: Migration[]): string[] {
 }
 
 /**
- * A table without RLS is readable and writable with the anon key, unless its
- * grants are taken away: `revoke all … from …, anon, authenticated` in the
- * same file is the other accepted form (server-only tables).
+ * A table without RLS is readable and writable with the anon key as soon as a
+ * GRANT reaches it. Revoking the grants is not enough: that left
+ * `issue_encryption_scopes` one GRANT away from exposure (MIN-1287). A
+ * server-only table enables RLS too, without a policy.
  */
-function newTablesEnableRls(files: Migration[]): string[] {
-  const offenders: string[] = [];
+function tablesWithoutRls(files: Migration[]): string[] {
+  const secured = new Map<string, { file: string; rls: boolean }>();
   for (const m of files) {
     for (const st of m.statements) {
-      const create = /^create table (?:if not exists )?(?:public\.)?(\w+)\s*\(/i.exec(st);
-      if (!create) continue;
-      const table = create[1];
-      const rls = new RegExp(`^alter table (?:only )?(?:public\\.)?${table}\\b.*enable row level security`, "i");
-      const revoked = new RegExp(`^revoke all (?:privileges )?on (?:table )?(?:public\\.)?${table}\\b.* from .*`, "i");
-      const closed = m.statements.some(
-        (s) => rls.test(s) || (revoked.test(s) && /\banon\b/.test(s) && /\bauthenticated\b/.test(s)),
-      );
-      if (!closed) offenders.push(`${m.file} : ${table} has no \`enable row level security\``);
+      const create = /^create (?:unlogged )?table (if not exists )?(?:public\.)?(\w+)(?![\w.])/i.exec(st);
+      if (create && !(create[1] && secured.has(create[2]))) secured.set(create[2], { file: m.file, rls: false });
+
+      const alter = /^alter table (?:if exists )?(?:only )?(?:public\.)?(\w+)(?![\w.])(.*)$/i.exec(st);
+      const table = alter && secured.get(alter[1]);
+      if (table) {
+        const change = /\b(enable|disable) row level security\b/i.exec(alter[2]);
+        if (change) secured.set(alter[1], { file: m.file, rls: change[1].toLowerCase() === "enable" });
+        const renamed = /^ rename to (\w+)/i.exec(alter[2]);
+        if (renamed) {
+          secured.delete(alter[1]);
+          secured.set(renamed[1], table);
+        }
+      }
+
+      const drop = /^drop table (?:if exists )?(.+?)(?: cascade| restrict)?$/i.exec(st);
+      if (drop) for (const name of drop[1].split(",")) secured.delete(name.trim().replace(/^public\./i, ""));
     }
   }
-  return offenders;
+  return [...secured].filter(([, { rls }]) => !rls)
+    .map(([table, { file }]) => `${file} : ${table} has no \`enable row level security\``);
 }
 
 type DefinerState = { file: string; definer: boolean; open: Set<string> };
@@ -478,8 +488,8 @@ describe("schema guardrail", () => {
     expect(policiesTargetARole(after)).toEqual([]);
   });
 
-  it("every created table enables RLS or revokes its grants in the same file", () => {
-    expect(newTablesEnableRls(after)).toEqual([]);
+  it("every table has RLS enabled once all migrations are applied", () => {
+    expect(tablesWithoutRls(migrations)).toEqual([]);
   });
 
   it("every `security definer` pins its search_path and is closed to anon and authenticated", () => {
@@ -515,24 +525,17 @@ describe("schema guardrail — the mistakes it catches", () => {
     ).toEqual([]);
   });
 
-  it("catches a table created without RLS", () => {
-    expect(newTablesEnableRls(later("create table public.t (id uuid primary key);"))).toHaveLength(1);
-    expect(
-      newTablesEnableRls(
-        later(
-          "create table if not exists public.t (id uuid primary key);\n" +
-            "alter table public.t enable row level security;"
-        )
-      )
-    ).toEqual([]);
-    expect(
-      newTablesEnableRls(
-        later(
-          "create table public.t (id uuid primary key);\n" +
-            "revoke all on public.t from public, anon, authenticated;"
-        )
-      )
-    ).toEqual([]);
+  it("catches a table left without RLS, even with its grants revoked", () => {
+    const create = "create table public.t (id uuid primary key);\n";
+    const enable = "alter table public.t enable row level security;\n";
+    expect(tablesWithoutRls(later(create))).toHaveLength(1);
+    // The exact form of issue_encryption_scopes (20270107130000).
+    expect(tablesWithoutRls(later(create + "revoke all on public.t from public, anon, authenticated;")))
+      .toHaveLength(1);
+    expect(tablesWithoutRls(later(create + enable))).toEqual([]);
+    expect(tablesWithoutRls(later(create + enable + create.replace("table", "table if not exists")))).toEqual([]);
+    expect(tablesWithoutRls(later(create + enable + enable.replace("enable", "disable")))).toHaveLength(1);
+    expect(tablesWithoutRls(later(create + "drop table public.t;"))).toEqual([]);
   });
 
   it("reads past a leading comment", () => {

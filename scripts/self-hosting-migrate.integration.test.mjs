@@ -5,6 +5,7 @@
  * every migration; the second starts the same stack without migrations, then
  * runs scripts/self-hosting-migrate.mjs. The public schema, the policies,
  * triggers and functions of every schema, and the recorded history must match.
+ * Every table of the public schema must have row level security enabled.
  * The first database also deletes an account that owns a project
  * (test/account-deletion.sql), which only a fully migrated database can prove.
  *
@@ -82,6 +83,12 @@ union all
 select 'history', version, coalesce(name, '') from supabase_migrations.schema_migrations
 order by 1, 2, 3;`;
 
+/** Lists the tables a stray GRANT would expose: public, without row level security. */
+const TABLES_WITHOUT_RLS_SQL = `
+select c.relname from pg_class c
+where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not c.relrowsecurity
+order by 1;`;
+
 function snapshot() {
   // Dump ordering is deterministic; the header carries versions only.
   const schema = inDatabase("pg_dump", ["--schema-only", "--schema=public", "--no-comments"])
@@ -102,6 +109,7 @@ test("the runner applies every migration exactly as the Supabase CLI", { timeout
 
   supabase(ROOT, start);
   const cli = snapshot();
+  const withoutRls = inDatabase("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", TABLES_WITHOUT_RLS_SQL]).trim();
   const deletion = deleteOwningAccount();
   supabase(ROOT, ["stop", "--no-backup"]);
 
@@ -123,6 +131,7 @@ test("the runner applies every migration exactly as the Supabase CLI", { timeout
   const again = runMigrations();
   assert.equal(again.status, 0, again.stderr);
   assert.match(again.stdout, /up to date/);
-  // Asserted last, so that it never hides a difference between the two databases.
+  // Asserted last, so that they never hide a difference between the two databases.
+  assert.equal(withoutRls, "", "every public table enables row level security, with no policy when only the server uses it");
   assert.equal(deletion.status, 0, `account deletion: ${deletion.stderr}`);
 });
