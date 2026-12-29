@@ -75,7 +75,7 @@ export async function setProjectHidden(
 
 /**
  * The caller's hidden project ids as a set, for the reads that leave them out
- * by default (Numo's project list, journal, memory, home word and background
+ * by default (Numo's project list, journal, memory and background
  * wake: MIN-1016). Works with the RLS client or a service client: the
  * explicit user filter keeps the read to the caller's own rows either way.
  */
