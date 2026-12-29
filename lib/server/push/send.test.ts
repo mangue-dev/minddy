@@ -22,7 +22,7 @@ const H = vi.hoisted(() => ({
 }));
 
 vi.mock("web-push", () => ({
-  default: { setVapidDetails: vi.fn() },
+  setVapidDetails: vi.fn(),
 }));
 vi.mock("./apns", async (importOriginal) => ({
   apnsTarget: (await importOriginal<typeof import("./apns")>()).apnsTarget,

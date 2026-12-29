@@ -1,6 +1,7 @@
 import "server-only";
 
-import webpush, {
+import {
+  generateRequestDetails,
   WebPushError,
   type Headers as WebPushHeaders,
   type PushSubscription,
@@ -31,7 +32,7 @@ export async function sendPinnedWebPushNotification(
   payload: string | Buffer,
   options: RequestOptions,
 ): Promise<SendResult> {
-  const details = webpush.generateRequestDetails(subscription, payload, options);
+  const details = generateRequestDetails(subscription, payload, options);
 
   let endpoint: URL;
   try {

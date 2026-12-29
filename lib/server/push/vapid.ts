@@ -1,6 +1,6 @@
 import "server-only";
 
-import webpush from "web-push";
+import { setVapidDetails } from "web-push";
 
 import { resolveVapidSubject, resolveWebPushKeySource } from "@/lib/web-push-config";
 import { instanceVapidPair } from "./instance-vapid";
@@ -80,7 +80,7 @@ export function configureWebPush(): boolean {
   const fingerprint = `${keys.subject}\n${keys.publicKey}\n${keys.privateKey}`;
   if (armed === fingerprint) return true;
   try {
-    webpush.setVapidDetails(keys.subject, keys.publicKey, keys.privateKey);
+    setVapidDetails(keys.subject, keys.publicKey, keys.privateKey);
     armed = fingerprint;
     return true;
   } catch {
