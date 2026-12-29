@@ -6,22 +6,32 @@ type RouteContext = { params: Promise<{ userId: string }> };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** This route sets its own cache policy (next.config.mjs): an error must not
+    outlive its cause, since the avatar is requested again until it loads. */
+function avatarError(error: string, status: number) {
+  return NextResponse.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+}
+
 /** Redirects a stable, same-origin user avatar URL to its public storage object. */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { userId } = await params;
   if (!UUID_RE.test(userId)) {
-    return NextResponse.json({ error: "Avatar not found" }, { status: 404 });
+    return avatarError("Avatar not found", 404);
   }
 
   const service = getServiceClient();
-  const { data } = await service
+  const { data, error } = await service
     .from("user_avatars")
     .select("image_path")
     .eq("user_id", userId)
     .maybeSingle();
+  if (error) {
+    console.error("[avatars] lookup failed:", error);
+    return avatarError("Avatar unavailable", 503);
+  }
   const imagePath = data?.image_path as string | null | undefined;
   if (imagePath !== `users/${userId}.webp`) {
-    return NextResponse.json({ error: "Avatar not found" }, { status: 404 });
+    return avatarError("Avatar not found", 404);
   }
 
   const { data: publicObject } = service.storage
