@@ -3,7 +3,7 @@ import {
 } from "@/lib/code-sessions-api";
 import type { AssistantPageContext } from "@/lib/assistant-types";
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
-import { openWorkflowMessage } from "@/lib/minddy-prompt";
+import { openWorkflowMessage, readMinddyPrompt } from "@/lib/minddy-prompt";
 import type { AttachmentInput } from "@/lib/types";
 import { writeCodeCliPreference, writeCodeModelPreference } from "./cli-preference";
 import type { CodeAgentCli } from "./capabilities";
@@ -18,11 +18,14 @@ import { codeWorkspaceRequest } from "./workspace-request";
 const TITLE_MAX = 200;
 
 /**
- * A conversation's title until a better one comes: the first line of its first
- * message. The server writes a short one from the message (MIN-1197), and
- * OpenCode publishes its own.
+ * A conversation's title until a better one comes: the first line of what
+ * names it. On an issue, minddy's own prompt says only its identifier, so the
+ * issue's title or the person's request stands for it (MIN-1409). The server
+ * writes a short one from the message (MIN-1197), and OpenCode publishes its own.
  */
-function titleOf(text: string): string | null {
+function titleOf(named: string, context: AssistantPageContext | undefined): string | null {
+  const prompt = readMinddyPrompt(named);
+  const text = (prompt?.kind === "issue" ? context?.issueTitle : prompt?.kind === "issue_request" ? prompt.request : null) ?? named;
   const line = text.trim().split("\n")[0]?.trim() ?? "";
   if (!line) return null;
   return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line;
@@ -109,7 +112,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     if (!deviceId) return fail("unsupported");
     const session = await createCodeSessionApi({
       projectId, withoutFolder, origin, issueId, pullRequestId, cli, deviceId,
-      cliVersion: start.cliVersion, title: titleOf(named),
+      cliVersion: start.cliVersion, title: titleOf(named, start.context),
       firstMessage: named ? named.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
       turnKind, ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
     });
@@ -162,7 +165,7 @@ export async function startCodeSessionOn(deviceId: string, start: CodeSessionSta
   try {
     const session = await createCodeSessionApi({
       projectId, withoutFolder, origin, issueId, pullRequestId, cli, deviceId,
-      cliVersion: start.cliVersion, title: titleOf(named),
+      cliVersion: start.cliVersion, title: titleOf(named, start.context),
       firstMessage: named ? named.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
       turnKind, ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
     });

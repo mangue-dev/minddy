@@ -423,14 +423,14 @@
     "file": "app/api/avatars/[userId]/route.ts",
     "operation": "from",
     "resource": "user_avatars",
-    "line": 17,
+    "line": 23,
     "storage": false
   },
   {
     "file": "app/api/avatars/[userId]/route.ts",
     "operation": "from",
     "resource": null,
-    "line": 27,
+    "line": 37,
     "storage": true
   },
   {
@@ -4253,6 +4253,13 @@
     "operation": "from",
     "resource": "code_device_shares",
     "line": 231,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/title.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 43,
     "storage": false
   },
   {
