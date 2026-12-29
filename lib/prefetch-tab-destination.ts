@@ -330,7 +330,8 @@ export function appTabPreparationQueries(client: QueryClient, href: string): Fet
 export function isPreparedAppTabDestination(client: QueryClient, href: string): boolean {
   if (!isAppTabSurfaceReady(href)) return false;
   if (appTabPendingIssueSelection(client, href)) return false;
-  if (appTabRoute(href).section === "home") return true;
+  // Home and settings render their own loading states: their code is enough.
+  if (["home", "settings"].includes(appTabRoute(href).section)) return true;
   // Only surfaces owned by the bounded host may bypass a server route commit.
   if (!retainedAppViewKind(href.split(/[?#]/)[0])) return false;
   const options = appTabPreparationQueries(client, href);

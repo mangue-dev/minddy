@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -32,6 +32,7 @@ import {
   type SettingsSection,
   type SettingsSectionId,
 } from "@/lib/settings-sections";
+import { beginPendingNavigation } from "@/lib/pending-navigation";
 import { takeSettingsSectionFocus } from "@/lib/settings-section-focus";
 
 export type SettingsTab = {
@@ -157,8 +158,8 @@ export function SettingsShell({
   browse,
 }: SettingsShellProps) {
   return (
-    // SettingsTabs reads `?tab=`; useSearchParams needs a Suspense boundary
-    // so the route can still be statically prerendered.
+    // The route boundary may read `useSearchParams`, which needs a Suspense
+    // boundary so the route can still be statically prerendered.
     <Suspense fallback={<div className="min-h-64" />}><AppTabRouteBoundary>
       <SettingsTabs
         browse={browse}
@@ -185,10 +186,10 @@ function SettingsTabs({
   const tCommon = useTranslations("Common");
   const router = useRouter();
   const livePathname = usePathname();
-  const liveSearchParams = useSearchParams();
-  const route = useAppTabRoute();
-  const pathname = browse ? route.pathname : livePathname;
-  const searchParams = browse ? route.searchParams : liveSearchParams;
+  // The tab host draws this screen before the router commits its address
+  // (MIN-1414): until then the live location is still the page being left.
+  const { pathname, searchParams } = useAppTabRoute();
+  const committed = livePathname === pathname;
   const reduceMotion = useReducedMotion();
 
   const visibleTabs = useMemo(() => tabs.filter((t) => !t.hidden), [tabs]);
@@ -205,6 +206,19 @@ function SettingsTabs({
   const activeTab = tabParam && validValues.has(tabParam) ? tabParam : fallback;
 
 
+  const replaceRoute = useCallback(
+    (href: string) => {
+      if (!browse && !committed) {
+        // Replacing now would take the history entry of the page being left:
+        // this navigation supersedes the one that has not committed yet.
+        beginPendingNavigation(href);
+        router.push(href, { scroll: false });
+        return;
+      }
+      router.replace(href, { scroll: false });
+    },
+    [browse, committed, router],
+  );
   // A query change on the screen already shown needs no server round trip:
   // Next's patched history keeps `useSearchParams` in sync, so the tab flips
   // immediately. The state must not be Next's own (`window.history.state`):
@@ -216,9 +230,9 @@ function SettingsTabs({
         window.history.replaceState(null, "", href + window.location.hash);
         return;
       }
-      router.replace(href, { scroll: false });
+      replaceRoute(href);
     },
-    [browse, pathname, router],
+    [browse, pathname, replaceRoute],
   );
 
   const setActiveTab = useCallback(
@@ -263,26 +277,32 @@ function SettingsTabs({
     }));
   }, [browse]);
   const consumed = useRef<string | null>(null);
+  const removed = useRef<string | null>(null);
 
   useEffect(() => {
     if (!sectionParam) {
       consumed.current = null;
+      removed.current = null;
       return;
     }
-    if (consumed.current === sectionParam) return;
-    consumed.current = sectionParam;
-    // The counter, and not the id alone: ​​requesting the same section TWICE must
-    // re-roll it, but its id has not changed.
-    setFocus((prev) => ({
-      id: sectionParam as SettingsSectionId,
-      nonce: (prev?.nonce ?? 0) + 1,
-    }));
+    if (consumed.current !== sectionParam) {
+      consumed.current = sectionParam;
+      // The counter, and not the id alone: requesting the same section TWICE must
+      // re-roll it, but its id has not changed.
+      setFocus((prev) => ({
+        id: sectionParam as SettingsSectionId,
+        nonce: (prev?.nonce ?? 0) + 1,
+      }));
+    }
+    // The card shows at once; the address is cleaned once it is this screen's.
+    if (!committed || removed.current === sectionParam) return;
+    removed.current = sectionParam;
     const params = new URLSearchParams(searchParams.toString());
     params.delete(SETTINGS_SECTION_PARAM);
     // `?section=` arrives with a navigation (palette, notification): a raw
     // history write could race it into a full reload, so this keeps the router.
     router.replace(`${pathname}${params.toString() ? `?${params}` : ""}`, { scroll: false });
-  }, [sectionParam, searchParams, pathname, router]);
+  }, [sectionParam, searchParams, pathname, router, committed]);
 
   useSectionFocus(focus, !!reduceMotion);
 
@@ -329,11 +349,9 @@ function SettingsTabs({
       setQuery("");
       // `replace` and not `push`: we are already on the screen, only the destination
       // internal change — like a tab change, which does not stack either.
-      router.replace(settingsSectionHref(section, projectId ?? undefined), {
-        scroll: false,
-      });
+      replaceRoute(settingsSectionHref(section, projectId ?? undefined));
     },
-    [router, projectId],
+    [replaceRoute, projectId, setQuery],
   );
 
   const sidebar = (

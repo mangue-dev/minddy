@@ -8,6 +8,7 @@ import { NumoFace } from "@/components/numo-face";
 import { useAuth } from "@/lib/auth-context";
 import { useMfaStatusQuery, useSecondFactorWaived } from "@/lib/use-mfa-status";
 import type { SidebarBrowseTarget } from "@/components/secondary-sidebar";
+import { SettingsPageSkeleton } from "@/components/route-skeletons";
 import { SettingsShell, type SettingsTab } from "@/components/settings-shell";
 import { AccountProfileSection } from "@/components/settings/account-profile-section";
 import { AccountSecuritySection } from "@/components/settings/account-security-section";
@@ -61,7 +62,7 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
   const hasAi = useAiRoleAvailable("llm");
 
   // The sections read the account; hold off until it resolves.
-  if (!user) return null;
+  if (!user) return browse ? null : <SettingsPageSkeleton />;
 
   // One tab per subject (MIN-737): each group of related settings lives in
   // one place, and a card is never split across two tabs.

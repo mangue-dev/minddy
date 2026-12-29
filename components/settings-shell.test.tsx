@@ -6,33 +6,38 @@ import { SettingsShell } from "./settings-shell";
 
 const replace = vi.hoisted(() => vi.fn());
 const trackEvent = vi.hoisted(() => vi.fn());
+const push = vi.hoisted(() => vi.fn());
+const pending = vi.hoisted(() => vi.fn());
+const filter = vi.hoisted(() => ({ value: "" }));
 const search = vi.hoisted(() => ({ value: "" }));
+/** The location the router has committed, which can trail the screen. */
+const live = vi.hoisted(() => ({ pathname: "/settings" }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace }),
-  usePathname: () => "/settings",
-  useSearchParams: () => new URLSearchParams(search.value),
+  useRouter: () => ({ replace, push }),
+  usePathname: () => live.pathname,
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("framer-motion", () => ({ useReducedMotion: () => false }));
 vi.mock("@/lib/analytics", () => ({ trackEvent }));
+vi.mock("@/lib/pending-navigation", () => ({ beginPendingNavigation: pending }));
 vi.mock("@/components/icon", () => ({ AppIcon: () => null }));
 vi.mock("@/components/app-content-header", () => ({ AppContentHeader: () => null }));
 vi.mock("@/components/secondary-sidebar", () => ({
   CollectionSidebar: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("@/lib/mobile-collection-state", () => ({
-  useMobileCollectionState: (_path: string, _slot: string, initial: string) => [initial, () => {}],
+  useMobileCollectionState: (_path: string, slot: string, initial: string) => [slot === "query" ? filter.value : initial, () => {}],
 }));
 vi.mock("@/lib/use-scroll-fade", () => ({ useScrollFade: () => ({ ref: () => {}, scrollProps: { onScroll: () => {} } }) }));
 vi.mock("@/lib/settings-sections", () => ({
   SETTINGS_SECTION_PARAM: "section",
   settingsSectionAnchor: (id: string) => id,
-  settingsSectionHref: () => "/settings",
-  useSettingsSections: () => [],
+  settingsSectionHref: () => "/settings?tab=inbox&section=account-theme",
+  useSettingsSections: () => [{ id: "account-theme", scope: "account", tab: "inbox", title: "Theme", tabLabel: "Inbox", keywords: [] }],
 }));
 vi.mock("@/lib/settings-section-focus", () => ({ takeSettingsSectionFocus: () => null }));
-vi.mock("@/components/sidebar-filter-field", () => ({ matchesFilter: () => false }));
+vi.mock("@/components/sidebar-filter-field", () => ({ matchesFilter: () => true }));
 vi.mock("@/lib/app-tab-route-context", () => ({
   AppTabRouteBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useAppTabRoute: () => ({ pathname: "/settings", searchParams: new URLSearchParams(search.value) }),
@@ -49,8 +54,11 @@ let root: Root;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   replace.mockClear();
+  push.mockClear();
+  pending.mockClear();
+  live.pathname = "/settings";
   trackEvent.mockClear();
-  search.value = "";
+  search.value = filter.value = "";
   window.history.replaceState(null, "", "/settings");
   host = document.createElement("div");
   document.body.append(host);
@@ -91,5 +99,40 @@ describe("SettingsShell tab switching", () => {
     act(() => host.querySelectorAll("button")[0].click());
     expect(window.location.search).toBe("");
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("SettingsShell before the router commits its address", () => {
+  beforeEach(() => {
+    live.pathname = "/all";
+    window.history.replaceState(null, "", "/all");
+  });
+
+  it("opens a tab with a navigation of its own, so the page being left keeps its history entry", () => {
+    render();
+    act(() => host.querySelectorAll("button")[1].click());
+    expect(pending).toHaveBeenCalledWith("/settings?tab=inbox");
+    expect(push).toHaveBeenCalledWith("/settings?tab=inbox", { scroll: false });
+    expect(replace).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe("/all");
+  });
+
+  it("opens a filter result the same way", () => {
+    filter.value = "theme";
+    render();
+    act(() => host.querySelector<HTMLButtonElement>("[data-sidebar-filter-result]")!.click());
+    expect(push).toHaveBeenCalledWith("/settings?tab=inbox&section=account-theme", { scroll: false });
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("removes ?section= from the address once, after the commit", () => {
+    search.value = "tab=inbox&section=account-theme";
+    render();
+    expect(replace).not.toHaveBeenCalled();
+    live.pathname = "/settings";
+    render();
+    render();
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith("/settings?tab=inbox", { scroll: false });
   });
 });
