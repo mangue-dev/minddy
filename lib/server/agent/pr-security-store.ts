@@ -2,7 +2,7 @@ import "server-only";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import {
-  EMPTY_SECURITY_CONTENT, isDismissed, openSecurityContent, sealSecurityContent, type SecurityContent,
+  isDismissed, openSecurityContent, sealSecurityContent, type SecurityContent,
 } from "./pr-security-content";
 
 /**
@@ -133,6 +133,9 @@ export interface SecurityScanResult {
   scannedFiles?: number;
   missedFiles?: number;
   findings?: SecurityContent["findings"];
+  /** What the next commit does not read again. */
+  basis?: SecurityContent["basis"];
+  read?: SecurityContent["read"];
   /** The files the scan was given, with the digest of their diff. */
   hashes?: ReadonlyMap<string, string>;
 }
@@ -156,8 +159,10 @@ export async function finishSecurityScan(pullRequestId: string, runId: string, r
         finished_at: new Date().toISOString(),
       },
       content: {
-        ...EMPTY_SECURITY_CONTENT,
-        findings: result.findings ?? [],
+        // A scan that read nothing leaves what the last one judged to the next.
+        ...(result.state === "done"
+          ? { findings: result.findings ?? [], basis: result.basis ?? null, read: result.read ?? [] }
+          : { findings: scan.content.findings, basis: scan.content.basis, read: scan.content.read }),
         dismissed: scan.content.dismissed.filter(keep),
         asked: scan.content.asked.filter(keep),
         askedAlone: scan.content.askedAlone,

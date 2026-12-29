@@ -327,6 +327,8 @@ export interface FlaggedBatch {
   kinds: PrSecurityKind[];
   /** The file the batch's own answer points at. */
   filename: string;
+  /** The highest probability among `kinds`. */
+  score: number;
 }
 
 /** What a batch's answers flag, or null when every kind stays under the threshold. */
@@ -336,7 +338,10 @@ export function flaggedBatch(batch: SecurityBatch, answers: DecisionAnswers, thr
   if (kinds.length === 0) return null;
   const choice = answers[SECURITY_FILE_QUESTION_KEY]?.value;
   const index = batch.findIndex((_, position) => pieceValue(position) === choice);
-  return { batch, kinds, filename: batch[Math.max(0, index)].filename };
+  return {
+    batch, kinds, filename: batch[Math.max(0, index)].filename,
+    score: Math.max(...kinds.map((kind) => scores[kind] ?? 0)),
+  };
 }
 
 /**
@@ -346,7 +351,7 @@ export function flaggedBatch(batch: SecurityBatch, answers: DecisionAnswers, thr
  * pointed at could not be scored, the batch's own answer still counts.
  */
 export function locateFlags(
-  flagged: FlaggedBatch,
+  flagged: Omit<FlaggedBatch, "score">,
   scores: readonly { filename: string; scores: Partial<Record<PrSecurityKind, number>> | null }[],
   threshold: number,
 ): Map<string, PrSecurityKind[]> {

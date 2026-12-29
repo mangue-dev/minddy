@@ -12,8 +12,8 @@ import { resolveConfiguredModel } from "@/lib/server/model-config";
  * flaws the decision model sees.
  */
 
-/** Diff shown to the model for one file. */
-const MAX_DIFF_CHARS = 24_000;
+/** Diff shown to the model for one file: a whole batch of the scan, so the lines that were flagged are in it. */
+export const MAX_DIFF_CHARS = 60_000;
 export const MAX_EXPLANATION_CHARS = 400;
 
 const KIND_WORDS: Record<PrSecurityKind, string> = {
@@ -38,7 +38,9 @@ export interface SecurityExplanation {
 
 export async function explainSecurityFinding(input: {
   path: string;
+  /** The file's diff, or the part of it that was flagged. */
   diff: string;
+  partial: boolean;
   kinds: readonly PrSecurityKind[];
   /** The project's working language, or the payer's. */
   language: string;
@@ -65,7 +67,7 @@ export async function explainSecurityFinding(input: {
     [
       `File: ${JSON.stringify(input.path)}`,
       `Suspected: ${input.kinds.map((kind) => KIND_WORDS[kind]).join("; ")}`,
-      "Diff:",
+      input.partial ? "Diff (one part of a longer one):" : "Diff:",
       input.diff.slice(0, MAX_DIFF_CHARS),
     ].join("\n"),
     "explain_finding",
@@ -93,7 +95,8 @@ export async function explainSecurityFinding(input: {
     },
   );
   if (!args || typeof args.found !== "boolean") return none;
-  if (!args.found) return { explanation: null, uncertain: true };
+  // A model that was not shown every flagged line cannot say it did not find them.
+  if (!args.found) return { explanation: null, uncertain: input.diff.length <= MAX_DIFF_CHARS };
   const text = typeof args.explanation === "string" ? args.explanation.replace(/\s+/gu, " ").trim() : "";
   return { explanation: text ? text.slice(0, MAX_EXPLANATION_CHARS) : null, uncertain: false };
 }

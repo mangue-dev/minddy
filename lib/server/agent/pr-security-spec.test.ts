@@ -151,7 +151,7 @@ describe("flaggedBatch", () => {
 
   it("flags the kinds at or over the threshold, in the file the model named", () => {
     expect(flaggedBatch(batch, answers({ injection: 0.7, redirect: 0.69 }, "f2"), 0.7))
-      .toEqual({ batch, kinds: ["injection"], filename: "b.ts" });
+      .toEqual({ batch, kinds: ["injection"], filename: "b.ts", score: 0.7 });
   });
 
   it("flags nothing under the threshold", () => {

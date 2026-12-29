@@ -28,6 +28,8 @@ const world = vi.hoisted(() => ({
   batchFiles: "2",
   members: [] as boolean[],
   explained: [] as string[],
+  excerpts: [] as { diff: string; partial: boolean }[],
+  model: "decider",
   explanation: { explanation: "The query takes the name as is.", uncertain: false } as { explanation: string | null; uncertain: boolean },
   broadcasts: 0,
   autoFixed: 0,
@@ -68,6 +70,7 @@ vi.mock("@/lib/server/issue-store", () => ({
   issueStore: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { project_id: world.issueProject } }) }) }) }),
 }));
 vi.mock("@/lib/server/app-config", () => ({ getAppConfigValues: async () => ({ pr_security_batch_files: world.batchFiles }) }));
+vi.mock("@/lib/server/model-config", () => ({ resolveConfiguredModel: async () => ({ model: world.model }) }));
 vi.mock("@/lib/server/ai-consent", () => ({
   runAsBackgroundAiWork: (work: () => Promise<void>) => work(), aiDeclinedInBackground: async () => false,
 }));
@@ -103,7 +106,11 @@ vi.mock("./pull-requests", () => ({
   rowProvider: () => "github",
 }));
 vi.mock("./pr-security-explain", () => ({
-  explainSecurityFinding: async ({ path }: { path: string }) => { world.explained.push(path); return world.explanation; },
+  explainSecurityFinding: async ({ path, diff, partial }: { path: string; diff: string; partial: boolean }) => {
+    world.explained.push(path);
+    world.excerpts.push({ diff, partial });
+    return world.explanation;
+  },
 }));
 vi.mock("@/lib/server/decisions/decision-model", () => ({
   callDecisionModel: async (spec: DecisionModelSpec, context: { billTo: { userId: string } }) => {
@@ -138,7 +145,7 @@ const flags = (path: string, kind = "injection") => (paths: string[], key: strin
 beforeEach(() => {
   Object.assign(world, {
     scans: [], issueProject: null, truncated: false, asked: [], hidden: {}, routes: {}, budget: true, authorMember: null,
-    allowed: true, batchFiles: "2", members: [], explained: [], broadcasts: 0, autoFixed: 0, score: () => 0.05,
+    allowed: true, batchFiles: "2", members: [], explained: [], excerpts: [], model: "decider", broadcasts: 0, autoFixed: 0, score: () => 0.05,
     explanation: { explanation: "The query takes the name as is.", uncertain: false },
     projects: [{ id: "p1", owner_id: OWNER, ai_language: null, pr_security_scan_enabled: true }],
     files: [file("a.ts"), file("b.ts"), file("c.ts")],
@@ -156,9 +163,6 @@ describe("what a scan reads", () => {
     await scanPullRequestSecurity(PULL);
     expect(world.asked).toHaveLength(2);
 
-    world.pull.headSha = "sha-2";
-    await scanPullRequestSecurity(PULL);
-    expect(world.asked).toHaveLength(4);
   });
 
   it.each([
@@ -207,6 +211,7 @@ describe("whose AI it uses", () => {
     world.asked = [];
     world.authorMember = null;
     world.pull.headSha = "sha-2";
+    world.files = [file("d.ts")];
     await scanPullRequestSecurity(PULL);
     expect(new Set(world.asked.map((call) => call.userId))).toEqual(new Set([OWNER]));
     // Someone outside the project gets a smaller share of the repository's day.
@@ -263,6 +268,9 @@ describe("what it flags", () => {
     await scanPullRequestSecurity(PULL);
     expect(world.asked.length).toBeGreaterThan(1);
     expect((await readSecurityScan("pr-1"))?.content.findings.map((finding) => finding.path)).toEqual(["long.ts"]);
+    // The explanation reads the part that was flagged, not the top of the file.
+    expect(world.excerpts).toEqual([{ diff: expect.stringContaining("bbbbbbbbbb"), partial: true }]);
+    expect(world.excerpts[0].diff).not.toContain("aaaaaaaaaa");
   });
 
   it("bounds what a pull request that flags everything costs, and counts the files past the list", async () => {
@@ -297,8 +305,79 @@ describe("what it flags", () => {
 describe("what stays from one commit to the next", () => {
   const rescan = async (sha: string) => {
     world.pull.headSha = sha;
+    world.asked = [];
+    world.explained = [];
     await scanPullRequestSecurity(PULL);
   };
+  const read = () => [...new Set(world.asked.flatMap((call) => call.paths))];
+  const paths = async () => (await readSecurityScan("pr-1"))?.content.findings.map((finding) => finding.path);
+
+  it("reads only the files whose change is new, and keeps the verdict of the others", async () => {
+    world.score = flags("b.ts");
+    await scanPullRequestSecurity(PULL);
+
+    world.files = [file("a.ts"), file("b.ts"), file("c.ts", { patch: "@@ -1 +1 @@\n+c.ts changed" }), file("d.ts")];
+    await rescan("sha-2");
+    expect(read()).toEqual(["c.ts", "d.ts"]);
+    expect(world.explained).toEqual([]);
+    expect(await readSecurityScan("pr-1")).toMatchObject({
+      state: "done", scannedFiles: 4, missedFiles: 0, content: { findings: [{ path: "b.ts", explanation: "The query takes the name as is." }] },
+    });
+
+    world.files[1].patch = "@@ -1 +1 @@\n+b.ts fixed";
+    world.score = () => 0.05;
+    await rescan("sha-3");
+    expect(read()).toEqual(["b.ts"]);
+    expect(await paths()).toEqual([]);
+  });
+
+  it("does not count a commit that brings nothing to read against the day's limit", async () => {
+    world.score = flags("c.ts");
+    await scanPullRequestSecurity(PULL);
+    world.allowed = false;
+    await rescan("sha-2");
+    expect(world.asked).toEqual([]);
+    expect(await paths()).toEqual(["c.ts"]);
+  });
+
+  it("reads everything again once another model decides", async () => {
+    await scanPullRequestSecurity(PULL);
+    world.model = "another";
+    await rescan("sha-2");
+    expect(read()).toEqual(["a.ts", "b.ts", "c.ts"]);
+  });
+
+  it("keeps what it settled through a scan that failed", async () => {
+    await scanPullRequestSecurity(PULL);
+    world.files.push(file("d.ts"));
+    world.score = () => null;
+    await rescan("sha-2");
+    expect(await readSecurityScan("pr-1")).toMatchObject({ state: "failed" });
+    world.score = () => 0.05;
+    await rescan("sha-2");
+    expect(read()).toEqual(["d.ts"]);
+    expect(await readSecurityScan("pr-1")).toMatchObject({ state: "done", scannedFiles: 4 });
+  });
+
+  it("reads again what got no answer of its own, and a finding left without words", async () => {
+    world.score = (batch, key) => batch.includes("c.ts") ? null : flags("a.ts")(batch, key);
+    world.explanation = { explanation: null, uncertain: false };
+    await scanPullRequestSecurity(PULL);
+    expect(await paths()).toEqual(["a.ts"]);
+    world.score = flags("a.ts");
+    await rescan("sha-2");
+    expect(read()).toEqual(["a.ts", "c.ts"]);
+  });
+
+  it("gets to the end of a pull request too large for one scan", async () => {
+    world.batchFiles = "1";
+    world.files = Array.from({ length: 25 }, (_, index) => file(`src/f${index}.ts`));
+    await scanPullRequestSecurity(PULL);
+    expect(await readSecurityScan("pr-1")).toMatchObject({ scannedFiles: 20, missedFiles: 5 });
+    await rescan("sha-2");
+    expect(read()).toHaveLength(5);
+    expect(await readSecurityScan("pr-1")).toMatchObject({ scannedFiles: 25, missedFiles: 0 });
+  });
 
   it("keeps a dismissal until the file changes, wherever its lines moved", async () => {
     world.score = flags("c.ts");

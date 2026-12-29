@@ -3442,7 +3442,8 @@ table with the last scan of each pull request, and
 `content` holds the flagged files (path, kinds of flaw, explanation), the
 findings someone dismissed and those already sent to an agent. A finding is
 recognized by its path and by a digest of the file's diff; the diff itself is
-never stored. `lib/server/agent/pr-security-content.ts` seals the document in a
+never stored. `read` lists the files whose verdict is settled, as digests of
+their path and diff, so the next commit does not send them to the model again. `lib/server/agent/pr-security-content.ts` seals the document in a
 row-bound `encrypted_content` envelope under the system key, on the same switch
 as pull request titles, because a repository can be linked to several projects.
 The commit, the state, the counts of files, the project and the account whose

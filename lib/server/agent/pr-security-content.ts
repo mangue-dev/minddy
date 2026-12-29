@@ -29,6 +29,13 @@ export interface FindingRef {
 
 export interface SecurityContent {
   findings: StoredFinding[];
+  /** What judged the files of `read`: another model, threshold or question makes their verdict worth nothing. */
+  basis: string | null;
+  /**
+   * The files whose verdict is settled, as digests of their path and change so
+   * a long list stays small. One of them that is not in `findings` raised nothing.
+   */
+  read: string[];
   /** Findings someone dismissed, kept until the file changes. */
   dismissed: FindingRef[];
   /** Findings auto-fix sent to an agent, with the commit it was asked for. */
@@ -37,7 +44,9 @@ export interface SecurityContent {
   askedAlone: string | null;
 }
 
-export const EMPTY_SECURITY_CONTENT: SecurityContent = { findings: [], dismissed: [], asked: [], askedAlone: null };
+export const EMPTY_SECURITY_CONTENT: SecurityContent = {
+  findings: [], basis: null, read: [], dismissed: [], asked: [], askedAlone: null,
+};
 
 export function isDismissed(content: SecurityContent, finding: FindingRef): boolean {
   return content.dismissed.some((entry) => entry.path === finding.path && entry.hash === finding.hash);
@@ -65,6 +74,8 @@ function parseContent(value: unknown): SecurityContent {
         uncertain: entry.uncertain === true,
       }];
     }),
+    basis: typeof value.basis === "string" ? value.basis : null,
+    read: Array.isArray(value.read) ? value.read.filter((entry) => typeof entry === "string") : [],
     dismissed: list(value.dismissed).filter(isRef).map(({ path, hash }) => ({ path, hash })),
     asked: list(value.asked).filter(isRef)
       .flatMap(({ path, hash, sha }) => typeof sha === "string" ? [{ path, hash, sha }] : []),
