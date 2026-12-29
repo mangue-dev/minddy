@@ -407,6 +407,7 @@ function PageSurface({
   const databaseMentions = useMemo<DatabaseTextMentions>(() => ({
     items: () => latestMentions.current.options,
     onQuery: () => latestMentions.current.onQuery?.(),
+    label: (type, id, meta) => latestMentions.current.links?.label?.(type, id, meta) ?? null,
   }), []);
 
   // Display an accepted, scoped body immediately. Mount validation still
@@ -1279,7 +1280,7 @@ function PageSurface({
       {/* Every page fades at the edge it scrolls past, a database like a
           document, in the main pane as in the side panel and its bottom sheet
           on a phone. A database's floating scrollbar is portaled out of this
-          scroller, so the mask leaves it whole. Its vertical bar is the app's
+          scroller, so the fade leaves it whole. Its vertical bar is the app's
           own, like that floating one: `scrollbar-quiet` would set the
           standard `scrollbar-width`, which turns the WebKit scrollbar off in
           Chromium and with it the track margin that keeps the bar clear of
@@ -1287,6 +1288,9 @@ function PageSurface({
       <PageScroll
         ref={scrollRef}
         className="overscroll-none"
+        // A panel has another background, and a page there is short-lived: it
+        // keeps the mask.
+        fadeFrom={panel ? undefined : "from-background"}
       >
         {/* The COLUMN of the document. She carries two things, and she's the only one
             be able to carry them together: the GUTTER reserve on the left (56 px,

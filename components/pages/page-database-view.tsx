@@ -5,7 +5,7 @@ import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
 import { Add01Icon, ArrowRight01Icon, ArrowUpDownIcon, Cancel01Icon, Copy01Icon, Delete02Icon, DragDropVerticalIcon, Edit04Icon, File02Icon, FilterIcon, Search01Icon, Settings02Icon, TypeIcon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
-import { memo, startTransition, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { memo, startTransition, useEffect, useImperativeHandle, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -44,9 +44,9 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type Modifier } from "@dnd-kit/core";
+import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type KeyboardSensorOptions, type Modifier } from "@dnd-kit/core";
 import { DragCursor } from "@/components/drag-cursor";
-import { DRAG_ACTIVATION_DISTANCE } from "@/lib/drag-feel";
+import { DRAG_SENSOR_OPTIONS } from "@/lib/drag-feel";
 import { SortableContext, arrayMove, useSortable, horizontalListSortingStrategy, verticalListSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { CSS } from "@dnd-kit/utilities";
@@ -79,7 +79,7 @@ import { databaseViewStamp, useGeneratingViews } from "@/lib/use-generating-view
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { useDragAnnouncements, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import { DatabaseViewStrip } from "./database-view-strip";
-import { trackRowDrag } from "./database-row-drag";
+import { trackRowDrag, type RowDropTarget } from "./database-row-drag";
 import { cn } from "@/lib/utils";
 import { DatabaseFilterEditor, activeFilterCount } from "./database-filter-editor";
 import { matchesDatabaseFilter, type DatabaseViewFilter } from "@/lib/page-database-filters";
@@ -113,6 +113,11 @@ import {
 } from "./page-database-properties";
 import { PageIconGlyph } from "@/components/page-icon";
 
+/** Module-level, like DRAG_SENSOR_OPTIONS: the sensors keep their identity. */
+const COLUMN_KEYBOARD_SENSOR_OPTIONS: KeyboardSensorOptions = {
+  coordinateGetter: sortableKeyboardCoordinates,
+  keyboardCodes: { start: ["F8"], cancel: ["Escape"], end: ["F8", "Enter", "Space"] },
+};
 const horizontalColumnDrag: Modifier = ({ transform }) => ({ ...transform, y: 0 });
 
 /** A row's `+` and handle look like a page block's gutter (block-gutter.tsx):
@@ -141,6 +146,53 @@ type ColumnResize = {
   preview: (id: string, width: number | null) => void;
   commit: (id: string, width: number | null) => void;
 };
+
+const TRAILING_COLUMN_WIDTH = 56;
+
+/**
+ * The table and its column widths. It holds the width of the column being
+ * resized: a move of the edge then renders the columns, not the whole view
+ * with its toolbar, headers and entries, which do not change.
+ */
+function DatabaseTable({ columns, gutterWidth, selectWidth, preview, busy, children }: {
+  /** The title first, then the visible properties. */
+  columns: readonly { id: string; width: number }[];
+  /** The chrome columns before the data; 0 leaves them out. */
+  gutterWidth: number;
+  selectWidth: number;
+  /** Filled by the table: shows a column at a width, or back at its own. */
+  preview: RefObject<ColumnResize["preview"] | null>;
+  busy: boolean;
+  children: ReactNode;
+}) {
+  const [resizing, setResizing] = useState<{ id: string; width: number } | null>(null);
+  useImperativeHandle(preview, () => (id, width) => setResizing(width === null ? null : { id, width }), []);
+  const widths = columns.map(({ id, width }) => resizing?.id === id ? resizing.width : width);
+  const contentWidth = widths.reduce((total, width) => total + width, 0);
+  const chromeWidth = gutterWidth + selectWidth + TRAILING_COLUMN_WIDTH;
+  return (
+    <table
+      aria-busy={busy || undefined}
+      className="w-full table-fixed border-separate border-spacing-0 text-sm"
+      style={{ minWidth: contentWidth + chromeWidth }}
+    >
+      <colgroup>
+        {gutterWidth > 0 && <col style={{ width: gutterWidth }} />}
+        {selectWidth > 0 && <col style={{ width: selectWidth }} />}
+        {widths.map((width, index) => (
+          <col
+            key={index}
+            style={{
+              width: `max(${width}px, calc(${(100 * width) / contentWidth}cqw - ${(chromeWidth * width) / contentWidth}px))`,
+            }}
+          />
+        ))}
+        <col style={{ width: TRAILING_COLUMN_WIDTH }} />
+      </colgroup>
+      {children}
+    </table>
+  );
+}
 
 /**
  * The right edge of a header: drag it to set the column's width, double-click
@@ -300,7 +352,7 @@ function PropertySettings({
   const [editBase, setEditBase] = useState(database);
   const [removeBase, setRemoveBase] = useState(database);
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE } }),
+    useSensor(PointerSensor, DRAG_SENSOR_OPTIONS),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const announcements = useDragAnnouncements((id) =>
@@ -606,8 +658,10 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   );
   const { saveSchema, pending: schemaPending } = usePageDatabase(projectId);
   const columnBase = useRef<PageSummary | null>(null);
-  const columnSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates, keyboardCodes: { start: ["F8"], cancel: ["Escape"], end: ["F8", "Enter", "Space"] } }));
+  const columnSensors = useSensors(
+    useSensor(PointerSensor, DRAG_SENSOR_OPTIONS),
+    useSensor(KeyboardSensor, COLUMN_KEYBOARD_SENSOR_OPTIONS),
+  );
   const t = useTranslations("PageDatabase");
   const tCommon = useTranslations("Common");
   const mobile = useMobileLayout() === true;
@@ -663,7 +717,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const widths = databaseViews.config.widths ?? {};
   const locale = useLocale();
   // The edge being dragged: the table follows it, the view is saved on release.
-  const [resizing, setResizing] = useState<{ id: string; width: number } | null>(null);
+  const previewColumnWidth = useRef<ColumnResize["preview"]>(null);
   const updateView = databaseViews.update;
   const setSort = (next: string) => updateView({ sort: next });
   const setDescending = (next: boolean) => updateView({ descending: next });
@@ -688,11 +742,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const [selected, setSelected] = useState<string[]>([]);
   const selectionAnchor = useRef<string | null>(null);
   const dragging = useRef<string[]>([]);
-  const [isDragging, setIsDragging] = useState(false);
-  const [dropTarget, setDropTarget] = useState<{
-    id: string;
-    above: boolean;
-  } | null>(null);
+  const [dropTarget, setDropTarget] = useState<RowDropTarget | null>(null);
   const schema = useMemo(() => database.database_schema ?? [], [database.database_schema]);
   const names = useMemo(
     () =>
@@ -868,7 +918,6 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const drop = (targetId: string, above: boolean) => {
     const ids = dragging.current;
     dragging.current = [];
-    setIsDragging(false);
     setDropTarget(null);
     if (!manual || ids.includes(targetId)) return;
     const moving = entries.filter((entry) => ids.includes(entry.id));
@@ -996,17 +1045,11 @@ export const PageDatabaseView = memo(function PageDatabaseView({
         start: event.nativeEvent,
         table,
         dragged: ids,
-        onBegin: () => {
-          dragging.current = ids;
-          setIsDragging(true);
-        },
+        onBegin: () => { dragging.current = ids; },
         onTarget: setDropTarget,
         onDrop: ({ id, above }) => drop(id, above),
-        onEnd: () => {
-          setIsDragging(false);
-          // `drop` reads the dragged ids after this.
-          queueMicrotask(() => { dragging.current = []; });
-        },
+        // `drop` reads the dragged ids after this.
+        onEnd: () => queueMicrotask(() => { dragging.current = []; }),
       });
     },
     checkboxClick: (event, id, checked) => {
@@ -1036,10 +1079,9 @@ export const PageDatabaseView = memo(function PageDatabaseView({
     },
   });
   const visible = useMemo(() => schema.filter((property) => !hidden.includes(property.id)), [schema, hidden]);
-  const widthOf = (id: string, fallback: number) =>
-    resizing?.id === id ? resizing.width : widths[id] ?? fallback;
+  const column = (id: string, fallback: number) => ({ id, width: widths[id] ?? fallback });
   const resize: ColumnResize = {
-    preview: (id, width) => setResizing(width === null ? null : { id, width }),
+    preview: (id, width) => previewColumnWidth.current?.(id, width),
     commit: (id, width) => {
       const next = { ...widths };
       if (width === null) delete next[id];
@@ -1047,10 +1089,10 @@ export const PageDatabaseView = memo(function PageDatabaseView({
       updateView({ widths: next });
     },
   };
-  const columnWidths = [
-    widthOf("title", 240),
+  const columns = [
+    column("title", 240),
     ...visible.map(
-      (property) => widthOf(property.id,
+      (property) => column(property.id,
         ({
           text: 240,
           number: 160,
@@ -1067,13 +1109,11 @@ export const PageDatabaseView = memo(function PageDatabaseView({
         })[property.type]),
     ),
   ];
-  const contentWidth = columnWidths.reduce((total, width) => total + width, 0);
   // The chrome columns around the data: the row gutter (+ and handle) and the
   // selection checkbox, which a phone does without so the table starts under
   // the title, and the trailing cell. A row tapped on a phone opens.
   const gutterWidth = mobile ? 0 : 64;
   const selectWidth = mobile ? 0 : 32;
-  const chromeWidth = gutterWidth + selectWidth + 56;
   const filterEditor = (
     <DatabaseFilterEditor projectId={projectId} schema={schema} filter={filters} members={members} onChange={setFilters} />
   );
@@ -1432,24 +1472,8 @@ export const PageDatabaseView = memo(function PageDatabaseView({
       <DragCursor />
       <SortableContext items={visible.map((property) => property.id)} strategy={horizontalListSortingStrategy}>
       <DatabaseTableScroll panel={compact}>
-        <table
-          aria-busy={entriesLoading || undefined}
-          className="w-full table-fixed border-separate border-spacing-0 text-sm"
-          style={{ minWidth: contentWidth + chromeWidth }}
-        >
-          <colgroup>
-            {!mobile && <col style={{ width: gutterWidth }} />}
-            {!mobile && <col style={{ width: selectWidth }} />}
-            {columnWidths.map((width, index) => (
-              <col
-                key={index}
-                style={{
-                  width: `max(${width}px, calc(${(100 * width) / contentWidth}cqw - ${(chromeWidth * width) / contentWidth}px))`,
-                }}
-              />
-            ))}
-            <col style={{ width: 56 }} />
-          </colgroup>
+        <DatabaseTable columns={columns} gutterWidth={gutterWidth} selectWidth={selectWidth}
+          preview={previewColumnWidth} busy={entriesLoading}>
           <thead>
             <tr className="text-left text-muted-foreground">
               {!mobile && <th scope="col" className="w-16 bg-background" />}
@@ -1529,7 +1553,6 @@ export const PageDatabaseView = memo(function PageDatabaseView({
                   // identity and do not re-render.
                   menuActions={menuEntry === entry.id ? entryMenu(entry) : NO_MENU_ACTIONS}
                   dropLine={dropTarget?.id === entry.id ? (dropTarget.above ? "above" : "below") : null}
-                  isDragging={isDragging}
                   mobile={mobile}
                   readOnly={!canWrite}
                   selectable={!share}
@@ -1624,7 +1647,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
                 <td />
               </tr>
           </tfoot>
-        </table>
+        </DatabaseTable>
         {entriesLoading && <LoadingRegion className="sr-only">{null}</LoadingRegion>}
         {!entriesLoading && !rows.length && entries.length > 0 && (
           <div className="px-6 py-10 text-center">
@@ -1729,7 +1752,7 @@ function useRowActions(actions: RowActions): RowActions {
  * component renders on a 150-row database (MIN-875).
  */
 const DatabaseRow = memo(function DatabaseRow({
-  entry, projectId, database, visible, checked, menuOpen, menuActions, dropLine, isDragging, mobile, readOnly, selectable, actions,
+  entry, projectId, database, visible, checked, menuOpen, menuActions, dropLine, mobile, readOnly, selectable, actions,
 }: {
   /** The viewer does not change the database: no insertion, no row drag. */
   readOnly: boolean;
@@ -1744,7 +1767,6 @@ const DatabaseRow = memo(function DatabaseRow({
   /** The handle's menu; empty while it is closed. */
   menuActions: ContextMenuAction[];
   dropLine: "above" | "below" | null;
-  isDragging: boolean;
   mobile: boolean;
   actions: RowActions;
 }) {
@@ -1785,9 +1807,9 @@ const DatabaseRow = memo(function DatabaseRow({
                 <button
                   type="button"
                   aria-label={t("entryActions")}
-                  // Like a page block's handle: the plain cursor on hover,
-                  // the grab cursor only once a drag is under way.
-                  className={cn(ROW_GUTTER_BUTTON, "size-7", isDragging && "cursor-grabbing")}
+                  // Like a page block's handle: the plain cursor on hover. A
+                  // drag under way puts its own on the whole page.
+                  className={cn(ROW_GUTTER_BUTTON, "size-7")}
                   onPointerDownCapture={(event) => {
                     if (event.button === 0) event.stopPropagation();
                   }}

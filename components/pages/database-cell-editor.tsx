@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { isImeComposing } from "@/lib/keyboard/ime";
 import type { MentionOption } from "@/components/mention-suggest";
-import { useMentionLinks } from "@/components/mention-links";
 import { DatabaseCellText } from "./database-cell-text";
 import { useDatabaseMentions } from "./database-mentions-context";
 import {
@@ -91,7 +90,6 @@ export function DatabaseCellEditor({
   const [error, setError] = useState(false);
   // Mentions (MIN-1187): text cells only, when the page offers its sources.
   const mentionSources = useDatabaseMentions();
-  const links = useMentionLinks();
   const mentions = numeric ? null : mentionSources;
   const tokens = useRef<DatabaseMentionToken[]>([]);
   const queried = useRef(false);
@@ -105,7 +103,7 @@ export function DatabaseCellEditor({
   );
   /** A stored mention's label in the draft: the one its pill shows. */
   const draftLabel = (link: MentionLink): string => {
-    const label = links?.label?.(link.type, link.id, link.meta)
+    const label = mentionSources?.label?.(link.type, link.id, link.meta)
       ?? knownMentionLabel(link.type, link.id, link.meta)
       ?? shownMentionLabel(link.type, link.id);
     if (label === null) return tCommon("mentionUnavailable");

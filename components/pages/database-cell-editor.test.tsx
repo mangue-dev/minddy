@@ -19,6 +19,19 @@ vi.mock("@/lib/mention-resolution", () => ({
   shownMentionLabel: () => undefined,
 }));
 
+// Counted, not replaced: a cell that renders again renders its text again.
+const cellTextRenders = vi.hoisted(() => vi.fn());
+vi.mock("./database-cell-text", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./database-cell-text")>();
+  return {
+    ...original,
+    DatabaseCellText: (props: Parameters<typeof original.DatabaseCellText>[0]) => {
+      cellTextRenders();
+      return original.DatabaseCellText(props);
+    },
+  };
+});
+
 const { DatabaseCellEditor } = await import("./database-cell-editor");
 const { DatabaseMentions } = await import("./database-mentions-context");
 
@@ -58,13 +71,20 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+/** What the page gives its cells: one object, whatever happens to its links. */
+const sources = {
+  items: () => options,
+  onQuery: () => onQuery(),
+  label: links.label,
+};
+
 async function render(value: DatabaseValue, numeric = false) {
   await act(async () => {
     root.render(
       <NextIntlClientProvider locale="en" messages={en}>
         <TooltipProvider>
           <MentionLinksProvider value={links}>
-            <DatabaseMentions.Provider value={{ items: () => options, onQuery }}>
+            <DatabaseMentions.Provider value={sources}>
               <DatabaseCellEditor
                 value={value}
                 numeric={numeric}
@@ -165,4 +185,22 @@ it("offers no menu in a number cell", async () => {
   await type("@1");
   expect(document.querySelector('[role="option"]')).toBeNull();
   expect(onQuery).not.toHaveBeenCalled();
+});
+
+it("does not render again when the page's mention links change", async () => {
+  const cell = <DatabaseCellEditor value={`See ${pageLink}`} numeric={false} label="Edit Notes" className="cell" empty="" save={save} />;
+  const page = (value: MentionLinks) => (
+    <NextIntlClientProvider locale="en" messages={en}>
+      <TooltipProvider>
+        <MentionLinksProvider value={value}>
+          <DatabaseMentions.Provider value={sources}>{cell}</DatabaseMentions.Provider>
+        </MentionLinksProvider>
+      </TooltipProvider>
+    </NextIntlClientProvider>
+  );
+  await act(async () => root.render(page(links)));
+  cellTextRenders.mockClear();
+  // An issue edited elsewhere: the page rebuilds its links.
+  await act(async () => root.render(page({ ...links })));
+  expect(cellTextRenders).not.toHaveBeenCalled();
 });
