@@ -10,7 +10,7 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { afterFirstContentIdle } from "@/lib/first-content";
-import { preloadSurface } from "@/lib/lazy-app-surfaces";
+import { preloadSurface } from "@/lib/lazy-surface";
 import { useCreate } from "@/lib/create-context";
 import { useProjects } from "@/lib/projects-context";
 import { plainMarkdownParts } from "@/lib/plain-markdown";

@@ -1,9 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { afterFirstContentIdle } from "@/lib/first-content";
-import { preloadSurface } from "@/lib/lazy-app-surfaces";
+import { loadFileViewer } from "@/lib/lazy-app-surfaces";
+import { lazySurface, preloadSurface } from "@/lib/lazy-surface";
 import { attachmentFileUrl, attachmentPreviewUrl } from "@/lib/resource-links";
 import { previewNavigation } from "@/lib/preview-collection";
 import {
@@ -15,8 +15,7 @@ import {
 
 // The reader renders Markdown and highlighted code: its code loads after the
 // page's first content, not with the shell (MIN-880).
-const loadFileViewer = () => import("@/components/file-viewer");
-const FileViewer = dynamic(() => loadFileViewer().then((m) => m.FileViewer), { ssr: false });
+const FileViewer = lazySurface(loadFileViewer, (m) => m.FileViewer);
 
 /**
  * The file reader opened by a resource mention (MIN-742) or the library,

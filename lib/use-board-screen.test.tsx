@@ -14,7 +14,7 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: (...args: unknown[]) => mocks.toastSuccess(...args) } }));
 vi.mock("./assistant-panel-context", () => ({ useAssistantPanelActions: () => ({ open: mocks.openAssistant }) }));
-vi.mock("./lazy-app-surfaces", () => ({ loadIssueSidePanel: mocks.preload, preloadSurface: (load: () => void) => load() }));
+vi.mock("./lazy-app-surfaces", () => ({ loadIssueSidePanel: mocks.preload }));
 
 type Screen = ReturnType<typeof useBoardScreen>;
 const view = { id: "view-1", name: "Mine" } as View;
@@ -43,6 +43,7 @@ beforeEach(() => {
   vi.stubGlobal("requestIdleCallback", undefined);
   resetFirstContentForTests();
   vi.clearAllMocks();
+  mocks.preload.mockResolvedValue({});
   root = createRoot(document.createElement("div"));
 });
 afterEach(async () => {
@@ -62,6 +63,15 @@ describe("useBoardScreen", () => {
     expect(screen.panel.mounted).toBe(true);
     expect(screen.panel.openIssueRef).toBeNull();
     expect(screen.panel.onPointerEnter).toBeUndefined();
+  });
+
+  it("leaves the panel to the first opening when its code failed to load ahead", async () => {
+    mocks.preload.mockRejectedValue(new Error("offline"));
+    await mount();
+    await act(() => { markFirstContent(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(mocks.preload).toHaveBeenCalled();
+    expect(screen.panel.mounted).toBe(false);
   });
 
   it("mounts the panel on the first opened issue and keeps it mounted after closing", async () => {

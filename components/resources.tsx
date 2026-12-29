@@ -29,7 +29,6 @@ import {
   attachmentPreviewKind,
 } from "@/lib/attachment-preview";
 import { previewNavigation } from "@/lib/preview-collection";
-import dynamic from "next/dynamic";
 import type { ResourceKind } from "@/lib/types";
 import { normalizeWebUrl } from "@/lib/url-normalize";
 import { useCreatePage, usePagesQuery } from "@/lib/use-pages-query";
@@ -67,10 +66,12 @@ import {
   resourceNameStemLength,
 } from "@/lib/resource-name";
 import { PageIconGlyph } from "@/components/page-icon";
+import { loadFileViewer } from "@/lib/lazy-app-surfaces";
+import { lazySurface } from "@/lib/lazy-surface";
 
 // The reader renders Markdown and highlighted code; it opens from a pill, so
 // boards that list cards do not load it with their first content (MIN-880).
-const FileViewer = dynamic(() => import("@/components/file-viewer").then((m) => m.FileViewer), { ssr: false });
+const FileViewer = lazySurface(loadFileViewer, (m) => m.FileViewer);
 
 /**
  * Saved rows (with id) and just-added composer entries (without) alike, in the
