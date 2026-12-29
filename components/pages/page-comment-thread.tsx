@@ -6,8 +6,8 @@
 // On a desktop it is a POPOVER under the passage it is about, without a title
 // bar or a backdrop: the page stays readable and editable around it, and the
 // passage stays tinted while the thread is open (block-comments.ts). The
-// popover primitive places it and follows the passage as the page scrolls or
-// changes; nothing is measured here beyond the passage's own box.
+// popover primitive places it and follows its block; `PassageAnchor` tells it
+// when the passage moves inside that block.
 //
 // Where the pane leaves room beside the text, the same threads are cards in
 // the right margin instead (components/pages/page-comment-margin.tsx), built
@@ -30,6 +30,7 @@ import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { keepOverlayOpenForPopper } from "@/lib/overlay-dismiss";
+import { scrollPane } from "@/lib/scroll-pane";
 import { FeatureTutorial } from "@/components/tutorials/feature-tutorial";
 import {
   CommentBlock,
@@ -320,6 +321,64 @@ export function useCloseWhenEmptied(target: BlockCommentTarget, count: number, o
   }, [count, target.startNew, target.quote, onClose]);
 }
 
+/**
+ * The popover's reference: the passage, inside its block. The primitive
+ * follows the block on its own (the pane scrolls, the block moves or resizes),
+ * but not a passage pushed along its line by typing or a teammate, nor one
+ * scrolled inside a table. It has no call to ask for a new measure, but it
+ * takes one whenever the pane says it was resized, so the pane is told so.
+ * Reading the passage on every frame instead kept the page drawing for as long
+ * as a thread was open (MIN-1332).
+ */
+export function PassageAnchor({ editor, blockId }: { editor: Editor | null; blockId: string }) {
+  // The element the primitive watches: the editor may draw the block again as
+  // another one, and only a new reference makes it watch that one.
+  const [watched, setWatched] = useState(() => blockElement(editor, blockId));
+  // A block that just left the page keeps its last box until the thread closes.
+  const lastRect = useRef(new DOMRect());
+  const anchor = useMemo(() => ({
+    current: {
+      getBoundingClientRect: () => {
+        const block = blockElement(editor, blockId);
+        if (block) lastRect.current = threadAnchorRect(block);
+        return lastRect.current;
+      },
+      // Where the popover looks for the pane that clips the passage.
+      contextElement: watched ?? undefined,
+    },
+  }), [editor, blockId, watched]);
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const root = editor.view.dom;
+    const pane = scrollPane(root);
+    const target = pane === document.body ? window : pane;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const block = blockElement(editor, blockId);
+      if (!block) return;
+      setWatched(block);
+      target.dispatchEvent(new Event("resize"));
+    };
+    // Before the next frame is drawn: the thread never trails a keystroke.
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    editor.on("transaction", schedule);
+    // Captured: a table scrolls inside its block, and `scroll` does not bubble.
+    root.addEventListener("scroll", schedule, { capture: true, passive: true });
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      editor.off("transaction", schedule);
+      root.removeEventListener("scroll", schedule, { capture: true });
+    };
+  }, [editor, blockId]);
+
+  return <PopoverAnchor virtualRef={anchor} />;
+}
+
 export function PageCommentThread({
   editor,
   target,
@@ -341,26 +400,6 @@ export function PageCommentThread({
 
   useCloseWhenEmptied(target, threads.length, onClose);
   const fresh = startsNewThread(target, threads);
-
-  // The popover's reference: measured by the primitive on every frame it is
-  // open, so it follows the passage without a listener of ours. A block that
-  // just left the page keeps its last box until the thread closes.
-  const lastRect = useRef(new DOMRect());
-  const latest = useRef({ editor, blockId: target.blockId });
-  useEffect(() => {
-    latest.current = { editor, blockId: target.blockId };
-  });
-  const anchor = useRef({
-    getBoundingClientRect: () => {
-      const block = blockElement(latest.current.editor, latest.current.blockId);
-      if (block) lastRect.current = threadAnchorRect(block);
-      return lastRect.current;
-    },
-    // Where the popover looks for the pane that clips the passage.
-    get contextElement() {
-      return blockElement(latest.current.editor, latest.current.blockId) ?? undefined;
-    },
-  });
 
   const threadList = (compact: boolean) => (
     <BlockThreads
@@ -415,15 +454,12 @@ export function PageCommentThread({
 
   return (
     <Popover open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <PopoverAnchor virtualRef={anchor} />
+      <PassageAnchor editor={editor} blockId={target.blockId} />
       <PopoverContent
         ref={surface}
         side="bottom"
         align="start"
         sideOffset={THREAD_GAP}
-        // The page scrolls in a pane of its own and changes under the thread
-        // (typing, a teammate): the passage is read again on every frame.
-        updatePositionStrategy="always"
         hideWhenDetached
         aria-label={t("comments")}
         data-page-comment-thread=""
