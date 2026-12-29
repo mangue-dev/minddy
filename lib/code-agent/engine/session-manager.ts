@@ -25,7 +25,7 @@ import {
 import { mcpUnavailable, type CodeMcpServer } from "@/lib/code-agent/mcp-server";
 import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
 import { turnDiffEntries, workingPath, type CodeDiffEntry } from "@/lib/code-agent/turn-diff";
-import { CodeWorktreeTraces } from "@/lib/code-agent/worked-branches";
+import { CodeWorktreeTraces, type CodeTurnClaims } from "@/lib/code-agent/worked-branches";
 import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun, CodeTurnOptions } from "./adapter";
 import type { CodeGitHead, CodeTreeDiffFile } from "./git-state";
 
@@ -119,8 +119,8 @@ export interface CodeSessionManagerDeps {
     /** Its branch, commit and whether that commit is pushed (git-state.ts). */
     head(cwd: string): Promise<CodeGitHead>;
     uncommitted(cwd: string): Promise<GitFileStat[]>;
-    /** The branches written to since then, in the folder and in the other worktrees `owns` accepts (git-state.ts). */
-    worked?(cwd: string, since: Date, owns: (worktree: string) => boolean): Promise<string[]>;
+    /** The branches written to since then that `claims` accepts (git-state.ts). */
+    worked?(cwd: string, since: Date, claims: CodeTurnClaims): Promise<string[]>;
     /** The working folder as a git tree, or null (git-state.ts). */
     snapshot?(cwd: string): Promise<string | null>;
     /** The files between two trees, with their patches; `keep` picks the turn's own. */
@@ -177,8 +177,10 @@ interface LiveSession {
   commands: Set<string>;
   /** The page read, or being read, of each local server among them, by the same call. */
   serverPages: Map<string, { url: string; abort: AbortController }>;
-  /** What the turn's tools named, to recognize the worktrees the agent made. */
+  /** What the turn's tools named, to recognize the worktrees and branches the agent worked in. */
   traces: CodeWorktreeTraces;
+  /** The same of the other conversations' turns that ran during this one, in any folder. */
+  alongside: Set<CodeWorktreeTraces>;
   /** Where the repository folder was when the running turn started. */
   turnHead: Promise<CodeGitHead | null> | null;
   /** The CLI reported a file change during the current turn. */
@@ -363,7 +365,7 @@ export class CodeSessionManager {
     const session: LiveSession = {
       cli: input.cli, cwd, input, nativeSessionId: resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
       requests: new Map(), pickedMode: null, turnId: null, closing: false, branch: null, inRepository, ownFolder,
-      worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), background: new Set(), commands: new Set(), serverPages: new Map(), traces: new CodeWorktreeTraces(), turnHead: null, reportedFiles: false, files: new Map(),
+      worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), background: new Set(), commands: new Set(), serverPages: new Map(), traces: new CodeWorktreeTraces(), alongside: new Set(), turnHead: null, reportedFiles: false, files: new Map(),
       filesDir: null, reads: new Map(), knownImages: new Set(), writing: new Map(), opening: copies, notesSent: 0, turnOptions: null, minddy: false, queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
       resumable: resumeId !== null, activeAt: Date.now(), idleTimer: null, retired: null, waking: false,
@@ -944,7 +946,10 @@ export class CodeSessionManager {
     }
     if (event.type === "turn_started" && !event.parent) {
       session.reportedFiles = false;
-      if (!session.carriedSince) session.traces = session.traces.next();
+      if (!session.carriedSince) {
+        session.traces = session.traces.next();
+        session.alongside = new Set();
+      }
       session.turnSince = session.carriedSince ?? this.deps.now?.() ?? new Date();
       session.carriedSince = null;
       session.turnId = event.turnId;
@@ -982,11 +987,15 @@ export class CodeSessionManager {
     session.shared = false;
     const folder = canonical(session.cwd);
     for (const other of this.sessions.values()) {
-      if (other === session || canonical(other.cwd) !== folder) continue;
+      if (other === session) continue;
+      const together = canonical(other.cwd) === folder;
       // From now on, its commits since its last turn could be this one's.
-      other.carriedSince = null;
+      if (together) other.carriedSince = null;
       // Sub-agents left behind by a finished turn still write there.
       if (other.turnId === null && other.subagents.size === 0) continue;
+      other.alongside.add(session.traces);
+      session.alongside.add(other.traces);
+      if (!together) continue;
       other.shared = true;
       session.shared = true;
     }
@@ -1028,23 +1037,30 @@ export class CodeSessionManager {
    * itself. In the repository folder, the branch is reported when the turn
    * switched to it, committed on it or pushed it; a turn that went back to
    * where it started leaves the conversation on the last branch it wrote to.
+   *
+   * When another conversation worked in the folder meanwhile, nothing there
+   * tells whose commits are whose. The worktrees and branches this turn made,
+   * or was the only one to name, are still its own (MIN-1402).
    */
   private async readGitState(sessionId: string, session: LiveSession): Promise<void> {
     const git = this.gitIn(session.cwd, session.ownFolder);
     if (!git) return;
     const reported = session.reportedFiles;
-    const { turnHead, turnSince, traces, shared } = session;
+    const { turnHead, turnSince, traces, alongside, shared } = session;
     session.turnHead = null;
     session.turnSince = null;
     if (session.subagents.size > 0 && !shared) session.carriedSince = turnSince;
-    // Another conversation worked in the folder meanwhile: nothing tells whose commits are whose.
+    const claims: CodeTurnClaims = {
+      folder: !shared,
+      worktree: (worktree) => canonical(worktree) === canonical(session.cwd) ? !shared
+        : this.ownsWorktree(session, traces, alongside, worktree),
+      branch: (branch) => traces.claimsBranch(branch, alongside),
+    };
     const [before, head, files, worked] = await Promise.all([
       turnHead,
       git.head(session.cwd).catch(() => null),
       git.uncommitted(session.cwd).catch(() => null),
-      turnSince && !shared && git.worked
-        ? git.worked(session.cwd, turnSince, (worktree) => this.ownsWorktree(session, traces, worktree)).catch((): string[] => [])
-        : [] as string[],
+      turnSince && git.worked ? git.worked(session.cwd, turnSince, claims).catch((): string[] => []) : [] as string[],
     ]);
     if (this.sessions.get(sessionId) !== session) return;
     if (files) {
@@ -1054,9 +1070,9 @@ export class CodeSessionManager {
         for (const change of changes) this.emit(sessionId, session, { type: "file_changed", ...change });
       }
     }
-    // Then the branch of the folder may be that conversation's too, unless this turn's commands named it (MIN-1363).
+    // In a shared folder, its branch may be the other conversation's too (MIN-1363).
     const current = head?.branch && (!session.inRepository
-      || (workedOn(before, head) && (!shared || traces.names(head.branch)))) ? head.branch : null;
+      || (workedOn(before, head) && (!shared || claims.branch(head.branch)))) ? head.branch : null;
     // In a worktree, the branch is the folder's; in the repository, the one of the work.
     const branch = current && (!session.inRepository || worked.length === 0 || worked.includes(current)) ? current
       : worked[0] ?? null;
@@ -1069,10 +1085,10 @@ export class CodeSessionManager {
   }
 
   /** Whether the agent of a session worked in another worktree of the repository, where no other conversation runs. */
-  private ownsWorktree(session: LiveSession, traces: CodeWorktreeTraces, worktree: string): boolean {
+  private ownsWorktree(session: LiveSession, traces: CodeWorktreeTraces, alongside: ReadonlySet<CodeWorktreeTraces>,
+    worktree: string): boolean {
     const folder = canonical(worktree);
-    if (folder === canonical(session.cwd)) return true;
-    return traces.holds(worktree) &&
+    return traces.claimsWorktree(worktree, alongside) &&
       ![...this.sessions.values()].some((other) => other !== session && canonical(other.cwd) === folder);
   }
 

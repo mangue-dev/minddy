@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { workedBranches } from "./engine/git-state";
-import { branchesOfReflog, CodeWorktreeTraces } from "./worked-branches";
+import { branchesOfReflog, CodeWorktreeTraces, type CodeTurnClaims } from "./worked-branches";
 
 const run = promisify(execFile);
 
@@ -65,6 +65,29 @@ describe("CodeWorktreeTraces", () => {
     expect(traces.holds("/repo/.minddy/worktrees/min-7")).toBe(false);
     expect(traces.holds("/repo/.minddy/worktrees/min-42/.claude/worktrees/fix")).toBe(true);
   });
+
+  it("gives a branch or a worktree two turns name at once to the one that made it, else to neither (MIN-1402)", () => {
+    const maker = new CodeWorktreeTraces();
+    const reader = new CodeWorktreeTraces();
+    maker.add("git worktree add -b fix-login /tmp/fix origin/main", "git log docs");
+    reader.add("git -C /tmp/fix log fix-login", "git diff docs", "git push origin alone", "git -C notes status");
+    const claims = (own: CodeWorktreeTraces, other: CodeWorktreeTraces) => ({
+      branches: ["fix-login", "docs", "alone", "unnamed"].filter((branch) => own.claimsBranch(branch, [other])),
+      worktree: own.claimsWorktree("/tmp/fix", [other]),
+    });
+    expect(claims(maker, reader)).toEqual({ branches: ["fix-login"], worktree: true });
+    expect(claims(reader, maker)).toEqual({ branches: ["alone"], worktree: false });
+    // Made once, its own in the turns that follow; only named, no longer.
+    const next = maker.next();
+    expect(claims(next, reader)).toEqual({ branches: ["fix-login"], worktree: true });
+    // Alone, a turn may work where another conversation did.
+    expect(reader.claimsBranch("fix-login", [])).toBe(true);
+    expect(reader.claimsWorktree("/tmp/fix", [])).toBe(true);
+    // A folder given to `-C` is no new branch.
+    const mentions = new CodeWorktreeTraces();
+    mentions.add("ls notes");
+    expect(reader.claimsBranch("notes", [mentions])).toBe(false);
+  });
 });
 
 describe("workedBranches", () => {
@@ -78,6 +101,10 @@ describe("workedBranches", () => {
     await new Promise((resolve) => setTimeout(resolve, 1_000 - (Date.now() % 1_000) + 5));
     return new Date();
   };
+
+  /** A turn alone in its folder, which named nothing else. */
+  const claims = (extra: Partial<CodeTurnClaims> = {}): CodeTurnClaims =>
+    ({ folder: true, worktree: () => false, branch: () => false, ...extra });
 
   beforeEach(async () => {
     root = realpathSync(mkdtempSync(path.join(tmpdir(), "minddy-worked-")));
@@ -105,8 +132,8 @@ describe("workedBranches", () => {
     await git(repo, "push", "origin", "earlier");
     await git(repo, "checkout", "trunk");
     await commit(repo);
-    expect((await workedBranches(repo, since, () => false)).toSorted()).toEqual(["earlier", "feature/one"]);
-    expect(await workedBranches(repo, await turn(), () => false)).toEqual([]);
+    expect((await workedBranches(repo, since, claims())).toSorted()).toEqual(["earlier", "feature/one"]);
+    expect(await workedBranches(repo, await turn(), claims())).toEqual([]);
   });
 
   it("reads the other worktrees the caller accepts", async () => {
@@ -117,11 +144,43 @@ describe("workedBranches", () => {
       await git(repo, "worktree", "add", "-b", branch, folder);
       await commit(folder);
     }
-    expect(await workedBranches(repo, since, (folder) => folder === own)).toEqual(["fix"]);
-    expect(await workedBranches(own, since, () => false)).toEqual(["fix"]);
+    expect(await workedBranches(repo, since, claims({ worktree: (folder) => folder === own }))).toEqual(["fix"]);
+    expect(await workedBranches(own, since, claims())).toEqual(["fix"]);
+  });
+
+  it("finds a branch by its name once the worktree it was made in is gone (MIN-1402)", async () => {
+    await git(repo, "branch", "read");
+    const since = await turn();
+    const own = path.join(root, "gone");
+    await git(repo, "worktree", "add", "-b", "feature/gone", own);
+    await commit(own);
+    await git(own, "push", "-u", "origin", "HEAD");
+    await git(repo, "worktree", "remove", own);
+    const named = (...names: string[]) => claims({ folder: false, branch: (name) => names.includes(name) });
+    expect(await workedBranches(repo, since, claims())).toEqual([]);
+    expect(await workedBranches(repo, since, named("feature/gone", "read", "trunk"))).toEqual(["feature/gone"]);
+    // The local branch deleted too, its push still tells.
+    await git(repo, "branch", "-D", "feature/gone");
+    expect(await workedBranches(repo, since, named("feature/gone"))).toEqual(["feature/gone"]);
+    expect(await workedBranches(repo, await turn(), named("feature/gone"))).toEqual([]);
+  });
+
+  it("keeps the agent's own worktree when the folder is shared, and leaves the others' (MIN-1402)", async () => {
+    const since = await turn();
+    const own = path.join(root, "app-fix");
+    const other = path.join(root, "app-other");
+    for (const [folder, branch] of [[own, "fix"], [other, "other"]]) {
+      await git(repo, "worktree", "add", "-b", branch, folder);
+      await commit(folder);
+    }
+    await git(repo, "checkout", "-b", "theirs");
+    await commit(repo);
+    // Named or not, a branch checked out in a worktree that is not the turn's is not either.
+    const shared = claims({ folder: false, worktree: (folder) => folder === own, branch: (name) => name === "other" });
+    expect(await workedBranches(repo, since, shared)).toEqual(["fix"]);
   });
 
   it("answers nothing outside git", async () => {
-    expect(await workedBranches(root, new Date(0), () => true)).toEqual([]);
+    expect(await workedBranches(root, new Date(0), claims({ worktree: () => true, branch: () => true }))).toEqual([]);
   });
 });

@@ -233,8 +233,14 @@ turn, `workedBranches` in
 since the turn started, in the conversation's folder and in the worktrees its
 agent made or named in a command. The default branch and fast-forward updates
 count for nothing. While another conversation runs a turn in the same folder,
-nothing is attributed, since the reflog does not say who committed, and the
-folder's branch is the conversation's only when a command of its turn named it.
+that folder's reflog is left out, since it does not say who committed. The
+worktrees and branches the turn's own commands made, or that no other turn
+running at the time named, still count (MIN-1402, `claimsWorktree` and
+`claimsBranch`); one that two turns name and neither made goes to no one, for a
+wrong link could share a personal conversation. A branch claimed by name is
+read in the repository's own reflogs, so it is found even when the worktree it
+was made in was removed before the turn ended. A branch checked out in another
+conversation's worktree is never claimed.
 The result
 travels as `worked`, an optional field of the `branch` event: an older server
 drops it, and an older app or runner never sends it.
