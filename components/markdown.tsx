@@ -8,6 +8,7 @@ import remarkBreaks from "remark-breaks";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { cn } from "@/lib/utils";
+import { INLINE_CODE_CLASS } from "@/components/inline-code";
 import { ReadOnlyCodeBlock } from "@/components/assistant/shared-code-renderer";
 import { MarkdownImage, MarkdownImageGallery } from "@/components/markdown-image";
 import { MarkdownVideo } from "@/components/markdown-video";
@@ -407,7 +408,7 @@ function ScrollablePre({ children }: { children: ReactNode }) {
       tabIndex={0}
       role="region"
       aria-label={t("codeRegion")}
-      className="my-3 overflow-x-auto rounded-xl bg-muted p-4 focus-visible:outline-2 focus-visible:outline-ring [&_code]:text-[1em]"
+      className="my-3 overflow-x-auto rounded-xl bg-muted p-4 focus-visible:outline-2 focus-visible:outline-ring [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[1em] [&_code]:text-inherit"
     >
       {children}
     </pre>
@@ -515,10 +516,7 @@ function MarkdownRenderer({
             "input",
             "mr-1.5 inline-block size-3.5 translate-y-[0.15em] accent-primary",
           ),
-          code: styled(
-            "code",
-            "rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]",
-          ),
+          code: styled("code", INLINE_CODE_CLASS),
           /* A fenced block uses the same read-only surface as Pages and the
              notebook: language label, lowlight highlighting, wrap and copy
              controls. The hast tree is read (not the rendered

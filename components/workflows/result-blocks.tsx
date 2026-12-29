@@ -6,6 +6,7 @@ import {
 } from "@hugeicons/core-free-icons";
 
 import { AppIcon } from "@/components/icon";
+import { INLINE_CODE_CLASS } from "@/components/inline-code";
 import { Markdown } from "@/components/markdown";
 import type {
   ArgumentSign, FindingLevel, FindingState, MeasureTrend, ResultBlock, ResultBlockOf,
@@ -26,7 +27,7 @@ export function ResultBlockView({ block }: { block: ResultBlock }) {
 /** A row's words, with the `names` agents quote drawn as code; rows hold no other Markdown. */
 export function ResultWords({ text }: { text: string }) {
   return text.split(/`([^`\n]+)`/).map((part, index) => (index % 2 === 1
-    ? <code key={index} className="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em]">{part}</code>
+    ? <code key={index} className={INLINE_CODE_CLASS}>{part}</code>
     : part));
 }
 

@@ -289,7 +289,7 @@ export function PrTimelineReview({
               <Markdown
                 allowRawHtml
                 linkVariant="plain"
-                className="text-foreground [&_code]:bg-primary/10 [&_code]:text-primary [&_pre_code]:text-inherit"
+                className="text-foreground"
               >
                 {event.body}
               </Markdown>

@@ -516,7 +516,7 @@ export function ThreadComment({
           <Markdown
             allowRawHtml
             linkVariant="plain"
-            className="text-foreground [&_code]:bg-primary/10 [&_code]:text-primary [&_pre_code]:text-inherit"
+            className="text-foreground"
           >
             {body}
           </Markdown>
@@ -572,7 +572,7 @@ export function ThreadComment({
                         <Markdown
                           allowRawHtml
                           linkVariant="plain"
-                          className="content-selectable text-sm text-foreground [&_code]:bg-primary/10 [&_code]:text-primary"
+                          className="content-selectable text-sm text-foreground"
                         >
                           {edit.body}
                         </Markdown>

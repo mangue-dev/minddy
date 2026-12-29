@@ -3,6 +3,7 @@
 import { createElement, type ComponentProps, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { INLINE_CODE_CLASS } from "@/components/inline-code";
 import {
   CodeBlockLanguageLabel,
   CodeBlockSurface,
@@ -109,7 +110,7 @@ export function PageCodeRenderer({
 
   return (
     <code
-      className={cn("rounded bg-muted px-1.5 py-0.5 font-mono text-sm", className)}
+      className={cn(INLINE_CODE_CLASS, className)}
       {...props}
     >
       {children}
