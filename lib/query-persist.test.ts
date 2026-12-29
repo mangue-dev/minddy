@@ -1,5 +1,7 @@
 import { appTabsQueryKey } from "./use-app-tabs-query";
 import { authSessionsQueryKey } from "./use-auth-sessions-query";
+import { deletionPreviewQueryOptions } from "./deletion-preview";
+import { inviteLinkWarmupOptions } from "./use-invite-link-query";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { isPersistableKey, wasRestoredBeforeMount } from "./query-provider";
@@ -9,7 +11,7 @@ import { pullRequestQueryOptions } from "./pull-request-query";
 import { mentionPreviewKey } from "./use-mention-preview";
 import { runnerUpdateKey } from "./code-agent/use-runner-update";
 import { codeSessionQueryKey } from "./code-sessions-api";
-import { issueCodeSessionsQueryKey, runningCodeAgentsQueryKey } from "./query-keys";
+import { inviteLinkKey, issueCodeSessionsQueryKey, runningCodeAgentsQueryKey } from "./query-keys";
 
 // The persistence filter decides what goes to disk (MIN-89). A false positive
 // either saturates localStorage with the palette index or restores a stale
@@ -21,6 +23,11 @@ describe("isPersistableKey", () => {
   });
   it("keeps unbounded application tabs out of the shared disk snapshot", () => {
     expect(isPersistableKey(appTabsQueryKey("owner"))).toBe(false);
+  });
+  it("keeps invite tokens and deletion counts in memory, warmed on every settings visit (MIN-1414)", () => {
+    expect(isPersistableKey(inviteLinkKey("p1"))).toBe(false);
+    expect(isPersistableKey(inviteLinkWarmupOptions("p1").queryKey)).toBe(false);
+    expect(isPersistableKey(deletionPreviewQueryOptions.queryKey)).toBe(false);
   });
   it("persists content caches", () => {
     expect(isPersistableKey(["projects"])).toBe(true);

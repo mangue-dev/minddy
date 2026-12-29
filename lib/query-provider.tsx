@@ -121,6 +121,9 @@ const NON_PERSISTED_KEY_PREFIXES: string[][] = [
   ["numo-watches"],
   ["admin"], // Operator-only payloads (accounts, costs, config, instance variables): memory only.
   ["auth-sessions"], // lib/use-auth-sessions-query.ts: device list of live sign-ins, always re-read
+  ["invite-link"], // lib/use-invite-link-query.ts: a token that admits people to the project, always re-read
+  ["invite-link-peek"],
+  ["deletion-preview"], // lib/deletion-preview.ts: counts read before deleting the account, never from an old session
   ["version"], // lib/use-new-version.ts
   ["page"], // ["page", pageId] — the BODY, not the list ["pages", projectId]
   ["rich-document"], // lib/use-rich-document.ts: editor documents, like page bodies

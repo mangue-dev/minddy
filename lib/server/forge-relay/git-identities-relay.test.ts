@@ -31,9 +31,6 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/server/git/user-identities", () => ({
   listUserIdentities: async () => [],
 }));
-vi.mock("@/lib/server/git/account-refresh", () => ({
-  refreshForgeAccountNames: async () => {},
-}));
 vi.mock("@/lib/server/git/link-state", () => ({
   signGitLinkState: vi.fn(() => "local-state"),
   ACCOUNT_CONNECT_PROJECT: "__account__",

@@ -84,6 +84,11 @@ export async function fetchRecurrencesApi(
   );
 }
 
+export const recurrencesQueryOptions = (projectId: string) => ({
+  queryKey: ["project-recurrences", projectId] as const,
+  queryFn: () => fetchRecurrencesApi(projectId),
+});
+
 /** One issue, in full. Used where only a light row is at hand — the command
  palette's cross-project index (MIN-91) carries no description or plan, which
  “copy prompt” needs, so it fetches the ticket on demand. */

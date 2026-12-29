@@ -32,7 +32,7 @@ import {
   type AiInstructions,
   type AiInstructionUseCase,
 } from "@/lib/ai-instructions";
-import { aiInstructionsKey, fetchProjectAiInstructionsApi } from "@/lib/ai-instructions-api";
+import { aiInstructionsKey, aiInstructionsQueryOptions } from "@/lib/ai-instructions-api";
 import { FEEDBACK_LANGUAGES, languageLabel } from "@/lib/feedback/languages";
 import { useProjects } from "@/lib/projects-context";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
@@ -79,10 +79,7 @@ export function AiInstructionsSection({ project, isOwner }: { project: Project; 
   const { updateProject } = useProjects();
   const queryClient = useQueryClient();
   const queryKey = aiInstructionsKey(project.id);
-  const { data, isError } = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => fetchProjectAiInstructionsApi(project.id, signal),
-  });
+  const { data, isError } = useQuery(aiInstructionsQueryOptions(project.id));
 
   const savedLanguage = normalizeAiLanguage(project.ai_language) ?? FOLLOW_TEXT;
   const [language, setLanguage] = useState<string>(savedLanguage);

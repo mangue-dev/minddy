@@ -2,16 +2,16 @@
 
 import { expandProjectSegment, expandRef } from "@/lib/ref-registry";
 import { projectSegmentFromPath } from "@/lib/project-id-from-path";
-import { Activity, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Activity, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { appTabSurfaceLoaders, preparedBoardSurface, preparedCollectionSurface } from "@/lib/app-tab-surfaces";
+import { appTabSurfaceLoaders, preparedBoardSurface, preparedCollectionSurface, preparedSettingsSurface } from "@/lib/app-tab-surfaces";
 import { usePathname, useSearchParams } from "next/navigation";
 import { AppTabNavigationScope, useAppTabs, useOptionalAppTabNavigation, useOptionalAppTabs } from "@/lib/app-tabs-context";
 import { AppTabRouteProvider } from "@/lib/app-tab-route-context";
 import { nextReadActivationSequence } from "@/lib/read-activation-sequence";
 import { appTabDestinationKey } from "@/lib/app-tab-location";
-import { isRetainedDestination, RETAINED_APP_VIEW_LIMIT, retainAppView, retainedAppViewBudget, retainedAppViewKind, type RetainedAppView } from "@/lib/retained-app-views";
+import { hostedSettingsKind, isRetainedDestination, RETAINED_APP_VIEW_LIMIT, retainAppView, retainedAppViewBudget, retainedAppViewKind, type HostedSettingsKind, type RetainedAppView } from "@/lib/retained-app-views";
 import { RetainedBoardTitle } from "./retained-board-title";
 import { BoardLoadingSkeleton } from "./board-loading-skeleton";
 import { useRetainedBoardScroll } from "@/lib/use-retained-board-scroll";
@@ -27,6 +27,7 @@ import { retainPageDocuments, retainedPageDocumentCost } from "@/lib/retained-pa
 import { isDraftPage } from "@/lib/pages-draft";
 import { usePendingNavigation } from "@/lib/pending-navigation";
 import { RouteLoadingSkeleton } from "./route-loading-skeleton";
+import { SettingsPageSkeleton } from "./route-skeletons";
 import { holdReadsInFlight } from "@/lib/hold-reads-in-flight";
 import { GLOBAL_BOARD_KEY, issuesKey } from "@/lib/query-keys";
 
@@ -41,6 +42,8 @@ const Triage = dynamic(appTabSurfaceLoaders.triage);
 const Home = dynamic(appTabSurfaceLoaders.home);
 const Routines = dynamic(appTabSurfaceLoaders.routines);
 const Objectives = dynamic(appTabSurfaceLoaders.objectives);
+const AccountSettings = dynamic(() => appTabSurfaceLoaders.settings().then((module) => module.default as ComponentType), { loading: () => <SettingsPageSkeleton /> });
+const ProjectSettings = dynamic(() => appTabSurfaceLoaders.projectSettings().then((module) => module.default as ComponentType), { loading: () => <SettingsPageSkeleton /> });
 
 function BoardReadFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const t = useTranslations("Board");
@@ -130,6 +133,23 @@ const RetainedHome = memo(function RetainedHome({ tabId, active }: { tabId: stri
   </Activity>;
 });
 
+/**
+ * A settings screen, account or project (MIN-1414). Its route brings nothing
+ * the browser lacks, yet waiting for it held the screen for as long as the
+ * server took. The host draws it as soon as the navigation starts, and drops
+ * it on leaving: a typed key or a revealed secret must not outlive the visit.
+ */
+const HostedSettings = memo(function HostedSettings({ kind, pathname, search }: { kind: HostedSettingsKind; pathname: string; search: string }) {
+  const [Surface] = useState(() => memo(preparedSettingsSurface(kind) ?? (kind === "settings" ? AccountSettings : ProjectSettings)));
+  const view = useMemo(() => ({ kind, route: { pathname, search, projectSegment: projectSegmentFromPath(pathname) } }), [kind, pathname, search]);
+  return <div className="h-full min-h-0" data-settings-view={pathname}>
+    <RetainedBoardTitle view={view} />
+    <ViewCrashBoundary pathname={pathname}>
+      <AppTabRouteProvider route={view.route}><Surface /></AppTabRouteProvider>
+    </ViewCrashBoundary>
+  </div>;
+});
+
 interface ViewHostRoute { pathname: string; search: string }
 
 /** Next commits `history.pushState` in a later, interruptible transition. Until
@@ -184,7 +204,9 @@ export function AppTabViewHost({ children }: { children: ReactNode }) {
   const pending = usePendingNavigation();
   const ahead = pending && pending.pathname !== pathname ? pending : null;
   const aheadRetained = !!ahead && !!tabs && tabs.session.isRetainedDestination(tabs.activeId, ahead.href);
-  const home = (ahead?.pathname ?? pathname) === "/home";
+  const shown = ahead ?? route;
+  const home = shown.pathname === "/home";
+  const settings = hostedSettingsKind(shown.pathname);
   // One small Home working surface, shared across responsive layouts. Another
   // Home tab starts its own draft; resizing does not reconstruct the composer.
   const [homeState, setHomeState] = useState({ seen: home, id: home ? tabs?.activeId ?? null : null, generation: 0 });
@@ -205,7 +227,9 @@ export function AppTabViewHost({ children }: { children: ReactNode }) {
     </div>}
     {tabs ? <DesktopTabViews homeWeight={current.seen ? 1 : 0} route={route}
       ahead={ahead ? { pathname: ahead.pathname, retained: aheadRetained } : null} /> : null}
-    {ahead ? !home && !aheadRetained && <RouteLoadingSkeleton pathname={ahead.pathname} />
+    {/* Keyed by path: another project's settings start from their own state. */}
+    {settings ? <HostedSettings key={shown.pathname} kind={settings} pathname={shown.pathname} search={shown.search} />
+      : ahead ? !home && !aheadRetained && <RouteLoadingSkeleton pathname={ahead.pathname} />
       : !retained && !home && <ViewCrashBoundary pathname={pathname}>{children}</ViewCrashBoundary>}
   </>;
 }

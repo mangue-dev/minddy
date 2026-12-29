@@ -110,6 +110,10 @@ describe("tab destination prefetch", () => {
     expect(client.getQueryState(["mfa-status"])).toBeDefined();
   });
 
+  it.each(["/settings?tab=security", "/projects/p/settings"])("opens %s locally once its code is loaded, whatever the cache holds", (href) => {
+    expect(isPreparedAppTabDestination(client, href)).toBe(true);
+  });
+
   it("warms the routines list once per destination", async () => {
     prefetchAppTabDestination(client, "/projects/p/routines", new Set());
     await vi.waitFor(() => expect(requested()).toEqual(["/api/routines"]));

@@ -26,7 +26,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { displayName } from "@/lib/display-name";
 import { parseDueDate } from "@/lib/due-date";
 import { issueIdentifier } from "@/lib/issue-constants";
-import { fetchRecurrencesApi, updateIssueApi } from "@/lib/issues-api";
+import { recurrencesQueryOptions, updateIssueApi } from "@/lib/issues-api";
 import { RECURRENCE_CADENCES, type RecurrenceCadence } from "@/lib/recurrence";
 import { recurrenceLabel } from "@/lib/recurrence-label";
 import { useMembersQuery } from "@/lib/use-members-query";
@@ -84,11 +84,9 @@ export function ProjectRecurrencesSection({
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
-  const queryKey = ["project-recurrences", projectId] as const;
-  const { data, isError, refetch } = useQuery({
-    queryKey,
-    queryFn: () => fetchRecurrencesApi(projectId),
-  });
+  const recurrences = recurrencesQueryOptions(projectId);
+  const { queryKey } = recurrences;
+  const { data, isError, refetch } = useQuery(recurrences);
   const rows: RecurringIssue[] | null = data ?? (isError ? [] : null);
   const setRows = (update: (rows: RecurringIssue[]) => RecurringIssue[]) =>
     queryClient.setQueryData<RecurringIssue[]>(queryKey, (previous) => (previous ? update(previous) : previous));

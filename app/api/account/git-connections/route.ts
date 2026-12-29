@@ -98,10 +98,9 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // The stored login is a snapshot of the account connection: we reset it
-  // before reading it, otherwise a rename at the forge is displayed for life (MIN-154).
-  // Not in the `candidates` branch: it lists deposits, not accounts.
-  await refreshForgeAccountNames(auth.user.id);
+  // The stored login is a snapshot of the account connection. The screen asks
+  // for its refresh separately (`refresh_names` below, MIN-154): waiting for
+  // the forge here held the whole list back (MIN-1414).
   const connections = await listUserConnections(auth.user.id);
   if (!connections) {
     return NextResponse.json({ error: t("databaseError") }, { status: 500 });
@@ -130,6 +129,9 @@ const ORIGINS = new Set(["wizard", "settings"]);
  * user's demo connection (MIN-1094), created without leaving the app. 404
  * wherever the demo forge is disabled.
  *
+ * { action:'refresh_names' } → { changed }: reads the account names from the
+ * forges again (MIN-154); `changed` tells the screen to read its lists again.
+ *
  * Connection at the ACCOUNT level: the `state` carries the sentinel project
  * `__account__`, and its `origin` the return destination.
  * - `wizard` → `/home?setup=git`: the creation wizard reopens there from
@@ -150,6 +152,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t("invalidJson") }, { status: 400 });
   }
   const action = (body as { action?: unknown })?.action;
+  if (action === "refresh_names") {
+    return NextResponse.json({ changed: await refreshForgeAccountNames(auth.user.id) });
+  }
   if (action !== "start" && action !== "start_demo") {
     return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
   }

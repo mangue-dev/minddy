@@ -81,6 +81,7 @@ import { usePrefetchPages } from "@/lib/use-pages-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useOptionalAppTabSession } from "@/lib/app-tab-session-context";
 import { isPreparedAppTabDestination } from "@/lib/prefetch-tab-destination";
+import { prepareAppTabSurface } from "@/lib/app-tab-surfaces";
 import {
   SidebarPanelSwap,
   SidebarStaticPanel,
@@ -839,6 +840,11 @@ function AccountButton({
   const meta = user?.user_metadata as AuthNameMeta | undefined;
   const name = mobile ? mobileIdentity.name : authDisplayName(meta, user?.email ?? null, t("accountFallback"));
   const seed = useMyAvatarSource();
+
+  // Its settings row opens at once when the screen's code is already here.
+  useEffect(() => {
+    if (menuOpen) void prepareAppTabSurface("/settings")?.catch(() => {});
+  }, [menuOpen]);
 
   useEffect(() => {
     onMenuOpenChange?.(menuOpen || confirmationPending || confirmationOpen);

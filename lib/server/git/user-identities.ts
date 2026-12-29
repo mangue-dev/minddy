@@ -177,7 +177,7 @@ export async function updateIdentityAccount(
     accountLogin: string | null;
     accountAvatarUrl: string | null;
   },
-): Promise<void> {
+): Promise<boolean> {
   const supabase = getServiceClient();
   const { data } = await supabase
     .from("git_user_identities")
@@ -190,13 +190,13 @@ export async function updateIdentityAccount(
     account_login: string | null;
     account_avatar_url: string | null;
   } | null;
-  if (!row) return;
+  if (!row) return false;
   if (
     row.provider_account_id === account.providerAccountId &&
     row.account_login === account.accountLogin &&
     row.account_avatar_url === account.accountAvatarUrl
   ) {
-    return;
+    return false;
   }
   await supabase
     .from("git_user_identities")
@@ -208,6 +208,7 @@ export async function updateIdentityAccount(
     })
     .eq("user_id", userId)
     .eq("provider", provider);
+  return true;
 }
 
 /**

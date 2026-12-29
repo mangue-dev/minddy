@@ -117,14 +117,37 @@ async function guard(projectId: string, actorId: string): Promise<
 
 const LINK_COLUMNS = "project_id, token, role, can_comment";
 
+/**
+ * The project's link when it exists, null otherwise: for reads nobody asked
+ * for yet, which must not create one. The owner and members only.
+ */
+export async function peekInviteLink(projectId: string, actorId: string): Promise<
+  { ok: true; link: InviteLink | null } | Extract<LinkResult, { ok: false }>
+> {
+  // Read beside the access check, decoded only once access is granted.
+  const [allowed, { data, error }] = await Promise.all([
+    guard(projectId, actorId),
+    getServiceClient().from("project_invite_links").select(LINK_COLUMNS)
+      .eq("project_id", projectId).maybeSingle(),
+  ]);
+  if (!allowed.ok) return allowed;
+  if (error) {
+    console.error("[invite-link] read failed:", error.message);
+    return { ok: false, status: 500, errorKey: "databaseError" };
+  }
+  return { ok: true, link: data ? await toLink(data as LinkRow, actorId) : null };
+}
+
 /** The project's link, created on this first read. The owner and members only. */
 export async function getInviteLink(projectId: string, actorId: string): Promise<LinkResult> {
-  const allowed = await guard(projectId, actorId);
-  if (!allowed.ok) return allowed;
   const service = getServiceClient();
-  const read = () => service.from("project_invite_links").select(LINK_COLUMNS)
+  const read = async () => service.from("project_invite_links").select(LINK_COLUMNS)
     .eq("project_id", projectId).maybeSingle();
-  let { data, error } = await read();
+  // The stored row is read beside the access check; it is decoded, or created,
+  // only once access is granted.
+  const [allowed, stored] = await Promise.all([guard(projectId, actorId), read()]);
+  if (!allowed.ok) return allowed;
+  let { data, error } = stored;
   if (!error && !data) {
     const token = newToken();
     // Two first reads at once: the primary key keeps one row, and both read it.

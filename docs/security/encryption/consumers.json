@@ -7864,35 +7864,35 @@
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 210,
+    "line": 211,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "rpc",
     "resource": "upsert_github_connection_atomic",
-    "line": 260,
+    "line": 261,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 300,
+    "line": 301,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "rpc",
     "resource": "upsert_gitlab_connection_protected_atomic",
-    "line": 310,
+    "line": 311,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 344,
+    "line": 345,
     "storage": false
   },
   {
@@ -8284,21 +8284,21 @@
     "file": "lib/server/git/user-identities.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 222,
+    "line": 223,
     "storage": false
   },
   {
     "file": "lib/server/git/user-identities.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 248,
+    "line": 249,
     "storage": false
   },
   {
     "file": "lib/server/git/user-identities.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 417,
+    "line": 418,
     "storage": false
   },
   {
@@ -8718,21 +8718,21 @@
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 125,
+    "line": 130,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 131,
+    "line": 144,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 162,
+    "line": 154,
     "storage": false
   },
   {
@@ -8746,14 +8746,21 @@
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 217,
+    "line": 208,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invite-link.ts",
+    "operation": "from",
+    "resource": "project_invite_links",
+    "line": 240,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "rpc",
     "resource": "join_project_by_invite_link",
-    "line": 262,
+    "line": 285,
     "storage": false
   },
   {

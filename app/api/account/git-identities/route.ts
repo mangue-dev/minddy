@@ -30,7 +30,6 @@ import {
   signGitLinkState,
 } from "@/lib/server/git/link-state";
 import { listUserIdentities } from "@/lib/server/git/user-identities";
-import { refreshForgeAccountNames } from "@/lib/server/git/account-refresh";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
 
 /**
@@ -63,9 +62,8 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
-  // The stored login is a snapshot of the account connection: we reset it
-  // before reading it, otherwise a rename at the forge is displayed for life (MIN-154).
-  await refreshForgeAccountNames(auth.user.id);
+  // Read as stored: the screen refreshes the names separately, through
+  // `refresh_names` on `/api/account/git-connections` (MIN-154, MIN-1414).
   const identities = await listUserIdentities(auth.user.id);
   if (!identities) {
     return NextResponse.json({ error: t("databaseError") }, { status: 500 });

@@ -5,14 +5,16 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useReducedMotion } from "framer-motion";
+import { useQueryClient, type FetchQueryOptions } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { trackEvent } from "@/lib/analytics";
@@ -32,7 +34,9 @@ import {
   type SettingsSection,
   type SettingsSectionId,
 } from "@/lib/settings-sections";
+import { beginPendingNavigation } from "@/lib/pending-navigation";
 import { takeSettingsSectionFocus } from "@/lib/settings-section-focus";
+import { warmQueries } from "@/lib/warm-queries";
 
 export type SettingsTab = {
   value: string;
@@ -53,6 +57,9 @@ type SettingsShellProps = {
   tabs: SettingsTab[];
   /** Former `?tab=` values mapped to the tab that now holds their cards. */
   tabAliases?: Readonly<Record<string, string>>;
+  /** What a tab reads to show its cards: run behind the open tab, and at once
+      when the tab's row is reached. */
+  tabReads?: (tab: string) => FetchQueryOptions<unknown>[];
   /**
    * “Filter the 18 settings…”. A FUNCTION, not a string: the namespace
    * differs (account / project) so the translation comes from the page, but the
@@ -79,6 +86,8 @@ type SettingsShellProps = {
     page shares (MIN-983). */
 const SETTINGS_MAX_WIDTH = "max-w-content";
 
+/** The head start of the open tab's reads over those of the other tabs. */
+const WARM_DELAY_MS = 150;
 /** The time the ring lasts: that of placing the eye, no more. */
 const FOCUS_HIGHLIGHT_MS = 2000;
 /** Beyond that, the requested section will not arrive (tab without it, rights which do not
@@ -152,13 +161,14 @@ export function SettingsShell({
   defaultTab,
   tabs,
   tabAliases,
+  tabReads,
   audience,
   filterPlaceholder,
   browse,
 }: SettingsShellProps) {
   return (
-    // SettingsTabs reads `?tab=`; useSearchParams needs a Suspense boundary
-    // so the route can still be statically prerendered.
+    // The route boundary may read `useSearchParams`, which needs a Suspense
+    // boundary so the route can still be statically prerendered.
     <Suspense fallback={<div className="min-h-64" />}><AppTabRouteBoundary>
       <SettingsTabs
         browse={browse}
@@ -166,6 +176,7 @@ export function SettingsShell({
         defaultTab={defaultTab}
         tabs={tabs}
         tabAliases={tabAliases}
+        tabReads={tabReads}
         audience={audience}
         filterPlaceholder={filterPlaceholder}
       />
@@ -178,6 +189,7 @@ function SettingsTabs({
   defaultTab,
   tabs,
   tabAliases,
+  tabReads,
   audience,
   filterPlaceholder,
   browse,
@@ -185,10 +197,10 @@ function SettingsTabs({
   const tCommon = useTranslations("Common");
   const router = useRouter();
   const livePathname = usePathname();
-  const liveSearchParams = useSearchParams();
-  const route = useAppTabRoute();
-  const pathname = browse ? route.pathname : livePathname;
-  const searchParams = browse ? route.searchParams : liveSearchParams;
+  // The tab host draws this screen before the router commits its address
+  // (MIN-1414): until then the live location is still the page being left.
+  const { pathname, searchParams } = useAppTabRoute();
+  const committed = livePathname === pathname;
   const reduceMotion = useReducedMotion();
 
   const visibleTabs = useMemo(() => tabs.filter((t) => !t.hidden), [tabs]);
@@ -205,6 +217,19 @@ function SettingsTabs({
   const activeTab = tabParam && validValues.has(tabParam) ? tabParam : fallback;
 
 
+  const replaceRoute = useCallback(
+    (href: string) => {
+      if (!browse && !committed) {
+        // Replacing now would take the history entry of the page being left:
+        // this navigation supersedes the one that has not committed yet.
+        beginPendingNavigation(href);
+        router.push(href, { scroll: false });
+        return;
+      }
+      router.replace(href, { scroll: false });
+    },
+    [browse, committed, router],
+  );
   // A query change on the screen already shown needs no server round trip:
   // Next's patched history keeps `useSearchParams` in sync, so the tab flips
   // immediately. The state must not be Next's own (`window.history.state`):
@@ -216,9 +241,9 @@ function SettingsTabs({
         window.history.replaceState(null, "", href + window.location.hash);
         return;
       }
-      router.replace(href, { scroll: false });
+      replaceRoute(href);
     },
-    [browse, pathname, router],
+    [browse, pathname, replaceRoute],
   );
 
   const setActiveTab = useCallback(
@@ -239,6 +264,24 @@ function SettingsTabs({
     },
     [fallback, pathname, replaceQuery, searchParams],
   );
+
+  // Fresh data is left alone: `prefetchQuery` honors the cache's age.
+  const queryClient = useQueryClient();
+  const warmTab = (value: string) => {
+    for (const read of tabReads?.(value) ?? []) void queryClient.prefetchQuery(read);
+  };
+  // Every other tab is read behind the open one, so that none waits for the
+  // server at the click, touch screens included. The open tab goes first: its
+  // own reads have WARM_DELAY_MS to leave.
+  const otherReads = useEffectEvent(() =>
+    visibleTabs.filter((tab) => tab.value !== activeTab).flatMap((tab) => tabReads?.(tab.value) ?? []));
+  const tabNames = visibleTabs.map((tab) => tab.value).join();
+  useEffect(() => {
+    if (browse) return;
+    let stop: (() => void) | undefined;
+    const timer = setTimeout(() => { stop = warmQueries(queryClient, otherReads()); }, WARM_DELAY_MS);
+    return () => { clearTimeout(timer); stop?.(); };
+  }, [browse, pathname, tabNames, queryClient]);
 
   // `?section=`: the palette does not just open the right tab, it
   // name the card. The parameter is CONSUMED as soon as it is read — copied as it stands
@@ -263,26 +306,32 @@ function SettingsTabs({
     }));
   }, [browse]);
   const consumed = useRef<string | null>(null);
+  const removed = useRef<string | null>(null);
 
   useEffect(() => {
     if (!sectionParam) {
       consumed.current = null;
+      removed.current = null;
       return;
     }
-    if (consumed.current === sectionParam) return;
-    consumed.current = sectionParam;
-    // The counter, and not the id alone: ​​requesting the same section TWICE must
-    // re-roll it, but its id has not changed.
-    setFocus((prev) => ({
-      id: sectionParam as SettingsSectionId,
-      nonce: (prev?.nonce ?? 0) + 1,
-    }));
+    if (consumed.current !== sectionParam) {
+      consumed.current = sectionParam;
+      // The counter, and not the id alone: requesting the same section TWICE must
+      // re-roll it, but its id has not changed.
+      setFocus((prev) => ({
+        id: sectionParam as SettingsSectionId,
+        nonce: (prev?.nonce ?? 0) + 1,
+      }));
+    }
+    // The card shows at once; the address is cleaned once it is this screen's.
+    if (!committed || removed.current === sectionParam) return;
+    removed.current = sectionParam;
     const params = new URLSearchParams(searchParams.toString());
     params.delete(SETTINGS_SECTION_PARAM);
     // `?section=` arrives with a navigation (palette, notification): a raw
     // history write could race it into a full reload, so this keeps the router.
     router.replace(`${pathname}${params.toString() ? `?${params}` : ""}`, { scroll: false });
-  }, [sectionParam, searchParams, pathname, router]);
+  }, [sectionParam, searchParams, pathname, router, committed]);
 
   useSectionFocus(focus, !!reduceMotion);
 
@@ -329,11 +378,9 @@ function SettingsTabs({
       setQuery("");
       // `replace` and not `push`: we are already on the screen, only the destination
       // internal change — like a tab change, which does not stack either.
-      router.replace(settingsSectionHref(section, projectId ?? undefined), {
-        scroll: false,
-      });
+      replaceRoute(settingsSectionHref(section, projectId ?? undefined));
     },
-    [router, projectId],
+    [replaceRoute, projectId, setQuery],
   );
 
   const sidebar = (
@@ -393,6 +440,7 @@ function SettingsTabs({
             items={visibleTabs}
             value={activeTab}
             onValueChange={setActiveTab}
+            onIntent={warmTab}
             hrefForValue={(value) => {
               const base = projectId ? projectPath(projectId, "settings") : "/settings";
               return value === defaultTab ? base : `${base}?tab=${encodeURIComponent(value)}`;

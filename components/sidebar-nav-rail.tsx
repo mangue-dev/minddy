@@ -1,7 +1,7 @@
 "use client";
 
 import { SIDEBAR_ROW_HOVER_CLASS, SIDEBAR_ROW_SELECTED_CLASS } from "@/lib/sidebar-control-styles";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
@@ -19,6 +19,10 @@ export type SidebarNavRailItem = {
   /** Accessible description of the numeric count. */
   countLabel?: string;
 };
+
+/** How long the pointer rests on a row before it counts as browsing intent:
+    crossing the rail to reach the last row warms nothing on the way. */
+const INTENT_MS = 60;
 
 /**
  * The rail of a secondary sidebar whose rows choose a PANEL and
@@ -43,12 +47,15 @@ export function SidebarNavRail({
   items,
   value,
   onValueChange,
+  onIntent,
   label,
   hrefForValue,
 }: {
   items: SidebarNavRailItem[];
   value: string;
   onValueChange: (value: string) => void;
+  /** A row is about to be chosen: the pointer rests on it, or it has the focus. */
+  onIntent?: (value: string) => void;
   hrefForValue?: (value: string) => string;
   /** The list name for a screen reader (the screen title). */
   label: string;
@@ -58,6 +65,10 @@ export function SidebarNavRail({
   // (a route transition which superimposes two screens) would steal the
   // pellet. One id per instance closes the door.
   const pillId = `sidebar-nav-pill-${useId()}`;
+
+  const intent = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelIntent = () => clearTimeout(intent.current);
+  useEffect(() => cancelIntent, []);
 
   return (
     <nav aria-label={label}>
@@ -71,6 +82,13 @@ export function SidebarNavRail({
                 type="button"
                 data-sidebar-navigation-item
                 data-navigation-href={hrefForValue?.(item.value)}
+                onPointerEnter={() => {
+                  cancelIntent();
+                  if (onIntent && !active) intent.current = setTimeout(() => onIntent(item.value), INTENT_MS);
+                }}
+                onPointerLeave={cancelIntent}
+                onPointerDown={() => { if (!active) onIntent?.(item.value); }}
+                onFocus={() => { if (!active) onIntent?.(item.value); }}
                 onClick={() => onValueChange(item.value)}
                 aria-current={active ? "true" : undefined}
                 className={cn(

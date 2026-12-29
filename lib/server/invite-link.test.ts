@@ -79,6 +79,7 @@ vi.mock("@/lib/server/encryption/audit", () => ({ auditDecryption: () => {} }));
 
 const {
   getInviteLink,
+  peekInviteLink,
   joinByInviteLink,
   previewInviteLink,
   resetInviteLink,
@@ -93,6 +94,15 @@ beforeEach(() => {
 });
 
 describe("invite link (MIN-1105)", () => {
+  it("peeks at the link without creating one, for those who may invite", async () => {
+    expect(await peekInviteLink("p1", "member-1")).toEqual({ ok: true, link: null });
+    expect(links).toHaveLength(0);
+    const created = await getInviteLink("p1", "member-1");
+    expect(await peekInviteLink("p1", "member-1")).toEqual(created);
+    access = { canWrite: false };
+    expect(await peekInviteLink("p1", "reader-1")).toMatchObject({ ok: false, status: 403 });
+  });
+
   it("creates the link on the first read and returns the same one afterwards", async () => {
     const first = await getInviteLink("p1", "member-1");
     const second = await getInviteLink("p1", "member-2");

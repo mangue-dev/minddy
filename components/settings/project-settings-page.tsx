@@ -34,10 +34,11 @@ import type { SidebarBrowseTarget } from "@/components/secondary-sidebar";
 import { SettingsShell, type SettingsTab } from "@/components/settings-shell";
 import { SettingsPageSkeleton } from "@/components/route-skeletons";
 import { useQuery } from "@tanstack/react-query";
-import { fetchProjectShares, projectSharesKey } from "@/lib/project-shares";
+import { projectSharesQueryOptions } from "@/lib/project-shares";
 import { useCanShareLinks } from "@/lib/use-public-reachability";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
 import { SMART_FILL_ICON } from "@/components/feature-icons";
+import { projectSettingsTabReads } from "@/components/settings/settings-tab-reads";
 import { AiInstructionsSection } from "@/components/settings/ai-instructions-section";
 
 export default function ProjectSettingsPage(props: { browse?: SidebarBrowseTarget; projectId?: string } = {}) {
@@ -87,9 +88,7 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
   // exists only while something is shared, to turn it off.
   const canShare = useCanShareLinks();
   const { data: shared } = useQuery({
-    queryKey: projectSharesKey(id),
-    queryFn: () => fetchProjectShares(id),
-    staleTime: 30_000,
+    ...projectSharesQueryOptions(id),
     enabled: !canShare && !!project && project.owner_id === user?.id,
   });
   const showShares = canShare || shared?.boardEnabled === true || (shared?.shares.length ?? 0) > 0;
@@ -226,6 +225,7 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
         defaultTab={PROJECT_SETTINGS_DEFAULT_TAB}
         tabs={tabs}
         tabAliases={PROJECT_SETTINGS_TAB_ALIASES}
+        tabReads={(tab) => projectSettingsTabReads(tab, project.id)}
         filterPlaceholder={(count) => t("filterPlaceholder", { count })}
         // “Hotspot” and “Exit Project” share the General tab
         // and exclude each other: the research must only propose that which is rendered.

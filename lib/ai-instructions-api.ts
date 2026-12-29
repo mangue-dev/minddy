@@ -34,6 +34,11 @@ export async function fetchProjectAiInstructionsApi(projectId: string,
   };
 }
 
+export const aiInstructionsQueryOptions = (projectId: string) => ({
+  queryKey: aiInstructionsKey(projectId),
+  queryFn: ({ signal }: { signal: AbortSignal }) => fetchProjectAiInstructionsApi(projectId, signal),
+});
+
 export async function fetchAiInstructionProposalsApi(signal?: AbortSignal): Promise<AiInstructionProposal[]> {
   const data = await parse<{ proposals?: unknown[] }>(
     await fetchClientRead("/api/me/ai-instruction-proposals", { signal }));

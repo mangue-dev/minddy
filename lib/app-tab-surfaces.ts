@@ -1,4 +1,4 @@
-import { retainedAppViewKind, type RetainedAppView } from "./retained-app-views";
+import { hostedSettingsKind, retainedAppViewKind, type HostedSettingsKind, type RetainedAppView } from "./retained-app-views";
 import type { ComponentType } from "react";
 
 // Public code preparation is shared by the existing host and intent prefetch.
@@ -14,6 +14,8 @@ export const appTabSurfaceLoaders = {
   triage: () => import("@/app/(app)/projects/[id]/triage/page"),
   routines: () => import("@/app/(app)/projects/[id]/routines/page"),
   objectives: () => import("@/app/(app)/projects/[id]/objectives/page"),
+  settings: () => import("@/components/settings/account-settings-page"),
+  projectSettings: () => import("@/components/settings/project-settings-page"),
 };
 export const loadPullRequestDetailSurface = () => import("@/components/pull-requests/pr-detail").then((module) => module.PrDetail);
 type PullRequestDetailSurface = Awaited<ReturnType<typeof loadPullRequestDetailSurface>>;
@@ -21,10 +23,10 @@ let preparedPrDetail: PullRequestDetailSurface | undefined;
 export function preparedPullRequestDetailSurface(): PullRequestDetailSurface | undefined {
   return preparedPrDetail;
 }
-type SurfaceKind = RetainedAppView["kind"];
+type SurfaceKind = RetainedAppView["kind"] | HostedSettingsKind;
 const surfaceKind = (href: string): SurfaceKind | null => {
   const pathname = href.split(/[?#]/)[0];
-  return pathname === "/home" ? "home" : retainedAppViewKind(pathname);
+  return pathname === "/home" ? "home" : retainedAppViewKind(pathname) ?? hostedSettingsKind(pathname);
 };
 const ready = new Set<SurfaceKind>();
 const pending = new Map<SurfaceKind, Promise<unknown>>();
@@ -37,6 +39,10 @@ const preparedBoards = new Map<"global-board" | "project-board", ComponentType>(
 export function preparedBoardSurface(kind: RetainedAppView["kind"]): ComponentType | undefined {
   return kind === "global-board" || kind === "project-board" ? preparedBoards.get(kind) : undefined;
 }
+const preparedSettings = new Map<HostedSettingsKind, ComponentType>();
+export function preparedSettingsSurface(kind: HostedSettingsKind): ComponentType | undefined {
+  return preparedSettings.get(kind);
+}
 export function prepareAppTabSurface(href: string): Promise<unknown> | undefined {
   const kind = surfaceKind(href);
   if (!kind) return;
@@ -48,6 +54,7 @@ export function prepareAppTabSurface(href: string): Promise<unknown> | undefined
         if (kind === "project-board") preparedBoards.set(kind, (module as Awaited<ReturnType<typeof appTabSurfaceLoaders["project-board"]>>).default);
         if (kind === "routines") preparedCollections.set(kind, (module as Awaited<ReturnType<typeof appTabSurfaceLoaders["routines"]>>).default);
         if (kind === "objectives") preparedCollections.set(kind, (module as Awaited<ReturnType<typeof appTabSurfaceLoaders["objectives"]>>).default);
+        if (kind === "settings" || kind === "projectSettings") preparedSettings.set(kind, (module as { default: ComponentType }).default);
         if (kind === "pull-requests") preparedPrDetail = detail as PullRequestDetailSurface;
         ready.add(kind); return module;
       });

@@ -1,14 +1,30 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   fetchInviteLinkApi,
+  peekInviteLinkApi,
   resetInviteLinkApi,
   updateInviteLinkRoleApi,
   type InviteLinkInfo,
   type MemberAccessInput,
 } from "./members-api";
 import { inviteLinkKey } from "./query-keys";
+
+/**
+ * Fills the invite link's cache ahead of its section, when the project already
+ * has one. Under a key of its own: the section must not join this read, which
+ * answers nothing for a project without a link instead of creating it.
+ */
+export const inviteLinkWarmupOptions = (projectId: string) => ({
+  queryKey: ["invite-link-peek", projectId] as const,
+  queryFn: async ({ client }: { client: QueryClient }) => {
+    const link = await peekInviteLinkApi(projectId);
+    const key = inviteLinkKey(projectId);
+    if (link && client.getQueryData(key) === undefined) client.setQueryData(key, link);
+    return null;
+  },
+});
 
 /**
  * A project's invite link (MIN-1105): read (created on this first read),

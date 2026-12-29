@@ -26,8 +26,10 @@ async function requestAiRoutes(patch?: AiRoutePatch): Promise<AiRoutesState> {
   return body as AiRoutesState;
 }
 
+export const aiRoutesQueryOptions = { queryKey: aiRoutesQueryKey, queryFn: () => requestAiRoutes() };
+
 export function useAiRoutesQuery() {
-  return useQuery({ queryKey: aiRoutesQueryKey, queryFn: () => requestAiRoutes() });
+  return useQuery(aiRoutesQueryOptions);
 }
 
 /** Routes one call type optimistically; the previous route comes back on refusal. */

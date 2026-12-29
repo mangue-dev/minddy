@@ -13,6 +13,8 @@ async function fetchAccountAccess(): Promise<AccountAccess> {
   return ((await response.json()) as { access: AccountAccess }).access;
 }
 
+export const accountAccessQueryOptions = { queryKey: accountAccessQueryKey, queryFn: fetchAccountAccess };
+
 /**
  * What reaches the account without a browser session, counted again each time
  * the settings open: it changes from other tabs. `access` is null until it is
@@ -20,8 +22,7 @@ async function fetchAccountAccess(): Promise<AccountAccess> {
  */
 export function useAccountAccessQuery(): { access: AccountAccess | null } {
   const { data, isError } = useQuery({
-    queryKey: accountAccessQueryKey,
-    queryFn: fetchAccountAccess,
+    ...accountAccessQueryOptions,
     refetchOnMount: "always",
   });
   return { access: isError ? null : data ?? null };

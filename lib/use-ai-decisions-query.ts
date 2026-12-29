@@ -40,8 +40,10 @@ async function requestAiDecisions(patch?: AiDecisionPatch): Promise<AiDecisionSe
   return body as AiDecisionSettings;
 }
 
+export const aiDecisionsQueryOptions = { queryKey: aiDecisionsQueryKey, queryFn: () => requestAiDecisions() };
+
 export function useAiDecisionsQuery() {
-  return useQuery({ queryKey: aiDecisionsQueryKey, queryFn: () => requestAiDecisions() });
+  return useQuery(aiDecisionsQueryOptions);
 }
 
 /** Saves a change optimistically; the previous settings come back on refusal. */

@@ -146,7 +146,7 @@ export async function listUserInstallations(
  *
  * Only the fields provided move, and only if they differ: the
  * settings page often reloads, and a `updated_at` that advances for no reason is
- * the marker of nothing.
+ * the marker of nothing. Returns whether something moved.
  */
 export async function updateConnectionAccount(
   connectionId: string,
@@ -156,7 +156,7 @@ export async function updateConnectionAccount(
     accountType?: string | null;
     repositorySelection?: string | null;
   },
-): Promise<void> {
+): Promise<boolean> {
   const supabase = getServiceClient();
   const { data } = await supabase
     .from("git_connections")
@@ -164,7 +164,7 @@ export async function updateConnectionAccount(
     .eq("id", connectionId)
     .maybeSingle();
   const row = data as Record<string, string | null> | null;
-  if (!row) return;
+  if (!row) return false;
   if (row.provider === "gitlab" && Number(row.encryption_version ?? 0)>0 &&
       account.providerAccountId !== undefined &&
       account.providerAccountId !== row.provider_account_id) {
@@ -179,12 +179,13 @@ export async function updateConnectionAccount(
   put("account_login", account.accountLogin);
   put("account_type", account.accountType);
   put("repository_selection", account.repositorySelection);
-  if (Object.keys(patch).length === 0) return;
+  if (Object.keys(patch).length === 0) return false;
 
   await supabase
     .from("git_connections")
     .update({ ...patch, updated_at: new Date().toISOString() })
     .eq("id", connectionId);
+  return true;
 }
 
 /**

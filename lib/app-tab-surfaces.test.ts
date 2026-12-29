@@ -30,4 +30,17 @@ describe("public tab surface preparation", () => {
     expect(pages).toHaveBeenCalledTimes(2);
     expect(surfaces.isAppTabSurfaceReady("/projects/other/pages/b")).toBe(true);
   });
+
+  it("prepares the account and project settings screens separately", async () => {
+    const surfaces = await import("./app-tab-surfaces");
+    const Account = () => null, Project = () => null;
+    vi.spyOn(surfaces.appTabSurfaceLoaders, "settings").mockResolvedValue({ default: Account } as never);
+    vi.spyOn(surfaces.appTabSurfaceLoaders, "projectSettings").mockResolvedValue({ default: Project } as never);
+    await surfaces.prepareAppTabSurface("/settings?tab=security");
+    expect(surfaces.isAppTabSurfaceReady("/settings")).toBe(true);
+    expect(surfaces.isAppTabSurfaceReady("/projects/p/settings")).toBe(false);
+    await surfaces.prepareAppTabSurface("/projects/p/settings");
+    expect(surfaces.preparedSettingsSurface("settings")).toBe(Account);
+    expect(surfaces.preparedSettingsSurface("projectSettings")).toBe(Project);
+  });
 });

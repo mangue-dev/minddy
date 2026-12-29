@@ -5,13 +5,15 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
-import type { RetainedAppView } from "@/lib/retained-app-views";
+import type { HostedSettingsKind, RetainedAppView } from "@/lib/retained-app-views";
 import { PROJECTS_KEY } from "@/lib/query-keys";
 
 /** Local retained navigation does not run the server metadata route again.
  * Mount before the board so an issue panel can subsequently own its title.
  * Activity reconnects this effect before the panel's DocumentTitle effect. */
-export function RetainedBoardTitle({ view }: { view: RetainedAppView }) {
+export function RetainedBoardTitle({ view }: {
+  view: Pick<RetainedAppView, "route"> & { kind: RetainedAppView["kind"] | HostedSettingsKind };
+}) {
   const client = useQueryClient();
   const { siteName } = useRuntimeConfig();
   const t = useTranslations("Meta");

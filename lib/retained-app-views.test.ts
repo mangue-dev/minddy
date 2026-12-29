@@ -96,13 +96,13 @@ describe("bounded retained board views", () => {
 
   it.each(["/projects/p/routines", "/projects/p/objectives"])("mounts the prepared route for %s and preserves its draft while hidden", async (path) => {
     const prepared = vi.spyOn(surfaces, "preparedCollectionSurface").mockReturnValue(PreparedBoard);
-    state.tabs = [{ id: "collection", href: path }, { id: "other", href: "/settings" }];
+    state.tabs = [{ id: "collection", href: path }, { id: "other", href: "/library" }];
     Object.assign(state, { path, activeId: "collection", activeHref: path });
     await render();
     const input = container.querySelector('[data-prepared-board] input') as HTMLInputElement;
     expect(input).not.toBeNull(); input.value = "Unsent collection draft";
     prepared.mockReturnValue(undefined);
-    Object.assign(state, { path: "/settings", activeId: "other", activeHref: "/settings" }); await render();
+    Object.assign(state, { path: "/library", activeId: "other", activeHref: "/library" }); await render();
     expect(liveEffects).toBe(0);
     Object.assign(state, { path, activeId: "collection", activeHref: path }); await render();
     expect(container.querySelector('[data-prepared-board] input')).toBe(input);
@@ -130,7 +130,7 @@ describe("bounded retained board views", () => {
     await render();
     const rendered = renders;
     const input = container.querySelector("input");
-    Object.assign(state, { path: "/settings", activeId: "other", activeHref: "/settings" });
+    Object.assign(state, { path: "/library", activeId: "other", activeHref: "/library" });
     await render();
     expect(liveEffects).toBe(0);
     Object.assign(state, { path: "/all", activeId: "board", activeHref: "/all" });
@@ -149,7 +149,7 @@ describe("bounded retained board views", () => {
     await render();
     await act(async () => { client.setQueryData(["me", "board"], { issues: [{ id: "new" }] }); await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(container.querySelector('[data-reactive-board]')?.textContent).toBe("/all?:1");
-    Object.assign(state, { path: "/settings", activeId: "other", activeHref: "/settings" });
+    Object.assign(state, { path: "/library", activeId: "other", activeHref: "/library" });
     await render();
     await act(async () => { client.setQueryData(["me", "board"], { issues: [{ id: "new" }, { id: "hidden" }] }); await new Promise((resolve) => setTimeout(resolve, 0)); });
     Object.assign(state, { path: "/all", search: "view=second", activeId: "board", activeHref: "/all?view=second" });
@@ -224,7 +224,7 @@ describe("bounded retained board views", () => {
     expect(container.querySelector('[data-retained-home-view] input')).not.toBe(input);
     expect((container.querySelector('[data-retained-home-view] input') as HTMLInputElement).value).not.toBe("Unsent composer draft");
   });
-  it.each(["/home", "/settings"])("keeps unrelated host renders out of the retained Home surface at %s", async (path) => {
+  it.each(["/home", "/library"])("keeps unrelated host renders out of the retained Home surface at %s", async (path) => {
     state.tabs = [{ id: "home" }, { id: "board" }];
     Object.assign(state, { path: "/home", activeHref: "/home", activeId: "home" });
     await render();
@@ -371,7 +371,7 @@ describe("bounded retained board views", () => {
     const board = container.querySelector<HTMLElement>("[data-retained-app-view]")!;
     board.scrollTop = 42;
     expect(liveEffects).toBe(1);
-    state.path = "/settings";
+    state.path = "/library";
     state.activeHref = state.path;
     state.activeId = "pages";
     await render();
@@ -564,7 +564,7 @@ describe("bounded retained board views", () => {
     const input = container.querySelector("input");
     state.tabs = state.tabs.filter((tab) => tab.id !== "board");
     state.activeId = "pages";
-    state.activeHref = "/settings";
+    state.activeHref = "/library";
     await render();
     expect(container.querySelector("input")).toBe(input);
     expect(mounts).toBe(1);
@@ -614,7 +614,7 @@ describe("bounded retained board views", () => {
     const same = retainAppView(next, route("c"), "c", open, { budget: 4, limit: 6, visits, cost });
     expect(same).toBe(next);
     expect(cost.mock.calls.length).toBeLessThanOrEqual(next.length);
-    expect(retainAppView(next, { pathname: "/settings", search: "", projectSegment: null }, "c", open)).toBe(next);
+    expect(retainAppView(next, { pathname: "/library", search: "", projectSegment: null }, "c", open)).toBe(next);
   });
 
   it("measures retained views without searching the document", async () => {

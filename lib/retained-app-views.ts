@@ -51,6 +51,14 @@ export function retainedAppViewKind(pathname: string): RetainedAppView["kind"] |
   return (section as RetainedAppView["kind"] | undefined) ?? null;
 }
 
+/** Settings screens, drawn by the tab host while they are open and never retained. */
+export type HostedSettingsKind = "settings" | "projectSettings";
+
+export function hostedSettingsKind(pathname: string): HostedSettingsKind | null {
+  if (pathname === "/settings") return "settings";
+  return /^\/projects\/[^/]+\/settings$/.test(pathname) ? "projectSettings" : null;
+}
+
 export function isRetainedDestination(views: readonly RetainedAppView[], tabId: string | null, href: string): boolean {
   const destination = appTabDestinationKey(href);
   return destination !== null && views.some((view) => view.tabId === tabId &&
