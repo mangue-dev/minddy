@@ -60,6 +60,7 @@ import { nativePushContent } from "@/lib/desktop/native-push";
 import {
   desktopServerUnavailableHtml,
   isDesktopServerUnavailable,
+  retryUrlForOrigin,
 } from "@/lib/desktop/server-unavailable";
 import { createRendererRecovery, desktopRendererRecoveryHtml } from "@/lib/desktop/renderer-recovery";
 import { createWindowStallRecovery, DESKTOP_DEV_HANG_GRACE_MS } from "@/lib/desktop/window-stall-recovery";
@@ -1085,6 +1086,7 @@ function createWindow(
       const html = desktopRendererRecoveryHtml(activeOrigin, url, desktopShellFontDataUrl(), process.platform);
       return loadLocalRecoveryDocument(window.webContents, `data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     },
+    reload: (activeOrigin, url) => loadDesktopWindow(window, retryUrlForOrigin(activeOrigin, url)),
     failed: () => {
       console.error("[desktop] renderer_recovery_failed");
       void recoveryMessagesFor(window)
@@ -1144,7 +1146,7 @@ function createWindow(
       // Never include document URLs, account data or page content in diagnostics.
       console.error("[desktop] renderer_process_gone", { reason: details.reason, exitCode: details.exitCode });
     }
-    rendererRecovery.rendererGone(details.reason);
+    rendererRecovery.rendererGone(details.reason, details.exitCode);
   });
   window.webContents.on(
     "did-fail-load",
@@ -1692,6 +1694,13 @@ if (!app.requestSingleInstanceLock()) {
   // does not cancel the install-and-relaunch sequence.
   nativeAutoUpdater.on("before-quit-for-update", () => {
     quittingForUpdate = true;
+  });
+
+  // The GPU, network and utility processes: Electron restarts them, and without
+  // this line their loss leaves no trace. Windows report their own (MIN-1410).
+  app.on("child-process-gone", (_event, details) => {
+    if (details.reason === "clean-exit" || quitting || quittingForUpdate) return;
+    console.error("[desktop] child_process_gone", { type: details.type, reason: details.reason, exitCode: details.exitCode });
   });
 
   app.on("second-instance", (_event, argv) => {

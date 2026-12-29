@@ -22,6 +22,16 @@ describe("codeAgentContext", () => {
     expect(text).toContain("minddy finds it by its head branch");
   });
 
+  it("asks every agent to stop only the processes it started (MIN-1410)", () => {
+    for (const worktree of [true, false]) for (const git of [true, false]) {
+      const text = codeAgentContext({
+        workspace: null, worktree, git, project: true, ownFolder: null, branch: null, minddy: false,
+      });
+      expect(text).toContain("Stop only processes you started");
+      expect(text).toContain("put every option before the pattern");
+    }
+  });
+
   it("leaves auto-merge and the CI to minddy wherever it follows the pull requests (MIN-1315)", () => {
     const text = (git: boolean) => codeAgentContext({
       workspace: null, worktree: false, git, project: true, ownFolder: null, branch: git ? "main" : null, minddy: false,

@@ -17,7 +17,8 @@ export async function runRendererHangProbe() {
   const userData = path.join(temporary, "profile");
   const resultPath = path.join(temporary, "result.json");
   const server = createServer((_request, response) => {
-    response.writeHead(200, { "Content-Type": "text/html" });
+    // The native dialogs follow this cookie before the system language.
+    response.writeHead(200, { "Content-Type": "text/html", "Set-Cookie": "NEXT_LOCALE=en; Path=/" });
     response.end("<!doctype html><html><body><h1>Hang demo</h1></body></html>");
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -42,7 +43,8 @@ function finish(error) {
 }
 process.on("uncaughtException", finish);
 process.on("unhandledRejection", finish);
-const watchdog = setTimeout(() => finish("Native hang recovery timed out"), 30000);
+// A development build waits 30 seconds before it offers recovery (MIN-1179).
+const watchdog = setTimeout(() => finish("Native hang recovery timed out"), 60000);
 app.whenReady().then(async () => {
   const deadline = Date.now() + 10000;
   let window;
@@ -91,7 +93,7 @@ app.whenReady().then(async () => {
     let diagnostics = "";
     child.stderr.on("data", chunk => { diagnostics = (diagnostics + chunk).slice(-4000); });
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("Isolated Electron hang probe timed out")); }, 40_000);
+      const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("Isolated Electron hang probe timed out")); }, 70_000);
       child.once("error", error => { clearTimeout(timer); reject(error); });
       child.once("exit", code => { clearTimeout(timer); if (code === 0) resolve(); else reject(new Error(`Electron hang probe exited ${code}: ${diagnostics}`)); });
     });

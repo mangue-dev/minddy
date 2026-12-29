@@ -458,7 +458,9 @@ minddy, whose person may read it from another device; whether its folder is a
 worktree or the person's own repository folder, whose uncommitted changes it
 leaves alone, and the branch it starts on, or that it is a folder minddy made
 for a conversation without code to look at; the issue it is about and minddy's MCP tools to read it,
-when that server is connected; that minddy finds the pull requests opened
+when that server is connected; that it stops only the
+processes it started, since a signal can reach minddy and the person's apps;
+that minddy finds the pull requests opened
 from the branches it committed to; and that auto-merge and auto-fix are the
 person's to set in minddy, before the repository's instructions, so it neither
 watches the CI nor turns on auto-merge unless asked in the conversation. Claude Code takes it with `--append-system-prompt`, Codex as
@@ -1218,7 +1220,22 @@ without observing the full detail or retaining its patches; the latest compact
 label survives payload eviction and continues to track cached title changes.
 
 Each window handles unexpected `render-process-gone` events by deferring a single
-local recovery-document load. It never automatically reloads the remote app.
+local recovery-document load. After a crash it never reloads the remote app by
+itself: the page may be what crashed.
+
+A renderer lost with the reason `killed` and the exit code 15 or 9 was stopped
+by SIGTERM or SIGKILL (`forcefullyCrashRenderer` also gives `killed`, with the
+code 2). Its last route reloads without the recovery document (MIN-1410). Code
+agents run as the same user as the app, and a loose process match reaches it:
+on macOS,
+`pkill -f "next-server" -n` reads `-n` as a second pattern, which matches the
+`--num-raster-threads` of every Chromium renderer, minddy's and Chrome's alike.
+SIGTERM leaves no crash report. The operating system also kills a process that
+takes too much memory, so a second kill within a minute shows the recovery
+document. The reload applies only while the window shows the app, not a local
+document. Agents are told to stop only what they started
+([agent-context.ts](../lib/code-agent/agent-context.ts)).
+
 `loadLocalRecoveryDocument` matches completion/failure to that local URL, ignores
 only a late abort inherited from a replaced stream, and bounds local loading to
 15 seconds. New navigation, destruction or another renderer crash cancels it.
@@ -1245,10 +1262,12 @@ runs in workers, but diff construction and parsing can still block the renderer;
 native recovery is independent of that JavaScript thread.
 
 Native failure diagnostics record only termination reason and exit code, never
-URLs or content. Run `npm --prefix desktop run build` followed by
+URLs or content. `child-process-gone` records the same, with the process type,
+for the GPU, network and utility processes, which Electron restarts. Run `npm --prefix desktop run build` followed by
 `node scripts/desktop-renderer-recovery.integration.mjs` to verify the actual
 shell with a loopback fixture, an isolated temporary profile and forced renderer
-crashes. The probe verifies local recovery, absence of automatic remote reload,
+crashes. The probe verifies local recovery, absence of automatic remote reload
+after a crash, the reload after a SIGTERM and its one-minute limit,
 SPA-route retry, stalled streaming responses, native Wait/Recover window
 actions, a real blocked renderer and the recovery-document failure stop. Native
 dialog arguments/actions are automated; the probe does not validate operating
