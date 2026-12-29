@@ -426,6 +426,11 @@ decides which issue's readers may open the conversation. A pull request held onl
 `code_session_pull_requests` shares nothing. The lead stays until it is merged
 or closed; another live one then takes its place.
 
+A pull request's page lists the conversations that hold it, led with or not
+(`GET /api/code-sessions?pullRequestId=`), among those the viewer can already
+open, and marks the one whose auto-fix is on for it
+([pr-code-sessions.tsx](../components/pull-requests/pr-code-sessions.tsx)).
+
 Each session's CLI is told where it runs, in a short text added to its own
 system prompt and never shown in the conversation
 ([agent-context.ts](../lib/code-agent/agent-context.ts)): that it runs in

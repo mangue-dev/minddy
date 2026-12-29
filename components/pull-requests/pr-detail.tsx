@@ -68,6 +68,7 @@ import { useProjectCapabilities } from "@/lib/use-project-capabilities";
 import { usePrStateChange } from "./use-pr-state-change";
 import { PrReadinessBadge, PrReadinessControl, PrReadinessMenuItem } from "@/components/pull-requests/pr-readiness";
 import { PrInsights } from "@/components/pull-requests/pr-insights";
+import { PrCodeSessions, usePrCodeSessions } from "@/components/pull-requests/pr-code-sessions";
 import { PrRequestReview } from "@/components/pull-requests/pr-request-review";
 import { groupReviewThreads } from "@/lib/pr-review-threads";
 import { PrUnresolvedConversations } from "@/components/pull-requests/pr-unresolved-conversations";
@@ -649,6 +650,7 @@ export function PrDetail({
   const compact = useMobileLayout() === true || inPanel;
   const canWriteProject = useProjectCapabilities(item.project?.id).canWrite;
   const codeMachines = useCodeAgentMachines({ enabled: canWriteProject, projectId: item.project?.id ?? null });
+  const codeSessions = usePrCodeSessions(item.prId);
   const format = useFormatter();
 
   const {
@@ -1812,29 +1814,33 @@ export function PrDetail({
             canRequestHuman={!!canWrite && !isTerminal}
           />
           {loading ? <PrStatusSkeleton /> : (
-            <PrInsights
-              readiness={effectiveReadiness}
-              checks={checks}
-              provider={item.provider}
-              deployment={deploymentStory}
-              conversationThreads={conversationThreads}
-              timeline={timeline}
-              requestedReviewers={pr?.requestedReviewers ?? []}
-              canRequestReviewer={!isTerminal && !!canWrite}
-              onRequestReviewer={() => setRequestReviewOpen(true)}
-              canAct={canActOnBlocker}
-              acting={maintenanceAction}
-              onAction={(blocker) => void handleReadinessAction(blocker)}
-              onOpenConversations={() => setUnresolvedSidebarOpen(true)}
-              onOpenReviewApprove={() => openReview("approve")}
-              onStartFileReview={startFileReview}
-              aiReviews={aiReviews}
-              requestingReviewer={requestingReviewer}
-              onRequestAiReview={canRequestExternalReview ? (provider) => void requestAiReview(provider) : undefined}
-              numoMerge={numoMerge}
-              checksOpen={checksDetailsOpen}
-              onChecksOpenChange={setChecksDetailsOpen}
-            />
+            <div className="flex flex-col">
+              <PrInsights
+                readiness={effectiveReadiness}
+                checks={checks}
+                provider={item.provider}
+                deployment={deploymentStory}
+                conversationThreads={conversationThreads}
+                timeline={timeline}
+                requestedReviewers={pr?.requestedReviewers ?? []}
+                canRequestReviewer={!isTerminal && !!canWrite}
+                onRequestReviewer={() => setRequestReviewOpen(true)}
+                canAct={canActOnBlocker}
+                acting={maintenanceAction}
+                onAction={(blocker) => void handleReadinessAction(blocker)}
+                onOpenConversations={() => setUnresolvedSidebarOpen(true)}
+                onOpenReviewApprove={() => openReview("approve")}
+                onStartFileReview={startFileReview}
+                aiReviews={aiReviews}
+                requestingReviewer={requestingReviewer}
+                onRequestAiReview={canRequestExternalReview ? (provider) => void requestAiReview(provider) : undefined}
+                numoMerge={numoMerge}
+                checksOpen={checksDetailsOpen}
+                onChecksOpenChange={setChecksDetailsOpen}
+              />
+              <PrCodeSessions prId={item.prId} sessions={codeSessions}
+                onOpen={(codeSessionId) => openAssistant({ codeSessionId })} />
+            </div>
           )}
 
           {/* Navigation precedes both panels, regardless of description length. */}

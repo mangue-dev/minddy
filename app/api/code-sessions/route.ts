@@ -11,9 +11,9 @@ import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
 /**
  * Code agent sessions (MIN-1132). GET lists an issue's sessions, with those of
- * its linked pull requests (`?issueId=`), the caller's own pull request and free
- * sessions (`?mine=1`), their side chats of a conversation
- * (`?sideChatsOf=`), or the caller's own sessions stored as working on a
+ * its linked pull requests (`?issueId=`), those that worked on a pull request
+ * (`?pullRequestId=`), the caller's own pull request and free sessions
+ * (`?mine=1`), their side chats of a conversation (`?sideChatsOf=`), or the caller's own sessions stored as working on a
  * computer (`?workingOn=<device id>`). That last list is all a runner may read,
  * for its own machine, with the teammates' sessions it runs (MIN-1212). POST creates a session for the caller;
  * its title is then written from its first message, after the response.
@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
   if (actor.kind === "runner" && (!workingOn || !actsOnDevice(actor, workingOn))) return forbiddenForRunner();
   const parsed = listCodeSessionsSchema.safeParse(params.get("mine") === "1" ? { mine: true }
     : params.has("workingOn") ? { workingOn: params.get("workingOn") }
+    : params.has("pullRequestId") ? { pullRequestId: params.get("pullRequestId") }
     : params.has("sideChatsOf") ? { sideChatsOf: params.get("sideChatsOf") }
     : { issueId: params.get("issueId") ?? undefined });
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });

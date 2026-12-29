@@ -131,6 +131,11 @@ function createDatabase() {
           filters.push((row) => heads[1].split(",").includes(row.state as string) || String(row.updated_at) >= heads[2]);
           return builder;
         }
+        const holding = /^pull_request_id\.eq\.([^,]+),id\.in\.\((.*)\)$/.exec(expression);
+        if (holding) {
+          filters.push((row) => row.pull_request_id === holding[1] || holding[2].split(",").includes(row.id as string));
+          return builder;
+        }
         const match = /^issue_id\.eq\.([^,]+),pull_request_id\.in\.\((.*)\)$/.exec(expression);
         if (!match) throw new Error(`Unsupported or(): ${expression}`);
         const ids = match[2].split(",");
@@ -734,6 +739,34 @@ describe("code session routes", () => {
 
     const ownerMine = await as<{ sessions: Array<{ id: string }> }>(OWNER, () => listRoute.GET(request("/api/code-sessions?mine=1")));
     expect(ownerMine.body.sessions.map((session) => session.id)).toEqual([fromIssue]);
+  });
+
+  it("lists the conversations that worked on a pull request, led with or not, to those who can open them (MIN-1318)", async () => {
+    const link = (session: string) => state.db.tables.code_session_pull_requests.push({ session_id: session,
+      pull_request_id: PULL_REQUEST, auto_fix: false, auto_fix_attempts: 0, created_at: new Date().toISOString() });
+    const leading = (await createSession(OWNER, { origin: "pull_request", pullRequestId: PULL_REQUEST })).body.session.id;
+    const onIssue = (await createSession(OWNER, { origin: "issue", issueId: ISSUE })).body.session.id;
+    const personal = (await createSession(MEMBER, { origin: "free" })).body.session.id;
+    const deleted = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    const routine = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    const sideChat = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    await createSession(OWNER, { origin: "free" });
+    for (const id of [onIssue, personal, deleted, routine, sideChat]) link(id);
+    const row = (id: string) => state.db.tables.code_sessions.find((session) => session.id === id)!;
+    row(deleted).archived_at = new Date().toISOString();
+    row(routine).routine_id = crypto.randomUUID();
+    row(sideChat).side_chat_of = leading;
+
+    const listed = async (actor: string) => (await as<{ sessions: Array<{ id: string }> }>(actor, () =>
+      listRoute.GET(request(`/api/code-sessions?pullRequestId=${PULL_REQUEST}`)))).body.sessions.map(({ id }) => id).sort();
+    expect(await listed(OWNER)).toEqual([leading, onIssue].sort());
+    // Another member's stays personal until an issue shares it.
+    expect(await listed(MEMBER)).toEqual([onIssue, personal].sort());
+    expect(await listed(STRANGER)).toEqual([]);
+    state.db.tables.pull_request_issues.push({ issue_id: ISSUE, pull_request_id: PULL_REQUEST });
+    expect(await listed(READER)).toEqual([leading, onIssue].sort());
+
+    expect((await as(OWNER, () => listRoute.GET(request("/api/code-sessions?pullRequestId=12")))).status).toBe(400);
   });
 
   it("pins a conversation for its owner alone, without counting it as activity", async () => {

@@ -12,7 +12,7 @@ import { TruncatedText } from "@/components/ui/truncated-text";
 import { UserAvatar } from "@/components/user-avatar";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
-import type { CodeSession } from "@/lib/code-agent/sessions";
+import { watchesPullRequest, type CodeSession } from "@/lib/code-agent/sessions";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import { SIDEBAR_ROW_HOVER_CLASS, SIDEBAR_ROW_SELECTED_CLASS } from "@/lib/sidebar-control-styles";
 import type { Project } from "@/lib/types";
@@ -27,14 +27,19 @@ import { CodeUnreadDot } from "./code-activity-signal";
  * agent that waits for an answer, a blue one an ending nobody saw. The CLI, the
  * model and the date are the conversation's to say, once opened.
  *
- * An issue's list mixes members: a row leads with its owner's avatar, whose
+ * On a pull request's page (`pullRequestId`), it says under the title whether it
+ * watches that one (MIN-1318), and leaves out its pull requests' state.
+ *
+ * An issue's list and a pull request's mix members: a row leads with its owner's avatar, whose
  * card names them. Every other list holds only the viewer's own across
  * projects, so it leads with the `project`'s icon instead, or with the one
  * that stands for none (MIN-1308).
  */
-export function CodeSessionRow({ session, project, active = false, href, onOpen }: {
+export function CodeSessionRow({ session, project, pullRequestId, active = false, href, onOpen }: {
   session: CodeSession;
   project?: Project | null;
+  /** The pull request whose page lists it. */
+  pullRequestId?: string;
   /** The conversation on screen. */
   active?: boolean;
   /** The conversation's address, in the Agents page's sidebar (MIN-1234), for its right-click menu. */
@@ -51,7 +56,7 @@ export function CodeSessionRow({ session, project, active = false, href, onOpen 
   const waiting = status === "waiting_input";
   const count = session.pullRequests.length;
   // The one it leads with: an open one before the merged and closed ones.
-  const pullRequestState = session.pullRequests[0]?.state;
+  const pullRequestState = pullRequestId ? undefined : session.pullRequests[0]?.state;
   return (
     <div
       role="button"
@@ -106,6 +111,9 @@ export function CodeSessionRow({ session, project, active = false, href, onOpen 
         {/* As wide as its text, so the band crosses the title and not the row. */}
         <TruncatedText text={title} className={cn("w-fit max-w-full truncate", working && "text-shimmer")} />
         {working ? <span className="sr-only">{t("statusWorking")}</span> : null}
+        {pullRequestId && watchesPullRequest(session, pullRequestId) ? (
+          <span className="block truncate text-xs font-normal text-muted-foreground">{t("watchesPullRequest")}</span>
+        ) : null}
       </span>
       {pullRequestState ? (
         <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums">
