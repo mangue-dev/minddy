@@ -566,8 +566,14 @@ export class CodexClient {
           for (const messageId of this.readWith.others) this.options.emit({ type: "message_read", messageId });
           this.readWith = null;
         }
-      } else if (event.type === "turn_finished" && !event.parent) this.steered.clear();
+      }
       this.options.emit(event);
+      if (event.type === "turn_finished" && !event.parent) {
+        const unread = [...this.steered.keys()];
+        this.steered.clear();
+        // Codex drops them with a turn the person stops.
+        if (event.reason === "interrupted") this.messagesFailed(...unread);
+      }
     }
   }
 }

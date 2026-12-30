@@ -835,6 +835,11 @@ steered messages with the interrupted turn, hence the second send. The
 translator keeps both of Codex's turns under one turn of the conversation, which
 does not show as interrupted.
 
+**Stop** leaves an unread message to each CLI. Claude Code starts a turn with it
+at once, and OpenCode 1 and 2 keep it for the next message, so it stays
+**Delivered** until then. Codex drops it with the turn: the client emits
+`message_failed` for each one it had not read.
+
 Files attached in the code composer (MIN-1203) follow Numo's path: up to five,
 20 MB each, uploaded to the person's `chat/{uid}/…` storage, and the user
 message keeps them as `attachments`, which the chat shows above the bubble.

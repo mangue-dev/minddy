@@ -618,7 +618,18 @@ describe("a message that waits behind a command (MIN-1406)", () => {
     turn("turn/completed", "turn-1", "interrupted");
     await moved;
     expect(sent("turn/start")).toHaveLength(1);
-    expect(events.at(-1)).toMatchObject({ type: "turn_finished", turnId: "turn-1", reason: "interrupted" });
+    expect(events.slice(-2)).toMatchObject([
+      { type: "turn_finished", turnId: "turn-1", reason: "interrupted" }, { type: "message_failed", messageId: "second" },
+    ]);
+  });
+
+  it("says that a stopped turn took the messages it had not read with it, and no other", async () => {
+    const { client, events, turn, item } = await waiting();
+    await client.send("And the linter", TURN, [], "third");
+    item("item/started", { type: "userMessage", id: "u2", clientId: "second" });
+    await client.interrupt();
+    turn("turn/completed", "turn-1", "interrupted");
+    expect(events.filter((event) => event.type === "message_failed")).toEqual([{ type: "message_failed", messageId: "third" }]);
   });
 
   it("ends the turn with the reason when Codex refuses the next one", async () => {
