@@ -181,6 +181,9 @@ export const MCP_FULL_USAGE_GUIDE =
       "minddy_create_project makes it theirs, with its key, and can link its repository, " +
       "take its icon from a website and import a CSV of issues in the same call. Look first " +
       "for a project that already covers it, and agree on the name and the key. " +
+      "minddy_set_project_icon changes the icon of an existing project (owner only): the src of " +
+      "an image sent with minddy_upload_image, a website whose icon is taken, or null for the " +
+      "generated one. " +
       "minddy_link_repository links a GitHub or GitLab repository to an existing project " +
       "(owner only), minddy_list_repositories shows those the user's connected accounts give " +
       "minddy access to, and minddy_unlink_repository detaches the one linked. Connecting a " +

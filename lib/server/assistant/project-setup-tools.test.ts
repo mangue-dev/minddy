@@ -10,14 +10,14 @@ import { executeTool, type ToolContext } from "./execute-tool";
  */
 
 const h = vi.hoisted(() => ({
-  access: vi.fn(), create: vi.fn(), linkRepository: vi.fn(), unlink: vi.fn(), list: vi.fn(), linkFolder: vi.fn(), devices: vi.fn(), file: vi.fn(),
+  access: vi.fn(), create: vi.fn(), linkRepository: vi.fn(), unlink: vi.fn(), list: vi.fn(), linkFolder: vi.fn(), devices: vi.fn(), file: vi.fn(), icon: vi.fn(),
 }));
 vi.mock("@/lib/server/project-access", async (original) => ({
   ...await original<typeof import("@/lib/server/project-access")>(), getProjectAccess: h.access,
 }));
 vi.mock("@/lib/server/agent/project-operations", () => ({
   createProjectForAgent: h.create, linkRepositoryForAgent: h.linkRepository, unlinkRepositoryForAgent: h.unlink,
-  linkFolderForAgent: h.linkFolder, listRepositoriesForAgent: h.list,
+  linkFolderForAgent: h.linkFolder, listRepositoriesForAgent: h.list, setProjectIconForAgent: h.icon,
 }));
 vi.mock("@/lib/server/code-sessions/remote", async (original) => ({
   ...await original<typeof import("@/lib/server/code-sessions/remote")>(), listCodeDevices: h.devices,
@@ -85,6 +85,32 @@ describe("link_repository and unlink_repository", () => {
     h.linkRepository.mockResolvedValue({ ok: true, repository: { name: "acme/site" } });
     await executeTool("link_repository", { project_id: "project-1", repository: "acme/site", replace: "yes" }, context());
     expect(h.linkRepository).toHaveBeenCalledWith({ projectId: "project-1", userId: "user-1", repository: "acme/site", replace: false });
+  });
+});
+
+describe("set_project_icon", () => {
+  const setIcon = (args: Record<string, unknown>) => executeTool("set_project_icon", { project_id: "project-1", ...args }, context());
+
+  it("sets an image or a website's icon, and removes the image on an explicit null", async () => {
+    for (const [icon, kind] of [["/api/attachments/file?path=projects/p/a.png", "image"], ["https://acme.example", "website"], [null, "generated"]]) {
+      h.icon.mockResolvedValueOnce({ ok: true, icon: kind });
+      expect(await setIcon({ icon })).toEqual({ success: true, result: { updated: true, icon: kind } });
+      expect(h.icon).toHaveBeenLastCalledWith({ projectId: "project-1", userId: "user-1", icon });
+    }
+  });
+
+  it("never takes a missing or empty icon for a removal", async () => {
+    for (const args of [{}, { icon: "" }, { icon: 3 }]) expect(await setIcon(args)).toMatchObject({ success: false });
+    expect(h.icon).not.toHaveBeenCalled();
+  });
+
+  it("is the owner's, and relays a refusal with its code", async () => {
+    h.icon.mockResolvedValueOnce({ ok: false, code: "image_not_found", message: "No image." });
+    expect(await setIcon({ icon: "/api/x" })).toEqual({ success: false, result: { error: "No image.", code: "image_not_found" } });
+    h.icon.mockClear();
+    h.access.mockResolvedValue(access(false));
+    expect(await setIcon({ icon: null })).toMatchObject({ success: false });
+    expect(h.icon).not.toHaveBeenCalled();
   });
 });
 

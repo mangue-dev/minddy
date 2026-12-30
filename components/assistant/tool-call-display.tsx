@@ -463,6 +463,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
     },
   },
   update_project: { icon: Settings02Icon, running: "updatingProject", success: "projectUpdated", failure: "updateProjectFailed" },
+  set_project_icon: { icon: Image01Icon, running: "updatingProjectIcon", success: "projectIconUpdated", failure: "updateProjectIconFailed" },
   create_project: { icon: FolderAddIcon, running: "creatingProject", success: "projectCreated", failure: "createProjectFailed" },
   list_repositories: { icon: GitBranchIcon, running: "loadingRepositories", success: "foundRepositories", failure: "loadRepositoriesFailed", count: { number: "total" } },
   link_repository: { icon: GitBranchIcon, running: "linkingRepository", success: "repositoryLinked", failure: "linkRepositoryFailed" },

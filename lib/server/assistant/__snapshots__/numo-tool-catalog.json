@@ -533,7 +533,7 @@
     "type": "function",
     "function": {
       "name": "embed_image",
-      "description": "Get an image ready to show INSIDE a text you write: a comment, an issue or objective description, a plan, a page. Send exactly one source: attachment_id, an image of this conversation (from list_conversation_attachments), or resource_id, an image file attached to an issue, an objective or a comment (from get_issue or get_objective). The image is copied into the project and the result gives its markdown, '![alt](src)': put that line in the body you write next. An image already shown in a text (listed under images by a read) needs no call: reuse its src exactly. Its src can also be a page's icon (create_page, update_page). This does not attach a file; add_resource does. Never write an image src you did not get from a read or from this tool.",
+      "description": "Get an image ready to show INSIDE a text you write: a comment, an issue or objective description, a plan, a page. Send exactly one source: attachment_id, an image of this conversation (from list_conversation_attachments), or resource_id, an image file attached to an issue, an objective or a comment (from get_issue or get_objective). The image is copied into the project and the result gives its markdown, '![alt](src)': put that line in the body you write next. An image already shown in a text (listed under images by a read) needs no call: reuse its src exactly. Its src can also be a page's icon (create_page, update_page) or the project's (set_project_icon). This does not attach a file; add_resource does. Never write an image src you did not get from a read or from this tool.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3828,7 +3828,7 @@
     "type": "function",
     "function": {
       "name": "update_project",
-      "description": "Update the project's own settings: identity (name, key, accent color — the icon itself is set from the project's Settings → General page, you have no tool for it), whether Smart Fill assigns issues and the per-member rules it follows (the smart_assign_* fields: automatic assignment is part of Smart Fill; its former name, Smart Assign, is no longer used in the app), the working language and the instructions Smart Fill follows (ai_language, ai_instructions), Smart Triage's mode ('rules' only — the deterministic board sort; the AI scoring pass was retired), the security scan of pull requests, AI review of incoming feedback, and feedback translation (enabled, team language, languages to skip). OWNER ONLY — fails for a non-owner. Changing the key rewrites how every issue is referenced (MIND-42 → NEW-42): confirm with the user before doing it. Only pass the fields to change. Automatic assignment is plan- or budget-gated: turning it ON can be refused for the owner's plan or usage budget — relay that refusal, don't retry.",
+      "description": "Update the project's own settings: identity (name, key, accent color; set_project_icon changes the icon), whether Smart Fill assigns issues and the per-member rules it follows (the smart_assign_* fields: automatic assignment is part of Smart Fill; its former name, Smart Assign, is no longer used in the app), the working language and the instructions Smart Fill follows (ai_language, ai_instructions), Smart Triage's mode ('rules' only — the deterministic board sort; the AI scoring pass was retired), the security scan of pull requests, AI review of incoming feedback, and feedback translation (enabled, team language, languages to skip). OWNER ONLY — fails for a non-owner. Changing the key rewrites how every issue is referenced (MIND-42 → NEW-42): confirm with the user before doing it. Only pass the fields to change. Automatic assignment is plan- or budget-gated: turning it ON can be refused for the owner's plan or usage budget — relay that refusal, don't retry.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -6981,6 +6981,34 @@
           "project_id",
           "project_id",
           "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "set_project_icon",
+      "description": "Change the icon of an existing project, only when the user asks for it. OWNER ONLY. icon is an image stored in minddy or a website whose icon is taken. For an image the user added to this conversation, call embed_image with this project first, then pass the src of the markdown it returns. null removes the image and brings back the icon minddy generates. The previous image is not kept. A refusal leaves the current icon in place.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID from list_projects."
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The src of an image of this project (from embed_image, or read in a text), a website's https address, or null for the generated icon."
+          }
+        },
+        "required": [
+          "project_id",
+          "project_id",
+          "icon"
         ]
       }
     }

@@ -11,6 +11,7 @@ import type { WriteSource } from "@/lib/server/analytics-source";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
 import { linkFolderOnMachine, type LinkFolderResult } from "@/lib/server/code-sessions/machine-requests";
 import { createProjectForOwner } from "@/lib/server/create-project";
+import { locateDocumentImage } from "@/lib/server/document-images";
 import { canUseSmartAssign, ensureIssueLimit } from "@/lib/server/entitlements";
 import { FaviconError } from "@/lib/server/favicon";
 import {
@@ -22,17 +23,18 @@ import {
   type LinkRepositoryResult,
 } from "@/lib/server/git/project-repository";
 import { getProjectLink, unlinkProject } from "@/lib/server/git/repo-links";
+import { readIconImage } from "@/lib/server/icon-image";
 import { importCsvIntoProject, type ImportCsvResult } from "@/lib/server/import-csv";
 import { isPlanLimitError, type PlanLimitError } from "@/lib/server/plan-limit-error";
-import { importProjectIcon } from "@/lib/server/project-icon";
+import { clearProjectIcon, importProjectIcon, storeProjectIcon } from "@/lib/server/project-icon";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import type { ProjectGitLink } from "@/lib/types";
 
 /**
- * Creating a project and linking its repository or its folder, as Numo and
- * the MCP do it the same way (MIN-1309). Each refusal carries a stable code
- * and one sentence that names no tool of either surface; each surface parses
- * its own arguments and adds its own envelope.
+ * Creating a project, linking its repository or its folder and changing its
+ * icon, as Numo and the MCP do it the same way (MIN-1309, MIN-1382). Each
+ * refusal carries a stable code and one sentence that names no tool of either
+ * surface; each surface parses its own arguments and adds its own envelope.
  */
 
 export interface AgentProjectFailure {
@@ -191,6 +193,52 @@ export async function linkFolderForAgent({ userId, machineId, projectId, path, r
       { linked_path: result.path });
   }
   return refused(...FOLDER_FAILURES[result.reason]);
+}
+
+/* ── Icon ─────────────────────────────────────────────────────────────── */
+
+export type AgentProjectIcon = "image" | "website" | "generated";
+
+const ICON_IMAGE_FAILURES: Record<"unknown" | "unavailable" | "unreadable", readonly [code: string, message: string]> = {
+  unknown: ["invalid_icon", "This is not the address of an image stored in minddy, nor a website's https address."],
+  unavailable: ["image_not_found",
+    "No image of this project at this address. Upload the file to this project first and pass the src the upload returns."],
+  unreadable: ["invalid_image", "This file cannot be an icon: send a PNG, JPEG, GIF, WebP or AVIF image."],
+};
+
+/**
+ * Sets a project's icon from the `src` of an image stored in minddy or from a
+ * website's https address, or goes back to the generated one with `null`. A
+ * refusal leaves the current icon in place. The caller has checked that
+ * `userId` owns the project.
+ */
+export async function setProjectIconForAgent({ projectId, userId, icon }: {
+  projectId: string;
+  userId: string;
+  icon: string | null;
+}): Promise<{ ok: true; icon: AgentProjectIcon } | AgentProjectFailure> {
+  if (icon === null) {
+    await clearProjectIcon(projectId);
+    return { ok: true, icon: "generated" };
+  }
+  const value = icon.trim();
+  const located = locateDocumentImage(value);
+  // A page of minddy itself is a website like any other: only its images are stored ones.
+  if (/^https:\/\//i.test(value) && (!located || located.kind === "external")) {
+    const imported = await importIcon(projectId, userId, value);
+    if (imported.ok) return { ok: true, icon: "website" };
+    return imported.code === "icon_not_found"
+      ? refused("icon_not_found", "No icon was found at this address: the project keeps its current one.")
+      : imported;
+  }
+  if (!located || located.kind === "external") return refused(...ICON_IMAGE_FAILURES.unknown);
+  // The same limit as an upload in the settings: each one decodes and compresses an image (MIN-348).
+  const rate = checkSessionRateLimit(userId, "icon-upload", { limit: 20 });
+  if (!rate.allowed) return rateLimited(rate.retryAfter);
+  const image = await readIconImage(value, { userId, projectId });
+  if (!image.ok) return refused(...ICON_IMAGE_FAILURES[image.reason]);
+  await storeProjectIcon(projectId, image.webp, "image/webp", "webp");
+  return { ok: true, icon: "image" };
 }
 
 /* ── Creation ─────────────────────────────────────────────────────────── */

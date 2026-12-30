@@ -1,14 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PlanLimitError } from "@/lib/server/plan-limit-error";
+import { SITE_URL } from "@/lib/site";
 import type { AgentProjectInput } from "./project-operations";
 
 const h = vi.hoisted(() => ({
   create: vi.fn(), icon: vi.fn(), importCsv: vi.fn(), issueLimit: vi.fn(), hasAi: vi.fn(), canAssign: vi.fn(),
   bind: vi.fn(), find: vi.fn(), link: vi.fn(), list: vi.fn(), unlink: vi.fn(), projectLink: vi.fn(), folder: vi.fn(),
+  clearIcon: vi.fn(), storeIcon: vi.fn(), compress: vi.fn(), access: vi.fn(), download: vi.fn(),
 }));
 
 vi.mock("@/lib/server/create-project", () => ({ createProjectForOwner: h.create }));
-vi.mock("@/lib/server/project-icon", () => ({ importProjectIcon: h.icon }));
+vi.mock("@/lib/server/project-icon", () => ({
+  importProjectIcon: h.icon, clearProjectIcon: h.clearIcon, storeProjectIcon: h.storeIcon, compressIconFile: h.compress,
+}));
+vi.mock("@/lib/server/project-access", () => ({ getProjectAccess: h.access }));
+vi.mock("@/lib/server/attachments", () => ({
+  downloadAttachment: h.download, resolveAttachmentObjectPath: vi.fn(), signedAttachmentUrl: vi.fn(),
+}));
+vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
 vi.mock("@/lib/server/import-csv", () => ({ importCsvIntoProject: h.importCsv }));
 vi.mock("@/lib/server/entitlements", () => ({ ensureIssueLimit: h.issueLimit, canUseSmartAssign: h.canAssign }));
 vi.mock("@/lib/server/ai-availability", () => ({ hasAi: h.hasAi }));
@@ -22,7 +31,8 @@ vi.mock("@/lib/server/code-sessions/machine-requests", () => ({ linkFolderOnMach
 
 const { FaviconError } = await import("@/lib/server/favicon");
 const {
-  createProjectForAgent, linkFolderForAgent, linkRepositoryForAgent, listRepositoriesForAgent, unlinkRepositoryForAgent,
+  createProjectForAgent, linkFolderForAgent, linkRepositoryForAgent, listRepositoriesForAgent, setProjectIconForAgent,
+  unlinkRepositoryForAgent,
 } = await import("./project-operations");
 
 const PROJECT = "3f2a9c81-0000-4000-8000-000000000001";
@@ -173,5 +183,71 @@ describe("linkFolderForAgent", () => {
     expect(await link()).toMatchObject({ ok: false, code: "folder_not_found" });
     h.folder.mockResolvedValue({ ok: true, folderName: "site" });
     expect(await link()).toEqual({ ok: true, folderName: "site" });
+  });
+});
+
+describe("setProjectIconForAgent", () => {
+  const OTHER = "3f2a9c81-0000-4000-8000-000000000002";
+  const upload = (folder = `projects/${PROJECT}`) => `/api/attachments/file?path=${folder}/inline/logo.png`;
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const WEBP = Buffer.from("webp");
+  const set = (icon: string | null) => setProjectIconForAgent({ projectId: PROJECT, userId, icon });
+  const expectIconKept = () => {
+    for (const write of [h.storeIcon, h.clearIcon, h.icon]) expect(write).not.toHaveBeenCalled();
+  };
+
+  beforeEach(() => {
+    h.access.mockResolvedValue({ canWrite: true });
+    h.download.mockResolvedValue(PNG);
+    h.compress.mockResolvedValue(WEBP);
+  });
+
+  it("stores the reduced copy of an image sent to the project, or by the user themselves", async () => {
+    expect(await set(upload())).toEqual({ ok: true, icon: "image" });
+    expect(h.compress).toHaveBeenCalledWith(PNG);
+    expect(h.storeIcon).toHaveBeenCalledExactlyOnceWith(PROJECT, WEBP, "image/webp", "webp");
+    expect(await set(`${SITE_URL}${upload(`chat/${userId}`)}`)).toEqual({ ok: true, icon: "image" });
+  });
+
+  it("takes a website's icon, and goes back to the generated one with null", async () => {
+    expect(await set(" https://acme.example ")).toEqual({ ok: true, icon: "website" });
+    expect(h.icon).toHaveBeenCalledExactlyOnceWith(PROJECT, "https://acme.example");
+    expect(await set(null)).toEqual({ ok: true, icon: "generated" });
+    expect(h.clearIcon).toHaveBeenCalledExactlyOnceWith(PROJECT);
+    expect(h.storeIcon).not.toHaveBeenCalled();
+  });
+
+  it("refuses an image of another project or of another account, even one the user can read", async () => {
+    expect(await set(upload(`projects/${OTHER}`))).toMatchObject({ ok: false, code: "image_not_found" });
+    expect(await set(upload("chat/someone-else"))).toMatchObject({ ok: false, code: "image_not_found" });
+    expect(h.download).not.toHaveBeenCalled();
+    expectIconKept();
+  });
+
+  it("refuses a file that is not a readable image", async () => {
+    h.download.mockResolvedValueOnce(Buffer.from("%PDF-1.7 not an image"));
+    expect(await set(upload())).toMatchObject({ ok: false, code: "invalid_image" });
+    h.compress.mockRejectedValueOnce(new Error("invalidFile"));
+    expect(await set(upload())).toMatchObject({ ok: false, code: "invalid_image" });
+    expectIconKept();
+  });
+
+  it.each(["🚀", "hugeicons:Rocket01", "http://acme.example", "/projects/web", "/Users/me/icon.png"])(
+    "refuses %s, which is neither a stored image nor an https address", async (icon) => {
+      expect(await set(icon)).toMatchObject({ ok: false, code: "invalid_icon" });
+      expectIconKept();
+    });
+
+  it("keeps the current icon when the website has none", async () => {
+    h.icon.mockRejectedValue(new FaviconError("notFound"));
+    expect(await set("https://acme.example")).toMatchObject({ ok: false, code: "icon_not_found", message: expect.stringContaining("keeps") });
+    expect(h.clearIcon).not.toHaveBeenCalled();
+  });
+
+  it("limits images and websites like the settings do", async () => {
+    for (let index = 0; index < 20; index++) expect((await set(upload())).ok).toBe(true);
+    expect(await set(upload())).toMatchObject({ ok: false, code: "rate_limited" });
+    for (let index = 0; index < 10; index++) expect((await set("https://acme.example")).ok).toBe(true);
+    expect(await set("https://acme.example")).toMatchObject({ ok: false, code: "rate_limited" });
   });
 });

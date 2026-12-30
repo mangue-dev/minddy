@@ -87,6 +87,7 @@ const EXPECTED_TOOL_NAMES = [
   "minddy_restore_from_trash",
   "minddy_revoke_integration",
   "minddy_search_pages",
+  "minddy_set_project_icon",
   "minddy_set_scratchpad",
   "minddy_trash_page",
   "minddy_unlink_commit",
@@ -258,7 +259,7 @@ describe("MCP cold-start discovery", () => {
       tools.find((tool) => tool.name === "minddy_get_pull_request")?.annotations
         ?.openWorldHint,
     ).toBe(true);
-    for (const name of ["minddy_delete_comment", "minddy_delete_routine", "minddy_regenerate_integration_key", "minddy_revoke_integration", "minddy_unlink_repository"]) {
+    for (const name of ["minddy_delete_comment", "minddy_delete_routine", "minddy_regenerate_integration_key", "minddy_revoke_integration", "minddy_set_project_icon", "minddy_unlink_repository"]) {
       expect(
         tools.find((tool) => tool.name === name)?.annotations?.destructiveHint,
       ).toBe(true);
@@ -288,8 +289,9 @@ describe("MCP cold-start discovery", () => {
     // then from 29,000 with minddy_regenerate_integration_key (MIN-1238),
     // then from 29,400 with the five workflow tools (MIN-1284), then from
     // 31,200 with the two tools of the user's MCP connections (MIN-1365),
-    // then from 32,000 with minddy_create_secret (MIN-1277).
-    expect(descriptions).toBeLessThanOrEqual(32_400);
+    // then from 32,000 with minddy_create_secret (MIN-1277), then from
+    // 32,400 with minddy_set_project_icon (MIN-1382).
+    expect(descriptions).toBeLessThanOrEqual(32_900);
     // Each new tool adds its description and one more copy of the
     // instructions; raised from 50,000 with minddy_delete_comment (MIN-1049),
     // then from 51,000 with the two commit tools (MIN-1069), then from
@@ -300,8 +302,9 @@ describe("MCP cold-start discovery", () => {
     // minddy_regenerate_integration_key (MIN-1238), then from 58,600 with the
     // five workflow tools (MIN-1284), then from 62,200 with the two tools of
     // the user's MCP connections (MIN-1365), then from 63,800 with
-    // minddy_create_secret (MIN-1277).
-    expect(repeatedInitializationCost).toBeLessThanOrEqual(64_600);
+    // minddy_create_secret (MIN-1277), then from 64,600 with
+    // minddy_set_project_icon (MIN-1382).
+    expect(repeatedInitializationCost).toBeLessThanOrEqual(65_500);
     expect(MCP_FULL_USAGE_GUIDE.length).toBeGreaterThan(10_000);
     expect(MCP_FULL_USAGE_GUIDE).toContain("minddy_update_plan_task");
   });

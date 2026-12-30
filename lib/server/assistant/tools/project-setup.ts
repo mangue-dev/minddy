@@ -5,7 +5,7 @@ import { isCodeDeviceOnline, type CodeDevice } from "@/lib/code-agent/remote";
 import { resolveApplicationLocale } from "@/lib/locale-language";
 import {
   createProjectForAgent, linkFolderForAgent, linkRepositoryForAgent, listRepositoriesForAgent,
-  unlinkRepositoryForAgent, type AgentProjectFailure,
+  setProjectIconForAgent, unlinkRepositoryForAgent, type AgentProjectFailure,
 } from "@/lib/server/agent/project-operations";
 import { listCodeDevices } from "@/lib/server/code-sessions/remote";
 import { readConversationAttachmentText } from "../conversation-attachments";
@@ -14,11 +14,12 @@ import type { ToolContext, ToolExecution } from "./context";
 import { toolError } from "./helpers";
 
 /**
- * Creating a project and linking its repository or its folder (MIN-1309), on
- * the core the MCP uses (lib/server/agent/project-operations.ts). An MCP
- * client links a folder of the computer it runs on; Numo runs on none, so it
- * asks one of the user's computers, which has to be online. All of it runs only
- * where the user talks to Numo (`conversationOnly` in tool-policy.ts).
+ * Creating a project, linking its repository or its folder (MIN-1309) and
+ * changing its icon (MIN-1382), on the core the MCP uses
+ * (lib/server/agent/project-operations.ts). An MCP client links a folder of
+ * the computer it runs on; Numo runs on none, so it asks one of the user's
+ * computers, which has to be online. Creating and linking run only where the
+ * user talks to Numo (`conversationOnly` in tool-policy.ts).
  */
 
 const text = (value: unknown): string | null =>
@@ -131,6 +132,35 @@ export const PROJECT_SETUP_NUMO_TOOLS = [
       },
     },
     execute: createProject,
+  }),
+  defineNumoTool({
+    name: "set_project_icon",
+    definition: {
+      type: "function",
+      function: {
+        name: "set_project_icon",
+        description:
+          "Change the icon of an existing project, only when the user asks for it. OWNER ONLY. icon is an image stored in minddy or a website whose icon is taken. For an image the user added to this conversation, call embed_image with this project first, then pass the src of the markdown it returns. null removes the image and brings back the icon minddy generates. The previous image is not kept. A refusal leaves the current icon in place.",
+        parameters: {
+          type: "object",
+          properties: {
+            project_id: PROJECT_ID,
+            icon: {
+              type: ["string", "null"],
+              description: "The src of an image of this project (from embed_image, or read in a text), a website's https address, or null for the generated icon.",
+            },
+          },
+          required: ["project_id", "icon"],
+        },
+      },
+    },
+    execute: async (args, ctx, projectId) => {
+      const icon = text(args.icon);
+      // Only an explicit null removes the image: a missing or empty value is a mistake.
+      if (!icon && args.icon !== null) return toolError("icon is required: an image src, a website's https address, or null to remove the image.");
+      const result = await setProjectIconForAgent({ projectId, userId: ctx.userId, icon });
+      return result.ok ? { result: { updated: true, icon: result.icon }, success: true } : refusal(result);
+    },
   }),
   defineNumoTool({
     name: "list_repositories",

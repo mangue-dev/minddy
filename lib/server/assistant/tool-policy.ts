@@ -451,6 +451,7 @@ export const NUMO_TOOL_POLICY = {
   update_integration_webhook: { family: "integrations", scope: "project", capability: "admin" },
   revoke_integration: { family: "integrations", scope: "project", capability: "admin", sensitive: "delete" },
   update_project: { family: "projectSettings", scope: "project", capability: "admin" },
+  set_project_icon: { family: "projectSettings", scope: "project", capability: "admin" },
   link_repository: { family: "projectSettings", scope: "project", capability: "admin", sensitive: "administration", conversationOnly: true },
   unlink_repository: { family: "projectSettings", scope: "project", capability: "admin", sensitive: "administration", conversationOnly: true },
 

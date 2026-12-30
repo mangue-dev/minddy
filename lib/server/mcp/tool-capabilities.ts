@@ -161,6 +161,7 @@ export const MCP_TOOL_CAPABILITIES = {
   minddy_revoke_integration: "admin",
   minddy_link_repository: "admin",
   minddy_unlink_repository: "admin",
+  minddy_set_project_icon: "admin",
 } as const satisfies Record<string, McpToolCapability>;
 
 type McpToolName = keyof typeof MCP_TOOL_CAPABILITIES;

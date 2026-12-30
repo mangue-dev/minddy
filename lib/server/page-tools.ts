@@ -46,8 +46,8 @@ import type { Page, PageWriteKind } from "@/lib/pages";
 import { HUGEICONS_PAGE_ICON_PREFIX } from "@/lib/page-icon";
 import { PAGE_ICON_CATEGORIES, isPageIconName } from "@/lib/page-icon-catalog";
 import { pageIconFromSite, pageIconFromWebp } from "@/lib/server/page-icon-upload";
-import { locateDocumentImage, readDocumentImage, resolveDocumentImage } from "@/lib/server/document-images";
-import { compressIconFile } from "@/lib/server/project-icon";
+import { locateDocumentImage } from "@/lib/server/document-images";
+import { readIconImage } from "@/lib/server/icon-image";
 import { pageFileUrl } from "@/lib/page-files";
 
 /**
@@ -772,29 +772,17 @@ async function readImageIcon(src: string, projectId: string, actorId: string): P
   if (located?.kind === "page-file" && located.projectId.toLowerCase() === projectId.toLowerCase()) {
     return { ok: true, icon: pageFileUrl(located.projectId, located.fileId) };
   }
-  const service = getServiceClient();
-  const resolved = await resolveDocumentImage(service, src, { userId: actorId, projectId });
-  if (!resolved.ok || resolved.image.kind !== "stored") {
-    return {
-      ok: false,
-      code: "invalid_params",
-      message: resolved.ok || resolved.reason === "unknown"
-        ? "This icon is not an image address minddy recognizes."
-        : "No image of this page's project at this address. Upload the file to that project " +
-          "first and pass the src the upload returns.",
-    };
-  }
-  const read = await readDocumentImage(service, resolved.image);
-  const webp = read?.mimeType.startsWith("image/") ? await compressIconFile(read.data).catch(() => null) : null;
-  if (!webp) {
-    return {
-      ok: false,
-      code: "invalid_params",
-      message: "This file cannot be an icon: send a PNG, JPEG, GIF, WebP or AVIF image.",
-    };
-  }
-  return { ok: true, webp };
+  const image = await readIconImage(src, { userId: actorId, projectId });
+  if (image.ok) return image;
+  return { ok: false, code: "invalid_params", message: ICON_IMAGE_REFUSALS[image.reason] };
 }
+
+const ICON_IMAGE_REFUSALS = {
+  unknown: "This icon is not an image address minddy recognizes.",
+  unavailable: "No image of this page's project at this address. Upload the file to that project " +
+    "first and pass the src the upload returns.",
+  unreadable: "This file cannot be an icon: send a PNG, JPEG, GIF, WebP or AVIF image.",
+} as const;
 
 /** The icon a page gets once it exists: a site's favicon, or a reduced image. */
 type FileIcon = { kind: "site"; siteUrl: string } | { kind: "image"; webp: Buffer };
