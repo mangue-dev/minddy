@@ -38,12 +38,24 @@
  * quote, callout (including its icon and color), code, equations (`$latex$`
  * inline, a `$$` fence for a block; see blocks/math.ts), tables (alignment
  * and column widths included; see blocks/table.ts), separator, leaflet,
- * subpage, bold/italic/code/link, the width of a resized image (its
- * `"width=60%"` title, see blocks/image.ts) —
+ * subpage, bold/italic/code/link, superscript and subscript (`<sup>`, `<sub>`),
+ * the width of a resized image (its `"width=60%"` title, see blocks/image.ts) —
  * returns identical, and lib/pages-markdown.test.ts plays it block by block, in
  * BROADCASTING the register: a block added without its projection causes the sequence to fall.
  *
- * ## Ce que ce module suppose
+ * ## Read as something close
+ *
+ * Markdown from elsewhere also says things minddy has no block for. They are
+ * read as the nearest one, and written back in that form (MIN-1421):
+ *
+ * | What is read | What it becomes |
+ * | --- | --- |
+ * | A heading of level 4 to 6 | A level 3 heading (see blocks/heading.ts) |
+ * | A numbered list of tasks (`1. [ ] a`) | A task list, without the numbers (see components/scratchpad/task-markdown.ts) |
+ * | `\(…\)`, and `\[` … `\]` each alone on its line | `$…$` and a `$$` fence (see blocks/math.ts) |
+ * | A YAML header on the first line | A `yaml` code block (see components/pages/front-matter.ts) |
+ *
+ * ## What this module assumes
  *
  * A global DOM (`window.DOMParser`): tiptap-markdown reads the markdown in
  * passing through HTML. In a browser and under jsdom, it is there. Elsewhere -

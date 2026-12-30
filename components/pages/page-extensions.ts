@@ -27,6 +27,8 @@ import UniqueID from "@tiptap/extension-unique-id";
 import { Markdown } from "tiptap-markdown";
 import { MentionNodeBase } from "@/components/mention-node";
 import { writeTextEscapingMath } from "@/components/pages/blocks/math";
+import { FrontMatter } from "@/components/pages/front-matter";
+import { Subscript, Superscript } from "@/components/pages/script-marks";
 import type { MarkdownState } from "@/components/pages/blocks/types";
 import {
   BLOCK_ID_ATTRIBUTE,
@@ -161,6 +163,9 @@ export function pageExtensions(
     MarkdownText,
     ShiftEnterHardBreak,
     MarkdownLinkMark,
+    Superscript,
+    Subscript,
+    FrontMatter,
     // The color marks come with the blocks (blocks/index.ts).
     ...blockExtensions({ headless, nodeViews, extensions, set: blocks }),
     PageBlockShortcuts,

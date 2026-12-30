@@ -164,6 +164,8 @@ export const PAGE_MARK_ATTRIBUTES: Record<string, readonly string[]> = {
   italic: [],
   strike: [],
   underline: [],
+  superscript: [],
+  subscript: [],
   code: [],
   pageTextColor: ["color"],
   pageBackgroundColor: ["color"],

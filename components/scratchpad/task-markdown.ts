@@ -26,6 +26,7 @@ function markerState(content: string): PlanTaskState | null {
 // markdown-it's types (it's a transitive dep of tiptap-markdown).
 interface MdToken {
   type: string;
+  tag: string;
   content: string;
   level: number;
   children: MdToken[] | null;
@@ -59,21 +60,20 @@ function attrSet(token: MdToken, name: string, value: string): void {
   else if (token.attrs) token.attrs[index] = [name, value];
 }
 
-/** Index of the enclosing list token for the item opened at `index`. */
-function parentListIndex(tokens: MdToken[], index: number): number {
-  const target = tokens[index].level - 1;
-  for (let i = index - 1; i >= 0; i--) {
-    if (tokens[i].level === target) return i;
-  }
-  return -1;
-}
+// tiptap-markdown runs every `setup` before each parse, on the same instance. A
+// second copy of the rule would take the text “[x]” of a task for its marker.
+const installed = new WeakSet<object>();
 
 /**
  * markdown-it plugin: any list item whose text starts with one of the four task
  * markers becomes `<li data-type="taskItem" data-state="…">` inside
- * `<ul data-type="taskList">`, with the marker stripped from the text.
+ * `<ul data-type="taskList">`, with the marker stripped from the text. A
+ * numbered item is a task too (`1. [ ] a`), and loses its number: minddy has
+ * no numbered task list.
  */
 export function scratchpadTaskMarkdownIt(md: MarkdownIt): void {
+  if (installed.has(md)) return;
+  installed.add(md);
   md.core.ruler.after("inline", "scratchpad-tasks", (state) => {
     const tokens = state.tokens;
     for (let i = 2; i < tokens.length; i++) {
@@ -96,52 +96,72 @@ export function scratchpadTaskMarkdownIt(md: MarkdownIt): void {
 
       attrSet(tokens[i - 2], "data-type", "taskItem");
       attrSet(tokens[i - 2], "data-state", taskState);
-      const parent = parentListIndex(tokens, i - 2);
-      if (parent >= 0) attrSet(tokens[parent], "data-type", "taskList");
     }
-    splitMixedLists(state);
+    markTaskLists(state);
   });
 }
 
 const isTaskItem = (token: MdToken) =>
   token.attrs?.some(([name, value]) => name === "data-type" && value === "taskItem") ?? false;
 
+const LIST_OPEN = /^(bullet|ordered)_list_open$/;
+
 /**
- * A bullet list whose items are partly tasks — a task followed by plain
- * bullets, as plans write sub-steps — is split into consecutive runs of the
- * same kind. Marked whole as a task list, its plain items would not fit the
- * schema, and the parser opened an empty task for them (MIN-728). Adjacent
- * runs serialize as one Markdown list again, so the split is stable.
+ * Marks the lists that hold tasks. A list whose items are only partly tasks —
+ * a task followed by plain bullets, as plans write sub-steps — is split into
+ * consecutive runs of the same kind. Marked whole as a task list, its plain
+ * items would not fit the schema, and the parser opened an empty task for them
+ * (MIN-728). Adjacent runs of bullets serialize as one Markdown list again, so
+ * the split is stable.
+ *
+ * A run of tasks is always a `<ul>`, the only list the task node reads: left
+ * in an `<ol>`, tasks gave an empty “1.” before the list (MIN-1421). A plain
+ * run of a numbered list stays numbered, and keeps the numbers it had.
  */
-function splitMixedLists(state: MdState): void {
+function markTaskLists(state: MdState): void {
   const { tokens } = state;
   for (let open = tokens.length - 1; open >= 0; open--) {
-    if (tokens[open].type !== "bullet_list_open") continue;
-    const level = tokens[open].level;
+    const list = tokens[open];
+    if (!LIST_OPEN.test(list.type)) continue;
+    const { level } = list;
     const items: number[] = [];
-    for (let i = open + 1; i < tokens.length; i++) {
-      if (tokens[i].type === "bullet_list_close" && tokens[i].level === level) break;
-      if (tokens[i].type === "list_item_open" && tokens[i].level === level + 1) items.push(i);
+    let close = open + 1;
+    for (; close < tokens.length; close++) {
+      if (tokens[close].level === level) break;
+      if (tokens[close].type === "list_item_open" && tokens[close].level === level + 1) items.push(close);
     }
-    if (items.length < 2) continue;
     const kinds = items.map((index) => isTaskItem(tokens[index]));
-    if (kinds.every((kind) => kind === kinds[0])) continue;
-    for (let k = items.length - 1; k > 0; k--) {
-      if (kinds[k] === kinds[k - 1]) continue;
-      const close = new state.Token("bullet_list_close", "ul", -1);
-      close.level = level;
-      close.markup = tokens[open].markup ?? "-";
-      close.block = true;
-      const reopen = new state.Token("bullet_list_open", "ul", 1);
-      reopen.level = level;
-      reopen.markup = close.markup;
-      reopen.block = true;
-      if (kinds[k]) reopen.attrPush(["data-type", "taskList"]);
-      tokens.splice(items[k], 0, close, reopen);
+    if (!kinds.includes(true)) continue;
+
+    const ordered = list.type === "ordered_list_open";
+    const markup = list.markup ?? "-";
+    const start = Number(list.attrs?.find(([name]) => name === "start")?.[1] ?? 1);
+    /** Makes `token` open or close the run of items that starts at `first`. */
+    const setRun = (token: MdToken, side: "open" | "close", first: number) => {
+      const numbered = ordered && !kinds[first];
+      token.type = `${numbered ? "ordered" : "bullet"}_list_${side}`;
+      token.tag = numbered ? "ol" : "ul";
+      token.markup = ordered && !numbered ? "-" : markup;
+      if (side === "close") return;
+      token.attrs = null;
+      if (kinds[first]) token.attrPush(["data-type", "taskList"]);
+      else if (numbered && start + first !== 1) token.attrPush(["start", String(start + first)]);
+    };
+    const newToken = (side: "open" | "close", first: number) => {
+      const token = new state.Token("", "", side === "open" ? 1 : -1);
+      token.level = level;
+      token.block = true;
+      setRun(token, side, first);
+      return token;
+    };
+
+    // The first item of each run, last run first: a splice leaves the earlier
+    // indexes as they are.
+    const runs = kinds.flatMap((kind, k) => (k === 0 || kind !== kinds[k - 1] ? [k] : []));
+    setRun(tokens[close], "close", runs[runs.length - 1]);
+    for (let r = runs.length - 1; r > 0; r--) {
+      tokens.splice(items[runs[r]], 0, newToken("close", runs[r - 1]), newToken("open", runs[r]));
     }
-    const first = tokens[open];
-    if (!kinds[0] && first.attrs) {
-      first.attrs = first.attrs.filter(([name]) => name !== "data-type");
-    }
+    setRun(list, "open", 0);
   }
 }

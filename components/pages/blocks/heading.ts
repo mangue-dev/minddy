@@ -9,9 +9,20 @@ import type { PageBlock } from "@/components/pages/blocks/types";
  * are added to it, and the register duplicates by extension name.
  *
  * Three levels, not six: beyond that, a title is no longer distinguishable from a
- * bold paragraph, and the notebook decided the same.
+ * bold paragraph, and the notebook decided the same. Levels 4 to 6 still come in,
+ * from the Markdown agents write and from pasted HTML: they are read as the
+ * smallest level rather than as plain paragraphs.
  */
 const LEVELS = [1, 2, 3] as const;
+
+const PageHeading = Heading.extend({
+  parseHTML() {
+    return [
+      ...(this.parent?.() ?? []),
+      ...["h4", "h5", "h6"].map((tag) => ({ tag, attrs: { level: 3 } })),
+    ];
+  },
+}).configure({ levels: [...LEVELS] });
 
 function headingBlock(level: (typeof LEVELS)[number]): PageBlock {
   const icon = { 1: Heading1, 2: Heading2, 3: Heading3 }[level];
@@ -21,7 +32,7 @@ function headingBlock(level: (typeof LEVELS)[number]): PageBlock {
     //neither the block identity nor the i18n keys exist.
     id: `heading${level}`,
     nodeName: "heading",
-    extensions: level === 1 ? [Heading.configure({ levels: [...LEVELS] })] : [],
+    extensions: level === 1 ? [PageHeading] : [],
     icon,
     labelKey: `blockHeading${level}`,
     slash: {
