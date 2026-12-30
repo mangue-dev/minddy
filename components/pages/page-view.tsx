@@ -138,7 +138,9 @@ import {
 } from "@/components/pages/use-page-autosave";
 import type { PagesLookup } from "@/components/pages/pages-lookup";
 import { usePageCollaboration } from "@/lib/use-page-collaboration";
+import { pagePath } from "@/lib/app-urls";
 import { usePaletteVisit } from "@/lib/palette-visits";
+import { useRecordVisitedPlace } from "@/lib/visited-places";
 import { PageScroll } from "@/components/page-scroll";
 import {
   Tooltip,
@@ -362,6 +364,7 @@ function PageSurface({
   const tDatabase = useTranslations("PageDatabase");
   const shareViewer = useShare();
   usePaletteVisit("wiki", active ? pageId : null);
+  useRecordVisitedPlace(active && !shareViewer ? pagePath(projectId, pageId) : null);
   const queryClient = useQueryClient();
   const { siteName } = useRuntimeConfig();
   const { user } = useAuth();

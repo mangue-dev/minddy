@@ -1,6 +1,6 @@
 "use client";
 
-import { useRecordLastBoard } from "@/lib/last-board";
+import { placeOf, useRecordVisitedPlace } from "@/lib/visited-places";
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { expandParam } from "@/lib/ref-registry";
 import { useCanonicalProjectUrl } from "@/lib/use-canonical-project-url";
@@ -342,7 +342,9 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     openProjectDraft,
     deleteProjectDraft,
   } = useProjects();
-  useRecordLastBoard(projects.length > 0);
+  // A page records itself, wherever it is read (components/pages/page-view.tsx).
+  const routeHref = `${routePathname}?${routeSearchParams}`;
+  useRecordVisitedPlace(placeOf(routeHref)?.kind === "page" ? null : routeHref);
   const { openCreateIssue } = useCreate();
   const { notifications, unreadCount, markAllRead } = useNotifications();
   const {

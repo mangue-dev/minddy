@@ -818,12 +818,13 @@ export interface TriageCountsResponse {
   counts: Record<string, ProjectTriageCount>;
 }
 
-/** A page the reader edited, as Home's cards show it (MIN-1354). */
+/** A page the reader edited, as Home's quick access shows it (MIN-1354). */
 export interface HomeSummaryPage {
   id: string;
   project_id: string;
   title: string;
   icon: string | null;
+  database: boolean;
   updated_at: string;
 }
 
@@ -845,8 +846,6 @@ export interface HomeSummaryResponse {
    * sort is done here because "days remaining" is counted in the user's timezone, which only the server knows (`tz` parameter).
    */
   dueSoon: HomeSummaryIssue[];
-  /** Open tickets assigned to the reader (MIN-1168), the last moved first; capped. */
-  assigned: HomeSummaryIssue[];
   /** Whether the reader's projects hold any ticket, in any status (MIN-1354). */
   hasIssues: boolean;
   /** The pages the reader edited last, most recent first (MIN-1354). */

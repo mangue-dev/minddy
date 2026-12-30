@@ -49,7 +49,6 @@ export function useHomeSummaryQuery({ enabled = true }: { enabled?: boolean } = 
     cycles: data?.cycles ?? null,
     cycleIssues: data?.cycleIssues ?? [],
     dueSoon: data?.dueSoon ?? [],
-    assigned: data?.assigned ?? [],
     hasIssues: data?.hasIssues ?? false,
     recentPages: data?.recentPages ?? [],
     /** Nothing to show, and not because there is nothing: the read failed. */

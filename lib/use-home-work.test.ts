@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { homeStage } from "./use-home-work";
 
 const stage = (over: Partial<Parameters<typeof homeStage>[0]> = {}) => homeStage({
-  projectsLoading: false, projectCount: 1, canWrite: true, summaryLoading: false, summaryFailed: false, hasIssues: false,
+  projectsLoading: false, projectCount: 1, canWrite: true, summaryLoading: false, summaryFailed: false, hasContent: false,
   ...over,
 });
 
@@ -10,7 +10,7 @@ describe("what Home shows an account (MIN-1354)", () => {
   it("offers the first project, then the first issue, then the work", () => {
     expect(stage({ projectCount: 0, canWrite: false })).toBe("no_project");
     expect(stage()).toBe("first_issue");
-    expect(stage({ hasIssues: true })).toBe("work");
+    expect(stage({ hasContent: true })).toBe("work");
   });
 
   it("never flashes the first steps at an account whose reads have not answered", () => {

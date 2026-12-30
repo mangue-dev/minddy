@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./auth-context";
 import { appTabRoute } from "./app-tab-location";
 import { useRefRegistryVersion } from "./use-ref-registry-version";
@@ -38,19 +38,24 @@ async function fetchMetadata(hrefs: string[], signal: AbortSignal): Promise<AppT
   return result;
 }
 
+/** The names behind addresses. `locations` comes from `appTabMetadataLocations`; realtime refreshes every read under this key. */
+export function appTabMetadataQuery(userId: string | undefined, locations: string[]) {
+  return queryOptions({
+    queryKey: ["app-tab-metadata", userId, locations],
+    queryFn: ({ signal }) => fetchMetadata(locations, signal),
+    enabled: !!userId && locations.length > 0,
+    staleTime: 30_000,
+    gcTime: clientGcTime(60_000),
+  });
+}
+
 /** Labels read narrow metadata plus existing live caches, without starting full reads. */
 export function useAppTabMetadata(hrefs: string[]) {
   const { user } = useAuth();
   const client = useQueryClient();
   const key = JSON.stringify(appTabMetadataLocations(hrefs));
   const locations = useMemo(() => JSON.parse(key) as string[], [key]);
-  const { data = empty, dataUpdatedAt: metadataUpdatedAt } = useQuery({
-    queryKey: ["app-tab-metadata", user?.id, locations],
-    queryFn: ({ signal }) => fetchMetadata(locations, signal),
-    enabled: !!user && locations.length > 0,
-    staleTime: 30_000,
-    gcTime: clientGcTime(60_000),
-  });
+  const { data = empty, dataUpdatedAt: metadataUpdatedAt } = useQuery(appTabMetadataQuery(user?.id, locations));
   // Under the conversation lists' key: never written to disk, as their titles
   // are sealed, and refreshed with them when a title changes.
   const sessionKey = JSON.stringify(appTabSessionLocations(hrefs));
