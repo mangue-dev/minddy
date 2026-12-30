@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { common, createLowlight } from "lowlight";
+import { createLowlight } from "lowlight";
+import { COMMON_GRAMMARS } from "@/components/mermaid-grammar";
 
 export type CodeBlockHighlighter = ReturnType<typeof createLowlight>;
 
@@ -129,7 +130,7 @@ let commonCatalog: CodeLanguageCatalog | undefined;
 
 function getCommonCatalog(): CodeLanguageCatalog {
   if (!commonCatalog) {
-    const highlighter = createLowlight(common);
+    const highlighter = createLowlight(COMMON_GRAMMARS);
     commonCatalog = { highlighter, options: codeLanguageOptions(highlighter) };
   }
   return commonCatalog;

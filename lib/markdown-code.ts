@@ -39,6 +39,26 @@ function textContent(node: HastNode): string {
   return (node.children ?? []).map(textContent).join("");
 }
 
+/**
+ * Whether a text ends inside a fenced code block, as a model's answer does
+ * while it writes one.
+ */
+export function endsInsideCodeFence(markdown: string): boolean {
+  let open: string | null = null;
+  for (const line of markdown.split("\n")) {
+    const match = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (!match) continue;
+    const [, fence, rest] = match;
+    if (open === null) {
+      // "```a```" on one line is inline code, not an opening fence.
+      if (fence[0] === "~" || !rest.includes("`")) open = fence;
+    } else if (fence[0] === open[0] && fence.length >= open.length && rest.trim() === "") {
+      open = null;
+    }
+  }
+  return open !== null;
+}
+
 export interface ExtractedCodeBlock {
   code: string;
   language: string;

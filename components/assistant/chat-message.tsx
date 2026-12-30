@@ -45,7 +45,7 @@ import {
 } from "@/components/assistant/adaptive-context-row";
 import { remarkInlineTags } from "@/components/markdown-inline-tags";
 import { MARKDOWN_TABLE_COMPONENTS, remarkBrTags, remarkColumnWidths } from "@/components/markdown-table";
-import { PAGE_CODE_COMPONENTS } from "@/components/assistant/shared-code-renderer";
+import { PAGE_CODE_COMPONENTS } from "@/components/assistant/page-code-renderer";
 import { TypedMentionChip } from "@/components/typed-mention-chip";
 import { keepMentionUrls, SANITIZE_SCHEMA } from "@/components/markdown";
 import { parseMentionHref } from "@/lib/mention-link";

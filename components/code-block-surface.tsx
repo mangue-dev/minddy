@@ -23,6 +23,7 @@ import {
 import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { toast } from "sonner";
+import type { DiagramBlock } from "@/components/mermaid-diagram";
 
 const COPY_RESET_MS = 2000;
 const COLLAPSED_CODE_HEIGHT_PX = 460;
@@ -74,11 +75,14 @@ export function CodeBlockSurface({
   languageControl,
   children,
   className,
+  diagram = null,
 }: {
   code: string;
   languageControl: ReactNode;
   children: ReactNode;
   className?: string;
+  /** The drawing of a Mermaid block (`useDiagramBlock`). */
+  diagram?: DiagramBlock | null;
 }) {
   const t = useTranslations("Common");
   const tAssistant = useTranslations("Assistant");
@@ -115,7 +119,10 @@ export function CodeBlockSurface({
 
   return (
     <div
+      ref={diagram?.anchor}
       className={cn("code-block-node-view", className)}
+      data-view={diagram?.diagram ? "diagram" : "code"}
+      data-diagram={diagram?.settled ? "settled" : undefined}
       data-expanded={expanded ? "true" : "false"}
       data-overflowing={overflows ? "true" : "false"}
       data-wrapped={wrapped ? "true" : "false"}
@@ -123,22 +130,25 @@ export function CodeBlockSurface({
       <div className="code-block-node-header" contentEditable={false}>
         {languageControl}
         <div className="code-block-node-actions">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <IconButton
-                size="sm"
-                className="code-block-node-wrap"
-                aria-label={t("codeWrap")}
-                aria-pressed={wrapped}
-                data-active={wrapped ? "true" : "false"}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => setWrapped((current) => !current)}
-              >
-                <AppIcon icon={WrapText} className="size-4" />
-              </IconButton>
-            </TooltipTrigger>
-            <TooltipContent>{t("codeWrap")}</TooltipContent>
-          </Tooltip>
+          {diagram?.toggle}
+          {!diagram?.diagram && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <IconButton
+                  size="sm"
+                  className="code-block-node-wrap"
+                  aria-label={t("codeWrap")}
+                  aria-pressed={wrapped}
+                  data-active={wrapped ? "true" : "false"}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => setWrapped((current) => !current)}
+                >
+                  <AppIcon icon={WrapText} className="size-4" />
+                </IconButton>
+              </TooltipTrigger>
+              <TooltipContent>{t("codeWrap")}</TooltipContent>
+            </Tooltip>
+          )}
           <Tooltip>
             <TooltipTrigger asChild>
               <IconButton
@@ -157,6 +167,9 @@ export function CodeBlockSurface({
           <CopyStatus state={copyState} copiedLabel={t("copied")} />
         </div>
       </div>
+      {diagram?.diagram}
+      {/* Hidden by CSS behind its diagram, never unmounted: in an editor this
+          is the node ProseMirror writes the code in. */}
       <pre
         ref={pre}
         {...(scrollsInline ? { tabIndex: 0, role: "region", "aria-label": t("codeRegion") } : {})}
@@ -182,6 +195,7 @@ export function CodeBlockSurface({
           </Button>
         </div>
       )}
+      {diagram?.notice}
     </div>
   );
 }

@@ -1628,6 +1628,118 @@ html[data-input-modality="keyboard"] :is(.sidebar-nav-panel, [role="tablist"]) :
 .code-block-node-view > pre > code {
   font-size: inherit;
 }
+/* A Mermaid block shows its drawing instead of its code (MIN-1422). The code
+   stays mounted: in an editor it is the node ProseMirror writes in. */
+.code-block-node-view[data-view="diagram"] > pre,
+.code-block-node-view[data-view="diagram"] > .code-block-node-expand {
+  display: none;
+}
+.code-block-diagram-notice {
+  padding: 0 1rem 1rem;
+  color: var(--destructive);
+  line-height: 1.4;
+}
+/* The drawing reads its colors from these variables, so it follows the theme
+   and the accent without being drawn again. The series colors of charts are
+   the only ones set elsewhere (lib/mermaid-render.ts). */
+.code-block-diagram {
+  --diagram-surface: color-mix(in oklab, var(--primary) 12%, var(--code-block-background));
+  --diagram-outline: color-mix(in oklab, var(--primary) 60%, var(--code-block-background));
+  --diagram-group: color-mix(in oklab, var(--code-block-foreground) 4%, var(--code-block-background));
+  --diagram-rule: color-mix(in oklab, var(--code-block-foreground) 20%, var(--code-block-background));
+  --diagram-note: color-mix(in oklab, var(--status-in-progress) 16%, var(--code-block-background));
+  --diagram-note-outline: color-mix(in oklab, var(--status-in-progress) 55%, var(--code-block-background));
+  --diagram-alert: color-mix(in oklab, var(--destructive) 22%, var(--code-block-background));
+
+  --mermaid-background: var(--code-block-background);
+  --mermaid-canvasBkg: var(--code-block-background);
+  --mermaid-edgeLabelBackground: var(--code-block-background);
+  --mermaid-mainBkg: var(--diagram-surface);
+  --mermaid-primaryColor: var(--diagram-surface);
+  --mermaid-secondaryColor: var(--diagram-rule);
+  --mermaid-tertiaryColor: var(--diagram-group);
+  --mermaid-nodeBorder: var(--diagram-outline);
+  --mermaid-primaryBorderColor: var(--diagram-outline);
+  --mermaid-lineColor: var(--code-block-muted);
+  --mermaid-textColor: var(--code-block-foreground);
+  --mermaid-nodeTextColor: var(--code-block-foreground);
+  --mermaid-titleColor: var(--code-block-foreground);
+  --mermaid-primaryTextColor: var(--code-block-foreground);
+  --mermaid-strokeWidth: 1.25px;
+  --mermaid-dropShadow: none;
+
+  --mermaid-clusterBkg: var(--diagram-group);
+  --mermaid-clusterBorder: var(--diagram-rule);
+  --mermaid-altBackground: var(--diagram-group);
+  --mermaid-compositeBackground: var(--diagram-group);
+  --mermaid-compositeTitleBackground: var(--diagram-group);
+  --mermaid-rowOdd: var(--code-block-background);
+  --mermaid-rowEven: var(--diagram-group);
+
+  --mermaid-actorLineColor: var(--diagram-rule);
+  --mermaid-signalColor: var(--code-block-muted);
+  --mermaid-activationBorderColor: var(--diagram-outline);
+  --mermaid-noteBkgColor: var(--diagram-note);
+  --mermaid-noteBorderColor: var(--diagram-note-outline);
+  --mermaid-noteTextColor: var(--code-block-foreground);
+
+  --mermaid-sectionBkgColor: var(--diagram-group);
+  --mermaid-altSectionBkgColor: transparent;
+  --mermaid-gridColor: var(--diagram-rule);
+  --mermaid-activeTaskBkgColor: color-mix(in oklab, var(--primary) 30%, var(--code-block-background));
+  --mermaid-activeTaskBorderColor: var(--diagram-outline);
+  --mermaid-doneTaskBkgColor: var(--diagram-rule);
+  --mermaid-doneTaskBorderColor: var(--diagram-rule);
+  --mermaid-critBkgColor: var(--diagram-alert);
+  --mermaid-critBorderColor: var(--destructive);
+
+  --mermaid-pieStrokeColor: var(--code-block-background);
+  --mermaid-pieOuterStrokeColor: transparent;
+  --mermaid-commitLineColor: var(--diagram-rule);
+  --mermaid-faceColor: var(--diagram-note);
+  --mermaid-fillType0: var(--diagram-surface);
+  --mermaid-radarGraticuleColor: var(--diagram-rule);
+  --mermaid-quadrant1Fill: var(--diagram-surface);
+  --mermaid-quadrant2Fill: var(--diagram-group);
+  --mermaid-quadrant3Fill: transparent;
+  --mermaid-quadrant4Fill: var(--diagram-group);
+  --mermaid-quadrant1TextFill: var(--code-block-foreground);
+  --mermaid-quadrant2TextFill: var(--code-block-foreground);
+  --mermaid-quadrant3TextFill: var(--code-block-foreground);
+  --mermaid-quadrant4TextFill: var(--code-block-foreground);
+  --mermaid-c4PersonBgColor: var(--diagram-surface);
+  --mermaid-c4PersonBorderColor: var(--diagram-outline);
+  --mermaid-c4SystemBgColor: var(--diagram-surface);
+  --mermaid-c4SystemBorderColor: var(--diagram-outline);
+  --mermaid-c4ElementTextColor: var(--code-block-foreground);
+  --mermaid-packetBlockFillColor: var(--diagram-surface);
+  --mermaid-packetBlockStrokeColor: var(--diagram-outline);
+  --mermaid-packetLabelColor: var(--code-block-foreground);
+  --mermaid-packetStartByteColor: var(--code-block-muted);
+  --mermaid-packetEndByteColor: var(--code-block-muted);
+
+  overflow-x: auto;
+  padding: 0.5rem 1rem 1rem;
+}
+.code-block-diagram > svg {
+  display: block;
+  max-width: none;
+  margin-inline: auto;
+}
+/* The few labels Mermaid ties to the outline of a box, or to a light page,
+   rather than to a variable of their own. */
+.code-block-diagram text[fill="var(--_nb)"],
+.code-block-diagram .treemapSectionLabel,
+.code-block-diagram .treemapSectionValue {
+  fill: var(--code-block-foreground);
+}
+/* On a series color, a mid-tone in both themes. */
+.code-block-diagram .mermaid-timeline text[data-id] {
+  fill: #16121f;
+}
+.dark .code-block-diagram .mermaid-sankey [style*="mix-blend-mode"] {
+  mix-blend-mode: normal !important;
+}
 .code-block-node-expand {
   display: flex;
   min-height: 2.5rem;
@@ -3419,6 +3531,23 @@ hr.page-block-comment-outline {
   a {
     text-decoration: none;
     color: inherit;
+  }
+
+  /* A diagram prints in the light colors whatever the theme, since paper is
+     white, and fits the sheet instead of scrolling. */
+  .code-block-diagram {
+    --code-block-background: #fff;
+    --code-block-foreground: #1f2328;
+    --code-block-muted: #59636e;
+    overflow: visible;
+    break-inside: avoid;
+  }
+  .code-block-diagram > svg {
+    max-width: 100%;
+    height: auto;
+  }
+  .code-block-node-view[data-view="diagram"] > .code-block-node-header {
+    display: none;
   }
 
   /* No background or shadow: the ink costs, and a block of code on a gray background comes out

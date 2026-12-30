@@ -1,9 +1,7 @@
 "use client";
 
-import { createElement, type ComponentProps, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
-import { INLINE_CODE_CLASS } from "@/components/inline-code";
 import {
   CodeBlockLanguageLabel,
   CodeBlockSurface,
@@ -13,11 +11,7 @@ import {
   useCodeLanguageCatalog,
   type CodeBlockHighlighter,
 } from "@/components/code-block-language-catalog";
-
-type StreamdownCodeProps = ComponentProps<"code"> & {
-  node?: unknown;
-  "data-block"?: string | boolean;
-};
+import { useDiagramBlock } from "@/components/mermaid-diagram";
 
 type HighlightNode = {
   type: string;
@@ -60,17 +54,22 @@ export function ReadOnlyCodeBlock({
   code,
   language,
   className,
+  complete,
 }: {
   code: string;
   language?: string;
   className?: string;
+  /** False while a model is still writing the block: a diagram waits for its end. */
+  complete?: boolean;
 }) {
   const t = useTranslations("Common");
   const { highlighter, options } = useCodeLanguageCatalog(language);
   const languageLabel = codeLanguageLabel(options, language, t("codePlainText"));
+  const diagram = useDiagramBlock({ code, language, complete });
   return (
     <CodeBlockSurface
       code={code}
+      diagram={diagram}
       className={className}
       languageControl={<CodeBlockLanguageLabel label={languageLabel} />}
     >
@@ -80,42 +79,3 @@ export function ReadOnlyCodeBlock({
     </CodeBlockSurface>
   );
 }
-
-/** Streamdown marks fenced code by cloning its child with `data-block`.
- * Replacing that child lets Agent responses use the Page code-block surface
- * without changing Streamdown's tables, links, incomplete-Markdown handling,
- * or inline code. */
-export function PageCodeRenderer({
-  children,
-  className,
-  node: _node,
-  "data-block": dataBlock,
-  ...props
-}: StreamdownCodeProps) {
-  if (dataBlock !== undefined) {
-    const language = className?.match(/(?:^|\s)language-([^\s]+)/)?.[1];
-    const code = Array.isArray(children)
-      ? children.map((child) => (typeof child === "string" ? child : "")).join("")
-      : typeof children === "string"
-        ? children
-        : "";
-    return (
-      <ReadOnlyCodeBlock
-        code={code}
-        language={language}
-        className="w-full"
-      />
-    );
-  }
-
-  return (
-    <code
-      className={cn(INLINE_CODE_CLASS, className)}
-      {...props}
-    >
-      {children}
-    </code>
-  );
-}
-
-export const PAGE_CODE_COMPONENTS = { code: PageCodeRenderer };

@@ -7,6 +7,7 @@ import { memo } from "react";
 import { Streamdown } from "streamdown";
 import { MARKDOWN_LINK_COMPONENTS } from "@/components/markdown-link";
 import { SafeMarkdownImg } from "@/components/safe-markdown-image";
+import { endsInsideCodeFence } from "@/lib/markdown-code";
 
 // Numo answers and public board posts can carry an image whose address sends
 // data to a third party on display: only minddy's own images load (MIN-1106).
@@ -56,6 +57,10 @@ const streamdownPlugins = { code };
 export const MessageResponse = memo(
   ({ className, components, ...props }: MessageResponseProps) => (
     <Streamdown
+      // Streamdown reports a block as unfinished only while the text is said to
+      // be animating. An open fence is what says so here: the text of an answer
+      // is not told apart from a finished one that stops mid-block.
+      isAnimating={typeof props.children === "string" && endsInsideCodeFence(props.children)}
       className={cn(
         "streamdown-compact size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
         className

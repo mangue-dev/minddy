@@ -1,10 +1,11 @@
 import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight";
 import type { AnyExtension, NodeViewRenderer } from "@tiptap/core";
-import { common, createLowlight } from "lowlight";
+import { createLowlight } from "lowlight";
+import { COMMON_GRAMMARS } from "@/components/mermaid-grammar";
 import { PAGE_COLOR_MARK } from "@/components/pages/blocks/color";
 import { writeClipboardText } from "@/lib/clipboard";
 
-const lowlight = createLowlight(common);
+const lowlight = createLowlight(COMMON_GRAMMARS);
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
