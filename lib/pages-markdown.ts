@@ -53,6 +53,7 @@
  * | A heading of level 4 to 6 | A level 3 heading (see blocks/heading.ts) |
  * | A numbered list of tasks (`1. [ ] a`) | A task list, without the numbers (see components/scratchpad/task-markdown.ts) |
  * | `\(…\)`, and `\[` … `\]` each alone on its line | `$…$` and a `$$` fence (see blocks/math.ts) |
+ * | A quote that starts with `[!type]` (Obsidian, GitHub) | A callout, written back as `<aside>` (MIN-1420, see blocks/callout.ts) |
  * | A YAML header on the first line | A `yaml` code block (see components/pages/front-matter.ts) |
  *
  * ## What this module assumes
