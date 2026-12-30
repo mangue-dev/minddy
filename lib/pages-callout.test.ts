@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
-import { Editor } from "@tiptap/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { Editor, type JSONContent } from "@tiptap/core";
 import { pageExtensions } from "@/components/pages/page-extensions";
 import {
   automaticCalloutColor,
@@ -11,7 +11,7 @@ import {
 } from "@/components/pages/blocks";
 import { normalizeNotionCalloutPaste } from "@/components/pages/blocks/callout";
 import { turnBlocksInto } from "@/components/pages/block-actions";
-import { insertNotionCalloutPaste } from "@/lib/pages-callout-paste";
+import { insertAlertCalloutPaste, insertNotionCalloutPaste } from "@/lib/pages-callout-paste";
 import { bodyFromMarkdown, bodyToMarkdown } from "@/lib/pages-markdown";
 
 function editorWith(content: string) {
@@ -201,5 +201,196 @@ describe("page callouts", () => {
     const content = bodyFromMarkdown(markdown);
     expect(content.content?.[0]?.attrs?.icon).toBe("");
     expect(bodyToMarkdown(content)).toBe(markdown);
+  });
+});
+
+/** A block as `type(children)`, text in quotes, bold text starred. */
+function outline(node: JSONContent): string {
+  if (node.type === "text") {
+    return node.marks?.some((mark) => mark.type === "bold") ? `*${node.text}*` : `'${node.text}'`;
+  }
+  const icon = node.type === "callout" ? ` ${node.attrs?.icon}` : "";
+  return `${node.type}${icon}(${(node.content ?? []).map(outline).join(" ")})`;
+}
+
+const read = (...lines: string[]) =>
+  (bodyFromMarkdown(lines.join("\n")).content ?? []).map(outline).join(" ");
+
+describe("> [!type] quotes", () => {
+  it("reads the type as the icon and leaves the color automatic", () => {
+    const block = bodyFromMarkdown("> [!warning]\n> Never on production.").content?.[0];
+    expect(block).toMatchObject({ type: "callout", attrs: { icon: "⚠️", color: null } });
+    expect(read("> [!warning]", "> Never on production.")).toBe(
+      "callout ⚠️(paragraph('Never on production.'))"
+    );
+  });
+
+  it("puts the title first, in bold, on the marker's line only", () => {
+    expect(read("> [!warning] Attention", "> Never on production.")).toBe(
+      "callout ⚠️(paragraph(*Attention*) paragraph('Never on production.'))"
+    );
+    expect(read("> [!tip] **Already** bold")).toBe("callout 💡(paragraph(*Already bold*))");
+    expect(read("> [!note] Title", "> ---", "> Body")).toBe(
+      "callout ℹ️(paragraph(*Title*) horizontalRule() paragraph('Body'))"
+    );
+  });
+
+  it.each([
+    ["[!NOTE]", "ℹ️"],
+    ["[!Tip]", "💡"],
+    ["[!IMPORTANT]", "❗"],
+    ["[!CAUTION]", "⛔"],
+    ["[!success]", "✅"],
+    ["[!faq]", "❓"],
+    ["[!quote]", "💬"],
+    ["[!todo]", "📋"],
+    ["[!my-own-type]", "ℹ️"],
+    ["[!constructor]", "ℹ️"],
+    ["[!warning]-", "⚠️"],
+    ["[!warning]+", "⚠️"],
+    ["[!warning|right]", "⚠️"],
+  ])("reads %s as %s", (marker, icon) => {
+    expect(read(`> ${marker}`, "> Body")).toBe(`callout ${icon}(paragraph('Body'))`);
+    expect(read(`> ${marker} Title`)).toBe(`callout ${icon}(paragraph(*Title*))`);
+  });
+
+  it("keeps lists, tasks, links and code", () => {
+    const markdown = [
+      "> [!todo] Release",
+      "> - One",
+      "> - [Docs](https://example.com)",
+      ">",
+      "> - [x] Done",
+      "> - [ ] Left",
+      ">",
+      "> ```sh",
+      "> npm test",
+      "> ```",
+    ].join("\n");
+    const block = bodyFromMarkdown(markdown).content?.[0];
+    expect(block?.content?.map((child) => child.type)).toEqual([
+      "paragraph",
+      "bulletList",
+      "taskList",
+      "codeBlock",
+    ]);
+    expect(JSON.stringify(block)).toContain('"href":"https://example.com"');
+    expect(JSON.stringify(block)).toContain('"state":"completed"');
+  });
+
+  it("reads one inside a quote, a list or another callout", () => {
+    expect(read("> Said:", ">", "> > [!tip]", "> > Nested")).toBe(
+      "blockquote(paragraph('Said:') callout 💡(paragraph('Nested')))"
+    );
+    expect(read("> [!note]", "> > [!tip]", "> > Nested")).toBe(
+      "callout ℹ️(callout 💡(paragraph('Nested')))"
+    );
+    expect(read("- Item", "", "  > [!tip]", "  > Nested")).toBe(
+      "bulletList(listItem(paragraph('Item') callout 💡(paragraph('Nested'))))"
+    );
+  });
+
+  it("keeps an empty callout and a line that follows without its mark", () => {
+    expect(read("> [!note]")).toBe("callout ℹ️(paragraph())");
+    expect(read("> [!note]", "Below")).toContain("paragraph('Below')");
+  });
+
+  it.each([
+    ["an ordinary quote", "> Just a quote"],
+    ["a marker further down", "> Quote\n> [!note]"],
+    ["a marker in the middle of a line", "> See [!note]"],
+    ["an escaped marker", "> \\[!note\\] literal"],
+    ["a link", "> [!note](https://example.com)"],
+    ["a fenced block", "```md\n> [!note]\n> Body\n```"],
+    ["a fence in a quote", "> ```\n> [!note]\n> ```"],
+    ["inline code", "> `[!note]` is the syntax"],
+    ["a marker outside a quote", "[!note] Text"],
+  ])("leaves %s alone", (_name, markdown) => {
+    expect(JSON.stringify(bodyFromMarkdown(markdown))).not.toContain('"callout"');
+  });
+
+  it("keeps a quote that literally says [!note] a quote after a round trip", () => {
+    const written = bodyToMarkdown({
+      type: "doc",
+      content: [
+        {
+          type: "blockquote",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "[!note] literal" }] }],
+        },
+      ],
+    });
+    expect(read(written)).toBe("blockquote(paragraph('[!note] literal'))");
+  });
+
+  it.each(["page", "document", "notebook"] as const)(
+    "is written back as an aside that reads the same (%s)",
+    (profile) => {
+      const content = bodyFromMarkdown("> [!warning] Attention\n> - One\n> - Two", profile);
+      const markdown = bodyToMarkdown(content, profile);
+      expect(markdown).toBe(
+        '<aside data-type="callout" data-page-callout-icon="⚠️">\n\n**Attention**\n\n- One\n- Two\n\n</aside>'
+      );
+      expect(bodyToMarkdown(bodyFromMarkdown(markdown, profile), profile)).toBe(markdown);
+    }
+  );
+});
+
+describe("pasting a > [!type] quote that also has HTML", () => {
+  const editors: Editor[] = [];
+  afterEach(() => {
+    while (editors.length) editors.pop()?.destroy();
+  });
+  function liveEditor(content = "") {
+    const editor = new Editor({
+      element: document.createElement("div"),
+      content,
+      extensions: pageExtensions({ trailingNode: false }),
+    });
+    editors.push(editor);
+    return editor;
+  }
+  const text = "Before\n\n> [!warning] Attention\n> Never on **production**.\n\nAfter";
+  const html = "<p>Before</p><blockquote><p>[!warning] Attention</p></blockquote><p>After</p>";
+  const pasted = (editor: Editor) => (editor.getJSON().content ?? []).map(outline).join(" ");
+
+  it("reads the Markdown", () => {
+    const editor = liveEditor();
+    expect(insertAlertCalloutPaste(editor, text, html)).toBe(true);
+    expect(pasted(editor)).toBe(
+      "paragraph('Before') callout ⚠️(paragraph(*Attention*) paragraph('Never on ' *production* '.')) paragraph('After')"
+    );
+  });
+
+  it("keeps the callout when it is all there is, in an empty line", () => {
+    const editor = liveEditor();
+    expect(insertAlertCalloutPaste(editor, "> [!tip]\n> Body", "<p>[!tip] Body</p>")).toBe(true);
+    expect(pasted(editor)).toBe("callout 💡(paragraph('Body'))");
+  });
+
+  it("reads source copied from a raw view, all of it preformatted", () => {
+    const editor = liveEditor();
+    expect(insertAlertCalloutPaste(editor, text, `<pre>${text}</pre>`)).toBe(true);
+    expect(pasted(editor)).toContain("callout ⚠️");
+  });
+
+  it("leaves a rendered page that shows the syntax as code", () => {
+    const page = "<h2>Alerts</h2><p>Write this:</p><pre><code>&gt; [!NOTE]\n&gt; Text</code></pre>";
+    expect(
+      insertAlertCalloutPaste(liveEditor(), "Alerts\n\nWrite this:\n\n> [!NOTE]\n> Text", page)
+    ).toBe(false);
+  });
+
+  it("leaves other clipboards to the ordinary paste", () => {
+    expect(insertAlertCalloutPaste(liveEditor(), text, "")).toBe(false);
+    expect(insertAlertCalloutPaste(liveEditor(), "> Quote", "<p>Quote</p>")).toBe(false);
+    expect(
+      insertAlertCalloutPaste(liveEditor(), "```\n> [!note]\n```", "<pre>&gt; [!note]</pre>")
+    ).toBe(false);
+  });
+
+  it("keeps the source in a code block", () => {
+    const editor = liveEditor("<pre><code>x</code></pre>");
+    editor.commands.setTextSelection(1);
+    expect(insertAlertCalloutPaste(editor, text, html)).toBe(false);
   });
 });
