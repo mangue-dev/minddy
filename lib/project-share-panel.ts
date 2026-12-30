@@ -3,7 +3,7 @@
 // Opening the project's share panel (MIN-1089) from anywhere.
 //
 // The panel is mounted once, in the application shell
-// (components/project-share-panel.tsx). A project header, the command palette
+// (components/project-share-panel-host.tsx). A project header, the command palette
 // and the sidebar's project menu all ask for it here, so they open the same
 // panel and none of them owns it.
 

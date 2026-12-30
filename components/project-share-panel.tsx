@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -63,7 +62,8 @@ const LINK_SHARED_TITLE = {
  * only the link of what is on screen, without the project part.
  *
  * The same floating side panel as an issue, a sheet from the bottom on a
- * phone. Mounted once in the shell and opened through
+ * phone. Mounted by its host in the shell
+ * (components/project-share-panel-host.tsx) and opened through
  * lib/project-share-panel.ts.
  */
 export function ProjectSharePanel() {
@@ -71,10 +71,6 @@ export function ProjectSharePanel() {
   // The closing panel keeps showing the project it was opened for.
   const [shown, setShown] = useState(request);
   if (request && request !== shown) setShown(request);
-  // The panel belongs to the screen it was opened from: leaving that screen
-  // (Back, a link, a shortcut) closes it instead of carrying it along.
-  const pathname = usePathname();
-  useEffect(() => closeProjectSharePanel, [pathname]);
 
   return (
     <SidePanel

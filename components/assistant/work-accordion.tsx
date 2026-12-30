@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { PreviewHoldContext } from "@/components/preview-hold";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { clockParts } from "@/lib/clock-parts";
 import { transitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -81,15 +82,18 @@ export function WorkAccordion({
     ? Math.max(0, now - safeStart)
     : Math.max(0, Date.parse(endedAt ?? startedAt) - safeStart);
   const totalSec = Math.max(1, Math.round(ms / 1000));
-  const minutes = Math.floor(totalSec / 60);
-  const seconds = totalSec % 60;
+  const { hours, minutes, seconds } = clockParts(totalSec);
   const label = active
-    ? minutes > 0
-      ? t("workingSinceMinutes", { minutes, seconds })
-      : t("workingSinceSeconds", { seconds })
-    : minutes > 0
-      ? t("workedForMinutes", { minutes, seconds })
-      : t("workedForSeconds", { seconds });
+    ? hours > 0
+      ? t("workingSinceHours", { hours, minutes })
+      : minutes > 0
+        ? t("workingSinceMinutes", { minutes, seconds })
+        : t("workingSinceSeconds", { seconds })
+    : hours > 0
+      ? t("workedForHours", { hours, minutes })
+      : minutes > 0
+        ? t("workedForMinutes", { minutes, seconds })
+        : t("workedForSeconds", { seconds });
 
   return (
     <Collapsible open={open} onOpenChange={active ? undefined : setOpen}>

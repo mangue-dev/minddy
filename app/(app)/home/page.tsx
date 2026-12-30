@@ -1,9 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { AppContentHeader } from "@/components/app-content-header";
-import Link from "@/components/app-link";
 import { WhatsNewBand, useWhatsNew } from "@/components/changelog/whats-new-band";
 import { DesktopInstallBanner } from "@/components/home/desktop-install-banner";
 import { HomeAiSetupNotice } from "@/components/home/home-ai-setup-notice";
@@ -12,28 +11,20 @@ import { HomeCodeSessionLink } from "@/components/home/home-code-session-link";
 import { HomeCycleLine } from "@/components/home/home-cycle-line";
 import { HomeInvitations } from "@/components/home/home-invitations";
 import { HomeNewcomer } from "@/components/home/home-newcomer";
-import { HomeInboxPanel, HomeReviewPanel, SEE_ALL } from "@/components/home/home-panel";
-import { HomeBoardCard, HomeResumeCard, HomeStartCard } from "@/components/home/home-resume-card";
+import { HomeInboxPanel, HomeReviewPanel, HomeWaitingPanel } from "@/components/home/home-panel";
+import { HomePlaces } from "@/components/home/home-places";
 import { MobileInstallHint } from "@/components/home/mobile-install-hint";
 import { PAGE_SCROLL, PAGE_TITLE } from "@/components/page-heading";
 import { PageScroll } from "@/components/page-scroll";
-import { Button } from "@/components/ui/button";
-import { GROUP_SURFACE } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth-context";
-import { useCreate } from "@/lib/create-context";
 import { displayName } from "@/lib/display-name";
 import { pickGreeting } from "@/lib/home-greeting";
-import { RESUME_SHOWN, TO_START_SHOWN, type ResumeItem } from "@/lib/home-resume";
-import { useLastBoard } from "@/lib/last-board";
 import { mediaSettled } from "@/lib/media-settled";
 import { markPageContentShown } from "@/lib/mobile/launch-cover";
-import { useProjects } from "@/lib/projects-context";
 import { useAiSurfaceAvailability } from "@/lib/use-ai-surface-availability";
-import { useHomeWork, type HomeWorkState } from "@/lib/use-home-work";
-import { useLiveNow } from "@/lib/use-live-now";
+import { useHomeWork } from "@/lib/use-home-work";
 import { useMyInvitations } from "@/lib/use-invitations-query";
 import { useNotifications } from "@/lib/use-notifications";
-import { capabilitiesForProject } from "@/lib/use-project-capabilities";
 import { useSmartAssignWarningsQuery } from "@/lib/use-smart-assign-warnings-query";
 import { cn } from "@/lib/utils";
 
@@ -105,10 +96,9 @@ const REVEAL_CLASS =
   "transition-[opacity,filter,translate] duration-200 ease-out motion-reduce:transition-none motion-reduce:blur-none motion-reduce:translate-y-0";
 
 /**
- * Home (MIN-1354): where the reader picks their work up again. Under the
- * greeting come what they left unfinished, most pressing first, or what they
- * could start; then the pull requests waiting for them and their unread
- * notifications. An account with nothing yet gets its first steps instead.
+ * Home (MIN-1354): the way back to where the reader works. Under the greeting
+ * come the boards, pages and screens they visit most, then what waits for
+ * them, the pull requests to review or merge and their unread notifications. An account with nothing yet gets its first steps instead.
  * The latest release closes the page for a week (`WhatsNewBand`).
  *
  * Nothing here is written by a model: the page reads the same with and
@@ -184,11 +174,14 @@ export default function HomePage() {
             <HomeInvitations />
             <HomeAssignmentRulesNotice />
             {newcomer && <HomeNewcomer stage={newcomer} />}
-            {work.stage === "work" && <HomeWorkSection work={work} />}
-            {(work.review.length > 0 || unread.length > 0) && (
-              <div className="flex flex-col gap-3 @2xl/home:flex-row">
-                <HomeReviewPanel rows={work.review} />
-                <HomeInboxPanel unread={unread} />
+            {work.stage === "work" && <HomePlaces places={work.places} />}
+            {(work.waiting.length > 0 || work.review.length > 0 || unread.length > 0) && (
+              <div className="flex flex-col gap-3">
+                <HomeWaitingPanel items={work.waiting} />
+                <div className="flex flex-col gap-3 empty:hidden @2xl/home:flex-row">
+                  <HomeReviewPanel rows={work.review} />
+                  <HomeInboxPanel unread={unread} />
+                </div>
               </div>
             )}
             <WhatsNewBand state={whatsNew} />
@@ -205,110 +198,6 @@ export default function HomePage() {
           </div>
         </div>
       </PageScroll>
-    </div>
-  );
-}
-
-function resumeKey(item: ResumeItem): string {
-  switch (item.kind) {
-    case "session": return `session:${item.session.id}`;
-    case "pull_request": return `pull-request:${item.pullRequest.prId}`;
-    case "issue": return `issue:${item.issue.id}`;
-    case "page": return `page:${item.page.id}`;
-  }
-}
-
-/** What the reader left unfinished; without any, what they could start. */
-function HomeWorkSection({ work }: { work: HomeWorkState }) {
-  const t = useTranslations("Home");
-  const tNav = useTranslations("Nav");
-  const { projects } = useProjects();
-  const projectsById = useMemo(() => new Map(projects.map((project) => [project.id, project])), [projects]);
-
-  // First, the board they were on: the way back to it, whatever else waits.
-  const lastBoard = useLastBoard(useLiveNow().getTime());
-  const boardProject = lastBoard?.projectId ? projectsById.get(lastBoard.projectId) ?? null : null;
-  const board = lastBoard && (lastBoard.projectId === null || boardProject) ? (
-    <li key="board" className="flex min-w-0 flex-col *:flex-1">
-      <HomeBoardCard project={boardProject} at={lastBoard.at} />
-    </li>
-  ) : null;
-
-  // A failed or late read must not tell someone they have nothing to do.
-  if (work.resume.length === 0 && work.toStart.length === 0) {
-    return (
-      <>
-        {board && <CardSection title={t("resumeTitle")} testId="home-resume">{board}</CardSection>}
-        {work.loading || work.failed ? null : <NothingAssigned />}
-      </>
-    );
-  }
-  if (work.resume.length > 0) {
-    return (
-      <CardSection title={t("resumeTitle")} testId="home-resume">
-        {board}
-        {work.resume.slice(0, board ? RESUME_SHOWN - 1 : RESUME_SHOWN).map((item) => (
-          <li key={resumeKey(item)} className="flex min-w-0 flex-col *:flex-1">
-            <HomeResumeCard item={item} projectsById={projectsById} />
-          </li>
-        ))}
-      </CardSection>
-    );
-  }
-  return (
-    <CardSection
-      title={t("startTitle")}
-      action={<Link href="/all" className={SEE_ALL}>{tNav("myIssues")}</Link>}
-      testId="home-start"
-    >
-      {board}
-      {work.toStart.slice(0, board ? TO_START_SHOWN - 1 : TO_START_SHOWN).map(({ issue, due }) => (
-        <li key={issue.id} className="flex min-w-0 flex-col *:flex-1">
-          <HomeStartCard issue={issue} project={projectsById.get(issue.project_id)} due={due} />
-        </li>
-      ))}
-    </CardSection>
-  );
-}
-
-function CardSection({ title, action, children, testId }: {
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-  testId: string;
-}) {
-  const headingId = useId();
-  return (
-    <section aria-labelledby={headingId} data-testid={testId} className="flex flex-col gap-2 @md/home:gap-2.5">
-      <div className="flex min-h-5 items-center justify-between gap-3">
-        <h2 id={headingId} className="min-w-0 truncate text-sm font-medium text-muted-foreground">{title}</h2>
-        {action}
-      </div>
-      <ul className="grid gap-2 @md/home:grid-cols-2 @md/home:gap-3 @2xl/home:grid-cols-3">{children}</ul>
-    </section>
-  );
-}
-
-/** Nothing to resume and nothing to start: said once, with the way out for whoever can write. */
-function NothingAssigned() {
-  const t = useTranslations("Home");
-  const tOnboarding = useTranslations("Onboarding");
-  const { user } = useAuth();
-  const { projects } = useProjects();
-  const { openCreateIssue } = useCreate();
-  const canWrite = projects.some((project) => capabilitiesForProject(project, user?.id).canWrite);
-  return (
-    <div
-      {...GROUP_SURFACE}
-      data-testid="home-nothing-assigned"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-control px-5 py-4"
-    >
-      <p className="text-sm text-muted-foreground">{t("nothingAssigned")}</p>
-      {canWrite && (
-        <Button size="sm" variant="outline" onClick={() => openCreateIssue({ source: "home" })}>
-          {tOnboarding("ticketsCreateCta")}
-        </Button>
-      )}
     </div>
   );
 }

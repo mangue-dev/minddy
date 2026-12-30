@@ -39,7 +39,7 @@ export async function readAppTabMetadata(client: SupabaseClient, hrefs: string[]
     return data as T[];
   }
   const [pages, objectives, pullRequests, routines, issues, sessions] = await Promise.all([
-    read<Record<string, unknown>>("pages", "id,project_id,title,icon,encrypted_content,encryption_version", refs("pageId")),
+    read<Record<string, unknown>>("pages", "id,project_id,title,icon,page_is_database,encrypted_content,encryption_version", refs("pageId")),
     read<Record<string, unknown>>("objectives", "id,project_id,name,description,color,status,encrypted_content,encryption_version", refs("objectiveId")),
     read<AppTabMetadata["pullRequests"][number]>("pull_requests", "id,number,title", refs("prId")),
     read<AppTabMetadata["routines"][number]>("agent_routines",
@@ -59,7 +59,8 @@ export async function readAppTabMetadata(client: SupabaseClient, hrefs: string[]
     pages: await Promise.all(visiblePages.map(async (row) => {
       const decoded = await decodePageProjection(row);
       return { id: decoded.id as string, project_id: decoded.project_id as string,
-        title: decoded.title as string, icon: decoded.icon as string | null };
+        title: decoded.title as string, icon: decoded.icon as string | null,
+        database: decoded.page_is_database === true };
     })),
     objectives: await Promise.all(visibleObjectives.map(async (row) => {
       const decoded = await decodeObjective(row);

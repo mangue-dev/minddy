@@ -95,7 +95,7 @@ export function WhatsNewBand({ state }: { state: WhatsNewState }) {
           aria-label={t("whatsNewVersion", { version: announcement.label })}
           data-testid="home-whats-new"
           className={cn(
-            "relative h-74 shrink-0 overflow-hidden rounded-xl p-4.5 @2xl/home:flex @2xl/home:h-39 @2xl/home:flex-col @2xl/home:justify-center @2xl/home:py-0 @2xl/home:pl-6",
+            "relative h-74 shrink-0 overflow-hidden rounded-2xl p-4.5 @2xl/home:flex @2xl/home:h-39 @2xl/home:flex-col @2xl/home:justify-center @2xl/home:py-0 @2xl/home:pl-6",
             BAND_TONES.lavender,
           )}
         >

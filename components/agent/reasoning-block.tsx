@@ -5,6 +5,7 @@ import { ArrowRight01Icon, BrainIcon } from "@hugeicons/core-free-icons";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { clockParts } from "@/lib/clock-parts";
 import { useGlide } from "@/lib/use-glide";
 import { cn } from "@/lib/utils";
 import { AgentOrb } from "@/components/agent-orb";
@@ -44,15 +45,18 @@ export function ReasoningBlock({
   const [open, setOpen] = useState(false);
 
   const total = Math.max(1, Math.round(durationMs / 1000));
-  const minutes = Math.floor(total / 60);
-  const seconds = total % 60;
+  const { hours, minutes, seconds } = clockParts(total);
   const label = active
-    ? minutes > 0
-      ? t("thinkingForMinutes", { minutes, seconds })
-      : t("thinkingForSeconds", { seconds })
-    : minutes > 0
-      ? t("thoughtForMinutes", { minutes, seconds })
-      : t("thoughtForSeconds", { seconds });
+    ? hours > 0
+      ? t("thinkingForHours", { hours, minutes })
+      : minutes > 0
+        ? t("thinkingForMinutes", { minutes, seconds })
+        : t("thinkingForSeconds", { seconds })
+    : hours > 0
+      ? t("thoughtForHours", { hours, minutes })
+      : minutes > 0
+        ? t("thoughtForMinutes", { minutes, seconds })
+        : t("thoughtForSeconds", { seconds });
 
   const trace = (text ?? "").trim();
   const content = (

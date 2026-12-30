@@ -53,3 +53,13 @@ it("counts from now when a paused turn resumes", async () => {
   await render("turn", { active: true });
   expect(host.textContent).toContain("Working for 40 seconds");
 });
+
+it("counts in hours past sixty minutes, without a zero of minutes", async () => {
+  await render("long", { active: false, endedAt: at(67 * 60 + 20).toISOString() });
+  expect(host.textContent).toContain("Worked for 1 hour and 7 minutes");
+  await render("exact", { active: false, endedAt: at(2 * 3600).toISOString() });
+  expect(host.textContent).toBe("Worked for 2 hours");
+  vi.setSystemTime(at(3 * 3600 + 60));
+  await render("running", { active: true });
+  expect(host.textContent).toContain("Working for 3 hours and 1 minute");
+});

@@ -74,7 +74,7 @@ import { askUserRepliesOf, CodeErrorMessage, isCodeError } from "./code-messages
 import { CodeModelPicker } from "./code-model-picker";
 import { CodeNextReplies } from "./code-next-replies";
 import { CodeStartProblem } from "./code-start-problem";
-import { CodeNote } from "./code-note";
+import { CodeNote, WaitingCodeNotes } from "./code-note";
 import { useMainSettings } from "./code-side-chat";
 import { CodeSubagentPanel, useSubagentPanel } from "./code-subagent-panel";
 import { CodeThreadProvider, type CodeThread } from "./code-thread-context";
@@ -711,14 +711,7 @@ export function CodeChat({
                     ))}
                   </ul>
                 ) : null}
-                {waitingNotes.length > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    {waitingNotes.map((note, index) => (
-                      <CodeNote key={index} direction="received" peer={note.peer} text={note.text} />
-                    ))}
-                    <p className="text-xs text-muted-foreground">{t("notesWaiting", { count: waitingNotes.length })}</p>
-                  </div>
-                ) : null}
+                {waitingNotes.length > 0 ? <WaitingCodeNotes notes={waitingNotes} /> : null}
                 {nextReplies.length > 0 && !working && queued.length === 0 ? (
                   <CodeNextReplies replies={nextReplies} onPick={(text) => send(text, [], { offered: true })} />
                 ) : null}

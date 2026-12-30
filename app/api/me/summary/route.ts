@@ -38,19 +38,12 @@ const SUMMARY_ISSUE_COLUMNS =
 const DUE_SOON_LIMIT = 50;
 
 /**
- * Open tickets assigned to the reader (MIN-1168), for Home's cards: the
- * page shows a handful, so the ceiling only keeps a crowded account from
- * reading its whole queue.
+ * The pages the reader edited last (MIN-1354), for Home's quick access: it
+ * shows a few at most, so more are read in case some belong to a hidden project.
  */
-const ASSIGNED_LIMIT = 30;
-
-/**
- * The pages the reader edited last (MIN-1354), for Home's cards: it shows two
- * at most, so a few are read in case some belong to a hidden project.
- */
-const RECENT_PAGES_LIMIT = 6;
+const RECENT_PAGES_LIMIT = 10;
 const RECENT_PAGE_COLUMNS =
-  "id, project_id, title, icon, encrypted_content, encryption_version, content_revision, updated_at, projects!inner(deleted_at)";
+  "id, project_id, title, icon, page_is_database, encrypted_content, encryption_version, content_revision, updated_at, projects!inner(deleted_at)";
 
 type SummaryRow = Omit<HomeSummaryIssue, "category_ids"> & {
   issue_categories?: { category_id: string }[] | null;
@@ -70,7 +63,7 @@ function toSummaryIssue({
 
 /**
  * The reader's own recent pages, their titles decoded. A failure leaves Home
- * without its page cards rather than without anything.
+ * without these pages rather than without anything.
  */
 async function loadRecentPages(
   res: { data: unknown; error: { message: string } | null },
@@ -82,12 +75,13 @@ async function loadRecentPages(
   }
   try {
     return await Promise.all(((res.data ?? []) as Record<string, unknown>[]).map(async (row) => {
-      const page = await decodePageProjection(row, userId) as unknown as HomeSummaryPage;
+      const page = await decodePageProjection(row, userId) as unknown as Omit<HomeSummaryPage, "database"> & { page_is_database: boolean | null };
       return {
         id: page.id,
         project_id: page.project_id,
         title: page.title,
         icon: page.icon,
+        database: page.page_is_database === true,
         updated_at: page.updated_at,
       };
     }));
@@ -101,9 +95,9 @@ async function loadRecentPages(
  * GET /api/me/summary: what Home shows of minddy itself (MIN-89, MIN-1354).
  *
  * Apart from GET /api/me/board, which carries every ticket of every project in
- * full: here the created tickets are a SQL count, and only the reader's own
- * open tickets, those of the current cycle and the pages they edited last are
- * read, in reduced columns.
+ * full: here the created tickets are a SQL count, and only the reader's
+ * tickets due soon, those of the current cycle and the pages they edited last
+ * are read, in reduced columns.
  *
  * Like the board, it first reconciles the cycle timeline (creation, closing,
  * rollover, auto-fill: lib/server/cycles.ts), which MOVES tickets. Everything
@@ -131,8 +125,8 @@ export async function GET(request: NextRequest) {
       .is("deleted_at", null)
       .eq("created_by", auth.user.id)
   );
-  // The deadline and assigned lists overlap the cycle reconciliation too. Their
-  // rows carry `cycle_id`, so they are read again when it moved issues.
+  // The deadline list overlaps the cycle reconciliation too. Its rows carry
+  // `cycle_id`, so it is read again when the reconciliation moved issues.
   // Close deadlines (MIN-96): SQL prefilter on the largest window
   // (XXL, 13 days) with no lower bound — an overdue ticket remains overdue —
   // then isDueSoon tightens the window clean to everyone's effort. Sorting
@@ -147,17 +141,6 @@ export async function GET(request: NextRequest) {
       .lte("due_date", dueSoonUpperBound(today))
       .order("due_date", { ascending: true })
       .limit(DUE_SOON_LIMIT)
-  );
-  // Open tickets assigned to the reader (MIN-1168), the last moved first;
-  // Home orders the few it shows by deadline and progress.
-  const readAssigned = () => Promise.resolve(
-    issueStore(auth.supabase).select(SUMMARY_ISSUE_COLUMNS)
-      .is("projects.deleted_at", null)
-      .is("deleted_at", null)
-      .eq("assignee_id", auth.user.id)
-      .in("status", [...OPEN_STATUSES])
-      .order("updated_at", { ascending: false })
-      .limit(ASSIGNED_LIMIT)
   );
   // Whether the reader's projects hold any ticket at all (MIN-1354): Home
   // greets an account without one as a new account.
@@ -178,10 +161,8 @@ export async function GET(request: NextRequest) {
       .limit(RECENT_PAGES_LIMIT)
   ).then((res) => loadRecentPages(res, auth.user.id));
   let dueSoonRead = readDueSoon();
-  let assignedRead = readAssigned();
   // An early error response leaves these reads unawaited; they must not reject unhandled.
   dueSoonRead.catch(() => undefined);
-  assignedRead.catch(() => undefined);
   anyIssueRead.catch(() => undefined);
   recentPagesRead.catch(() => undefined);
 
@@ -204,13 +185,12 @@ export async function GET(request: NextRequest) {
     };
     if (ensured.issuesMoved) {
       dueSoonRead = readDueSoon();
-      assignedRead = readAssigned();
     }
   }
 
   const currentCycleId = cycles.current?.id ?? null;
 
-  const [totalRes, cycleIssuesRes, dueSoonRes, assignedRes, anyIssueRes, recentPages] =
+  const [totalRes, cycleIssuesRes, dueSoonRes, anyIssueRes, recentPages] =
     await Promise.all([
       totalRead,
       currentCycleId
@@ -220,7 +200,6 @@ export async function GET(request: NextRequest) {
             .eq("cycle_id", currentCycleId)
         : Promise.resolve({ data: [], error: null }),
       dueSoonRead,
-      assignedRead,
       anyIssueRead,
       recentPagesRead,
     ]);
@@ -229,7 +208,6 @@ export async function GET(request: NextRequest) {
     totalRes.error ||
     cycleIssuesRes.error ||
     dueSoonRes.error ||
-    assignedRes.error ||
     anyIssueRes.error;
   if (firstError) {
     console.error("[api/me/summary] load failed:", firstError.message);
@@ -240,10 +218,6 @@ export async function GET(request: NextRequest) {
     (cycleIssuesRes.data ?? []) as SummaryRow[]
   ).map(toSummaryIssue);
 
-  const assigned: HomeSummaryIssue[] = ((assignedRes.data ?? []) as SummaryRow[]).map(
-    toSummaryIssue
-  );
-
   const dueSoon: HomeSummaryIssue[] = ((dueSoonRes.data ?? []) as SummaryRow[])
     .map(toSummaryIssue)
     .filter((issue) => isDueSoon(issue, today, tz));
@@ -253,7 +227,6 @@ export async function GET(request: NextRequest) {
     cycles,
     cycleIssues,
     dueSoon,
-    assigned,
     hasIssues: (anyIssueRes.data ?? []).length > 0,
     recentPages,
   };

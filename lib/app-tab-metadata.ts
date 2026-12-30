@@ -3,7 +3,8 @@ import type { ObjectiveStatus } from "./objective-validation";
 
 export const APP_TAB_METADATA_BATCH_SIZE = 100;
 export interface AppTabMetadata {
-  pages: { id: string; project_id: string; title: string; icon: string | null }[];
+  /** `database` is only told by the server: labels taken from a loaded page list leave it out. */
+  pages: { id: string; project_id: string; title: string; icon: string | null; database?: boolean }[];
   objectives: { id: string; project_id: string; name: string; color: string | null; status: ObjectiveStatus }[];
   pullRequests: { id: string; number: number; title: string | null }[];
   routines: { id: string; title: string }[];

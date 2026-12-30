@@ -6,33 +6,46 @@ import type { ComponentType } from "react";
 import Ai21 from "@lobehub/icons/es/Ai21/components/Mono";
 import AionLabsColor from "@lobehub/icons/es/AionLabs/components/Color";
 import ArceeColor from "@lobehub/icons/es/Arcee/components/Color";
+import AssemblyAIColor from "@lobehub/icons/es/AssemblyAI/components/Color";
+import Baidu from "@lobehub/icons/es/Baidu/components/Mono";
+import Baseten from "@lobehub/icons/es/Baseten/components/Mono";
 import BedrockColor from "@lobehub/icons/es/Bedrock/components/Color";
 import ByteDanceColor from "@lobehub/icons/es/ByteDance/components/Color";
 import ClaudeColor from "@lobehub/icons/es/Claude/components/Color";
+import CloudflareColor from "@lobehub/icons/es/Cloudflare/components/Color";
 import CohereColor from "@lobehub/icons/es/Cohere/components/Color";
 import DeepSeekColor from "@lobehub/icons/es/DeepSeek/components/Color";
+import ElevenLabs from "@lobehub/icons/es/ElevenLabs/components/Mono";
+import Fireworks from "@lobehub/icons/es/Fireworks/components/Mono";
 import GeminiColor from "@lobehub/icons/es/Gemini/components/Color";
 import Grok from "@lobehub/icons/es/Grok/components/Mono";
 import IBM from "@lobehub/icons/es/IBM/components/Mono";
 import Inception from "@lobehub/icons/es/Inception/components/Mono";
 import KwaipilotColor from "@lobehub/icons/es/Kwaipilot/components/Color";
+import LangChainColor from "@lobehub/icons/es/LangChain/components/Color";
 import Liquid from "@lobehub/icons/es/Liquid/components/Mono";
 import LongCatColor from "@lobehub/icons/es/LongCat/components/Color";
 import MetaColor from "@lobehub/icons/es/Meta/components/Color";
+import MicrosoftColor from "@lobehub/icons/es/Microsoft/components/Color";
 import MinimaxColor from "@lobehub/icons/es/Minimax/components/Color";
 import MistralColor from "@lobehub/icons/es/Mistral/components/Color";
 import Moonshot from "@lobehub/icons/es/Moonshot/components/Mono";
+import MorphColor from "@lobehub/icons/es/Morph/components/Color";
 import NvidiaColor from "@lobehub/icons/es/Nvidia/components/Color";
 import OpenAI from "@lobehub/icons/es/OpenAI/components/Mono";
 import OpenCode from "@lobehub/icons/es/OpenCode/components/Mono";
 import OpenRouter from "@lobehub/icons/es/OpenRouter/components/Mono";
+import Perceptron from "@lobehub/icons/es/Perceptron/components/Mono";
 import PerplexityColor from "@lobehub/icons/es/Perplexity/components/Color";
 import PoolsideColor from "@lobehub/icons/es/Poolside/components/Color";
 import QwenColor from "@lobehub/icons/es/Qwen/components/Color";
+import Reflection from "@lobehub/icons/es/Reflection/components/Mono";
+import Reka from "@lobehub/icons/es/Reka/components/Mono";
 import Relace from "@lobehub/icons/es/Relace/components/Mono";
+import SakanaColor from "@lobehub/icons/es/Sakana/components/Color";
 import Stepfun from "@lobehub/icons/es/Stepfun/components/Mono";
-import TypeSafeAI from "@lobehub/icons/es/TypeSafeAI/components/Mono";
 import TencentColor from "@lobehub/icons/es/Tencent/components/Color";
+import TypeSafeAI from "@lobehub/icons/es/TypeSafeAI/components/Mono";
 import UpstageColor from "@lobehub/icons/es/Upstage/components/Color";
 import XiaomiMiMo from "@lobehub/icons/es/XiaomiMiMo/components/Mono";
 import ZhipuColor from "@lobehub/icons/es/Zhipu/components/Color";
@@ -50,7 +63,7 @@ import { providerFromModel } from "@/lib/model-display";
  *
  * A handful of publishers remain on this fallback, and it's a choice: they don't
  * publish anything usable in 14 pixels (two-line logos at
- * Thinking Machines, personal avatars at TheDrummer and Sao10K). A neutral chip
+ * Thinking Machines, the hatched fish of Fish Audio, personal avatars at TheDrummer and Sao10K). A neutral chip
  * is better than a blurry raster — and better than a colored monogram,
  * tried then removed: it attracted the eye more than real logos.
  */
@@ -110,6 +123,19 @@ const PROVIDER_LOGOS: Record<string, ComponentType<LobeLogo>> = {
   ai21: Ai21,
   xiaomi: XiaomiMiMo,
   "ibm-granite": IBM,
+  assemblyai: AssemblyAIColor,
+  elevenlabs: ElevenLabs,
+  microsoft: MicrosoftColor,
+  baidu: Baidu,
+  baseten: Baseten,
+  cloudflare: CloudflareColor,
+  fireworks: Fireworks,
+  langchain: LangChainColor,
+  morph: MorphColor,
+  perceptron: Perceptron,
+  reflection: Reflection,
+  rekaai: Reka,
+  sakana: SakanaColor,
   // TypeSafe AI publishes Jev, the default decision model.
   typesafe: TypeSafeAI,
 };

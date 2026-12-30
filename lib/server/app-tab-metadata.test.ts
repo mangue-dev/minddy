@@ -19,7 +19,7 @@ describe("application tab metadata", () => {
   it("projects only requested labels through the authenticated RLS client", async () => {
     const selected: [string, string, string[]][] = [];
     const returned = {
-      pages: [{ id: page, project_id: project, title: "Page", icon: null }],
+      pages: [{ id: page, project_id: project, title: "Page", icon: null, page_is_database: true }],
       objectives: [{ id: objective, project_id: project, name: "Goal", description: null, color: null, status: "in_progress" }],
       pull_requests: [{ id: pr, number: 42, title: "Stored pull request" }],
       agent_routines: [{ id: routine, title: "Routine" }],
@@ -38,13 +38,13 @@ describe("application tab metadata", () => {
       `/routines?routine=${routine}`,
     ]);
     expect(selected).toEqual([
-      ["pages", "id,project_id,title,icon,encrypted_content,encryption_version", [page]],
+      ["pages", "id,project_id,title,icon,page_is_database,encrypted_content,encryption_version", [page]],
       ["objectives", "id,project_id,name,description,color,status,encrypted_content,encryption_version", [objective]],
       ["pull_requests", "id,number,title", [pr]],
       ["agent_routines", "id,project_id,title,encrypted_content,encryption_version", [routine]],
     ]);
     expect(result.pullRequests).toEqual(returned.pull_requests);
-    expect(result.pages).toEqual(returned.pages);
+    expect(result.pages).toEqual([{ id: page, project_id: project, title: "Page", icon: null, database: true }]);
   });
 
   it("names a code conversation from its short code, and not a deleted one", async () => {
@@ -74,7 +74,7 @@ describe("application tab metadata", () => {
     expect(filters).toEqual([
       "and(id.gte.20000000-0000-0000-0000-000000000000,id.lte.20000000-ffff-ffff-ffff-ffffffffffff)",
     ]);
-    expect(result.pages).toEqual([{ id: page, project_id: project, title: "Page", icon: null }]);
+    expect(result.pages).toEqual([{ id: page, project_id: project, title: "Page", icon: null, database: false }]);
   });
 
   it("does not query ordinary routes or non-UUID selections", async () => {
