@@ -4,12 +4,10 @@
  * Displays search results with filtering and keyboard navigation.
  * Uses a virtualized list for performance.
  *
- * Search features:
- * - Fuzzy matching for typo tolerance
- * - Abbreviation matching (e.g. "ct" matches "Create a task")
- * - Accent normalization ("creer" matches "Create")
- * - Relevance scoring with context and usage boosts
- * - Query history recall (ArrowUp in the empty field)
+ * With an empty field the rows are browsed: grouped by category, in the
+ * categories' order. A query turns them into one list ranked by relevance
+ * (search/engine.ts), so the best answer comes first whatever its category.
+ * ArrowUp in the empty field recalls previous queries.
  */
 
 "use client";
@@ -25,8 +23,9 @@ import { Footer } from "../components/Footer";
 import { ResultsList, type ItemGroup } from "../components/ResultsList";
 import { SearchBar } from "../components/SearchBar";
 import {
-  calculateSearchScore,
   loadUsageStats,
+  rankItems,
+  recordUsage,
   type SearchContext,
   type UsageStats,
 } from "../search/engine";
@@ -103,19 +102,11 @@ export interface SearchViewProps {
 // COMPONENT
 // =============================================================================
 
-/**
- * Stable reorder by `searchTier` (lowest first), with an item whose
- * `exactKeywords` contains the query ahead of every tier. Items without a
- * tier keep the relevance order the caller gave them. Categories are grouped
- * afterwards, so only the order inside a category is affected.
- */
-function orderByTier(items: PaletteItem[], query: string): PaletteItem[] {
-  if (!items.some((item) => item.searchTier !== undefined || item.exactKeywords)) return items;
-  const q = query.trim().toLocaleLowerCase().replace(/^#/, "");
-  const rank = (item: PaletteItem) =>
-    q && item.exactKeywords?.some((keyword) => keyword.toLocaleLowerCase() === q) ? -1 : item.searchTier ?? 0;
+/** Stable reorder by `searchTier`, lowest first, for the browsed list. */
+function orderByTier(items: PaletteItem[]): PaletteItem[] {
+  if (!items.some((item) => item.searchTier !== undefined)) return items;
   return items
-    .map((item, index) => ({ item, index, rank: rank(item) }))
+    .map((item, index) => ({ item, index, rank: item.searchTier ?? 0 }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map(({ item }) => item);
 }
@@ -205,131 +196,80 @@ export function SearchView({
     [currentContextId, currentSubContextId]
   );
 
-  // Category label matching: searching "proj" boosts items of a category named "Projects"
-  const findMatchingCategories = useCallback(
-    (searchQuery: string): Map<string, number> => {
-      const matches = new Map<string, number>();
-      if (!searchQuery.trim()) return matches;
-
-      const normalize = (text: string) =>
-        text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-
-      const normalizedQuery = normalize(searchQuery.trim());
-      if (normalizedQuery.length < 2) return matches;
-
-      for (const cat of categories) {
-        if (cat.id === "all") continue;
-        const normalizedLabel = normalize(cat.label);
-
-        if (normalizedLabel === normalizedQuery) {
-          matches.set(cat.id, 500);
-        } else if (normalizedLabel.startsWith(normalizedQuery)) {
-          matches.set(cat.id, 400);
-        } else if (normalizedLabel.includes(normalizedQuery)) {
-          matches.set(cat.id, 200);
-        }
-      }
-
-      return matches;
-    },
+  const categoryById = useMemo(
+    () => new Map(categories.map((category) => [category.id, category])),
     [categories]
   );
 
-  // Filter and score items
-  const filteredItems = useMemo(() => {
-    let result = items;
+  const searching = debouncedQuery.trim().length > 0;
 
-    // Filter by category first
-    if (categoryFilter !== "all") {
-      result = result.filter((item) => item.filterCategory === categoryFilter);
+  // The browsed or ranked rows, before the supplemental ones.
+  const mainItems = useMemo(() => {
+    const inCategory = categoryFilter === "all"
+      ? items
+      : items.filter((item) => item.filterCategory === categoryFilter);
+
+    if (searching) {
+      return rankItems(debouncedQuery, inCategory, {
+        context: searchContext,
+        usageStats,
+        categoryOf: (item) => {
+          const category = categoryById.get(item.filterCategory);
+          return category && { label: category.label, boost: category.searchBoost };
+        },
+      });
     }
 
-    // No query: return as-is (no scoring needed), without the search-only
-    // rows unless their own tab asked for them.
-    if (!debouncedQuery.trim()) {
-      if (categoryFilter === "all") result = result.filter((item) => !item.searchOnly);
-      return orderByTier(result, "");
-    }
+    // Search-only rows stay out unless their own tab asked for them.
+    const browsed = categoryFilter === "all"
+      ? inCategory.filter((item) => !item.searchOnly)
+      : inCategory;
+    return orderByCategoryRank(orderByTier(browsed), categoryOrder);
+  }, [items, searching, debouncedQuery, categoryFilter, searchContext, usageStats, categoryById, categoryOrder]);
 
-    const matchingCategories = findMatchingCategories(debouncedQuery);
-
-    // Base score modifier per category (keeps e.g. commands above raw data)
-    const boostByCategory = new Map(
-      categories.map((c) => [c.id, c.searchBoost ?? 0])
-    );
-
-    const scoredItems: { item: PaletteItem; score: number }[] = [];
-
-    for (const item of result) {
-      const searchableItem = {
-        id: item.id,
-        title: typeof item.title === "string" ? item.title : "",
-        description: item.description ?? "",
-        keywords: item.keywords ?? [],
-        contextId: item.contextId,
-        subContextId: item.subContextId,
-      };
-
-      const scoreResult = calculateSearchScore(
-        debouncedQuery,
-        searchableItem,
-        searchContext,
-        usageStats
-      );
-
-      const categoryBoost = matchingCategories.get(item.filterCategory) ?? 0;
-      const baseModifier = boostByCategory.get(item.filterCategory) ?? 0;
-
-      if (scoreResult) {
-        scoredItems.push({ item, score: scoreResult.score + baseModifier + categoryBoost });
-      } else if (categoryBoost > 0) {
-        // No content match, but the category name matches the query
-        scoredItems.push({ item, score: categoryBoost + baseModifier });
-      }
-    }
-
-    scoredItems.sort((a, b) => b.score - a.score);
-
-    return orderByTier(scoredItems.map((s) => s.item), debouncedQuery);
-  }, [items, debouncedQuery, categoryFilter, searchContext, usageStats, categories, findMatchingCategories]);
-
-  // Sort by category so activeIndex matches the visual position.
-  const orderedItems = useMemo(() => {
-    // Group by category order so visual order matches array order (critical for
-    // keyboard navigation: activeIndex === globalIndex). This stays linear for
-    // the thousands of issue rows shown by an empty-query palette.
-    const ordered = orderByCategoryRank(filteredItems, categoryOrder);
-    // Supplemental results go LAST, never between scored rows: when they
-    // arrive, every row already shown keeps its index.
+  // Supplemental results go LAST, never between ranked rows: when they
+  // arrive, every row already shown keeps its index.
+  const extraItems = useMemo(() => {
     const extra = supplemental?.items ?? [];
-    if (!debouncedQuery.trim() || extra.length === 0) return ordered;
-    if (categoryFilter !== "all" && !(supplemental?.categories ?? []).includes(categoryFilter)) return ordered;
-    const shown = new Set(ordered.map((item) => item.id));
-    return [...ordered, ...extra.filter((item) => !shown.has(item.id))];
-  }, [filteredItems, categoryOrder, supplemental, debouncedQuery, categoryFilter]);
+    if (!searching || extra.length === 0) return [];
+    if (categoryFilter !== "all" && !(supplemental?.categories ?? []).includes(categoryFilter)) return [];
+    const shown = new Set(mainItems.map((item) => item.id));
+    return extra.filter((item) => !shown.has(item.id));
+  }, [mainItems, supplemental, searching, categoryFilter]);
 
-  // Group items for the virtualized list
+  // Flat order of the groups below: activeIndex is an index in this list.
+  const orderedItems = useMemo(
+    () => extraItems.length === 0 ? mainItems : [...mainItems, ...extraItems],
+    [mainItems, extraItems]
+  );
+
+  // Groups of the virtualized list. Ranked results are one group without a
+  // heading: each row says its type instead.
   const groups = useMemo<ItemGroup[]>(() => {
-    const map = new Map<string, PaletteItem[]>();
-
-    for (const item of orderedItems) {
-      const cat = item.filterCategory;
-      if (!map.has(cat)) {
-        map.set(cat, []);
+    const byCategory = (list: PaletteItem[]): ItemGroup[] => {
+      const map = new Map<string, PaletteItem[]>();
+      for (const item of list) {
+        const group = map.get(item.filterCategory);
+        if (group) group.push(item);
+        else map.set(item.filterCategory, [item]);
       }
-      map.get(cat)!.push(item);
-    }
-
-    const labelFor = (catId: string): string => {
-      return categories.find((c) => c.id === catId)?.label ?? t("categories.other");
+      return Array.from(map, ([id, groupItems]) => ({
+        category: categoryById.get(id)?.label ?? t("categories.other"),
+        items: groupItems,
+      }));
     };
+    if (!searching) return byCategory(mainItems);
+    return [
+      ...(mainItems.length > 0 ? [{ category: null, items: mainItems }] : []),
+      ...byCategory(extraItems),
+    ];
+  }, [mainItems, extraItems, searching, categoryById, t]);
 
-    // Map insertion order matches sort order
-    return Array.from(map.entries()).map(([catId, groupItems]) => ({
-      category: labelFor(catId),
-      items: groupItems,
-    }));
-  }, [orderedItems, categories, t]);
+  const typeLabelOf = useCallback(
+    (item: PaletteItem) => item.typeLabel ??
+      (searching ? categoryById.get(item.filterCategory)?.resultLabel : undefined),
+    [searching, categoryById]
+  );
 
   // Starting indices of each group for Cmd+Arrow navigation
   const groupStartIndices = useMemo(() => {
@@ -384,6 +324,7 @@ export function SearchView({
     async (item: PaletteItem) => {
       // A chosen row ticks in the mobile app (MIN-959).
       haptic("selection");
+      if (item.trackUsage !== false) recordUsage(item.id);
       const trimmedQuery = query.trim();
       if (trimmedQuery && onQuerySubmit) {
         onQuerySubmit(trimmedQuery);
@@ -547,6 +488,7 @@ export function SearchView({
               onSelect={handleSelect}
               onOpenActions={handleOpenActions}
               hasActions={hasActions}
+              typeLabelOf={typeLabelOf}
               onHoverPrefetch={onHoverPrefetch}
               isMobile={isTouchDevice}
               highlightActive={!mobileLayout}

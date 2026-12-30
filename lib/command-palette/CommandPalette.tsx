@@ -14,6 +14,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -27,10 +28,7 @@ import { createTranslate, type PaletteStrings } from "./i18n";
 import { CheckIcon } from "./icons";
 import { createActionRegistry } from "./registry/ActionRegistry";
 import { ItemActionsProvider } from "./registry/providers/ItemActionsProvider";
-import {
-  configureSearchStorage,
-  recordUsage,
-} from "./search/engine";
+import { configureSearchStorage } from "./search/engine";
 import { usePaletteStore } from "./store";
 import { useQueryHistory } from "./hooks/useQueryHistory";
 import { listenToNewKeydowns } from "./hooks/new-keydowns";
@@ -183,8 +181,8 @@ export function CommandPalette({
   // Query captured when entering the tab view (via Tab)
   const [tabViewQuery, setTabViewQuery] = useState("");
 
-  // Configure the storage prefix once per change
-  useEffect(() => {
+  // Before the search view's own effects, which read the usage of this prefix
+  useLayoutEffect(() => {
     configureSearchStorage(storagePrefix);
   }, [storagePrefix]);
 
@@ -310,15 +308,6 @@ export function CommandPalette({
     [tabView, setQuery, setView]
   );
 
-  // Record usage on selection for relevance boosting, then delegate
-  const handleSelectWithUsage = useMemo(() => {
-    if (!onSelectItem) return undefined;
-    return (item: PaletteItem) => {
-      recordUsage(item.id);
-      onSelectItem(item);
-    };
-  }, [onSelectItem]);
-
   // Don't render if not open, past the exit animation
   if (!isOpen && !closing) return null;
 
@@ -355,7 +344,7 @@ export function CommandPalette({
         supplemental={supplemental}
         actionContext={execContext}
         onClose={handleClose}
-        onSelectItem={handleSelectWithUsage}
+        onSelectItem={onSelectItem}
         onEnterTabView={tabView ? handleEnterTabView : undefined}
         tabHint={tabView?.hint}
         quickAi={quickAi}

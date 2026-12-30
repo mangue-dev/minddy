@@ -111,6 +111,7 @@ export function buildWorkspaceGroups(input: WorkspaceGroupInput): PaletteGroup[]
         ...(pr.author ? [pr.author.login] : []),
         ...projectKeywords(project),
       ],
+      exactKeywords: [number, String(pr.pr_number)],
       metaText: number,
       contextId: project?.id,
       entityType: "navigation",

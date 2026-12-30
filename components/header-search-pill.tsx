@@ -38,6 +38,8 @@ export interface PaletteItem {
    * desktop palette (e.g. the project orb). Ignored by the mobile search.
    */
   contextIcon?: ReactNode;
+  /** Typed in full, any of these puts the row first (a pull request number). */
+  exactKeywords?: string[];
   /** Desktop palette only: the row answers a query but stays out of the list
    *  shown before typing (routines, pull requests, notifications, MIN-846). */
   searchOnly?: boolean;

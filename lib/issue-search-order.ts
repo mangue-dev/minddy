@@ -1,6 +1,8 @@
 /**
  * Order of issues in every issue search (MIN-726) — pure and shared by the
- * palette, the mention menus, the cmdk pickers and the server search.
+ * mention menus, the cmdk pickers and the server search. The command palette
+ * uses the tiers for its untyped lists only: a query mixes issues with every
+ * other kind of row there, by relevance (MIN-1417, see `issueSearchBoost`).
  *
  * Three tiers, whatever the query:
  *   0. work under way: `in_progress`, `in_review`;
@@ -25,6 +27,15 @@ export function issueSearchTier(status: string | null | undefined): IssueSearchT
   if (status && UNDER_WAY.has(status)) return 0;
   if (status && NOT_OPEN.has(status)) return 2;
   return 1;
+}
+
+/**
+ * What a status changes in the palette's relevance ranking, as a share of the
+ * text score: work under way wins close calls, and a closed or untriaged issue
+ * needs a clearly better match to pass an open one.
+ */
+export function issueSearchBoost(status: string | null | undefined): number {
+  return [0.04, 0, -0.18][issueSearchTier(status)];
 }
 
 /** Whether the typed query names this issue exactly (`MIN-42`, `min-42`, `42`, `#42`). */

@@ -339,6 +339,7 @@ export function useShellCommandGroups({
                     href: projectPath(currentProject.id, "routines"),
                     keys: ["G", "U"],
                     entityType: "navigation" as const,
+                    contextId: currentProject.id,
                     keywords: [
                       "routine",
                       "routines",

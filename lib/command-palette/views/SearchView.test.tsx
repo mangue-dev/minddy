@@ -19,12 +19,12 @@ vi.mock("../components/Footer", () => ({ Footer: () => null }));
 vi.mock("../components/ActionsPopover", () => ({ ActionsPopover: () => null }));
 // Render every result instead of relying on virtual-list measurements in jsdom.
 vi.mock("../components/ResultsList", () => ({
-  ResultsList: ({ groups, onSelect }: ResultsListProps) => (
+  ResultsList: ({ groups, onSelect, typeLabelOf }: ResultsListProps) => (
     <div role="listbox">
       {groups.map((group) => (
-        <section key={group.category} aria-label={group.category}>
+        <section key={group.category ?? ""} aria-label={group.category ?? "(no heading)"}>
           {group.items.map((item) => (
-            <button key={item.id} data-item-id={item.id} onClick={() => onSelect(item)}>
+            <button key={item.id} data-item-id={item.id} data-type-label={typeLabelOf?.(item)} onClick={() => onSelect(item)}>
               {item.title}
             </button>
           ))}
@@ -119,7 +119,7 @@ describe("command palette supplemental results (MIN-718)", () => {
     { id: "issue-2", title: "Create issue", filterCategory: "semantic-issues" },
   ];
 
-  it("appends them after every scored result, under their own heading, and keeps the active row", async () => {
+  it("appends them after every ranked result, under their own heading, and keeps the active row", async () => {
     await render({ items: [], categories: ["issues"] });
     await act(() => usePaletteStore.getState().setQuery("Create issue"));
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 80)); });
@@ -127,7 +127,7 @@ describe("command palette supplemental results (MIN-718)", () => {
     await render({ items: meaning, categories: ["issues"] });
     expect(resultIds()).toEqual(["command-1", "issue-2", "issue-1", "issue-9"]);
     expect([...container.querySelectorAll("section")].map((group) => group.getAttribute("aria-label")))
-      .toEqual(["Commands", "Issues", "Related by meaning"]);
+      .toEqual(["(no heading)", "Related by meaning"]);
     expect(usePaletteStore.getState().activeIndex).toBe(before);
   });
 
@@ -144,13 +144,13 @@ describe("command palette supplemental results (MIN-718)", () => {
 });
 
 describe("issue order in the palette (MIN-726)", () => {
-  it("orders issues by tier inside their group, the exact identifier first", async () => {
+  it("orders issues by tier while browsing, and by relevance once a query is typed", async () => {
     const registry = createActionRegistry();
     registry.register(ItemActionsProvider);
     const tiered: PaletteItem[] = [
-      { id: "i-done", title: "Login fails", filterCategory: "issues", searchTier: 2, keywords: ["MIN-1"], exactKeywords: ["MIN-1"] },
+      { id: "i-done", title: "Login fails", filterCategory: "issues", searchTier: 2, searchBoost: -0.18, keywords: ["MIN-1"], exactKeywords: ["MIN-1"] },
       { id: "i-todo", title: "Login copy", filterCategory: "issues", searchTier: 1, keywords: ["MIN-3"], exactKeywords: ["MIN-3"] },
-      { id: "i-review", title: "Login redirect", filterCategory: "issues", searchTier: 0, keywords: ["MIN-4"], exactKeywords: ["MIN-4"] },
+      { id: "i-review", title: "Login redirect", filterCategory: "issues", searchTier: 0, searchBoost: 0.04, keywords: ["MIN-4"], exactKeywords: ["MIN-4"] },
       { id: "cmd", title: "Login settings", filterCategory: "commands" },
     ];
     await act(() => root.render(
@@ -158,14 +158,72 @@ describe("issue order in the palette (MIN-726)", () => {
         <SearchView items={tiered} actionContext={context} onClose={vi.fn()} />
       </PaletteConfigProvider>
     ));
-    // No query: the tier order applies too.
     expect(resultIds()).toEqual(["cmd", "i-review", "i-todo", "i-done"]);
     await act(() => usePaletteStore.getState().setQuery("login"));
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 80)); });
-    expect(resultIds()).toEqual(["cmd", "i-review", "i-todo", "i-done"]);
+    expect(resultIds()).toEqual(["i-review", "i-todo", "cmd", "i-done"]);
     await act(() => usePaletteStore.getState().setQuery("min-1"));
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 80)); });
     expect(resultIds()[0]).toBe("i-done");
+  });
+});
+
+describe("ranked results (MIN-1417)", () => {
+  const typed = [
+    { id: "commands", label: "Commands", searchBoost: 0.1 },
+    { id: "pages", label: "Pages", resultLabel: "Pages" },
+    { id: "issues", label: "Issues" },
+  ];
+  const rows: PaletteItem[] = [
+    { id: "cmd-inbox", title: "Open the inbox", filterCategory: "commands" },
+    { id: "page-notes", title: "Notes on inbox zero", filterCategory: "pages" },
+    { id: "issue-inbox", title: "Inbox zero", filterCategory: "issues" },
+  ];
+
+  let opening = 0;
+  /** Each call is a new opening of the palette. */
+  async function renderRows(list = rows) {
+    const registry = createActionRegistry();
+    registry.register(ItemActionsProvider);
+    await act(() => root.render(
+      <PaletteConfigProvider value={{ t: translate, locale: "en", categories: typed, categoryOrder: buildCategoryOrder(typed), registry, shortcuts: { actionsKey: ";" } }}>
+        <SearchView key={++opening} items={list} actionContext={context} onClose={vi.fn()} />
+      </PaletteConfigProvider>
+    ));
+  }
+
+  async function type(query: string) {
+    await act(() => usePaletteStore.getState().setQuery(query));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 80)); });
+  }
+
+  it("mixes categories in one list, each row naming its type where asked", async () => {
+    await renderRows();
+    expect(container.querySelectorAll("section")).toHaveLength(3);
+    expect(container.querySelector("[data-type-label]")).toBeNull();
+    await type("inbox zero");
+    expect(resultIds()).toEqual(["issue-inbox", "page-notes"]);
+    expect(container.querySelectorAll("section")).toHaveLength(1);
+    expect(container.querySelector("[data-item-id=page-notes]")?.getAttribute("data-type-label")).toBe("Pages");
+    expect(container.querySelector("[data-item-id=issue-inbox]")?.hasAttribute("data-type-label")).toBe(false);
+  });
+
+  it("ranks a chosen row higher the next time, unless its id is not stable", async () => {
+    const twins: PaletteItem[] = [
+      { id: "a", title: "Weekly report", filterCategory: "issues", execute: () => {} },
+      { id: "b", title: "Weekly review", filterCategory: "issues", execute: () => {} },
+      { id: "c", title: "Weekly recap", filterCategory: "issues", execute: () => {}, trackUsage: false },
+    ];
+    await renderRows(twins);
+    await type("weekly re");
+    expect(resultIds()).toEqual(["a", "b", "c"]);
+    for (const id of ["b", "c"]) {
+      await act(async () => { container.querySelector<HTMLButtonElement>(`[data-item-id=${id}]`)!.click(); });
+    }
+    expect(Object.keys(JSON.parse(localStorage.getItem("minddy-cp:usage")!))).toEqual(["b"]);
+    await renderRows(twins);
+    await type("weekly re");
+    expect(resultIds()[0]).toBe("b");
   });
 });
 

@@ -1,32 +1,43 @@
 /**
- * SearchEngine - Isolated search and scoring system for the command palette
+ * Search engine of the command palette: one relevance score per row, so the
+ * best answer comes first whatever its type.
  *
- * Features:
- * - Text normalization (accents, special chars)
- * - Multi-strategy matching:
- *   1. Substring matching (all tokens present)
- *   2. Abbreviation matching (initials)
- *   3. Stop word skipping
- *   4. Fuzzy matching (typo tolerance)
- * - Relevance scoring with context boosts
- * - Usage tracking integration
+ * Two things make a score:
+ * - TEXT, how well the query names the row (0 to 1000). Every typed word must
+ *   be found somewhere: title, keywords, context (project, type) or
+ *   description. The title counts most, a whole phrase more than scattered
+ *   words, the start of a word more than its middle, and a typo least.
+ * - PRIORS, what is known besides the text (type, current project, use,
+ *   freshness). They multiply the text score by a bounded factor, so they
+ *   settle close calls and never lift a weak match above a clear one.
  *
+ * An identifier typed in full (`exactKeywords`) comes before everything.
  */
 
 // =============================================================================
 // TYPES
 // =============================================================================
 
-/** Item structure expected by the search engine */
+/** What the engine reads of a row. Rows are treated as immutable. */
 export interface SearchableItem {
   id: string;
   title: string;
-  description: string;
-  keywords: string[];
-  /** Optional context id (boosted when it matches SearchContext.currentContextId). */
+  description?: string;
+  /** Other names of the row: synonyms, identifier, branch… */
+  keywords?: string[];
+  /**
+   * Where the row belongs, such as its project. Narrows a query that also
+   * names the row ("acme settings"), and is a weak answer on its own.
+   */
+  contextKeywords?: string[];
+  /** Typed in full, any of these puts the row first. */
+  exactKeywords?: string[];
   contextId?: string;
-  /** Optional sub-context id (boosted when it matches SearchContext.currentSubContextId). */
   subContextId?: string;
+  /** Last change, in ms: fresher rows win close calls. */
+  updatedAt?: number;
+  /** Relative adjustment of the row itself, e.g. -0.15 for a closed issue. */
+  searchBoost?: number;
 }
 
 /** Context for search boosting */
@@ -41,14 +52,12 @@ export interface UsageStats {
   lastUsed: number;
 }
 
-/** Search result with relevance score */
-export interface ScoredSearchResult<T> {
-  item: T;
-  score: number;
-  matchDetails: {
-    matchType: string;
-    matchedOn: string;
-  };
+export interface SearchOptions<T> {
+  context?: SearchContext;
+  usageStats?: ReadonlyMap<string, UsageStats>;
+  /** Type of the row: its label is searchable context, its boost a prior. */
+  categoryOf?: (item: T) => { label: string; boost?: number } | undefined;
+  now?: number;
 }
 
 // =============================================================================
@@ -82,446 +91,369 @@ const STOP_WORDS = new Set([
   "con", "del", "al", "desde", "como", "es",
 ]);
 
-/**
- * Score weights for different match types (higher = more relevant)
- */
-const SCORE_WEIGHTS = {
-  // Title matches (most important)
+/** Text scores, best first. Only their order and rough distance matter. */
+const TEXT = {
   TITLE_EXACT: 1000,
-  TITLE_STARTS_WITH: 800,
-  TITLE_WORD_STARTS: 600,
-  TITLE_CONTAINS: 400,
-
-  // Keyword matches
-  KEYWORD_EXACT: 300,
-  KEYWORD_STARTS: 200,
-
-  // Description matches
-  DESCRIPTION_CONTAINS: 100,
-
-  // Abbreviation matches
-  ABBREVIATION_FULL: 150,
-  ABBREVIATION_SKIP: 100,
-
-  // Fuzzy matches
-  FUZZY_TITLE: 50,
-  FUZZY_KEYWORD: 30,
-
-  // Context boosts
-  CONTEXT_PRIMARY: 200,
-  CONTEXT_SECONDARY: 150,
-
-  // Usage boosts
-  RECENT_USAGE: 250,
-  FREQUENT_USAGE: 100,
+  TITLE_START: 880,
+  TITLE_PHRASE: 800,
+  TITLE_WORD: 760,
+  TITLE_WORD_START: 720,
+  KEYWORD_EXACT: 650,
+  ACRONYM: 620,
+  KEYWORD_WORD: 600,
+  KEYWORD_START: 540,
+  ACRONYM_START: 440,
+  TITLE_INSIDE: 320,
+  DESCRIPTION: 220,
+  CONTEXT_ONLY: 80,
 } as const;
+
+/** Added in proportion to the title's words that were typed: shorter titles first. */
+const COVERAGE = 30;
+/**
+ * Kept by a row found through a corrected typo: the best one stays below any
+ * row that contains the words as typed, boosts included.
+ */
+const TYPO_FACTOR = 0.2;
+/** Kept by a row that matches every word only with its context, or but for a stop word. */
+const CONTEXT_FACTOR = 0.97;
+const EXACT_IDENTIFIER = 10_000;
+
+/** Priors, as shares of the text score. */
+const PRIOR = {
+  CURRENT_CONTEXT: 0.05,
+  CURRENT_SUB_CONTEXT: 0.04,
+  USAGE: 0.2,
+  FRESHNESS: 0.04,
+} as const;
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const FRESHNESS_HALF_LIFE = 14 * DAY;
 
 // =============================================================================
 // TEXT NORMALIZATION
 // =============================================================================
 
+const LIGATURES: Record<string, string> = { "ß": "ss", "œ": "oe", "æ": "ae" };
+
 /**
- * Normalizes text for search by:
- * - Removing accents/diacritics (accented letters → ASCII equivalents, etc.)
- * - Converting to lowercase
- * - Replacing special characters with spaces
- * - Collapsing multiple spaces into one
- * - Trimming whitespace
+ * Lowercase words separated by single spaces, without accents or punctuation.
  *
  * @example
- * normalizeSearchText("Create a task") // "create a task"
- * normalizeSearchText("the application") // "the application"
+ * normalizeSearchText("Board: open/CLOSE") // "board open close"
  */
 export function normalizeSearchText(text: string): string {
   return text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    // Recomposed so the marks of other scripts stay part of their letter.
+    .normalize("NFC")
     .toLowerCase()
-    .replace(/[-_.']/g, " ")
-    .replace(/\s+/g, " ")
+    .replace(/[ßœæ]/g, (letter) => LIGATURES[letter])
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim();
 }
 
-/**
- * Extracts initials from text by taking first letter of each word.
- *
- * @example
- * extractInitials("Create a task") // "cat"
- */
-export function extractInitials(text: string): string {
-  const normalized = normalizeSearchText(text);
-  return normalized
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word[0])
-    .join("");
+function wordsOf(normalized: string): string[] {
+  return normalized ? normalized.split(" ") : [];
+}
+
+function initialsOf(words: readonly string[]): string {
+  return words.map((word) => word[0]).join("");
 }
 
 /**
- * Extracts initials skipping stop words.
+ * Initials of a text without its stop words.
  *
  * @example
  * extractInitialsWithoutStopWords("Envoyer un message") // "em"
  */
 export function extractInitialsWithoutStopWords(text: string): string {
-  const normalized = normalizeSearchText(text);
-  return normalized
-    .split(/\s+/)
-    .filter((word) => word && !STOP_WORDS.has(word))
-    .map((word) => word[0])
-    .join("");
+  return initialsOf(wordsOf(normalizeSearchText(text)).filter((word) => !STOP_WORDS.has(word)));
 }
 
 // =============================================================================
-// MATCHING STRATEGIES
+// PREPARED ROWS
 // =============================================================================
 
+interface PreparedKeyword {
+  text: string;
+  words: string[];
+}
+
+interface PreparedItem {
+  title: string;
+  titleWords: string[];
+  /** Initials with and without stop words; empty for a long title. */
+  acronyms: string[];
+  keywords: PreparedKeyword[];
+  contextWords: string[];
+  description: string;
+  exact: { raw: string; compact: string }[];
+}
+
+/** Longer titles have initials nobody types, and they match short queries by chance. */
+const MAX_ACRONYM_WORDS = 6;
+
 /**
- * Checks if query matches text using abbreviation matching.
- * Query characters must match word starts in order.
+ * Normalizing is the expensive part of a search over thousands of rows, and
+ * rows keep their identity between keystrokes: it is done once per row.
  */
-function abbreviationMatches(query: string, words: string[]): boolean {
-  if (query.length === 0 || words.length === 0) return false;
+const preparedItems = new WeakMap<object, PreparedItem>();
 
-  let queryIndex = 0;
-  let wordIndex = 0;
-
-  while (queryIndex < query.length && wordIndex < words.length) {
-    const word = words[wordIndex];
-    const queryChar = query[queryIndex];
-
-    if (word.length > 0 && word[0] === queryChar) {
-      queryIndex++;
-    }
-    wordIndex++;
-  }
-
-  return queryIndex === query.length;
+function prepareKeyword(keyword: string): PreparedKeyword {
+  const text = normalizeSearchText(keyword);
+  return { text, words: wordsOf(text) };
 }
 
-/**
- * Calculate Levenshtein distance between two strings with early termination.
- * Used for fuzzy matching to handle typos.
- *
- * Optimizations:
- * - Early exit if length difference exceeds maxDistance
- * - Uses single row instead of full matrix (O(n) space vs O(n*m))
- * - Early termination when row minimum exceeds maxDistance
- *
- * @param a - First string
- * @param b - Second string
- * @param maxDistance - Maximum distance threshold (returns maxDistance + 1 if exceeded)
- */
-function levenshteinDistance(a: string, b: string, maxDistance: number = Infinity): number {
-  // Early exit: length difference alone exceeds threshold
-  const lengthDiff = Math.abs(a.length - b.length);
-  if (lengthDiff > maxDistance) return maxDistance + 1;
-
-  if (a.length === 0) return b.length;
-  if (b.length === 0) return a.length;
-
-  // Ensure 'a' is the shorter string for memory optimization
-  if (a.length > b.length) {
-    [a, b] = [b, a];
-  }
-
-  const aLen = a.length;
-  const bLen = b.length;
-
-  // Use single row instead of full matrix (O(n) space)
-  let prevRow = new Array<number>(aLen + 1);
-  let currRow = new Array<number>(aLen + 1);
-
-  // Initialize first row
-  for (let j = 0; j <= aLen; j++) {
-    prevRow[j] = j;
-  }
-
-  for (let i = 1; i <= bLen; i++) {
-    currRow[0] = i;
-    let rowMin = currRow[0];
-
-    for (let j = 1; j <= aLen; j++) {
-      const cost = b.charAt(i - 1) === a.charAt(j - 1) ? 0 : 1;
-      currRow[j] = Math.min(
-        prevRow[j] + 1,      // deletion
-        currRow[j - 1] + 1,  // insertion
-        prevRow[j - 1] + cost // substitution
-      );
-      rowMin = Math.min(rowMin, currRow[j]);
-    }
-
-    // Early termination: if minimum in row exceeds threshold, distance will too
-    if (rowMin > maxDistance) {
-      return maxDistance + 1;
-    }
-
-    // Swap rows
-    [prevRow, currRow] = [currRow, prevRow];
-  }
-
-  return prevRow[aLen];
+function prepareItem(item: SearchableItem): PreparedItem {
+  const cached = preparedItems.get(item);
+  if (cached) return cached;
+  const title = normalizeSearchText(item.title);
+  const titleWords = wordsOf(title);
+  const contentWords = titleWords.filter((word) => !STOP_WORDS.has(word));
+  const prepared: PreparedItem = {
+    title,
+    titleWords,
+    acronyms: titleWords.length > 1 && titleWords.length <= MAX_ACRONYM_WORDS
+      ? [...new Set([initialsOf(titleWords), initialsOf(contentWords)])].filter((acronym) => acronym.length > 1)
+      : [],
+    keywords: (item.keywords ?? []).map(prepareKeyword),
+    contextWords: (item.contextKeywords ?? []).flatMap((keyword) => wordsOf(normalizeSearchText(keyword))),
+    description: item.description ? normalizeSearchText(item.description) : "",
+    exact: (item.exactKeywords ?? []).map((keyword) => ({
+      raw: keyword.trim().toLowerCase(),
+      compact: compactIdentifier(keyword),
+    })),
+  };
+  preparedItems.set(item, prepared);
+  return prepared;
 }
 
-/**
- * Check if two strings are similar enough for fuzzy match.
- * Allows 1 typo per 4 characters (min 1).
- *
- * Uses early termination in Levenshtein calculation for performance.
- */
-function isFuzzyMatch(query: string, text: string): boolean {
-  if (query.length < 2) return false;
-
-  const normalizedQuery = normalizeSearchText(query);
-  const normalizedText = normalizeSearchText(text);
-
-  const words = normalizedText.split(/\s+/);
-  const maxDistance = Math.max(1, Math.floor(normalizedQuery.length / 4));
-
-  for (const word of words) {
-    const prefix = word.slice(0, normalizedQuery.length + 1);
-    // Pass maxDistance for early termination optimization
-    if (levenshteinDistance(normalizedQuery, prefix, maxDistance) <= maxDistance) {
-      return true;
-    }
-  }
-
-  return false;
+/** `MIN-42`, `min 42` and `min42` name the same thing. */
+function compactIdentifier(text: string): string {
+  return normalizeSearchText(text).replaceAll(" ", "");
 }
 
 // =============================================================================
-// UNIFIED SEARCH MATCHING
+// WORD MATCHING
 // =============================================================================
 
 /**
- * Unified search matching that supports multiple strategies:
- * 1. Substring matching (all tokens present)
- * 2. Abbreviation matching (query chars match word initials)
- * 3. Stop word skipping
- * 4. Partial word prefix matching
- *
- * @example
- * matchesSearch("em", "Envoyer un message")   // true (abbreviation)
- * matchesSearch("message", "Envoyer un message") // true (substring)
- * matchesSearch("create task", "Create a task") // true (multi-word)
+ * Whether a word may be searched INSIDE others: one or two letters are found
+ * in nearly every text. Scripts written without spaces have no word starts to
+ * rely on, so they always may.
+ */
+function searchableInside(token: string): boolean {
+  return token.length >= 3 || /[^\p{Script=Latin}\p{N}]/u.test(token);
+}
+
+/** Typos forgiven for a word of this length: none under 4 letters. */
+function allowedTypos(length: number): number {
+  if (length < 4) return 0;
+  return length < 8 ? 1 : 2;
+}
+
+/**
+ * Edit distance between a typed word and the start of another, counting two
+ * swapped letters as one typo. Stops as soon as it exceeds `max`.
+ */
+function prefixDistance(token: string, word: string, max: number): number {
+  const target = word.slice(0, token.length + max);
+  let beforePrevious: number[] = [];
+  let previous = Array.from({ length: target.length + 1 }, (_, column) => column);
+  for (let row = 1; row <= token.length; row++) {
+    const current = [row];
+    let rowMin = row;
+    for (let column = 1; column <= target.length; column++) {
+      const cost = token[row - 1] === target[column - 1] ? 0 : 1;
+      let distance = Math.min(previous[column] + 1, current[column - 1] + 1, previous[column - 1] + cost);
+      if (row > 1 && column > 1 && token[row - 1] === target[column - 2] && token[row - 2] === target[column - 1]) {
+        distance = Math.min(distance, beforePrevious[column - 2] + 1);
+      }
+      current.push(distance);
+      rowMin = Math.min(rowMin, distance);
+    }
+    if (rowMin > max) return max + 1;
+    beforePrevious = previous;
+    previous = current;
+  }
+  // The word may go on after what was typed: any end column is a match.
+  return Math.min(...previous);
+}
+
+/**
+ * The word a typed one was meant to be. Looked for among words with the same
+ * first letter: people rarely miss it.
+ */
+function correctedWord(token: string, item: PreparedItem): string | undefined {
+  const max = allowedTypos(token.length);
+  // A number with another digit is another number, not a typo.
+  if (max === 0 || /\d/.test(token)) return undefined;
+  const isMeant = (word: string) =>
+    word[0] === token[0] && word.length >= token.length - max && prefixDistance(token, word, max) <= max;
+  const inTitle = item.titleWords.find(isMeant);
+  if (inTitle) return inTitle;
+  for (const keyword of item.keywords) {
+    const word = keyword.words.find(isMeant);
+    if (word) return word;
+  }
+  return undefined;
+}
+
+function startsAWord(words: readonly string[], token: string): boolean {
+  return words.some((word) => word.startsWith(token));
+}
+
+/** The best place a typed word is found in, without its context. 0 when nowhere. */
+function scoreToken(token: string, item: PreparedItem): number {
+  if (item.titleWords.includes(token)) return TEXT.TITLE_WORD;
+  if (startsAWord(item.titleWords, token)) return TEXT.TITLE_WORD_START;
+  if (item.keywords.some((keyword) => keyword.words.includes(token))) return TEXT.KEYWORD_WORD;
+  if (item.keywords.some((keyword) => startsAWord(keyword.words, token))) return TEXT.KEYWORD_START;
+  const inside = searchableInside(token);
+  if (inside && item.title.includes(token)) return TEXT.TITLE_INSIDE;
+  if (item.description && (inside ? item.description.includes(token) : ` ${item.description}`.includes(` ${token}`))) {
+    return TEXT.DESCRIPTION;
+  }
+  return 0;
+}
+
+/** Score of the query taken as a whole phrase, 0 when it is not one here. */
+function scorePhrase(tokens: readonly string[], item: PreparedItem): number {
+  const phrase = tokens.join(" ");
+  if (item.title === phrase) return TEXT.TITLE_EXACT;
+  const coverage = COVERAGE * Math.min(1, tokens.length / Math.max(1, item.titleWords.length));
+  if (item.title.startsWith(phrase)) return TEXT.TITLE_START + coverage;
+  if (item.title.includes(` ${phrase}`)) return TEXT.TITLE_PHRASE + coverage;
+  if (item.keywords.some((keyword) => keyword.text === phrase)) return TEXT.KEYWORD_EXACT;
+  if (item.acronyms.includes(phrase)) return TEXT.ACRONYM;
+  if (item.keywords.some((keyword) => keyword.text.startsWith(phrase))) return TEXT.KEYWORD_START;
+  if (phrase.length >= 3 && item.acronyms.some((acronym) => acronym.startsWith(phrase))) return TEXT.ACRONYM_START;
+  return 0;
+}
+
+/**
+ * Text score of the words that describe the row itself. The weakest word
+ * weighs as much as all of them together: one word found only in an excerpt
+ * makes the whole row a weaker answer.
+ */
+function scoreWords(tokens: readonly string[], scores: readonly number[], item: PreparedItem): number {
+  const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+  return Math.max(scorePhrase(tokens, item), (mean + Math.min(...scores)) / 2);
+}
+
+function scoreText(tokens: readonly string[], item: PreparedItem, categoryWords: readonly string[]): number {
+  const whole = scorePhrase(tokens, item);
+
+  const own: string[] = [];
+  const ownScores: number[] = [];
+  let factor = 1;
+  let usedContext = false;
+  for (const typed of tokens) {
+    let token = typed;
+    let score = scoreToken(token, item);
+    if (score < TEXT.KEYWORD_START && (startsAWord(item.contextWords, token) || startsAWord(categoryWords, token))) {
+      usedContext = true;
+      factor = Math.min(factor, CONTEXT_FACTOR);
+      continue;
+    }
+    const corrected = score === 0 ? correctedWord(token, item) : undefined;
+    if (corrected) {
+      token = corrected;
+      score = scoreToken(corrected, item);
+      factor = TYPO_FACTOR;
+    }
+    if (score === 0) {
+      // "open the settings" still finds "Open settings".
+      if (tokens.length > 1 && STOP_WORDS.has(token)) {
+        factor = Math.min(factor, CONTEXT_FACTOR);
+        continue;
+      }
+      return whole;
+    }
+    own.push(token);
+    ownScores.push(score);
+  }
+
+  if (own.length === 0) return usedContext ? Math.max(whole, TEXT.CONTEXT_ONLY) : whole;
+  return Math.max(whole, scoreWords(own, ownScores, item) * factor);
+}
+
+/**
+ * Whether every word of the query is found in a text, or the query is its
+ * acronym. For short lists of options, which keep their own order.
  */
 export function matchesSearch(query: string, text: string): boolean {
-  const normalizedQuery = normalizeSearchText(query);
-  const normalizedText = normalizeSearchText(text);
-
-  if (!normalizedQuery) return true;
-  if (!normalizedText) return false;
-
-  const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
-  const textWords = normalizedText.split(/\s+/).filter(Boolean);
-
-  // Strategy 1: All query tokens present as substrings
-  const allTokensMatch = queryTokens.every((token) =>
-    normalizedText.includes(token)
-  );
-  if (allTokensMatch) return true;
-
-  // For single-token queries, try abbreviation matching
-  if (queryTokens.length === 1) {
-    const singleQuery = queryTokens[0];
-
-    // Strategy 2: Abbreviation with all words
-    if (abbreviationMatches(singleQuery, textWords)) return true;
-
-    // Strategy 3: Abbreviation skipping stop words
-    const contentWords = textWords.filter((w) => !STOP_WORDS.has(w));
-    if (abbreviationMatches(singleQuery, contentWords)) return true;
-
-    // Strategy 4: Partial word prefix matching
-    if (contentWords.some((word) => word.startsWith(singleQuery))) return true;
-  }
-
-  return false;
+  const tokens = wordsOf(normalizeSearchText(query));
+  if (tokens.length === 0) return true;
+  const item = prepareItem({ id: text, title: text });
+  return tokens.every((token) => item.title.includes(token)) ||
+    (tokens.length === 1 && item.acronyms.some((acronym) => acronym.startsWith(tokens[0])));
 }
 
 // =============================================================================
-// RELEVANCE SCORING
+// PRIORS
+// =============================================================================
+
+/** How much a row is used, 0 to 1: often counts, recently counts more. */
+function usageWeight(stats: UsageStats, now: number): number {
+  const age = now - stats.lastUsed;
+  const recency = age < HOUR ? 1 : age < DAY ? 0.85 : age < 7 * DAY ? 0.65 : age < 30 * DAY ? 0.35 : 0.1;
+  return recency * (0.4 + 0.6 * Math.min(1, stats.count / 8));
+}
+
+// =============================================================================
+// RANKING
 // =============================================================================
 
 /**
- * Calculate relevance score for a search query against an item.
- * Returns null if no match, otherwise returns scored result.
- *
- * Scoring considers:
- * - Match type (exact, starts with, contains, abbreviation, fuzzy)
- * - Match location (title > keywords > description)
- * - Context boost (current project/module)
- * - Usage boost (recent, frequent)
+ * The rows that answer a query, best first. Rows with the same score keep the
+ * order they came in. An empty query returns every row untouched.
  */
-export function calculateSearchScore<T extends SearchableItem>(
+export function rankItems<T extends SearchableItem>(
   query: string,
-  item: T,
-  context?: SearchContext,
-  usageStats?: Map<string, UsageStats>
-): ScoredSearchResult<T> | null {
-  const normalizedQuery = normalizeSearchText(query);
-
-  if (!normalizedQuery) {
-    return { item, score: 1, matchDetails: { matchType: "empty", matchedOn: "" } };
-  }
-
-  const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
-  const normalizedTitle = normalizeSearchText(item.title);
-  const titleWords = normalizedTitle.split(/\s+/).filter(Boolean);
-  const contentWords = titleWords.filter((w) => !STOP_WORDS.has(w));
-
-  let score = 0;
-  let matchType = "";
-  let matchedOn = "";
-
-  // === Title Matches ===
-  if (normalizedTitle === normalizedQuery) {
-    score = Math.max(score, SCORE_WEIGHTS.TITLE_EXACT);
-    matchType = "title_exact";
-    matchedOn = item.title;
-  } else if (normalizedTitle.startsWith(normalizedQuery)) {
-    score = Math.max(score, SCORE_WEIGHTS.TITLE_STARTS_WITH);
-    matchType = "title_starts";
-    matchedOn = item.title;
-  } else if (contentWords.some((word) => word.startsWith(normalizedQuery))) {
-    score = Math.max(score, SCORE_WEIGHTS.TITLE_WORD_STARTS);
-    matchType = "title_word_starts";
-    matchedOn = item.title;
-  } else if (queryTokens.every((token) => normalizedTitle.includes(token))) {
-    const inOrder =
-      queryTokens.reduce((pos, token) => {
-        if (pos === -1) return -1;
-        const idx = normalizedTitle.indexOf(token, pos);
-        return idx;
-      }, 0) !== -1;
-
-    score = Math.max(score, SCORE_WEIGHTS.TITLE_CONTAINS + (inOrder ? 50 : 0));
-    matchType = "title_contains";
-    matchedOn = item.title;
-  }
-
-  // === Keyword Matches ===
-  for (const keyword of item.keywords) {
-    const normalizedKeyword = normalizeSearchText(keyword);
-
-    if (normalizedKeyword === normalizedQuery) {
-      score = Math.max(score, SCORE_WEIGHTS.KEYWORD_EXACT);
-      if (!matchType) {
-        matchType = "keyword_exact";
-        matchedOn = keyword;
-      }
-    } else if (normalizedKeyword.startsWith(normalizedQuery)) {
-      score = Math.max(score, SCORE_WEIGHTS.KEYWORD_STARTS);
-      if (!matchType) {
-        matchType = "keyword_starts";
-        matchedOn = keyword;
-      }
-    }
-  }
-
-  // === Description Matches ===
-  const normalizedDescription = normalizeSearchText(item.description);
-  if (queryTokens.every((token) => normalizedDescription.includes(token))) {
-    score = Math.max(score, SCORE_WEIGHTS.DESCRIPTION_CONTAINS);
-    if (!matchType) {
-      matchType = "description";
-      matchedOn = item.description;
-    }
-  }
-
-  // === Abbreviation Matches ===
-  if (queryTokens.length === 1) {
-    const singleQuery = queryTokens[0];
-
-    if (abbreviationMatches(singleQuery, titleWords)) {
-      score = Math.max(score, SCORE_WEIGHTS.ABBREVIATION_FULL);
-      if (!matchType) {
-        matchType = "abbreviation";
-        matchedOn = item.title;
-      }
-    } else if (abbreviationMatches(singleQuery, contentWords)) {
-      score = Math.max(score, SCORE_WEIGHTS.ABBREVIATION_SKIP);
-      if (!matchType) {
-        matchType = "abbreviation_skip";
-        matchedOn = item.title;
-      }
-    }
-  }
-
-  // === Fuzzy Matches ===
-  if (score === 0 && normalizedQuery.length >= 3) {
-    if (isFuzzyMatch(normalizedQuery, normalizedTitle)) {
-      score = SCORE_WEIGHTS.FUZZY_TITLE;
-      matchType = "fuzzy_title";
-      matchedOn = item.title;
-    } else {
-      for (const keyword of item.keywords) {
-        if (isFuzzyMatch(normalizedQuery, keyword)) {
-          score = SCORE_WEIGHTS.FUZZY_KEYWORD;
-          matchType = "fuzzy_keyword";
-          matchedOn = keyword;
-          break;
-        }
-      }
-    }
-  }
-
-  // No match found
-  if (score === 0) {
-    return null;
-  }
-
-  // === Context Boosts ===
-  if (context) {
-    if (context.currentContextId && item.contextId === context.currentContextId) {
-      score += SCORE_WEIGHTS.CONTEXT_PRIMARY;
-    }
-    if (context.currentSubContextId && item.subContextId === context.currentSubContextId) {
-      score += SCORE_WEIGHTS.CONTEXT_SECONDARY;
-    }
-  }
-
-  // === Usage Boosts ===
-  if (usageStats) {
-    const stats = usageStats.get(item.id);
-    if (stats) {
-      const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
-      if (stats.lastUsed > fiveMinutesAgo) {
-        score += SCORE_WEIGHTS.RECENT_USAGE;
-      }
-      const frequencyBoost = Math.min(stats.count, 5) * (SCORE_WEIGHTS.FREQUENT_USAGE / 5);
-      score += frequencyBoost;
-    }
-  }
-
-  return { item, score, matchDetails: { matchType, matchedOn } };
-}
-
-/**
- * Search and sort items by relevance score.
- */
-export function searchWithRelevance<T extends SearchableItem>(
-  query: string,
-  items: T[],
-  context?: SearchContext,
-  usageStats?: Map<string, UsageStats>
+  items: readonly T[],
+  { context, usageStats, categoryOf, now = Date.now() }: SearchOptions<T> = {},
 ): T[] {
-  if (!query.trim()) {
-    return items;
-  }
+  const typed = query.trim().toLowerCase();
+  if (!typed) return [...items];
+  const tokens = wordsOf(normalizeSearchText(query));
+  // Punctuation alone has no words to match.
+  if (tokens.length === 0) return items.filter((item) => item.title.toLowerCase().includes(typed));
+  const compact = compactIdentifier(query);
 
-  const scoredResults: ScoredSearchResult<T>[] = [];
+  const categoryWords = new Map<string, string[]>();
+  const wordsOfCategory = (label: string): string[] => {
+    let words = categoryWords.get(label);
+    if (!words) categoryWords.set(label, words = wordsOf(normalizeSearchText(label)));
+    return words;
+  };
 
+  const scored: { item: T; score: number }[] = [];
   for (const item of items) {
-    const result = calculateSearchScore(query, item, context, usageStats);
-    if (result) {
-      scoredResults.push(result);
+    const prepared = prepareItem(item);
+    const category = categoryOf?.(item);
+    const exact = prepared.exact.some((keyword) => keyword.raw === typed)
+      ? 2
+      : prepared.exact.some((keyword) => keyword.compact === compact) ? 1 : 0;
+    const text = scoreText(tokens, prepared, category ? wordsOfCategory(category.label) : []);
+    if (!exact && text === 0) continue;
+
+    let prior = 1 + (category?.boost ?? 0) + (item.searchBoost ?? 0);
+    if (context?.currentContextId && item.contextId === context.currentContextId) prior += PRIOR.CURRENT_CONTEXT;
+    if (context?.currentSubContextId && item.subContextId === context.currentSubContextId) prior += PRIOR.CURRENT_SUB_CONTEXT;
+    const usage = usageStats?.get(item.id);
+    if (usage) prior += PRIOR.USAGE * usageWeight(usage, now);
+    if (item.updatedAt !== undefined) {
+      prior += PRIOR.FRESHNESS * 2 ** (-Math.max(0, now - item.updatedAt) / FRESHNESS_HALF_LIFE);
     }
+    scored.push({ item, score: exact * EXACT_IDENTIFIER + Math.max(text, 1) * prior });
   }
 
-  scoredResults.sort((a, b) => b.score - a.score);
-
-  return scoredResults.map((r) => r.item);
+  // Array sort is stable: equal scores keep the caller's order.
+  return scored.sort((a, b) => b.score - a.score).map(({ item }) => item);
 }
 
 // =============================================================================
@@ -544,7 +476,7 @@ export function configureSearchStorage(prefix: string): void {
 // =============================================================================
 
 const USAGE_STORAGE_KEY = () => `${storagePrefix}:usage`;
-const MAX_TRACKED_ITEMS = 100;
+const MAX_TRACKED_ITEMS = 300;
 
 /**
  * Load usage statistics from localStorage.
@@ -590,78 +522,4 @@ export function recordUsage(itemId: string): void {
   });
 
   saveUsageStats(stats);
-}
-
-// =============================================================================
-// KEYWORD UTILITIES
-// =============================================================================
-
-// =============================================================================
-// SEARCH ENGINE CLASS (Optional OOP wrapper)
-// =============================================================================
-
-/**
- * SearchEngine class for object-oriented usage.
- * Wraps the functional utilities with instance-level configuration.
- */
-export class SearchEngine<T extends SearchableItem> {
-  private context?: SearchContext;
-  private usageStats?: Map<string, UsageStats>;
-
-  constructor(options?: {
-    context?: SearchContext;
-    loadUsage?: boolean;
-  }) {
-    this.context = options?.context;
-    if (options?.loadUsage) {
-      this.usageStats = loadUsageStats();
-    }
-  }
-
-  /** Update search context */
-  setContext(context: SearchContext): void {
-    this.context = context;
-  }
-
-  /** Refresh usage stats from storage */
-  refreshUsageStats(): void {
-    this.usageStats = loadUsageStats();
-  }
-
-  /** Search items with relevance scoring */
-  search(query: string, items: T[]): T[] {
-    return searchWithRelevance(query, items, this.context, this.usageStats);
-  }
-
-  /** Get scored results for debugging/display */
-  searchWithScores(query: string, items: T[]): ScoredSearchResult<T>[] {
-    if (!query.trim()) {
-      return items.map((item) => ({
-        item,
-        score: 1,
-        matchDetails: { matchType: "empty", matchedOn: "" },
-      }));
-    }
-
-    const results: ScoredSearchResult<T>[] = [];
-    for (const item of items) {
-      const result = calculateSearchScore(
-        query,
-        item,
-        this.context,
-        this.usageStats
-      );
-      if (result) {
-        results.push(result);
-      }
-    }
-
-    return results.sort((a, b) => b.score - a.score);
-  }
-
-  /** Record item usage */
-  recordUsage(itemId: string): void {
-    recordUsage(itemId);
-    this.refreshUsageStats();
-  }
 }

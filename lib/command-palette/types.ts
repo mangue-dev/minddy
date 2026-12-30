@@ -41,16 +41,33 @@ export interface PaletteItem {
    */
   filterCategory: string;
   /**
-   * Rank tier inside the item's category, lowest first (default 0). It beats
-   * the relevance score, which still orders items of the same tier — e.g.
-   * issues in progress before open ones before closed ones.
+   * Rank tier inside the item's category while browsing (empty query), lowest
+   * first (default 0) — e.g. issues in progress before open ones before
+   * closed ones. A search ranks by relevance instead: see `searchBoost`.
    */
   searchTier?: number;
   /**
-   * Typed exactly (case-insensitive), any of these puts the item before every
-   * tier of its category — e.g. an issue identifier.
+   * Relative adjustment of the item's relevance in a search, e.g. 0.04 for an
+   * issue in progress and -0.18 for a closed one. Settles close matches only.
+   */
+  searchBoost?: number;
+  /**
+   * Typed in full (case and separators aside), any of these puts the item
+   * first — e.g. an issue identifier.
    */
   exactKeywords?: string[];
+  /**
+   * Where the item belongs, such as its project's name and key. They narrow a
+   * query that also names the item, and rank last on their own.
+   */
+  contextKeywords?: string[];
+  /** Last change, in ms. Fresher items win close matches. */
+  updatedAt?: number;
+  /**
+   * False keeps the item out of the usage ranking, for an id that does not
+   * always name the same thing.
+   */
+  trackUsage?: boolean;
   /**
    * Shown only as a search result: an empty query in the "all" view leaves it
    * out, while its own category tab still lists it. For personal content that
@@ -103,10 +120,15 @@ export interface CategoryDefinition {
   /** Tab icon — Hugeicons data or a React SVG component. */
   icon?: AppIcon;
   /**
-   * Base score bonus applied to items of this category when searching.
-   * Lets you keep e.g. commands above raw data in mixed results.
+   * Relative adjustment applied to items of this category when searching:
+   * 0.1 lets a command win over data that matches about as well.
    */
   searchBoost?: number;
+  /**
+   * Type shown on the item's row in search results, which have no category
+   * headings. Leave it out when the row already says what it is.
+   */
+  resultLabel?: string;
   /** Search input placeholder when this tab is active. */
   placeholder?: string;
 }

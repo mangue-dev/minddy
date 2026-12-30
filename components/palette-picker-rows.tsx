@@ -16,7 +16,7 @@ import { OBJECTIVE_TEXT, objectiveTextStyle } from "@/components/objective-label
 import type { PaletteItem } from "@/lib/command-palette/types";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { isHierarchyRelation, type RelationMenuKind } from "@/lib/issue-hierarchy";
-import { issueSearchTier, orderIssuesForSearch } from "@/lib/issue-search-order";
+import { issueSearchBoost, issueSearchTier, orderIssuesForSearch } from "@/lib/issue-search-order";
 import { usePalettePicker, type PalettePickerRequest } from "@/lib/palette-picker";
 import type { PullRequestListItem } from "@/lib/agent-api";
 import type { IssueStatus } from "@/lib/issue-constants";
@@ -51,6 +51,7 @@ export function issuePickerRow(issue: PickerIssue, projectKey: string, category:
     keywords: [identifier],
     exactKeywords: [identifier, String(issue.number)],
     searchTier: issueSearchTier(issue.status),
+    searchBoost: issueSearchBoost(issue.status),
     filterCategory: category,
     entityType: "issue",
     execute: pick,
