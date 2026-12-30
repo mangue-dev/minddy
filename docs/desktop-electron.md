@@ -1354,6 +1354,14 @@ native banners while the process runs, including while its window is hidden.
 This fallback ends when the process quits. The macOS Dock badge remains
 powered by the real-time list: it represents an exact state, not an APNs event.
 
+Opening the inbox clears its notifications from the device it is opened on
+(MIN-1424, [dismiss.ts](../lib/push/dismiss.ts)); the rows stay unread. Every
+push carries its channel, `inbox` or `agents`, so that code agent alerts, which
+have no inbox line, stay. A browser reads it from the notification's `data`. For
+APNs it is the `thread-id`, which `clearInboxNotifications()` passes to
+Electron's `Notification.removeGroup`. The banners the desktop app shows itself
+are dismissed one by one. A WNS toast is not cleared.
+
 The repository contains a dormant C++/WinRT helper around Windows App SDK
 `PushNotificationManager`, but managed builds currently leave its Entra and
 server variables unset. Normal Store packages therefore omit the helper and COM

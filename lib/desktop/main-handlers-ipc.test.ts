@@ -99,6 +99,7 @@ function setup() {
         return created;
       }),
       banners: new DesktopLocalNotificationRegistry(),
+      removeDelivered: vi.fn(),
       origin: () => shell.origin,
       revealTarget: vi.fn(),
       setBannersAvailable: vi.fn(),
@@ -465,6 +466,15 @@ describe("notifications", () => {
     call("minddy:notification:show", page, payload);
     call("minddy:notification:dismiss", page, "n1");
     expect(banners[0].close).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the inbox pushes only where macOS keeps them (MIN-1424)", () => {
+    const { deps, call } = setup();
+    call("minddy:notification:clear-inbox", page);
+    expect(deps.notification.removeDelivered).not.toHaveBeenCalled();
+    capabilities = { ...capabilities, backgroundTransport: "apns" };
+    call("minddy:notification:clear-inbox", page);
+    expect(deps.notification.removeDelivered.mock.calls).toEqual([["inbox"]]);
   });
 
   it("still removes a banner that timed out into the Action Center, not one the person closed (MIN-1304)", () => {

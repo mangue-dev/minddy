@@ -31,6 +31,7 @@ final class MinddyShellPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "pushPermission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "registerForPushNotifications", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "unregisterForPushNotifications", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearInboxNotifications", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openNotificationSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "contentShown", returnType: CAPPluginReturnPromise)
     ]
@@ -356,6 +357,12 @@ final class MinddyShellPlugin: CAPPlugin, CAPBridgedPlugin {
             UIApplication.shared.unregisterForRemoteNotifications()
             call.resolve()
         }
+    }
+
+    /// The inbox is on screen: what it lists leaves Notification Center.
+    @objc func clearInboxNotifications(_ call: CAPPluginCall) {
+        PushNotifications.shared.removeDelivered(thread: "inbox")
+        call.resolve()
     }
 
     /// Opens minddy's notification settings in the Settings app.

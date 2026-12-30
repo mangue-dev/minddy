@@ -1482,6 +1482,7 @@ function registerIpc(): void {
         bannersSupported: () => NativeNotification.isSupported(),
         createBanner: ({ id, title, body }) => new NativeNotification({ id, title, body }),
         banners: localNotifications,
+        removeDelivered: (group) => NativeNotification.removeGroup(group),
         origin: () => origin,
         revealTarget: revealLocalNotificationTarget,
         setBannersAvailable: setNativeNotificationsAvailable,

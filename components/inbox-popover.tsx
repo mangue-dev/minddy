@@ -9,6 +9,7 @@ import { ResponsivePopover, ResponsivePopoverAnchor, ResponsivePopoverContent } 
 import { OPEN_INBOX_EVENT, type OpenInboxDetail } from "@/lib/inbox-launcher";
 import type { InboxFocus } from "@/components/inbox-content";
 import { useOverlayCollisionPadding } from "@/components/ui/overlay-collision-padding";
+import { useClearInboxNotifications } from "@/lib/push/use-clear-inbox-notifications";
 
 const InboxContent = dynamic(() => import("@/components/inbox-content"), {
   loading: () => <InboxSkeleton />,
@@ -66,6 +67,8 @@ export const InboxPopover = memo(function InboxPopover({ open, onOpenChange: set
   }, [setOpen]);
 
   useEffect(() => { setOpen(false); }, [pathname, setOpen]);
+
+  useClearInboxNotifications(open);
 
   useEffect(() => {
     if (searchParams.get("inbox") !== "1") return;

@@ -33,6 +33,7 @@ import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { resolveApiKeyActors, type ApiKeyActor,
 } from "@/lib/server/api-key-actors";
 import type { NotificationRow } from "@/lib/server/notifications";
+import type { NotificationChannel } from "@/lib/server/push/routing";
 
 /**
  * What a push notification (MIN-183) says — the SAME words as the inbox row
@@ -71,6 +72,9 @@ export interface PushPayload {
   /** Browser-side grouping: a burst on the same target REPLACES au
    * instead of stacking. Echo of `replaceUnread` on the inbox side. */
   tag: string;
+  /** What it is about. Opening the inbox clears the `inbox` ones from the
+   *  device (lib/push/dismiss.ts); an agent's alert has no inbox row. */
+  channel: NotificationChannel;
 }
 
 export type PushLocale = Locale;
@@ -391,5 +395,6 @@ export function buildPushPayload(
     // the previous banner instead of stacking. The alerts of an instance open
     // one page: each measure keeps its own banner, replaced by its recovery.
     tag: bannerTag(row, url),
+    channel: "inbox",
   };
 }

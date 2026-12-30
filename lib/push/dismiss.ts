@@ -33,6 +33,8 @@
  */
 
 import { expandParam, expandProjectSegment } from "@/lib/ref-registry";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { getMobileBridge } from "@/lib/mobile/bridge";
 import { NOTIFICATION_TARGET_PARAMS } from "@/lib/notification-target";
 
 /** False base: the two URLs are relative paths, the origin is only used to
@@ -104,7 +106,37 @@ function notificationUrl(notification: Notification): string | null {
  * `getNotifications` is still missing on some Safaris — none of these cases are
  * a failure, and none has to be traced back to the user.
  */
-export async function closeNotificationsForView(currentUrl: string): Promise<number> {
+export function closeNotificationsForView(currentUrl: string): Promise<number> {
+  return closeWebNotifications((notification) => {
+    const url = notificationUrl(notification);
+    return !!url && showsNotificationTarget(currentUrl, url);
+  });
+}
+
+/** Sent when the inbox is on screen: the desktop app then takes down the
+ *  banners it showed itself (lib/use-desktop-notifications.ts). */
+export const INBOX_SEEN_EVENT = "minddy:inbox-seen";
+
+/**
+ * Clears this device's inbox notifications from the system's notification
+ * center: the inbox on screen lists them all (MIN-1424). The rows stay unread,
+ * and the alerts of code agent conversations stay, since the inbox never
+ * shows them.
+ *
+ * The browser, the iOS app and the macOS app each keep their own list. An
+ * installed app too old to clear its own keeps it, as before.
+ */
+export async function closeInboxNotifications(): Promise<void> {
+  window.dispatchEvent(new Event(INBOX_SEEN_EVENT));
+  getDesktopBridge()?.clearInboxNotifications?.();
+  await Promise.all([
+    getMobileBridge()?.shell?.clearInboxNotifications?.().catch(() => {}),
+    closeWebNotifications((notification) =>
+      (notification.data as { channel?: unknown } | null)?.channel === "inbox"),
+  ]);
+}
+
+async function closeWebNotifications(matches: (notification: Notification) => boolean): Promise<number> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return 0;
   // Without permission, NOTHING can be posted: we go out before
   // least await. This is the case for the vast majority of visits, and that
@@ -120,8 +152,7 @@ export async function closeNotificationsForView(currentUrl: string): Promise<num
     const notifications = await registration.getNotifications();
     let closed = 0;
     for (const notification of notifications) {
-      const url = notificationUrl(notification);
-      if (!url || !showsNotificationTarget(currentUrl, url)) continue;
+      if (!matches(notification)) continue;
       notification.close();
       closed++;
     }

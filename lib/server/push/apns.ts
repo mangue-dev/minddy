@@ -116,6 +116,9 @@ export async function sendApnsNotification(
     aps: {
       alert: { title: payload.title, body: payload.body },
       sound: "default",
+      // The apps remove the `inbox` thread from Notification Center when the
+      // inbox opens (MIN-1424). The system also groups banners by it.
+      "thread-id": payload.channel,
     },
     url: payload.url,
   });

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDesktopNotifications } from "./use-desktop-notifications";
 import type { DesktopBridge } from "./desktop/bridge";
+import { INBOX_SEEN_EVENT } from "./push/dismiss";
 import type { MyNotification } from "./types";
 
 const state = vi.hoisted(() => ({
@@ -163,6 +164,20 @@ describe("desktop notification lifecycle", () => {
     expect(shell.showLocalNotification).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ id: "new" }),
     );
+  });
+
+  it("takes its banners down once the inbox is on screen, and does not show them again (MIN-1424)", async () => {
+    state.initialized = true;
+    await render();
+    state.rows = [notification("new")];
+    await render();
+    act(() => void window.dispatchEvent(new Event(INBOX_SEEN_EVENT)));
+    expect(shell.dismissLocalNotification).toHaveBeenCalledExactlyOnceWith("new");
+
+    state.rows = [...state.rows];
+    await render();
+    expect(shell.showLocalNotification).toHaveBeenCalledTimes(1);
+    expect(shell.setBadgeCount).toHaveBeenLastCalledWith(1);
   });
 
   it("dismisses unread native banners and clears the badge when signing out", async () => {

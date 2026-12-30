@@ -365,6 +365,11 @@ A notification carries the path of what it is about. A tap opens it on the
 selected server; when the tap launched the app, that path replaces the entry
 page. While the app is in front, notifications still show as banners.
 
+The server gives each push a `thread-id`, `inbox` or `agents`. When the inbox
+opens, the page calls the plugin's `clearInboxNotifications`, which removes the
+`inbox` thread from Notification Center (`lib/push/dismiss.ts`). An older app
+does not have the method and keeps its notifications.
+
 ## Files dropped from another app
 
 A file dragged from Files or Photos into the WebView is backed by a temporary

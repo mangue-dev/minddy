@@ -45,7 +45,9 @@ self.addEventListener("push", (event) => {
     // replacement is silent — the phone does not ring.
     tag: data.tag || "minddy",
     renotify: false,
-    data: { url: data.url || "/inbox" },
+    // `channel` tells the page which ones to close when the inbox opens. A
+    // push that could not be read leads to the inbox, so it belongs to it.
+    data: { url: data.url || "/inbox", channel: data.channel || "inbox" },
   };
 
   event.waitUntil(

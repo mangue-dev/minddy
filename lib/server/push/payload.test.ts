@@ -120,6 +120,7 @@ describe("buildPushPayload", () => {
       lang: "en-GB",
       url: `/projects/${PROJECT.slice(0, 8)}?issue=${ISSUE.slice(0, 8)}`,
       tag: `/projects/${PROJECT.slice(0, 8)}?issue=${ISSUE.slice(0, 8)}`,
+      channel: "inbox",
     });
     expect(buildPushPayload(ctxWithIssue(), issueRow("comment"), "fr")?.body)
       .toBe("A commenté MIN-42\nRéparer le sélecteur de cycle");

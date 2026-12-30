@@ -79,5 +79,5 @@ async function pushCodeNotice({ id, status, user_id: ownerId }: HandedBack & Pic
     failed: (cli) => t("noticeFailed", { cli }),
     approval: (tool) => t("approvalTitle", { tool }),
   });
-  await sendPushToDevices(service, devices, { title, body, lang: intlLocaleByLocale[locale], url: target, tag: target });
+  await sendPushToDevices(service, devices, { title, body, lang: intlLocaleByLocale[locale], url: target, tag: target, channel: "agents" });
 }

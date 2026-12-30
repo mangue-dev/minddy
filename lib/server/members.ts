@@ -482,6 +482,7 @@ function pushInvitation(inviteeId: string, inviterId: string, projectId: string)
       lang: intlLocaleByLocale[locale],
       url: "/inbox",
       tag: "/inbox",
+      channel: "inbox",
     });
   });
 }

@@ -7,6 +7,7 @@ import { getDesktopBridge } from "./desktop/bridge";
 import { notificationTargetPath } from "./notification-target";
 import { useNotificationPlainText } from "./use-notification-text";
 import { useNotifications } from "./use-notifications";
+import { INBOX_SEEN_EVENT } from "./push/dismiss";
 import { useNotificationDeviceId } from "./push/presence";
 import type { MyNotification } from "./types";
 
@@ -51,6 +52,17 @@ export function useDesktopNotifications(): void {
       bridge?.setBadgeCount(0);
     };
   }, [userId]);
+
+  // The inbox on screen says what the banners said. Their rows stay unread and
+  // known, so none of them comes back.
+  useEffect(() => {
+    const clear = () => {
+      for (const id of shown.current) getDesktopBridge()?.dismissLocalNotification?.(id);
+      shown.current.clear();
+    };
+    window.addEventListener(INBOX_SEEN_EVENT, clear);
+    return () => window.removeEventListener(INBOX_SEEN_EVENT, clear);
+  }, []);
 
   // The dock counter: the exact number of unread numbers, the same one that
   // carries the sidebar. `0` removes the token.

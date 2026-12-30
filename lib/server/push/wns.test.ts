@@ -14,6 +14,7 @@ const PAYLOAD: PushPayload = {
   lang: "en-GB",
   url: "/projects/p?issue=i&tab=comments",
   tag: "issue-i",
+  channel: "inbox",
 };
 
 beforeEach(() => {

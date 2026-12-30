@@ -68,6 +68,21 @@ final class PushNotifications: NSObject {
         callbacks.forEach { $0(result) }
     }
 
+    // MARK: - Delivered notifications
+
+    /// Removes the notifications of one thread from Notification Center. The
+    /// thread is the `thread-id` the server gives each push, `inbox` or
+    /// `agents` (`lib/server/push/apns.ts`).
+    func removeDelivered(thread: String) {
+        UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
+            let identifiers = delivered
+                .filter { $0.request.content.threadIdentifier == thread }
+                .map { $0.request.identifier }
+            guard !identifiers.isEmpty else { return }
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: identifiers)
+        }
+    }
+
     /// The APNs gateway this build's tokens belong to. A development profile
     /// says `development` (the sandbox); App Store and TestFlight builds carry
     /// no profile in the bundle, and use production.

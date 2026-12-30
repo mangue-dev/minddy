@@ -47,6 +47,7 @@ const PAYLOAD: PushPayload = {
   lang: "fr-FR",
   url: "/projects/p/?issue=i",
   tag: "/projects/p/?issue=i",
+  channel: "inbox",
 };
 
 type Op = { table: string; op: string; args: unknown };
