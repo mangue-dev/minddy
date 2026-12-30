@@ -34,6 +34,9 @@ export const NUMO_HEAD_PATH =
 const MOUTH_PATH =
   "M20.5 21L20.7519 21.1679C21.5657 21.7105 22.5219 22 23.5 22C24.4946 22 25.4663 21.7014 26.2893 21.143L26.5 21";
 
+/** Neither a smile nor a frown: Numo looking for something. */
+const FLAT_MOUTH_PATH = "M21.75 22.5H25.25";
+
 export type NumoFaceProps = Omit<SVGProps<SVGSVGElement>, "ref"> & {
   /** Line color. `currentColor` by default: tints with `text-*`. */
   paint?: string;
@@ -45,10 +48,12 @@ export type NumoFaceProps = Omit<SVGProps<SVGSVGElement>, "ref"> & {
    * when Numo sits in a row of icons of the same size.
    */
   outlineWidth?: number;
+  /** A smile by default; `flat` where Numo has no good news. */
+  mouth?: "smile" | "flat";
   ref?: Ref<SVGSVGElement>;
 };
 
-export function NumoFace({ paint = "currentColor", defs, outlineWidth = 4, ref, ...props }: NumoFaceProps) {
+export function NumoFace({ paint = "currentColor", defs, outlineWidth = 4, mouth = "smile", ref, ...props }: NumoFaceProps) {
   return (
     <svg
       ref={ref}
@@ -68,7 +73,7 @@ export function NumoFace({ paint = "currentColor", defs, outlineWidth = 4, ref, 
           <rect x="16" y="12" width="4" height="6" rx="2" fill={paint} />
           <rect x="27" y="12" width="4" height="6" rx="2" fill={paint} />
         </g>
-        <path d={MOUTH_PATH} stroke={paint} strokeWidth={3} strokeLinecap="round" />
+        <path d={mouth === "flat" ? FLAT_MOUTH_PATH : MOUTH_PATH} stroke={paint} strokeWidth={3} strokeLinecap="round" />
       </g>
     </svg>
   );
