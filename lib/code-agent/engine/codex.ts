@@ -4,6 +4,7 @@ import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import { CodexClient, codexTrustArgs } from "@/lib/code-agent/codex-protocol";
 import { codexUsageOf } from "@/lib/code-agent/usage";
 import type { CodeEventInput } from "@/lib/code-agent/events";
+import { codeAccountEnv } from "./accounts";
 import type { CodeAgentAdapter } from "./adapter";
 import { findCodeCli } from "./detect";
 import { codeEngineHost } from "./host";
@@ -19,10 +20,11 @@ import { startCodeProcess, type CodeProcess } from "./process";
 /** How long the model list stays fresh: it is read again before each start. */
 const CAPABILITIES_TTL_MS = 5 * 60_000;
 
-let cachedCapabilities: { at: number; value: Promise<CodeAgentCapabilities> } | null = null;
+/** By account. */
+const capabilityCache = new Map<string, { at: number; value: Promise<CodeAgentCapabilities> }>();
 
 async function launch(cwd: string, emit: (event: CodeEventInput) => void, processCwd = cwd,
-  trustFolders: readonly string[] = []): Promise<{
+  { trustFolders = [], accountFolder = null }: { trustFolders?: readonly string[]; accountFolder?: string | null } = {}): Promise<{
   client: CodexClient;
   server: CodeProcess;
   /** Stops the CLI: a turn it cuts reads as interrupted, not as a failure. */
@@ -41,6 +43,7 @@ async function launch(cwd: string, emit: (event: CodeEventInput) => void, proces
   child = await startCodeProcess({
     argv: [executable, ...codexTrustArgs(trustFolders), "app-server"],
     cwd: processCwd,
+    env: codeAccountEnv("codex", accountFolder),
     onStdoutLine: (line) => client.receive(line),
   });
   const server = child;
@@ -56,9 +59,9 @@ async function launch(cwd: string, emit: (event: CodeEventInput) => void, proces
   };
 }
 
-async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
+async function readCapabilities(cwd: string, accountFolder: string | null): Promise<CodeAgentCapabilities> {
   // Outside the folder: the models are the person's.
-  const { client, stop } = await launch(cwd, () => {}, os.homedir());
+  const { client, stop } = await launch(cwd, () => {}, os.homedir(), { accountFolder });
   try {
     await client.initialize();
     return await client.capabilities();
@@ -67,8 +70,8 @@ async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
   }
 }
 
-async function readUsage() {
-  const { client, stop } = await launch(os.homedir(), () => {});
+async function readUsage(accountFolder: string | null = null) {
+  const { client, stop } = await launch(os.homedir(), () => {}, os.homedir(), { accountFolder });
   try {
     await client.initialize();
     return codexUsageOf(await client.rateLimits());
@@ -90,17 +93,17 @@ async function deleteSession(nativeSessionId: string): Promise<void> {
 export const codexAdapter: CodeAgentAdapter = {
   cli: "codex",
 
-  capabilities(cwd) {
-    if (!cachedCapabilities || Date.now() - cachedCapabilities.at > CAPABILITIES_TTL_MS) {
-      const value = readCapabilities(cwd);
-      const entry = { at: Date.now(), value };
-      cachedCapabilities = entry;
-      // A failed read is not kept: the next call tries again.
-      value.catch(() => {
-        if (cachedCapabilities === entry) cachedCapabilities = null;
-      });
-    }
-    return cachedCapabilities.value;
+  capabilities(cwd, accountFolder = null) {
+    const key = accountFolder ?? "";
+    const cached = capabilityCache.get(key);
+    if (cached && Date.now() - cached.at <= CAPABILITIES_TTL_MS) return cached.value;
+    const entry = { at: Date.now(), value: readCapabilities(cwd, accountFolder) };
+    capabilityCache.set(key, entry);
+    // A failed read is not kept: the next call tries again.
+    entry.value.catch(() => {
+      if (capabilityCache.get(key) === entry) capabilityCache.delete(key);
+    });
+    return entry.value;
   },
 
   usage: readUsage,
@@ -108,7 +111,8 @@ export const codexAdapter: CodeAgentAdapter = {
   deleteSession,
 
   async start(options) {
-    const { client, server, stop } = await launch(options.cwd, options.emit, options.cwd, options.trustFolders);
+    const { client, server, stop } = await launch(options.cwd, options.emit, options.cwd,
+      { trustFolders: options.trustFolders, accountFolder: options.accountFolder });
     let started = false;
     // A process that fails to start makes `start` throw instead.
     void server.exited.then(() => {

@@ -42,6 +42,8 @@ export interface CodeStartingMemory extends CodePendingMessage {
   cli: CodeAgentCli;
   choice: { model: string | null; effort: string | null; fast?: boolean };
   permissionMode: string | null;
+  /** The CLI's account it was sent with; absent or null: its own. */
+  accountId?: string | null;
 }
 
 export function createCodeComposerMemory(): CodeComposerMemory {

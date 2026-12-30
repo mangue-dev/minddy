@@ -1,9 +1,11 @@
 import { homedir } from "node:os";
+import path from "node:path";
 
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import { ClaudeStreamParser } from "@/lib/code-agent/claude-parser";
 import { CLAUDE_ALONE_ENV, CLAUDE_ENV, ClaudeProtocol, claudeArgs } from "@/lib/code-agent/claude-protocol";
 import { claudeUsageOf, type CodeCliUsage } from "@/lib/code-agent/usage";
+import { codeAccountEnv } from "./accounts";
 import type { CodeAdapterEvent, CodeAgentAdapter } from "./adapter";
 import { deleteClaudeSession } from "./claude-sessions";
 import { trustClaudeFolders } from "./claude-trust";
@@ -35,7 +37,7 @@ interface Session {
 }
 
 async function launch(cwd: string, args: string[], emit: (event: CodeAdapterEvent) => void,
-  env: Record<string, string> = CLAUDE_ENV): Promise<Session> {
+  env: Record<string, string> = CLAUDE_ENV, accountFolder: string | null = null): Promise<Session> {
   const executable = await findCodeCli("claude");
   if (!executable) throw new Error("Claude Code is not installed.");
   const parser = new ClaudeStreamParser({ cwd });
@@ -45,7 +47,7 @@ async function launch(cwd: string, args: string[], emit: (event: CodeAdapterEven
   handle = await startCodeProcess({
     argv: [executable, ...args],
     cwd,
-    env,
+    env: { ...env, ...codeAccountEnv("claude", accountFolder) },
     removeEnv,
     onStdoutLine: (line) => protocol.receive(line),
     onStderrLine: (line) => {
@@ -63,8 +65,8 @@ function failure(session: Session, error: unknown): Error {
   return printed ? new Error(printed) : error instanceof Error ? error : new Error("Claude Code stopped.");
 }
 
-async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
-  const session = await launch(cwd, claudeArgs({}), () => {});
+async function readCapabilities(cwd: string, accountFolder: string | null): Promise<CodeAgentCapabilities> {
+  const session = await launch(cwd, claudeArgs({}), () => {}, CLAUDE_ENV, accountFolder);
   void session.process.exited.then(() => session.protocol.close());
   try {
     return (await session.protocol.initialize()).capabilities;
@@ -80,8 +82,8 @@ async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
  * nothing is used. The page reads it every minute, so the CLI starts without
  * the person's MCP servers and hooks.
  */
-async function readUsage(): Promise<CodeCliUsage | null> {
-  const session = await launch(homedir(), claudeArgs({ mcpAlone: true, noHooks: true }), () => {}, CLAUDE_ALONE_ENV);
+async function readUsage(accountFolder: string | null = null): Promise<CodeCliUsage | null> {
+  const session = await launch(homedir(), claudeArgs({ mcpAlone: true, noHooks: true }), () => {}, CLAUDE_ALONE_ENV, accountFolder);
   void session.process.exited.then(() => session.protocol.close());
   try {
     await session.protocol.initialize();
@@ -96,13 +98,14 @@ async function readUsage(): Promise<CodeCliUsage | null> {
 export const claudeAdapter: CodeAgentAdapter = {
   cli: "claude",
 
-  capabilities(cwd) {
-    const cached = capabilityCache.get(cwd);
+  capabilities(cwd, accountFolder = null) {
+    const key = `${accountFolder ?? ""}\0${cwd}`;
+    const cached = capabilityCache.get(key);
     if (cached && Date.now() - cached.at < CAPABILITIES_TTL_MS) return cached.value;
-    const value = readCapabilities(cwd);
-    capabilityCache.set(cwd, { at: Date.now(), value });
+    const value = readCapabilities(cwd, accountFolder);
+    capabilityCache.set(key, { at: Date.now(), value });
     value.catch(() => {
-      if (capabilityCache.get(cwd)?.value === value) capabilityCache.delete(cwd);
+      if (capabilityCache.get(key)?.value === value) capabilityCache.delete(key);
     });
     return value;
   },
@@ -112,11 +115,14 @@ export const claudeAdapter: CodeAgentAdapter = {
   deleteSession: (nativeSessionId) => deleteClaudeSession(nativeSessionId),
 
   async start(options) {
-    if (options.trustFolders?.length) await trustClaudeFolders(options.trustFolders);
+    const { accountFolder = null } = options;
+    if (options.trustFolders?.length) {
+      await trustClaudeFolders(options.trustFolders, accountFolder ? path.join(accountFolder, ".claude.json") : undefined);
+    }
     const session = await launch(options.cwd,
       claudeArgs({ resumeId: options.resumeId, forkId: options.forkId, model: options.model, effort: options.effort, fast: options.fast,
         filesDir: options.filesDir, instructions: options.instructions, mcpAlone: options.mcpAlone }),
-      options.emit, options.mcpAlone ? CLAUDE_ALONE_ENV : CLAUDE_ENV);
+      options.emit, options.mcpAlone ? CLAUDE_ALONE_ENV : CLAUDE_ENV, accountFolder);
     let started = false;
     let closing = false;
     void session.process.exited.then(() => {

@@ -67,6 +67,9 @@ type SessionEventsListener = (
   status: CodeSessionStatus,
 ) => void;
 
+/** What the person picks for the next turn, shown before it is saved. */
+const PICKED = ["model", "effort", "fastMode", "permissionMode", "accountId"] as const satisfies ReadonlyArray<keyof CodeSession & keyof UpdateCodeSessionInput>;
+
 export class CodeSessionRecorder {
   private current: CodeRecorderState;
   private readonly saver: CodeEventPersister;
@@ -74,6 +77,8 @@ export class CodeSessionRecorder {
   private sentStatus: CodeSessionStatus | null;
   private lastStatus: CodeSessionStatus;
   private patches: Promise<unknown> = Promise.resolve();
+  /** The changes not saved yet, in order. */
+  private readonly unsaved = new Set<UpdateCodeSessionInput>();
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   /** Live text received and not taken in yet, in order. */
   private incomingText: CodeEvent[] = [];
@@ -180,15 +185,29 @@ export class CodeSessionRecorder {
   absorb(detail: CodeSessionDetail): void {
     const { session, events } = this.current;
     const older = Date.parse(detail.session.updatedAt) < Date.parse(session.updatedAt);
-    this.set({ session: older ? session : detail.session, events: mergeCodeEvents(events, detail.events) });
+    this.set({ session: older ? session : this.withPicks(detail.session), events: mergeCodeEvents(events, detail.events) });
+  }
+
+  /**
+   * A session as the server answered it, with what was picked since: an answer
+   * to an earlier save would put the old choice back, and the next message
+   * would leave with it (MIN-1280: on another account's plan).
+   */
+  private withPicks(session: CodeSession): CodeSession {
+    const picks = [...this.unsaved].flatMap((change) => PICKED.filter((key) => change[key] !== undefined).map((key) => [key, change[key]]));
+    return picks.length > 0 ? { ...session, ...Object.fromEntries(picks) } : session;
   }
 
   /** Saves changes to the session, one request after the other. */
   patch(change: UpdateCodeSessionInput): Promise<void> {
+    this.unsaved.add(change);
     const next = this.patches.then(async () => {
       try {
-        this.set({ session: await this.deps.update(this.current.session.id, change) });
+        const saved = await this.deps.update(this.current.session.id, change);
+        this.unsaved.delete(change);
+        this.set({ session: this.withPicks(saved) });
       } catch {
+        this.unsaved.delete(change);
         // The next change or heartbeat sends the current state again.
         if (change.status) this.sentStatus = null;
       }
@@ -198,7 +217,7 @@ export class CodeSessionRecorder {
   }
 
   /** Shows a change before the server confirms it. */
-  preview(change: Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode">>): void {
+  preview(change: Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode" | "accountId">>): void {
     this.set({ session: { ...this.current.session, ...change } });
   }
 

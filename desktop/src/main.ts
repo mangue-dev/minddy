@@ -121,7 +121,8 @@ import { localHandlers } from "./local-handlers";
 import { codeHandlers } from "./code-handlers";
 import { CodeSessionManager } from "@/lib/code-agent/engine/session-manager";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
-import { openCodeCliLogin } from "@/lib/code-agent/engine/login";
+import { addCodeAccount, openCodeAccount, renameCodeAccount } from "@/lib/code-agent/engine/accounts";
+import { openCodeCliLogin, removeCodeCliAccount } from "@/lib/code-agent/engine/login";
 import {
   assignCodeRepos, codeDeviceId, codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
 } from "@/lib/code-agent/engine/repo-store";
@@ -1383,6 +1384,7 @@ const codeSessions = new CodeSessionManager({
     return codeFolders.prepare(codeFolderSessionId(input));
   },
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
+  account: openCodeAccount,
   mcp: (input) => codeMcpAccess.server(codeSessionOrigins.get(input.sessionId) ?? origin, input.cli),
   git: { isRepository: isGitFolder, head: gitHead, uncommitted: uncommittedFiles, worked: workedBranches, snapshot: snapshotTree, diff: treeDiff },
   files: codeFiles,
@@ -1434,6 +1436,12 @@ function registerIpc(): void {
         detect: detectCodeClis,
         deviceId: () => codeDeviceId(app.getPath("userData")),
         login: openCodeCliLogin,
+        addAccount: (cli, name) => addCodeAccount(app.getPath("userData"), cli, name)?.id ?? null,
+        renameAccount: ({ cli, accountId }, name) => renameCodeAccount(app.getPath("userData"), cli, accountId, name),
+        removeAccount: async ({ cli, accountId }) => {
+          await codeSessions.closeAccount(cli, accountId);
+          return removeCodeCliAccount(cli, accountId);
+        },
         repoState: (projectId) => codeRepoState(app.getPath("userData"), projectId, origin),
         repoProjects: () => codeRepoProjects(app.getPath("userData"), origin).filter((projectId) =>
           codeRepoPath(app.getPath("userData"), projectId, origin) !== null),

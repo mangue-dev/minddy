@@ -59,10 +59,21 @@ export interface DesktopCodeBridge {
   clis(options?: { refresh?: boolean }): Promise<CodeCliStatus[]>;
   /** This installation's id: a session is continued only on the device it runs on. */
   deviceId(): Promise<string | null>;
-  capabilities(cli: CodeAgentCli, projectId: string | null): Promise<CodeAgentCapabilities | null>;
+  capabilities(cli: CodeAgentCli, projectId: string | null, accountId?: string | null): Promise<CodeAgentCapabilities | null>;
   /** Absent in shells that predate it. */
-  usage?(cli: CodeAgentCli): Promise<CodeCliUsage | null>;
-  login(cli: CodeAgentCli): Promise<CodeLoginResult | null>;
+  usage?(cli: CodeAgentCli, accountId?: string | null): Promise<CodeCliUsage | null>;
+  /** Null when this computer has no such account. */
+  login(cli: CodeAgentCli, accountId?: string | null): Promise<CodeLoginResult | null>;
+  /**
+   * The accounts added to a CLI (MIN-1280): `add` resolves to the id of the new
+   * one, not signed in yet. Absent in shells that would run every
+   * conversation with the main account.
+   */
+  accounts?: {
+    add(cli: CodeAgentCli, name: string): Promise<string | null>;
+    rename(cli: CodeAgentCli, accountId: string, name: string): Promise<boolean>;
+    remove(cli: CodeAgentCli, accountId: string): Promise<boolean>;
+  };
   repo(projectId: string): Promise<CodeRepoState | null>;
   /** The projects with a folder linked here (MIN-1212). Absent in shells that predate it. */
   repoProjects?(): Promise<string[]>;

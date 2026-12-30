@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { trustClaudeFolders } from "./engine/claude-trust";
+import { carryClaudeSettings, trustClaudeFolders } from "./engine/claude-trust";
 
 let root: string;
 let file: string;
@@ -56,5 +56,31 @@ describe("trustClaudeFolders (MIN-1345)", () => {
     expect(await pending).toBe(false);
     expect(readFileSync(file, "utf8")).toBe("{}");
     expect(existsSync(`${file}.lock`)).toBe(true);
+  });
+});
+
+describe("carryClaudeSettings (MIN-1280)", () => {
+  it("gives an account the person's servers and folder decisions, and keeps its own sign-in", async () => {
+    const account = path.join(root, "account.json");
+    writeFileSync(file, JSON.stringify({ userID: "main", oauthAccount: { emailAddress: "main@example.test" }, mcpServers: { docs: { url: "https://docs.example" } },
+      projects: { [repository]: { hasTrustDialogAccepted: true, allowedTools: ["Read"], lastCost: 3 }, "/seen": { lastCost: 1 } } }));
+    writeFileSync(account, JSON.stringify({ userID: "work", oauthAccount: { emailAddress: "work@example.test" }, mcpServers: { old: {} },
+      projects: { [repository]: { lastCost: 7 } } }));
+    expect(await carryClaudeSettings(file, account)).toBe(true);
+    expect(JSON.parse(readFileSync(account, "utf8"))).toEqual({
+      userID: "work", oauthAccount: { emailAddress: "work@example.test" }, mcpServers: { docs: { url: "https://docs.example" } },
+      projects: { [repository]: { hasTrustDialogAccepted: true, allowedTools: ["Read"], lastCost: 7 } },
+    });
+    const before = statSync(account).ino;
+    expect(await carryClaudeSettings(file, account)).toBe(true);
+    expect(statSync(account).ino).toBe(before);
+  });
+
+  it("leaves the account as it is when the person's file cannot be read", async () => {
+    const account = path.join(root, "account.json");
+    writeFileSync(file, "{ half");
+    writeFileSync(account, '{"mcpServers":{"docs":{}}}');
+    expect(await carryClaudeSettings(file, account)).toBe(false);
+    expect(readFileSync(account, "utf8")).toBe('{"mcpServers":{"docs":{}}}');
   });
 });

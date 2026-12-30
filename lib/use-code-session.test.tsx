@@ -74,7 +74,7 @@ const at = (seq: number) => new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOSt
 const SESSION: CodeSession = {
   id: "s1", projectId: "p1", withoutFolder: false, sideChatOf: null, routineId: null, issueId: null, issueRef: null, pullRequestId: null, pullRequestRef: null, pullRequestState: null, pullRequests: [], pinnedAt: null, unread: false, origin: "free", cli: "claude", cliVersion: null,
   nativeSessionId: "native-1", deviceId: "device-1", deviceUserId: "owner-1", title: null, branch: null, model: "opus", effort: "high",
-  fastMode: false, permissionMode: null, turnKind: null, status: "idle", heartbeatAt: null, createdAt: at(0), updatedAt: at(0),
+  fastMode: false, permissionMode: null, accountId: null, turnKind: null, status: "idle", heartbeatAt: null, createdAt: at(0), updatedAt: at(0),
   owner: { id: "owner", name: "Camille", avatarSeed: null },
 };
 const saved: CodeEvent[] = [
@@ -570,6 +570,48 @@ describe("useCodeSession", () => {
       });
       expect(h.update).toHaveBeenCalledWith("s1", { model: "haiku", effort: "low" });
       expect(current.session?.model).toBe("haiku");
+    });
+
+    describe("another account of its CLI (MIN-1280)", () => {
+      const WORK = "aaaaaaaaaaaa";
+      const withAccounts = (switchAccount: boolean) => ({ ...online, accounts: { claude: [{ id: null, name: null }, { id: WORK, name: "Work" }] },
+        capabilities: { claude: { ...online.capabilities.claude, switchAccount } } });
+
+      it("is saved before the next message leaves, which does not when it could not be", async () => {
+        h.devices.mockResolvedValue([withAccounts(true)]);
+        await open();
+        expect(current.accounts.map((account) => account.id)).toEqual([null, WORK]);
+        let save!: (session: CodeSession) => void;
+        h.update.mockImplementationOnce(() => new Promise((resolve) => { save = resolve; }));
+        let sent!: Promise<boolean>;
+        await act(async () => {
+          void current.changeAccount?.(WORK);
+          sent = current.send("Go on", []);
+        });
+        expect(h.update).toHaveBeenCalledWith("s1", { accountId: WORK });
+        expect(h.command).not.toHaveBeenCalled();
+        await act(async () => {
+          save({ ...SESSION, accountId: WORK, updatedAt: at(9) });
+          expect(await sent).toBe(true);
+        });
+        expect(h.command).toHaveBeenCalledOnce();
+
+        h.command.mockClear();
+        h.update.mockRejectedValueOnce(new Error("offline"));
+        await act(async () => {
+          void current.changeAccount?.(null);
+          expect(await current.send("Go on", [])).toBe(false);
+        });
+        expect(h.command).not.toHaveBeenCalled();
+        expect(current.startProblem).toEqual({ reason: "failed" });
+      });
+
+      it("is not offered once the CLI could not go on with it", async () => {
+        h.devices.mockResolvedValue([withAccounts(false)]);
+        await open();
+        expect(current.accounts).toHaveLength(2);
+        expect(current.changeAccount).toBeNull();
+      });
     });
 
     it("falls back to reading once that computer goes silent", async () => {

@@ -1,6 +1,7 @@
 import { realpathSync } from "node:fs";
 import path from "node:path";
 
+import { readyCodeClis } from "@/lib/code-agent/accounts";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
 import { setCodeEngineHost } from "@/lib/code-agent/engine/host";
@@ -9,6 +10,7 @@ import { runTool } from "@/lib/code-agent/engine/tools";
 import { CODE_MACHINE_PLATFORMS, type CodeMachinePlatform } from "@/lib/code-agent/remote";
 import { runnerCliLoginCommand } from "@/lib/code-agent/runner-install";
 import { normalizePairingCode } from "@/lib/code-agent/runner-protocol";
+import { accountLines, runAccountCommand } from "./accounts";
 import { RunnerApi, RunnerOutdatedError, RunnerRevokedError, pairRunner } from "./api";
 import { readCredentials, removeCredentials, writeCredentials, type RunnerCredentials } from "./credentials";
 import { createRunnerMachine } from "./engine";
@@ -40,7 +42,7 @@ const script = (() => {
   }
 })();
 
-setCodeEngineHost({ version: () => VERSION, extraToolPaths: () => [] });
+setCodeEngineHost({ version: () => VERSION, extraToolPaths: () => [], dataFolder: () => paths.config });
 
 function platform(): CodeMachinePlatform {
   const current = process.platform as string;
@@ -57,6 +59,10 @@ Usage:
   minddy-runner start                          Run in the foreground
   minddy-runner service install|uninstall      Start with the machine, as this account
   minddy-runner status                         Show the pairing, the CLIs and the service
+  minddy-runner account list                   Show the accounts added to Claude Code and Codex
+  minddy-runner account add <cli> <name>       Add another account to claude or codex and sign it in
+  minddy-runner account login <cli> <name>     Sign in an added account again
+  minddy-runner account remove <cli> <name>    Sign an added account out and remove it
   minddy-runner repo add <folder>              Use a folder already cloned here for its projects
   minddy-runner update                         Install the latest version
   minddy-runner logout                         Remove this machine from minddy and forget its token
@@ -117,9 +123,9 @@ async function pair(args: string[]): Promise<void> {
 
 async function printClis(): Promise<void> {
   const statuses = await detectCodeClis(true);
-  const ready = statuses.filter((status) => status.installed && status.signedIn !== false);
+  const { clis: ready } = readyCodeClis(statuses);
   console.log(ready.length > 0
-    ? `Ready: ${ready.map((status) => CODE_AGENT_CLI_LABELS[status.cli]).join(", ")}.`
+    ? `Ready: ${ready.map((cli) => CODE_AGENT_CLI_LABELS[cli]).join(", ")}.`
     : "No coding agent CLI is ready yet.");
   for (const status of statuses) {
     if (!status.installed) continue;
@@ -127,6 +133,7 @@ async function printClis(): Promise<void> {
       console.log(`${CODE_AGENT_CLI_LABELS[status.cli]} is installed but not signed in. Run: ${runnerCliLoginCommand(status.cli)}`);
     }
   }
+  for (const line of accountLines(statuses)) console.log(line);
   if (statuses.every((status) => !status.installed)) {
     console.log("Install Claude Code, Codex or OpenCode on this machine, sign in, and minddy sees it within a minute.");
   }
@@ -229,6 +236,8 @@ async function main(): Promise<void> {
     }
     case "status":
       return status();
+    case "account":
+      return runAccountCommand(paths.config, args, () => detectCodeClis(true));
     case "repo":
       if (args[0] === "add") return repoAdd(args.slice(1));
       break;

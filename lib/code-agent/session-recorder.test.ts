@@ -76,3 +76,26 @@ it("keeps the heartbeat while a background command outlives the turn, the sessio
   receive({ type: "background_command", seq: 3, at: AT, toolId: "dev", state: "done" });
   expect(await beats()).toBe(0);
 });
+
+it("keeps an account picked while an earlier change is saved, and takes the server's word once it is (MIN-1280)", async () => {
+  const saves: Array<{ answer: (session: CodeSession) => void }> = [];
+  const session = { id: "s1", status: "idle", heartbeatAt: null, accountId: "aaaaaaaaaaaa", model: "opus" } as unknown as CodeSession;
+  const slow = new CodeSessionRecorder({
+    bridge: { attach: async () => null, onEvent: () => () => {} } as never,
+    append: async () => 0,
+    update: () => new Promise((resolve) => saves.push({ answer: resolve })),
+  }, { session, events: [] });
+  void slow.patch({ title: "Form" });
+  slow.preview({ accountId: null });
+  void slow.patch({ accountId: null });
+  await vi.waitFor(() => expect(saves).toHaveLength(1));
+
+  // Answered from before the pick: the next message still leaves with the new account.
+  saves[0].answer({ ...session, model: "sonnet" });
+  await vi.waitFor(() => expect(saves).toHaveLength(2));
+  expect(slow.state().session).toMatchObject({ accountId: null, model: "sonnet" });
+
+  saves[1].answer({ ...session, accountId: "bbbbbbbbbbbb" });
+  await vi.waitFor(() => expect(slow.state().session.accountId).toBe("bbbbbbbbbbbb"));
+  await slow.dispose();
+});

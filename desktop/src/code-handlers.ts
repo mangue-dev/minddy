@@ -1,6 +1,6 @@
 import type { CodeAgentCapabilities, CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type {
-  CodeCliStatus, CodeFolderAnswer, CodeLoginResult, CodeRepoChoice, CodeRepoState, CodeWorktreeRemoval, CodeWorktreeRemoveInput,
+  CodeAccountRef, CodeCliStatus, CodeFolderAnswer, CodeLoginResult, CodeRepoChoice, CodeRepoState, CodeWorktreeRemoval, CodeWorktreeRemoveInput,
   CodeWorktreeSummary,
 } from "@/lib/code-agent/desktop";
 import type { CodeCliUsage } from "@/lib/code-agent/usage";
@@ -10,7 +10,10 @@ import type { CodeSessionManager } from "@/lib/code-agent/engine/session-manager
 interface CodeDependencies {
   detect: (refresh: boolean) => Promise<CodeCliStatus[]>;
   deviceId: () => string;
-  login: (cli: CodeAgentCli) => Promise<CodeLoginResult>;
+  login: (cli: CodeAgentCli, accountId: string | null) => Promise<CodeLoginResult | null>;
+  addAccount: (cli: CodeAgentCli, name: string) => string | null;
+  renameAccount: (account: CodeAccountRef, name: string) => boolean;
+  removeAccount: (account: CodeAccountRef) => Promise<boolean>;
   repoState: (projectId: string) => CodeRepoState | null;
   repoProjects: () => string[];
   /** Shows the native folder dialog; resolves to the picked folder or null. */
@@ -33,6 +36,9 @@ type CodeChannel =
   | "minddy:code:capabilities"
   | "minddy:code:usage"
   | "minddy:code:login"
+  | "minddy:code:accounts:add"
+  | "minddy:code:accounts:rename"
+  | "minddy:code:accounts:remove"
   | "minddy:code:repo:get"
   | "minddy:code:repo:projects"
   | "minddy:code:repo:choose"
@@ -69,21 +75,48 @@ export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers
         return null;
       }
     },
-    "minddy:code:capabilities": async (_event, cli, projectId): Promise<CodeAgentCapabilities | null> => {
+    "minddy:code:capabilities": async (_event, cli, projectId, accountId): Promise<CodeAgentCapabilities | null> => {
       try {
-        return await deps.sessions.capabilities(cli, projectId);
+        return await deps.sessions.capabilities(cli, projectId, accountId);
       } catch {
         return null;
       }
     },
-    "minddy:code:usage": async (_event, cli): Promise<CodeCliUsage | null> => {
+    "minddy:code:usage": async (_event, cli, accountId): Promise<CodeCliUsage | null> => {
       try {
-        return await deps.sessions.usage(cli);
+        return await deps.sessions.usage(cli, accountId);
       } catch {
         return null;
       }
     },
-    "minddy:code:login": (_event, cli) => deps.login(cli),
+    "minddy:code:login": async (_event, cli, accountId) => {
+      try {
+        return await deps.login(cli, accountId);
+      } catch {
+        return null;
+      }
+    },
+    "minddy:code:accounts:add": (_event, { cli, name }) => {
+      try {
+        return deps.addAccount(cli, name);
+      } catch {
+        return null;
+      }
+    },
+    "minddy:code:accounts:rename": (_event, { name, ...account }) => {
+      try {
+        return deps.renameAccount(account, name);
+      } catch {
+        return false;
+      }
+    },
+    "minddy:code:accounts:remove": async (_event, account) => {
+      try {
+        return await deps.removeAccount(account);
+      } catch {
+        return false;
+      }
+    },
     "minddy:code:repo:get": (_event, projectId) => deps.repoState(projectId),
     "minddy:code:repo:projects": () => {
       try {

@@ -1084,6 +1084,60 @@ describe("driving a session from another device (MIN-1200)", () => {
       capabilities: { claude: CAPABILITIES } })]);
   });
 
+  describe("a conversation's CLI account (MIN-1280)", () => {
+    const WORK = "aaaaaaaaaaaa";
+    const CLIENT = "bbbbbbbbbbbb";
+    const accounts = { claude: [{ id: null, name: null }, { id: WORK, name: "Acme work" }] };
+    const patch = (actor: string, id: string, body: unknown) => as<SessionBody>(actor, () =>
+      sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", body), context(id)));
+    const message = { kind: "send", text: "Go on", model: null, effort: null, permissionMode: null };
+
+    it("lists the accounts of a machine to its owner, their names sealed", async () => {
+      expect((await heartbeat(OWNER, DEVICE, { clis: ["claude"], accounts })).status).toBe(200);
+      expect(JSON.stringify(state.db.tables.code_devices)).not.toContain("Acme");
+      const list = async () => (await as<{ devices: Array<Record<string, unknown>> }>(OWNER, () =>
+        devicesRoute.GET(request("/api/code-devices")))).body.devices[0];
+      expect(await list()).toMatchObject({ accounts });
+      // A heartbeat replaces them: an account signed out is no longer offered.
+      await heartbeat(OWNER, DEVICE, { clis: ["claude"], accounts: {} });
+      expect(await list()).toMatchObject({ accounts: {} });
+      expect((await heartbeat(OWNER, DEVICE, { clis: ["claude"], accounts: { claude: [{ id: "../x", name: "x" }] } })).status).toBe(400);
+    });
+
+    it("lets its owner alone choose it, and shows it to nobody else", async () => {
+      const { body } = await createSession(OWNER, { origin: "issue", issueId: ISSUE, accountId: WORK });
+      const id = body.session.id;
+      expect(body.session.accountId).toBe(WORK);
+      const seen = await as<SessionBody>(MEMBER, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)));
+      expect(seen.body.session.accountId).toBeNull();
+      expect((await patch(MEMBER, id, { accountId: null })).status).toBe(403);
+      expect((await patch(OWNER, id, { accountId: "../x" })).status).toBe(400);
+      await patch(OWNER, id, { nativeSessionId: "native-1" });
+      expect((await patch(OWNER, id, { accountId: CLIENT })).body.session.accountId).toBe(CLIENT);
+    });
+
+    it("keeps a started Codex conversation with the account it has", async () => {
+      const { id } = (await createSession(OWNER, { origin: "free", cli: "codex", accountId: WORK })).body.session;
+      expect((await patch(OWNER, id, { accountId: CLIENT })).status).toBe(200);
+      await patch(OWNER, id, { nativeSessionId: "native-1" });
+      expect((await patch(OWNER, id, { accountId: null })).status).toBe(403);
+      expect((await patch(OWNER, id, { accountId: CLIENT, model: "gpt" })).status).toBe(200);
+      const other = (await createSession(OWNER, { origin: "free", cli: "opencode" })).body.session.id;
+      expect((await patch(OWNER, other, { accountId: WORK })).status).toBe(403);
+    });
+
+    it("sends nothing to a machine that would run it with another account", async () => {
+      const { id } = (await createSession(OWNER, { origin: "free", accountId: WORK })).body.session;
+      await heartbeat(OWNER, DEVICE, { clis: ["claude"] });
+      expect(await send(OWNER, id, message)).toMatchObject({ status: 409, body: { error: "unsupported" } });
+      // The CLI's own account needs nothing new.
+      const main = (await createSession(OWNER, { origin: "free" })).body.session.id;
+      expect((await send(OWNER, main, message)).status).toBe(201);
+      await heartbeat(OWNER, DEVICE, { clis: ["claude"], accounts });
+      expect((await send(OWNER, id, message)).status).toBe(201);
+    });
+  });
+
   it("takes no new computer past an account's hundredth, and still hears the ones it has (MIN-1275)", async () => {
     await heartbeat(OWNER, DEVICE, { clis: [] });
     for (let index = 1; index < 100; index++) {
@@ -1539,6 +1593,29 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
     const seen = (await devices(MEMBER)).body.devices;
     expect(seen).toEqual([expect.objectContaining({ repoFolders: {}, repoPaths: { [PROJECT]: "/home/lea/website" } })]);
     expect(JSON.stringify(seen)).not.toContain("private");
+  });
+
+  it("shares the CLIs' own accounts, never those its owner added (MIN-1280)", async () => {
+    const work = { id: "aaaaaaaaaaaa", name: "Acme work" };
+    expect((await asRunner(RUNNER, () => deviceRoute.PUT(request(`/api/code-devices/${RUNNER}`, "PUT", {
+      clis: ["claude", "codex"], version: "0.50.1", accounts: { claude: [{ id: null, name: null }, work], codex: [work] },
+    }), context(RUNNER)))).status).toBe(200);
+    await share(OWNER, RUNNER, [PROJECT]);
+    const seen = (await devices(MEMBER)).body.devices;
+    // Codex runs there with an added account alone: it is not ready for a teammate.
+    expect(seen).toEqual([expect.objectContaining({ id: RUNNER, clis: ["claude"] })]);
+    expect(JSON.stringify(seen)).not.toMatch(/Acme|aaaaaaaaaaaa/);
+
+    expect((await createSession(MEMBER, { origin: "free", deviceId: RUNNER, accountId: work.id })).status).toBe(403);
+    const { id } = (await createSession(MEMBER, { origin: "free", deviceId: RUNNER })).body.session;
+    const patched = await as(MEMBER, () => sessionRoute.PATCH(
+      request(`/api/code-sessions/${id}`, "PATCH", { accountId: work.id }), context(id)));
+    expect(patched.status).toBe(403);
+
+    // The machine's own token does not choose what the owner pays with.
+    const own = (await createSession(OWNER, { origin: "free", deviceId: RUNNER, accountId: work.id })).body.session.id;
+    expect((await asRunner(RUNNER, () => sessionRoute.PATCH(
+      request(`/api/code-sessions/${own}`, "PATCH", { accountId: null }), context(own)))).status).toBe(403);
   });
 
   it("tells the sender their runner clones the repository, and that it went silent or failed (MIN-1344)", async () => {
@@ -2917,6 +2994,24 @@ describe("a routine's code agent (MIN-1362)", () => {
     await patch(id, { status: "idle" });
     expect((await routineRuns.codeRunsOf(ROUTINE))[0].status).toBe("completed");
     expect(state.routineFailures).toEqual([]);
+  });
+
+  it("runs with the account it was given, and fails once that one is gone (MIN-1280)", async () => {
+    const work = { id: "aaaaaaaaaaaa", name: "Work" };
+    const ready = { accounts: { claude: [{ id: null, name: null }, work] } };
+    await heartbeat(ready);
+    await routineRuns.startScheduledCodeRun(routine({ accountId: work.id }), DUE);
+    expect(state.db.tables.code_sessions[0]).toMatchObject({ cli_account_id: work.id });
+    const [command] = await claim();
+    await finish(command.id, { status: "done" });
+    await settled(() => expect(runs()[0].status).toBe("started"));
+
+    // Never the CLI's own account in its place.
+    await heartbeat({ accounts: {} });
+    state.db.tables.agent_routines.length = 0;
+    await routineRuns.startScheduledCodeRun(routine({ accountId: work.id }), NEXT_DUE);
+    expect(runs().map((run) => [run.status, run.error_code ?? null])).toEqual([["started", null], ["failed", "agentMissing"]]);
+    expect(state.db.tables.code_sessions).toHaveLength(1);
   });
 
   it("waits for its computer, then runs once for all the runs it missed", async () => {

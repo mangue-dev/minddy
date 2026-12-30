@@ -59,6 +59,8 @@ export interface CodeSessionStart {
   fastMode?: boolean;
   /** A mode the CLI declared; null starts in the person's own CLI settings. */
   permissionMode?: string | null;
+  /** One of the accounts added to the CLI on the machine (MIN-1280); absent or null: the CLI's own. */
+  accountId?: string | null;
   /** The conversation it is a side chat of (MIN-1279): the server gives it that one's project, work, CLI and machine. */
   sideChatOf?: string;
   /** What the first message asks of the agent (MIN-1216). */
@@ -109,17 +111,20 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
   if (start.sideChatOf && !bridge.sideChat) return fail("unsupported");
   try {
     const deviceId = await bridge.deviceId();
-    if (!deviceId) return fail("unsupported");
+    if (!deviceId || (start.accountId && !bridge.accounts)) return fail("unsupported");
     const session = await createCodeSessionApi({
       projectId, withoutFolder, origin, issueId, pullRequestId, cli, deviceId,
       cliVersion: start.cliVersion, title: titleOf(named, start.context),
       firstMessage: named ? named.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
-      turnKind, ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
+      turnKind, ...(start.accountId ? { accountId: start.accountId } : {}), ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
     });
     created = session.id;
     rememberCodeStart(session.id, firstMessageOf(start));
+    // The server's word: a side chat has the account of its main conversation.
+    const account = session.accountId ? { accountId: session.accountId } : {};
     const result = await bridge.start({
       sessionId: session.id, projectId, ...(withoutFolder ? { withoutFolder } : {}), cli, model, effort, fast: fastMode, resumeId: null, nextSeq: 0,
+      ...account,
       workspace: codeWorkspaceRequest(session, {
         branch: start.branch, fromFork: start.fromFork, worktree: start.worktree, context: start.context,
       }),
@@ -128,7 +133,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     if (!result.ok) return fail(result.reason, result.message);
     const attachments = await codeSendAttachments(start.attachments ?? []);
     if (!(await bridge.send({
-      sessionId: session.id, text: message, model, effort, fast: fastMode, permissionMode, ...(attachments.length ? { attachments } : {}),
+      sessionId: session.id, text: message, model, effort, fast: fastMode, permissionMode, ...account, ...(attachments.length ? { attachments } : {}),
       ...(start.context ? { context: start.context } : {}),
     }))) return fail("failed");
     writeCodeCliPreference(cli);
@@ -167,7 +172,7 @@ export async function startCodeSessionOn(deviceId: string, start: CodeSessionSta
       projectId, withoutFolder, origin, issueId, pullRequestId, cli, deviceId,
       cliVersion: start.cliVersion, title: titleOf(named, start.context),
       firstMessage: named ? named.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
-      turnKind, ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
+      turnKind, ...(start.accountId ? { accountId: start.accountId } : {}), ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
     });
     created = session.id;
     rememberCodeStart(session.id, firstMessageOf(start));

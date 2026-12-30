@@ -37,9 +37,14 @@ const codeBridge: Pick<DesktopBridge, "code"> = isPrivateHttpOrigin(location.ori
   code: {
     clis: (options) => ipc.invoke("minddy:code:clis", options?.refresh === true),
     deviceId: () => ipc.invoke("minddy:code:device"),
-    capabilities: (cli, projectId) => ipc.invoke("minddy:code:capabilities", cli, projectId),
-    usage: (cli) => ipc.invoke("minddy:code:usage", cli),
-    login: (cli) => ipc.invoke("minddy:code:login", cli),
+    capabilities: (cli, projectId, accountId = null) => ipc.invoke("minddy:code:capabilities", cli, projectId, accountId),
+    usage: (cli, accountId = null) => ipc.invoke("minddy:code:usage", cli, accountId),
+    login: (cli, accountId = null) => ipc.invoke("minddy:code:login", cli, accountId),
+    accounts: {
+      add: (cli, name) => ipc.invoke("minddy:code:accounts:add", { cli, name }),
+      rename: (cli, accountId, name) => ipc.invoke("minddy:code:accounts:rename", { cli, accountId, name }),
+      remove: (cli, accountId) => ipc.invoke("minddy:code:accounts:remove", { cli, accountId }),
+    },
     repo: (projectId) => ipc.invoke("minddy:code:repo:get", projectId),
     repoProjects: () => ipc.invoke("minddy:code:repo:projects"),
     chooseRepo: (projectId) => ipc.invoke("minddy:code:repo:choose", projectId),

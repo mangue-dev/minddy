@@ -78,6 +78,7 @@ const COMMAND_ERRORS: Partial<Record<CodeCommandFailure, CodeRoutineError>> = {
   no_repo: "folderMissing",
   clone_failed: "folderMissing",
   cli_missing: "agentMissing",
+  account_missing: "agentMissing",
   unsupported: "machineOutdated",
   invalid_model: "modelUnavailable",
   worktree_failed: "worktreeFailed",
@@ -144,7 +145,7 @@ async function dispatchRun(run: CodeRoutineRunRow, routine: CodeRoutine): Promis
     getProjectAccess(routine.owner_id, routine.project_id), readCodeDevice(routine.owner_id, settings.deviceId),
   ]);
   if (!access?.isOwner) return failRun(run, routine, "noAccess");
-  const problem = codeRoutineProblem(device, settings.cli);
+  const problem = codeRoutineProblem(device, settings);
   if (problem === "machineOffline") return deferRun(run, routine);
   if (problem) return failRun(run, routine, problem);
 
@@ -166,6 +167,7 @@ async function dispatchRun(run: CodeRoutineRunRow, routine: CodeRoutine): Promis
     const session = await createCodeSession(routine.owner_id, {
       projectId: routine.project_id, origin: "free", cli: settings.cli, deviceId: settings.deviceId, title: instruction.title,
       model: settings.model, effort: settings.effort, fastMode: settings.fastMode, permissionMode,
+      accountId: settings.accountId ?? null,
     }, routine.id);
     if (!session.ok) return await failRun(started, routine, "noAccess");
     started = { ...started, session_id: session.row.id };
@@ -272,7 +274,7 @@ export type StartManualCodeRunResult = { ok: true; runId: string } | { ok: false
 
 /** "Run now": its owner is there, so a computer that cannot take it is said at once rather than waited for. */
 export async function startManualCodeRun(routine: CodeRoutine): Promise<StartManualCodeRunResult> {
-  const problem = codeRoutineProblem(await readCodeDevice(routine.owner_id, routine.code_settings.deviceId), routine.code_settings.cli);
+  const problem = codeRoutineProblem(await readCodeDevice(routine.owner_id, routine.code_settings.deviceId), routine.code_settings);
   if (problem) return { ok: false, reason: problem };
   await replaceWaitingRun(routine);
   const run = await insertRun(routine, "manual", null);

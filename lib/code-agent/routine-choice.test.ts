@@ -23,6 +23,18 @@ describe("codeRoutineChoice", () => {
   });
 });
 
+describe("a routine's account (MIN-1280)", () => {
+  const WORK = "aaaaaaaaaaaa";
+  const own = { ...device as object, accounts: { claude: [{ id: null, name: null }, { id: WORK, name: "Work" }] } } as never;
+  const kept = { cli: "claude", deviceId: "mac", model: "opus", effort: "low", fastMode: false, worktree: true, catchUp: true, accountId: WORK } as const;
+
+  it("is kept on its computer, and never carried to another one or another agent", () => {
+    expect(codeRoutineChoice(own, preferences, kept)).toMatchObject({ cli: "claude", accountId: WORK });
+    const elsewhere = { ...own as object, id: "pc", accounts: {} } as never;
+    expect(codeRoutineChoice(elsewhere, preferences, kept).accountId ?? null).toBeNull();
+  });
+});
+
 describe("codeRoutineMissing", () => {
   const settings = codeRoutineChoice(device, preferences);
 

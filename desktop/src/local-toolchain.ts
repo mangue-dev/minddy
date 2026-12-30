@@ -70,7 +70,7 @@ export function toolchainPathPrefix(): string[] {
  * installer uses too.
  */
 export { runTool, toolCommand, toolEnvironment, type RunResult };
-setCodeEngineHost({ version: () => app.getVersion(), extraToolPaths: toolchainPathPrefix });
+setCodeEngineHost({ version: () => app.getVersion(), extraToolPaths: toolchainPathPrefix, dataFolder: () => app.getPath("userData") });
 
 /** A failure the page can show: a catalog code, or the command's own line. */
 export class InstallFailure extends Error {

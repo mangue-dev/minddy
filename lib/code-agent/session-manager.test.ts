@@ -45,6 +45,7 @@ function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
     workspace: async () => "/repo",
     ownFolder: async (input) => `/data/code-conversations/${input.sessionId}`,
     installed: async () => true,
+    account: async (_cli, accountId) => ({ folder: accountId && `/data/accounts/${accountId}` }),
     mcp: async () => MCP,
     deliver: (message) => delivered.push(message),
     now: () => new Date("2026-12-17T10:00:00.000Z"),
@@ -84,6 +85,84 @@ describe("code session manager", () => {
       const { manager, adapter } = setup();
       vi.mocked(adapter.deleteSession).mockRejectedValue(new Error("no answer"));
       expect(await manager.deleteSession(deletion)).toBe(false);
+    });
+  });
+
+  describe("a conversation's account (MIN-1280)", () => {
+    const WORK = "aaaaaaaaaaaa";
+    const say = (accountId: string | null) =>
+      ({ sessionId: SESSION, text: "Go", model: "opus", effort: "high", permissionMode: null, accountId });
+    const switching = () => {
+      const harness = setup();
+      vi.mocked(harness.adapter.capabilities).mockResolvedValue({ ...CAPABILITIES, switchAccount: true });
+      return harness;
+    };
+
+    it("starts the CLI with that account's folder, and never with another one in its place", async () => {
+      const { adapter, start, options } = setup();
+      expect(await start({ accountId: WORK })).toMatchObject({ ok: true });
+      expect(options().accountFolder).toBe(`/data/accounts/${WORK}`);
+      expect(adapter.capabilities).toHaveBeenCalledWith("/repo", `/data/accounts/${WORK}`);
+
+      const gone = setup({ account: async () => null });
+      expect(await gone.start({ accountId: WORK })).toEqual({ ok: false, reason: "account_missing" });
+      expect(gone.adapter.start).not.toHaveBeenCalled();
+    });
+
+    it("goes on with another account between two turns: the same session, in a CLI started again", async () => {
+      const { manager, adapter, run, start, options, delivered } = switching();
+      await start();
+      await manager.send(say(null));
+      const { emit } = options();
+      emit({ type: "session", nativeSessionId: "native-1", cliVersion: null });
+      emit({ type: "turn_started", turnId: "t1" });
+      emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+      expect(await manager.send(say(WORK))).toBe(true);
+      expect(run.close).toHaveBeenCalledOnce();
+      expect(adapter.start).toHaveBeenCalledTimes(2);
+      expect(options()).toMatchObject({ accountFolder: `/data/accounts/${WORK}`, resumeId: "native-1" });
+      // The conversation never looked stopped.
+      expect(delivered.some((delivery) => delivery.ended)).toBe(false);
+      // The next message stays with it.
+      expect(await manager.send(say(WORK))).toBe(true);
+      expect(adapter.start).toHaveBeenCalledTimes(2);
+    });
+
+    it("sends nothing with the old account when the CLI cannot change", async () => {
+      const { manager, run, start, options } = setup();
+      await start();
+      options().emit({ type: "session", nativeSessionId: "native-1", cliVersion: null });
+      expect(await manager.send(say(WORK))).toBe(false);
+      expect(run.send).not.toHaveBeenCalled();
+      expect(run.close).not.toHaveBeenCalled();
+    });
+
+    it("stops the conversations of an account that goes away, and no other", async () => {
+      const { manager, start } = setup();
+      await start({ accountId: WORK });
+      await start({ sessionId: OTHER_SESSION });
+      await manager.closeAccount("claude", WORK);
+      expect(manager.live()).toEqual([OTHER_SESSION]);
+    });
+
+    it("sends nothing more with an account removed while its CLI still runs", async () => {
+      let here = true;
+      const { manager, run, start } = setup({ account: async (_cli, id) => (here ? { folder: id && `/data/accounts/${id}` } : null) });
+      await start({ accountId: WORK });
+      here = false;
+      expect(await manager.send(say(WORK))).toBe(false);
+      expect(run.send).not.toHaveBeenCalled();
+      expect(run.close).toHaveBeenCalledOnce();
+      expect(manager.live()).toEqual([]);
+    });
+
+    it("reads the plan of each account apart", async () => {
+      const { manager, adapter } = setup();
+      adapter.usage = vi.fn(async () => null);
+      await manager.usage("claude");
+      await manager.usage("claude", WORK);
+      await manager.usage("claude", WORK);
+      expect(vi.mocked(adapter.usage).mock.calls).toEqual([[null], [`/data/accounts/${WORK}`]]);
     });
   });
 
@@ -446,7 +525,7 @@ describe("code session manager", () => {
     const runner = setup({ workspace: async () => WORKTREE, unattended: true });
     await runner.start();
     expect(runner.options().trustFolders).toEqual([WORKTREE, "/repo"]);
-    expect(runner.adapter.capabilities).toHaveBeenCalledExactlyOnceWith(WORKTREE);
+    expect(runner.adapter.capabilities).toHaveBeenCalledExactlyOnceWith(WORKTREE, null);
     // Nothing is said about it.
     expect(runner.delivered).toEqual([]);
 

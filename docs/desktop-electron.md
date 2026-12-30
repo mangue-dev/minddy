@@ -285,6 +285,37 @@ session's events and the CLI's own session id, and the next message starts the
 CLI again on that session. One sent while the CLI is still stopping waits for
 it, then does the same.
 
+Claude Code and Codex can have several accounts on one computer (MIN-1280). The
+main one is the CLI's own, `null` everywhere. The others are made in
+Account settings → Code, or with `minddy-runner account`, and listed in
+`code-accounts.json` under the app's data folder, or the runner's
+([accounts.ts](../lib/code-agent/engine/accounts.ts)). Each has a folder there,
+`code-accounts/<cli>-<id>`, given to the CLI as `CLAUDE_CONFIG_DIR` or
+`CODEX_HOME`: the CLI signs in to it and keeps its credentials there or in the
+system's keychain, and minddy never reads them. The settings, instructions,
+skills and saved sessions in that folder are links to the person's own, checked
+before each start. Claude Code keeps MCP servers and folder decisions in the
+file that also says who is signed in, so those are copied (`carryClaudeSettings`
+in [claude-trust.ts](../lib/code-agent/engine/claude-trust.ts)). An added
+account starts without the API keys and tokens of the environment, which would
+pay in its place. A key or provider set in the CLI's own `settings.json` or
+`config.toml` is shared like the rest and still comes first. Removing an account
+unlinks what it shares before its folder is deleted.
+
+A session stores its account (`code_sessions.cli_account_id`), and the machine
+takes it from there: no command names one. The heartbeat declares the accounts
+that are ready, by id and name (`code_devices.cli_accounts`, sealed under the
+owner's key). A machine that declares none, not even an empty list, predates
+them: the server refuses to send it a session with an added account. An account
+that is gone fails the start with `account_missing`, and no other one runs in
+its place. Claude Code changes account between two turns, since its transcripts
+are shared: the manager stops the CLI and starts it again on the same session
+(`switchAccount` in its capabilities). What Codex saves of a conversation opens
+only with the account that wrote it, so a started session keeps its own; the
+page and the API both hold to that. minddy offers a
+teammate on a shared runner the main accounts only; as for the owner's files, no
+boundary on the machine keeps their agent from the other account folders.
+
 The owner drives a conversation from another device too (MIN-1200). While
 the app is open, the session keeper sends a heartbeat every minute
 (`PUT /api/code-devices/<installation id>`): the CLIs installed and signed in,

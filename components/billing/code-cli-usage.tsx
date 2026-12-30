@@ -7,12 +7,13 @@ import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { CODE_AGENT_CLI_LABELS, type CodeAgentCli } from "@/lib/code-agent/capabilities";
+import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import type { CodeCliUsage, CodeUsagePeriod, CodeUsageWindow } from "@/lib/code-agent/usage";
 import {
   useCodeCliUsage,
   useCodeUsagePreferences,
   writeCodeUsagePreferences,
+  type CodePlan,
 } from "@/lib/code-agent/use-cli-usage";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 import { cn } from "@/lib/utils";
@@ -60,11 +61,15 @@ function UsageWindow({ window }: { window: CodeUsageWindow }) {
   );
 }
 
-function AgentName({ cli }: { cli: CodeAgentCli }) {
+/** The CLI, with the account's name when it is one the person added. */
+const planName = ({ cli, name }: Pick<CodePlan, "cli" | "name">) =>
+  name ? `${CODE_AGENT_CLI_LABELS[cli]} · ${name}` : CODE_AGENT_CLI_LABELS[cli];
+
+function AgentName({ plan }: { plan: CodePlan }) {
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-      <McpAgentLogo agent={cli} size={16} />
-      <span className="truncate">{CODE_AGENT_CLI_LABELS[cli]}</span>
+      <McpAgentLogo agent={plan.cli} size={16} />
+      <span className="truncate">{planName(plan)}</span>
     </span>
   );
 }
@@ -92,10 +97,10 @@ export function CodeCliUsagePopoverList() {
   if (usages.length === 0) return null;
   return (
     <div className="space-y-4 border-t border-border px-3 py-3">
-      {usages.map((usage) => (
-        <section key={usage.cli} className="space-y-2.5">
-          <AgentName cli={usage.cli} />
-          <AgentUsage usage={usage} />
+      {usages.map((plan) => (
+        <section key={plan.key} className="space-y-2.5">
+          <AgentName plan={plan} />
+          <AgentUsage usage={plan.usage} />
         </section>
       ))}
     </div>
@@ -104,7 +109,7 @@ export function CodeCliUsagePopoverList() {
 
 /**
  * Usage & billing's section for the coding agents of this computer, desktop
- * only: turns the display on or off, and hides an agent from it.
+ * only: turns the display on or off, and hides a plan from it.
  */
 export function CodeCliUsageSection() {
   const t = useTranslations("Billing");
@@ -113,9 +118,9 @@ export function CodeCliUsageSection() {
   const { available, usages, loading } = useCodeCliUsage({ includeHidden: true });
   if (!bridge?.usage) return null;
 
-  const toggleAgent = (cli: CodeAgentCli, shown: boolean) => writeCodeUsagePreferences({
+  const togglePlan = (key: string, shown: boolean) => writeCodeUsagePreferences({
     ...preferences,
-    hidden: shown ? preferences.hidden.filter((hidden) => hidden !== cli) : [...preferences.hidden, cli],
+    hidden: shown ? preferences.hidden.filter((hidden) => hidden !== key) : [...preferences.hidden, key],
   });
 
   return (
@@ -132,17 +137,17 @@ export function CodeCliUsageSection() {
         <CardContent className="space-y-5">
           {available.length === 0 ? (
             loading ? <Skeleton className="h-16 w-full" /> : <p className="text-sm text-muted-foreground">{t("cliUsageNone")}</p>
-          ) : available.map((cli) => {
-            const usage = usages.find((item) => item.cli === cli);
+          ) : available.map((plan) => {
+            const shown = usages.some((item) => item.key === plan.key);
             return (
-              <section key={cli} className="space-y-2.5">
+              <section key={plan.key} className="space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
-                  <AgentName cli={cli} />
-                  <Switch checked={usage !== undefined}
-                    aria-label={t("cliUsageShowAgent", { agent: CODE_AGENT_CLI_LABELS[cli] })}
-                    onCheckedChange={(shown) => toggleAgent(cli, shown)} />
+                  <AgentName plan={plan} />
+                  <Switch checked={shown}
+                    aria-label={t("cliUsageShowAgent", { agent: planName(plan) })}
+                    onCheckedChange={(next) => togglePlan(plan.key, next)} />
                 </div>
-                {usage ? <AgentUsage usage={usage} /> : null}
+                {shown ? <AgentUsage usage={plan.usage} /> : null}
               </section>
             );
           })}

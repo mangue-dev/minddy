@@ -4992,6 +4992,7 @@
         "auto_fix_command_id",
         "auto_fix_head_sha",
         "auto_fix_pull_request_id",
+        "cli_account_id",
         "device_id",
         "device_user_id",
         "id",
@@ -5072,6 +5073,7 @@
       "column": "user_id"
     },
     "encrypted": [
+      "cli_accounts",
       "name",
       "repo_folders"
     ],

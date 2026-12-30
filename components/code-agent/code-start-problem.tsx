@@ -87,6 +87,7 @@ export function CodeStartProblem({
   const text = {
     no_repo: remote ? t("remoteRepoMissing") : t("repoMissing"),
     cli_missing: remote ? t("remoteCliMissing", { cli: name }) : t("cliMissing", { cli: name }),
+    account_missing: t("accountMissing", { cli: name }),
     signed_out: remote ? t("remoteCliMissing", { cli: name }) : t("cliSignedOut", { cli: name }),
     device_offline: t("remoteDeviceOffline"),
     not_running: t("remoteNotRunning", { cli: name }),
@@ -110,7 +111,7 @@ export function CodeStartProblem({
     <Button type="button" variant="outline" size="sm" disabled={chooser.choosing} onClick={chooser.choose}>
       {tSettings("codeRepoChoose")}
     </Button>
-  ) : reason === "cli_missing" || reason === "signed_out" ? (
+  ) : reason === "cli_missing" || reason === "signed_out" || reason === "account_missing" ? (
     <Button asChild variant="outline" size="sm">
       <Link href={CODE_AGENTS_SETTINGS_HREF}>{t("openSettings")}</Link>
     </Button>

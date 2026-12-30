@@ -242,7 +242,7 @@ export function CodeNewSession({
     onChange: () => setProblem(null), onAddMachine: () => setAdding(true),
   });
   const {
-    machine, bridge, local, remoteDevice, project, statuses, installed, cli, selected, capabilities, choice, fast,
+    machine, bridge, local, remoteDevice, project, statuses, installed, cli, selected, accountId, capabilities, choice, fast,
     permissionMode, repoLoaded, canLeaveFolder, withoutFolder, worktree, blocked,
   } = settings;
 
@@ -291,7 +291,7 @@ export function CodeNewSession({
     const chosen = {
       model: choice.model, effort: choice.effort ?? codeDefaultEffort(codeModelOf(capabilities, choice.model)), fast,
     };
-    const starts = { ...sent, cli, choice: chosen, permissionMode };
+    const starts = { ...sent, cli, choice: chosen, permissionMode, accountId };
     const turnKind = firstTurnKind.current;
     const progress = background ? toast.loading(t("backgroundStarting")) : undefined;
     if (background) {
@@ -310,6 +310,7 @@ export function CodeNewSession({
       effort: chosen.effort,
       fastMode: chosen.fast,
       permissionMode,
+      accountId,
       turnKind: turnKind ?? "work",
       message: sent.text,
       sentAt: sent.at,

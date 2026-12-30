@@ -775,6 +775,9 @@ export function CodeChat({
               <>
                 <CodeModelPicker
                   cli={session.cli}
+                  accounts={controller.accounts}
+                  accountId={session.accountId}
+                  onAccountChange={controller.changeAccount ? (accountId) => void controller.changeAccount?.(accountId) : undefined}
                   capabilities={capabilities}
                   model={session.model}
                   effort={session.effort}

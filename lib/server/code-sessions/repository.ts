@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { isShortCode, isUuid, shortCodeRange } from "@/lib/app-urls";
+import { hasCodeAccounts } from "@/lib/code-agent/accounts";
 import { isCodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeEventSchema, type CodeEvent, type CodeEventType } from "@/lib/code-agent/events";
 import {
@@ -46,7 +47,7 @@ import {
 
 const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
-  "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
+  "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, cli_account_id, turn_kind, status, heartbeat_at, created_at, " +
   "updated_at, archived_at, pinned_at, unread_since, without_folder, side_chat_of, routine_id, unlinked_issue_ids";
 
 /** Sessions one list returns at most, newest first. The caller's own list is whole (`ownCodeSessionRows`). */
@@ -72,6 +73,8 @@ export interface CodeSessionRow {
   effort: string | null;
   fast_mode: boolean;
   permission_mode: string | null;
+  /** The account of its CLI it runs with, on its owner's machine (MIN-1280); null: the CLI's own. */
+  cli_account_id: string | null;
   turn_kind: CodeTurnKind | null;
   status: CodeSessionStatus;
   heartbeat_at: string | null;
@@ -252,6 +255,8 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       // A row read before the column existed has none: off.
       fastMode: row.fast_mode === true,
       permissionMode: row.permission_mode,
+      // A row read before the column existed runs with the CLI's own.
+      accountId: row.user_id === actorId ? row.cli_account_id ?? null : null,
       // A row read before the column existed has none.
       turnKind: row.turn_kind ?? null,
       status: row.status,
@@ -312,7 +317,7 @@ export async function authorizeCodeSession(actorId: string, ref: string,
 
 export type CreateCodeSessionResult =
   | { ok: true; row: CodeSessionRow }
-  | { ok: false; status: 403 | 404 | 409; reason: "project" | "read_only" | "issue" | "pull_request" | "main_conversation" };
+  | { ok: false; status: 403 | 404 | 409; reason: "project" | "read_only" | "issue" | "pull_request" | "main_conversation" | "account" };
 
 /**
  * What a side chat is created with (MIN-1279): the project, the place and the
@@ -330,6 +335,7 @@ async function sideChatInput(actorId: string, input: CreateCodeSessionInput, mai
   return { ok: true, unlinkedIssueIds: row.unlinked_issue_ids ?? [], input: {
     ...input, sideChatOf: row.id, projectId: row.project_id, withoutFolder: row.without_folder === true, issueId: row.issue_id,
     pullRequestId: row.pull_request_id, origin: row.origin, cli: row.cli, cliVersion: row.cli_version, deviceId: row.device_id,
+    accountId: row.cli_account_id ?? null,
     branch: (await decodeCodeSessionRow(row, actorId)).branch,
   } };
 }
@@ -356,6 +362,8 @@ export async function createCodeSession(actorId: string,
 
   const client = service();
   const deviceUserId = projectId ? await codeMachineOwnerFor(actorId, projectId, input.deviceId) : actorId;
+  // The accounts of someone else's machine are theirs: a guest runs with its CLIs' own.
+  if (input.accountId && deviceUserId !== actorId) return { ok: false, status: 403, reason: "account" };
   if (input.issueId) {
     // Only routing columns are read: no issue content is decoded here.
     const { data: issue } = await issueStore(client, actorId).select("id, project_id")
@@ -395,6 +403,7 @@ export async function createCodeSession(actorId: string,
     effort: input.effort ?? null,
     fast_mode: input.fastMode ?? false,
     permission_mode: input.permissionMode ?? null,
+    cli_account_id: input.accountId ?? null,
     turn_kind: input.turnKind ?? null,
   }).select(SESSION_COLUMNS).single();
   if (error || !data) throw new Error("Unable to create the code session");
@@ -1079,6 +1088,18 @@ export async function followPullRequests(repo: RepoRef, pullRequests: readonly P
 }
 
 /**
+ * Whether `actorId` may run the session with this account from now on: its
+ * owner, on a machine of their own. Once started, Codex keeps the account it
+ * has: what it saved of the conversation opens with that one alone.
+ */
+export function mayChangeCodeAccount(row: Pick<CodeSessionRow, "user_id" | "device_user_id" | "cli" | "native_session_id" | "cli_account_id">,
+  actorId: string, accountId: string | null): boolean {
+  if (row.user_id !== actorId || (row.device_user_id ?? row.user_id) !== actorId) return false;
+  if (accountId === (row.cli_account_id ?? null)) return true;
+  return isCodeAgentCli(row.cli) && hasCodeAccounts(row.cli) && (row.cli === "claude" || row.native_session_id === null);
+}
+
+/**
  * Applies an owner's update. A heartbeat alone does not move `updated_at`,
  * so it is not broadcast, except the first one after a silence (a computer
  * that slept mid-turn): boards had stopped showing the agent. A branch that
@@ -1097,6 +1118,7 @@ export async function updateCodeSession(
   if (patch.effort !== undefined) changes.effort = patch.effort;
   if (patch.fastMode !== undefined) changes.fast_mode = patch.fastMode;
   if (patch.permissionMode !== undefined) changes.permission_mode = patch.permissionMode;
+  if (patch.accountId !== undefined) changes.cli_account_id = patch.accountId;
   if (patch.turnKind !== undefined) changes.turn_kind = patch.turnKind;
   const content: Record<string, string | null> = {};
   if (patch.title !== undefined) content.title = patch.title;

@@ -9,6 +9,7 @@
  */
 
 import { posixQuote } from "@/lib/desktop/local-runtime-platform";
+import type { CodeAccountCli } from "./accounts";
 import type { CodeAgentCli } from "./capabilities";
 
 export interface CliCommandOutput {
@@ -106,6 +107,23 @@ export function parseCliSignedIn(cli: CodeAgentCli, result: CliCommandOutput): b
   }
 }
 
+/** The address of the account a CLI is signed in with, where its status says it: Claude Code's. */
+export function parseCliAccountEmail(cli: CodeAgentCli, result: CliCommandOutput): string | null {
+  if (cli !== "claude") return null;
+  try {
+    const { loggedIn, email } = JSON.parse(result.stdout) as { loggedIn?: unknown; email?: unknown };
+    return loggedIn === true && typeof email === "string" && email.length <= 320 ? email : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The command that signs a CLI out of an account that goes away, after the executable. */
+export const CODE_AGENT_LOGOUT_ARGS: Readonly<Record<CodeAccountCli, readonly string[]>> = {
+  claude: ["auth", "logout"],
+  codex: ["logout"],
+};
+
 /**
  * How to open a terminal that runs a sign-in command and stays open. macOS
  * opens a `.command` file the shell writes first (`script`); Windows starts a
@@ -144,10 +162,12 @@ export function windowsLoginCommandLine(cli: CodeAgentCli, executable: string | 
  * The sign-in command a terminal runs: from the executable minddy found,
  * since the terminal's shell may not have the CLI's folder on its PATH.
  */
-export function loginCommandLine(cli: CodeAgentCli, executable: string | null): string {
-  const command = CODE_AGENT_LOGIN_COMMANDS[cli];
-  if (!executable) return command;
-  return [posixQuote(executable), ...command.split(" ").slice(1)].join(" ");
+export function loginCommandLine(cli: CodeAgentCli, executable: string | null,
+  env: Readonly<Record<string, string | undefined>> = {}): string {
+  const [name, ...args] = CODE_AGENT_LOGIN_COMMANDS[cli].split(" ");
+  // The terminal starts from its own environment: an account's folder is said on the line itself.
+  const variables = Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [`${key}=${posixQuote(value)}`]));
+  return [...variables, executable ? posixQuote(executable) : name, ...args].join(" ");
 }
 
 /** The `.command` file macOS opens in Terminal: a login shell, so the CLI is on PATH. */

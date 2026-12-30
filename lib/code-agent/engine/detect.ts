@@ -8,17 +8,20 @@ import {
   CODE_AGENT_INSTALL_FOLDERS,
   CODE_AGENT_STATUS_ARGS,
   windowsInstallFolders,
+  parseCliAccountEmail,
   parseCliSignedIn,
   parseCliVersion,
 } from "@/lib/code-agent/cli-detection";
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
 import { findWindowsExecutable } from "@/lib/desktop/local-installer";
+import { codeAccountEnv, listCodeAccounts, openCodeAccount } from "./accounts";
+import { codeEngineHost } from "./host";
 import { runTool, toolEnvironment } from "./tools";
 
 /**
  * Which code agent CLIs this computer has (MIN-1132): the executable on the
  * login shell's PATH, else in its installer's folder, its version and
- * whether it is signed in. The result is
+ * whether it is signed in, with each of its accounts. The result is
  * kept until the person asks again (Refresh, or after a sign-in).
  */
 
@@ -59,18 +62,32 @@ export async function findCodeCli(cli: CodeAgentCli): Promise<string | null> {
   return null;
 }
 
+/** Whether a CLI is signed in with an account, and as whom when it says so. */
+async function readSignIn(cli: CodeAgentCli, executable: string, folder: string | null): Promise<{ signedIn: boolean | null; email?: string }> {
+  const status = await runTool([executable, ...CODE_AGENT_STATUS_ARGS[cli]], { timeoutMs: CHECK_TIMEOUT_MS, env: codeAccountEnv(cli, folder) });
+  if (status.failure === "timeout") return { signedIn: null };
+  const email = parseCliAccountEmail(cli, status);
+  return { signedIn: parseCliSignedIn(cli, status), ...(email ? { email } : {}) };
+}
+
 async function detect(cli: CodeAgentCli): Promise<CodeCliStatus> {
   const executable = await findCodeCli(cli);
   if (!executable) return { cli, installed: false, version: null, signedIn: null };
-  const [version, status] = await Promise.all([
+  const data = codeEngineHost().dataFolder();
+  const [version, main, accounts] = await Promise.all([
     runTool([executable, "--version"], { timeoutMs: CHECK_TIMEOUT_MS }),
-    runTool([executable, ...CODE_AGENT_STATUS_ARGS[cli]], { timeoutMs: CHECK_TIMEOUT_MS }),
+    readSignIn(cli, executable, null),
+    Promise.all((data ? listCodeAccounts(data, cli) : []).map(async ({ id, name }) => {
+      const account = await openCodeAccount(cli, id).catch(() => null);
+      return { id, name, ...(account ? await readSignIn(cli, executable, account.folder) : { signedIn: null }) };
+    })),
   ]);
   return {
     cli,
     installed: true,
     version: parseCliVersion(version.output),
-    signedIn: status.failure === "timeout" ? null : parseCliSignedIn(cli, status),
+    ...main,
+    ...(accounts.length > 0 ? { accounts } : {}),
   };
 }
 

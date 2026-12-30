@@ -3,15 +3,25 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 
-import { Button } from "@/components/ui/button";
-import { MetaList } from "@/components/ui/meta-list";
+import { FormDialog } from "@/components/form-dialog";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
+import { Button } from "@/components/ui/button";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { MetaList } from "@/components/ui/meta-list";
+import { CODE_ACCOUNT_NAME_MAX, CODE_ACCOUNTS_MAX, hasCodeAccounts } from "@/lib/code-agent/accounts";
 import { CODE_AGENT_CLI_LABELS, type CodeAgentCli } from "@/lib/code-agent/capabilities";
-import type { CodeCliStatus } from "@/lib/code-agent/desktop";
+import type { CodeCliAccount, CodeCliStatus } from "@/lib/code-agent/desktop";
 import { useCodeClis } from "@/lib/code-agent/use-code-desktop";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
+
+/** An account added to a CLI, with the CLI it belongs to. */
+type AddedAccount = CodeCliAccount & { cli: CodeAgentCli };
 
 /**
  * Account → Code, in the desktop app only (MIN-1132): the coding CLIs on this
@@ -20,75 +30,218 @@ import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
  * no account of its own: its command adds a model provider, and it works
  * without one (free models, a local server), so it never reads as signed out;
  * a stored provider reads as signed in.
+ *
+ * Claude Code and Codex take more accounts (MIN-1280), listed under the one
+ * the CLI is signed in with: each is named, then signed in the same way.
  */
 export function AccountCodeAgentsSection() {
   const t = useTranslations("Account");
+  const tc = useTranslations("Common");
   const { bridge, statuses, checking, refresh } = useCodeClis();
-  const [signingIn, setSigningIn] = useState<CodeAgentCli | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [adding, setAdding] = useState<CodeAgentCli | null>(null);
+  const [renaming, setRenaming] = useState<AddedAccount | null>(null);
+  const [toRemove, setToRemove] = useState<AddedAccount | null>(null);
 
   if (!bridge) return null;
+  const { accounts: accountBridge } = bridge;
 
-  const signIn = async (cli: CodeAgentCli) => {
-    setSigningIn(cli);
+  const signIn = async (cli: CodeAgentCli, accountId: string | null = null) => {
+    setSigningIn(true);
     try {
-      const result = await bridge.login(cli);
+      const result = await bridge.login(cli, accountId);
       if (!result) return;
       if (result.opened) toast.info(t(cli === "opencode" ? "codeAgentProviderOpened" : "codeAgentSignInOpened"));
       else toast.info(t("codeAgentSignInCommand", { command: result.command }), { duration: 15_000 });
     } finally {
-      setSigningIn(null);
+      setSigningIn(false);
     }
   };
 
-  const describe = (status: CodeCliStatus) => {
-    if (!status.installed) return t("codeAgentNotInstalled");
+  const add = async (cli: CodeAgentCli, name: string) => {
+    const accountId = await accountBridge?.add(cli, name);
+    if (!accountId) return false;
+    void refresh();
+    void signIn(cli, accountId);
+    return true;
+  };
+
+  const rename = async (account: AddedAccount, name: string) => {
+    if (!await accountBridge?.rename(account.cli, account.id, name)) return false;
+    void refresh();
+    return true;
+  };
+
+  const remove = async () => {
+    if (!toRemove) return;
+    if (await accountBridge?.remove(toRemove.cli, toRemove.id)) toast.success(t("codeAccountRemoved", { name: toRemove.name }));
+    else toast.error(t("codeAccountRemoveFailed"));
+    void refresh();
+  };
+
+  const signInState = ({ signedIn, email }: Pick<CodeCliAccount, "signedIn" | "email">, cli: CodeAgentCli) => [
+    signedIn === true && (email ? t("codeAgentSignedInAs", { email }) : t("codeAgentSignedIn")),
+    cli !== "opencode" && signedIn === false && t("codeAgentSignedOut"),
+  ];
+
+  const signInButton = (cli: CodeAgentCli, accountId: string | null = null) => (
+    <Button type="button" variant="outline" size="sm" disabled={signingIn} onClick={() => void signIn(cli, accountId)}>
+      {t(cli === "opencode" ? "codeAgentAddProvider" : "codeAgentSignIn")}
+    </Button>
+  );
+
+  const accountRow = (account: AddedAccount) => (
+    <SettingsRow
+      key={account.id}
+      orientation="horizontal"
+      // Under its CLI's name, past the logo.
+      className="pl-6"
+      label={account.name}
+      hint={<MetaList items={signInState(account, account.cli)} />}
+      control={(
+        <span className="flex items-center gap-1">
+          {account.signedIn === true ? null : signInButton(account.cli, account.id)}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={t("codeAccountManage", { name: account.name })}>
+                <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setRenaming(account)}>
+                <HugeiconsIcon icon={PencilEdit02Icon} />
+                {t("codeAccountRename")}
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onSelect={() => setToRemove(account)}>
+                <HugeiconsIcon icon={Delete02Icon} />
+                {tc("remove")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </span>
+      )}
+    />
+  );
+
+  const cliRow = (status: CodeCliStatus) => {
+    const { cli, accounts = [] } = status;
+    const takesAccounts = accountBridge !== undefined && status.installed && hasCodeAccounts(cli) && accounts.length < CODE_ACCOUNTS_MAX;
+    const signsIn = status.installed && (cli === "opencode" || status.signedIn !== true);
     return (
-      <MetaList
-        items={[
-          status.version && t("codeAgentVersion", { version: status.version }),
-          status.signedIn === true && t("codeAgentSignedIn"),
-          status.cli !== "opencode" && status.signedIn === false && t("codeAgentSignedOut"),
-        ]}
+      <SettingsRow
+        key={cli}
+        label={
+          <span className="flex items-center gap-2">
+            <McpAgentLogo agent={cli} size={16} />
+            {CODE_AGENT_CLI_LABELS[cli]}
+          </span>
+        }
+        hint={status.installed
+          ? <MetaList items={[status.version && t("codeAgentVersion", { version: status.version }), ...signInState(status, cli)]} />
+          : t("codeAgentNotInstalled")}
+        control={takesAccounts || signsIn ? (
+          <span className="flex flex-wrap items-center gap-2">
+            {takesAccounts ? (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(cli)}>{t("codeAccountAdd")}</Button>
+            ) : null}
+            {signsIn ? signInButton(cli) : null}
+          </span>
+        ) : undefined}
       />
     );
   };
 
   return (
-    <SettingsGroup
-      anchor={SETTINGS_SECTIONS.accountCodeAgents}
-      title={t("codeAgentsTitle")}
-      help={t("codeAgentsHelp")}
-      action={
-        <Button type="button" variant="ghost" size="sm" disabled={checking} onClick={() => void refresh()}>
-          {t(checking ? "codeAgentsChecking" : "codeAgentsRefresh")}
-        </Button>
-      }
-    >
-      {(statuses ?? []).map((status) => (
-        <SettingsRow
-          key={status.cli}
-          label={
-            <span className="flex items-center gap-2">
-              <McpAgentLogo agent={status.cli} size={16} />
-              {CODE_AGENT_CLI_LABELS[status.cli]}
-            </span>
-          }
-          hint={describe(status)}
-          control={
-            status.installed && (status.cli === "opencode" || status.signedIn !== true) ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={signingIn !== null}
-                onClick={() => void signIn(status.cli)}
-              >
-                {t(status.cli === "opencode" ? "codeAgentAddProvider" : "codeAgentSignIn")}
-              </Button>
-            ) : undefined
-          }
+    <>
+      <SettingsGroup
+        anchor={SETTINGS_SECTIONS.accountCodeAgents}
+        title={t("codeAgentsTitle")}
+        help={t("codeAgentsHelp")}
+        action={
+          <Button type="button" variant="ghost" size="sm" disabled={checking} onClick={() => void refresh()}>
+            {t(checking ? "codeAgentsChecking" : "codeAgentsRefresh")}
+          </Button>
+        }
+      >
+        {(statuses ?? []).flatMap((status) => [
+          cliRow(status), ...(accountBridge ? status.accounts ?? [] : []).map((account) => accountRow({ ...account, cli: status.cli })),
+        ])}
+      </SettingsGroup>
+      {adding ? (
+        <AccountNameDialog
+          title={t("codeAccountAddTitle", { cli: CODE_AGENT_CLI_LABELS[adding] })}
+          description={t("codeAccountAddDescription")}
+          submitLabel={t("codeAgentSignIn")}
+          failure={t("codeAccountAddFailed")}
+          onSubmit={(name) => add(adding, name)}
+          onClose={() => setAdding(null)}
         />
-      ))}
-    </SettingsGroup>
+      ) : null}
+      {renaming ? (
+        <AccountNameDialog
+          title={t("codeAccountRenameTitle")}
+          submitLabel={tc("save")}
+          initial={renaming.name}
+          failure={t("codeAccountRenameFailed")}
+          onSubmit={(name) => rename(renaming, name)}
+          onClose={() => setRenaming(null)}
+        />
+      ) : null}
+      <ConfirmDeleteDialog
+        open={toRemove !== null}
+        onOpenChange={(open) => !open && setToRemove(null)}
+        title={t("codeAccountRemoveTitle", { name: toRemove?.name ?? "" })}
+        description={t("codeAccountRemoveDescription", { cli: toRemove ? CODE_AGENT_CLI_LABELS[toRemove.cli] : "" })}
+        confirmLabel={tc("remove")}
+        cancelLabel={tc("cancel")}
+        onConfirm={remove}
+      />
+    </>
+  );
+}
+
+function AccountNameDialog({ title, description, submitLabel, initial = "", failure, onSubmit, onClose }: {
+  title: string;
+  description?: string;
+  submitLabel: string;
+  initial?: string;
+  failure: string;
+  /** False when the name could not be saved. */
+  onSubmit: (name: string) => Promise<boolean>;
+  onClose: () => void;
+}) {
+  const t = useTranslations("Account");
+  const [name, setName] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    setBusy(true);
+    try {
+      if (await onSubmit(name.trim())) onClose();
+      else toast.error(failure);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      icon={initial ? PencilEdit02Icon : UserAdd01Icon}
+      title={title}
+      description={description}
+      onSubmit={submit}
+      submitLabel={submitLabel}
+      submitDisabled={!name.trim()}
+      submitting={busy}
+    >
+      <Input
+        autoFocus
+        value={name}
+        maxLength={CODE_ACCOUNT_NAME_MAX}
+        onChange={(event) => setName(event.target.value)}
+        placeholder={t("codeAccountNamePlaceholder")}
+        aria-label={t("codeAccountNameLabel")}
+      />
+    </FormDialog>
   );
 }

@@ -1,3 +1,4 @@
+import type { CodeReadyAccounts } from "./accounts";
 import type { CodeAgentCapabilities, CodeAgentCli } from "./capabilities";
 import { CODE_FOLDER_PATH_MAX, type CodeStartFailure } from "./desktop";
 import type { CodeCommandInput } from "./remote-schemas";
@@ -63,6 +64,12 @@ export interface CodeDevice {
   version: string | null;
   /** The CLIs installed and not signed out. */
   clis: CodeAgentCli[];
+  /**
+   * The accounts ready for each CLI that has several (MIN-1280); a CLI left
+   * out has its own alone. Absent from a machine that takes one account per
+   * CLI, and from someone else's: a teammate never sees them.
+   */
+  accounts?: CodeReadyAccounts;
   /** What each of them declares, for a model picker on a device that does not have them. */
   capabilities: Partial<Record<CodeAgentCli, CodeAgentCapabilities>>;
   /** The projects whose folder is linked on the machine. */
@@ -211,7 +218,7 @@ export type CodeCommandFailure = "device_offline" | "not_running" | "clone_faile
 
 const FAILURES: readonly CodeCommandFailure[] = [
   "device_offline", "not_running", "no_repo", "cli_missing", "unsupported", "invalid_model", "failed",
-  "worktree_failed", "fork", "clone_failed", "busy", "not_shared",
+  "worktree_failed", "fork", "clone_failed", "busy", "not_shared", "account_missing",
 ];
 
 export function isCodeCommandFailure(value: unknown): value is CodeCommandFailure {

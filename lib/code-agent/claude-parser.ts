@@ -848,7 +848,7 @@ export function claudeCapabilities(initialize: unknown): CodeAgentCapabilities {
     livePermissionMode: true,
     defaultPermissionMode: str(record(initialize)?.current_permission_mode) ?? null,
     defaultModel: models.some((model) => model.id === "default") ? "default" : null,
-    interrupt: true, stopCommand: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false, steer: true,
+    interrupt: true, stopCommand: true, resume: true, switchAccount: true, questions: true, approvals: true, subagents: true, workflows: false, steer: true,
     commands: claudeCommands(record(initialize)?.commands),
   };
 }

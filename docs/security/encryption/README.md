@@ -3461,3 +3461,23 @@ when the last issue of a project leaves a status. The row holds the two
 statuses, the assignee, the priority, the effort and routing ids, like the
 other issue events: no title, description or other sealed text. It adds no
 column.
+
+## Accounts of a code agent CLI
+
+Migration `20270109200280` adds two columns, neither granted to
+`authenticated`:
+
+- `code_devices.cli_accounts` holds the accounts ready for each CLI of a
+  machine, as ids the machine made and the names its owner gave them. It is
+  sealed under that owner's user key in the envelope of `repo_folders`, bound to
+  its own column. A teammate a machine is shared with is never told of them.
+- `code_sessions.cli_account_id` is the id of the account a conversation runs
+  with, a random reference that means nothing outside its machine, so it stays
+  clear. Only the conversation's owner reads it. A routine keeps the same id in
+  its settings, which every member of its project can read; it gives them no name
+  and no way to use the account.
+
+The address and the credentials of an account stay on its machine, in the
+folder its CLI signs in to. There is no backfill: each heartbeat rewrites the
+list, and an earlier conversation has no id. The previous release neither
+reads nor writes either column.

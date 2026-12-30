@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { CODE_AGENT_CLIS, type CodeAgentCli } from "./capabilities";
+import { CODE_ACCOUNT_ID, declaredCodeAccounts } from "./accounts";
+import { CODE_AGENT_CLIS } from "./capabilities";
 import { canRunCodeRoutine, isCodeDeviceOnline, type CodeDevice } from "./remote";
 
 /**
@@ -18,6 +19,8 @@ export const codeRoutineSettingsSchema = z.object({
   cli: z.enum(CODE_AGENT_CLIS),
   /** One of the routine owner's own computers. */
   deviceId: z.uuid().toLowerCase(),
+  /** One of the accounts added to the CLI on that computer (MIN-1280); absent or null: the CLI's own. */
+  accountId: z.string().regex(CODE_ACCOUNT_ID).nullable().optional(),
   /** Null follows the CLI's own default. */
   model: label(200).nullable(),
   effort: label(50).nullable(),
@@ -36,7 +39,7 @@ export const CODE_ROUTINE_ERRORS = [
   "machineOffline",
   /** Its minddy would leave the agent waiting for an answer. */
   "machineOutdated",
-  /** The CLI is no longer installed or signed in there. */
+  /** The CLI is no longer installed there, or its account no longer signed in. */
   "agentMissing",
   "modelUnavailable",
   "folderMissing",
@@ -59,10 +62,12 @@ export type CodeRoutineRunStatus =
   | "waiting" | "starting" | "running" | "completed" | "failed" | "missed";
 
 /** What prevents a run on this computer now; null when nothing does. */
-export function codeRoutineProblem(device: CodeDevice | null, cli: CodeAgentCli, now = Date.now()): CodeRoutineError | null {
+export function codeRoutineProblem(device: CodeDevice | null, { cli, accountId = null }: Pick<CodeRoutineSettings, "cli" | "accountId">,
+  now = Date.now()): CodeRoutineError | null {
   if (!device) return "machineMissing";
   // Before the rest: what a computer that is off last declared may have changed.
   if (!isCodeDeviceOnline(device, now)) return "machineOffline";
   if (!canRunCodeRoutine(device)) return "machineOutdated";
-  return device.clis.includes(cli) ? null : "agentMissing";
+  return device.clis.includes(cli) && declaredCodeAccounts(device.accounts, cli).some((account) => account.id === accountId)
+    ? null : "agentMissing";
 }

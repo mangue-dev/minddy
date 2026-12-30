@@ -6,7 +6,7 @@ import { getDesktopBridge, type DesktopCodeBridge } from "@/lib/desktop/bridge";
 import { readCodePreferences, serverCodePreferences, subscribeCodePreferences, type CodePreferences } from "./cli-preference";
 import type { CodeAgentCapabilities, CodeAgentCli } from "./capabilities";
 import {
-  codeCapabilitiesKey, rememberCodeCapabilities, rememberedCodeCapabilities, storeCodeCapabilities, subscribeCodeCapabilities,
+  codeCapabilitiesKey, codeCapabilitiesPrefix, rememberCodeCapabilities, rememberedCodeCapabilities, storeCodeCapabilities, subscribeCodeCapabilities,
 } from "./capabilities-memory";
 import type { CodeCliStatus, CodeRepoChoice, CodeRepoState } from "./desktop";
 import type { CodeMachineRequestAnswer, CodeMachineRequestInput } from "./remote";
@@ -169,10 +169,10 @@ export function useCodePreferences(): CodePreferences {
 const capabilitiesKey = codeCapabilitiesKey;
 
 /** Asks the CLI once at a time per key; every view reading it hears the answer. */
-function loadCapabilities(bridge: DesktopCodeBridge, cli: CodeAgentCli, projectId: string | null): void {
-  const key = capabilitiesKey(cli, projectId);
+function loadCapabilities(bridge: DesktopCodeBridge, cli: CodeAgentCli, projectId: string | null, accountId: string | null): void {
+  const key = capabilitiesKey(cli, projectId, accountId);
   if (pendingCapabilities.has(key)) return;
-  const asked = bridge.capabilities(cli, projectId).catch(() => null);
+  const asked = bridge.capabilities(cli, projectId, accountId).catch(() => null);
   pendingCapabilities.set(key, asked);
   void asked.then((declared) => {
     pendingCapabilities.delete(key);
@@ -188,24 +188,29 @@ const subscribeCapabilities = subscribeCodeCapabilities;
  * The models and options a CLI declares on this computer, for a project's
  * folder or (`projectId` null) wherever: the last answer at once, read
  * again in the background each time a view asks. Null until the first one.
+ * An account's plan may change the models: `accountId` names one of those added
+ * to the CLI, null its own.
  */
-export function useCodeCapabilities(cli: CodeAgentCli | null, projectId: string | null): CodeAgentCapabilities | null {
+export function useCodeCapabilities(cli: CodeAgentCli | null, projectId: string | null,
+  accountId: string | null = null): CodeAgentCapabilities | null {
   const bridge = useCodeBridge();
-  const key = cli ? capabilitiesKey(cli, projectId) : null;
+  const key = cli ? capabilitiesKey(cli, projectId, accountId) : null;
   const read = useCallback(() => {
-    if (!key) return null;
+    if (!key || !cli) return null;
     const own = lastCapabilities.get(key);
     if (own) return own;
-    // Another folder's answer stands in until this one's arrives.
-    for (const [other, declared] of lastCapabilities) {
-      if (declared && other.startsWith(`${cli}\u0000`)) return declared;
+    // Another folder's answer stands in until this one's arrives, the same account's first.
+    for (const prefix of [codeCapabilitiesPrefix(cli, accountId), `${cli}\u0000`]) {
+      for (const [other, declared] of lastCapabilities) {
+        if (declared && other.startsWith(prefix)) return declared;
+      }
     }
     return null;
-  }, [key, cli]);
+  }, [key, cli, accountId]);
   const capabilities = useSyncExternalStore(subscribeCapabilities, read, noBridge);
   useEffect(() => {
-    if (bridge && cli) loadCapabilities(bridge, cli, projectId);
-  }, [bridge, cli, projectId]);
+    if (bridge && cli) loadCapabilities(bridge, cli, projectId, accountId);
+  }, [bridge, cli, projectId, accountId]);
   return capabilities;
 }
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { readyCodeClis } from "@/lib/code-agent/accounts";
 import { deleteCodeCliSessions } from "@/lib/code-agent/cli-deletions";
 import { endsCodeTurn, queueCodeMessage, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
 import { codeSendAttachments } from "@/lib/code-agent/send-files";
@@ -64,8 +65,8 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
     const beat = async () => {
       try {
         const statuses = await bridge.clis();
-        const clis = statuses.filter((status) => status.installed && status.signedIn !== false).map((status) => status.cli);
-        const heartbeat: CodeHeartbeat = { clis, ...shellIdentity(), clones: false };
+        const { clis, accounts } = readyCodeClis(statuses);
+        const heartbeat: CodeHeartbeat = { clis, ...(bridge.accounts ? { accounts } : {}), ...shellIdentity(), clones: false };
         const repoProjects = await bridge.repoProjects?.().catch(() => null);
         if (repoProjects) {
           heartbeat.repoProjects = repoProjects;
@@ -76,7 +77,8 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
           readClis = clis.join(",");
           const capabilities: NonNullable<CodeHeartbeat["capabilities"]> = {};
           for (const cli of clis) {
-            const declared = await bridge.capabilities(cli, null).catch(() => null);
+            // The first account that is ready speaks for the CLI: a main one signed out lists no models.
+            const declared = await bridge.capabilities(cli, null, accounts[cli]?.[0]?.id ?? null).catch(() => null);
             if (declared) capabilities[cli] = declared;
           }
           const serialized = JSON.stringify(capabilities);
@@ -201,7 +203,7 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
     void codeSendAttachments(next.attachments ?? [])
       .then((attachments) => bridge.send({
         sessionId: session.id, text: next.text, model: session.model, effort: session.effort,
-        fast: session.fastMode, permissionMode: session.permissionMode,
+        fast: session.fastMode, permissionMode: session.permissionMode, ...(bridge.accounts ? { accountId: session.accountId } : {}),
         ...(attachments.length ? { attachments } : {}),
       }))
       .then((accepted) => {
