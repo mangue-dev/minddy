@@ -4067,6 +4067,7 @@
     "sendSteer": "Send now",
     "sendInterrupt": "Stop the agent and send",
     "messageDelivered": "Delivered",
+    "messageNotDelivered": "Not delivered",
     "messageRead": "Read",
     "queuedLabel": "Queued",
     "nextReplies": "Suggested replies",

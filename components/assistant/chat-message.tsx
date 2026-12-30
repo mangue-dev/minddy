@@ -55,6 +55,8 @@ import { useSmoothText } from "@/lib/use-smooth-text";
 import { withCitedImages, type CitedImage } from "@/lib/markdown-cited-images";
 import { CitedImagesProvider, CitedMarkdownImg } from "@/components/assistant/cited-image";
 import { AppTooltip } from "@/components/ui/app-tooltip";
+import type { CodeReceipt } from "@/lib/code-agent/to-assistant-messages";
+import type { MessageKey } from "@/lib/i18n-keys";
 import { messageTimeLabel } from "@/lib/message-time";
 import { cn } from "@/lib/utils";
 import {
@@ -98,8 +100,8 @@ interface ChatMessageProps {
   /** The host draws this message's reminder approval cards under the turn's
    *  answer, so its tool calls leave them out. */
   watchProposalsOutside?: boolean;
-  /** Under the user's message: whether it was read ("Delivered", "Read"). */
-  receipt?: string;
+  /** Under the user's message: whether a coding agent has read it. */
+  receipt?: CodeReceipt | null;
 }
 
 // ── Copy button and sent time ─────────────────────────────────────
@@ -150,9 +152,30 @@ function SentTime({ sentAt }: { sentAt: string }) {
   );
 }
 
+const RECEIPT_LABELS = {
+  delivered: "messageDelivered", read: "messageRead", failed: "messageNotDelivered",
+} as const satisfies Record<CodeReceipt, MessageKey<"CodeAgent">>;
+
+/** Whether the agent has read a message, shown on hover like its time; a
+ *  message that did not reach it always says so. */
+function Receipt({ receipt }: { receipt: CodeReceipt }) {
+  const t = useTranslations("CodeAgent");
+  return (
+    <span
+      className={cn(
+        "text-xs",
+        receipt === "failed" ? "text-destructive"
+          : "text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 touch:opacity-100",
+      )}
+    >
+      {t(RECEIPT_LABELS[receipt])}
+    </span>
+  );
+}
+
 /** The row under a bubble: Copy, with the time on the side away from the
- *  bubble's edge (after it for Numo, before it for the user). A receipt
- *  stays visible, at that edge. */
+ *  bubble's edge (after it for Numo, before it for the user), and the receipt
+ *  between them. A failed one takes the edge: it shows without the others. */
 function MessageActions({
   text,
   sentAt,
@@ -164,15 +187,16 @@ function MessageActions({
   sentAt: string;
   side: "start" | "end";
   pinned?: boolean;
-  receipt?: string;
+  receipt?: CodeReceipt | null;
 }) {
   return (
     // Under Numo's answer the row starts at the text's edge: the button's own
     // padding is pulled back so its icon lines up with the first letter. The
     // user's bubble is right-aligned and keeps it.
     <div className={cn("flex items-center gap-1.5", side === "end" ? "flex-row-reverse" : "-ml-1.5")}>
-      {receipt ? <span className="text-xs text-muted-foreground">{receipt}</span> : null}
+      {receipt === "failed" ? <Receipt receipt={receipt} /> : null}
       <CopyButton text={text} pinned={pinned} />
+      {receipt && receipt !== "failed" ? <Receipt receipt={receipt} /> : null}
       <SentTime sentAt={sentAt} />
     </div>
   );
@@ -502,7 +526,7 @@ function AssistantText({ content: received, citedImages, live }: {
 const EMPTY_KEYS: readonly string[] = [];
 
 /** What the person sent: their words in a bubble, or the card of a message minddy wrote (MIN-1359). */
-function UserMessage({ message, receipt }: { message: AssistantMessage; receipt?: string }) {
+function UserMessage({ message, receipt }: { message: AssistantMessage; receipt?: CodeReceipt | null }) {
   const card = usePromptCard(message.content, message.context);
   // A workflow leaves the message the person's own: its pill, then their words (MIN-1284).
   const workflow = useMemo(() => {

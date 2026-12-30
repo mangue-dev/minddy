@@ -807,8 +807,9 @@ Each message says whether the agent has read it (MIN-1406). The `user_message`
 event carries a `messageId`, and a `message_read` event names it once the CLI
 gives the message to its model. In between, the chat shows **Delivered**. A
 `message_failed` event names one that will never get there, because the CLI
-refused it or stopped first: the chat then shows no state, and the error says
-why. The session manager counts the message that starts a turn as read at the agent's
+refused it or stopped first: the chat then shows **Not delivered**, and the
+error says why. The other two show on hover, between the time and the copy
+button. The session manager counts the message that starts a turn as read at the agent's
 first step in it, for a CLI that says nothing of it (`/compact`). A
 conversation recorded before then shows no state. An instance older than its
 runner refuses the new event types: the runner then saves everything but these

@@ -72,9 +72,10 @@ export interface CodeMessageMetadata {
   codeSteered?: true;
   /**
    * On a user message: `delivered` once the CLI has it, `read` once its model
-   * does (MIN-1406). Absent from one recorded before minddy followed it.
+   * does, `failed` when it never will (MIN-1406). Absent from one recorded
+   * before minddy followed it.
    */
-  codeReceipt?: "delivered" | "read";
+  codeReceipt?: CodeReceipt;
   /** On a user message: the CLI's session moved on outside minddy before it. */
   codeResumedExternally?: true;
   /** On a user message: the files sent with it, in Numo's attachment shape. */
@@ -161,10 +162,12 @@ export function isSteeredCodeMessage(message: AssistantMessage): boolean {
   return message.metadata?.codeSteered === true;
 }
 
+export type CodeReceipt = "delivered" | "read" | "failed";
+
 /** Whether the agent has read a user message; null when the conversation does not say. */
-export function codeReceiptOf(message: AssistantMessage): "delivered" | "read" | null {
+export function codeReceiptOf(message: AssistantMessage): CodeReceipt | null {
   const receipt = message.metadata?.codeReceipt;
-  return receipt === "delivered" || receipt === "read" ? receipt : null;
+  return receipt === "delivered" || receipt === "read" || receipt === "failed" ? receipt : null;
 }
 
 /** The sub-agent linked to one tool call of a message, if any. */
@@ -447,9 +450,11 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         if (message) message.metadata.codeReceipt = "read";
         break;
       }
-      case "message_failed":
-        delete sentMessages.get(event.messageId)?.metadata.codeReceipt;
+      case "message_failed": {
+        const message = sentMessages.get(event.messageId);
+        if (message) message.metadata.codeReceipt = "failed";
         break;
+      }
       case "turn_started": {
         if (pendingUser) pendingUser.metadata.codeTurnId = event.turnId;
         pendingUser = null;
