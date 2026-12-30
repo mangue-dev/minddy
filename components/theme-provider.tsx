@@ -87,6 +87,11 @@ export function ThemeProvider({
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+/** The theme on screen, for a component that can render outside the provider. */
+export function useResolvedTheme(): "light" | "dark" {
+  return React.useContext(ThemeContext)?.resolvedTheme ?? "light";
+}
+
 export function useTheme(): ThemeContextValue {
   const ctx = React.useContext(ThemeContext);
   if (!ctx) {

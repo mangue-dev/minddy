@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CODE_LANGUAGE_ALLOWED,
   codeLanguage,
+  endsInsideCodeFence,
   extractCodeBlock,
   type HastNode,
 } from "@/lib/markdown-code";
@@ -107,5 +108,20 @@ describe("extractCodeBlock", () => {
       ]),
     );
     expect(block?.code).toBe("a\nb\n");
+  });
+});
+
+describe("endsInsideCodeFence", () => {
+  it("follows a fence from its opening to its close", () => {
+    expect(endsInsideCodeFence("Text\n```mermaid\ngraph TD")).toBe(true);
+    expect(endsInsideCodeFence("Text\n```mermaid\ngraph TD\n```\nMore")).toBe(false);
+    expect(endsInsideCodeFence("- item\n  ~~~ts\n  a")).toBe(true);
+    expect(endsInsideCodeFence("1. ```ts\n   a\n   ```")).toBe(false);
+  });
+
+  it("is not fooled by a shorter fence, another marker or inline code", () => {
+    expect(endsInsideCodeFence("````md\n```ts\na\n```")).toBe(true);
+    expect(endsInsideCodeFence("```md\n~~~\n```")).toBe(false);
+    expect(endsInsideCodeFence("```inline```")).toBe(false);
   });
 });

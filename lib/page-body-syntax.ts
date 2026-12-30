@@ -8,7 +8,8 @@ export const PAGE_BODY_SYNTAX =
   "The page BODY in markdown. Supported: headings (## and ###, since a single " +
   "'# ' is the page title), bold/italic/inline code, <sup> and <sub>, links, bullet and " +
   "numbered lists, task lists ('- [ ]' / '- [x]'), quotes, fenced code " +
-  "blocks, tables (GitHub style: a header row, then '| --- | --- |'; one line " +
+  "blocks (a 'mermaid' one is shown as its diagram), " +
+  "tables (GitHub style: a header row, then '| --- | --- |'; one line " +
   "per row, '<br>' for a line break in a cell, '\\|' for a pipe; a " +
   "'<!-- column widths: … -->' line above one sizes its columns, keep it), horizontal " +
   "rules, <details><summary>…</summary>…</details> " +

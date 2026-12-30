@@ -10,7 +10,7 @@ import { Markdown } from "@/components/markdown";
 import {
   PAGE_CODE_COMPONENTS,
   PageCodeRenderer,
-} from "@/components/assistant/shared-code-renderer";
+} from "@/components/assistant/page-code-renderer";
 
 // Stubs for the UI primitives the component under test renders.
 const uiStubs = vi.hoisted(() => {

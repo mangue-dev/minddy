@@ -3,12 +3,13 @@
 import { useMemo } from "react";
 import { useEditorEditable } from "@/components/editor/use-editor-editable";
 import type { AnyExtension, NodeViewRenderer } from "@tiptap/core";
-import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { DecorationSet, EditorView } from "@tiptap/pm/view";
 import {
   NodeViewContent,
   NodeViewWrapper,
   ReactNodeViewRenderer,
+  useEditorState,
   type NodeViewProps,
 } from "@tiptap/react";
 import { useTranslations } from "next-intl";
@@ -26,9 +27,10 @@ import {
   CodeBlockLanguageTrigger,
   CodeBlockSurface,
 } from "@/components/code-block-surface";
+import { useDiagramBlock } from "@/components/mermaid-diagram";
 
 /** A searchable language picker and copy control for live TipTap code blocks. */
-export function CodeBlockView({ node, editor, updateAttributes }: NodeViewProps) {
+export function CodeBlockView({ node, editor, getPos, updateAttributes }: NodeViewProps) {
   const editable = useEditorEditable(editor);
   const t = useTranslations("Common");
   const language = typeof node.attrs.language === "string" ? node.attrs.language : "";
@@ -38,10 +40,34 @@ export function CodeBlockView({ node, editor, updateAttributes }: NodeViewProps)
   const plainText = t("codePlainText");
   const localizedOptions = useMemo(() => localizedCodeLanguageOptions(options, plainText), [options, plainText]);
 
+  // The cursor in the code: a diagram would hide what is being typed.
+  const editing = useEditorState({
+    editor,
+    selector: ({ editor: current }) => {
+      if (!current || current.isDestroyed || !current.isEditable || !current.isFocused) return false;
+      const { selection } = current.state;
+      const pos = getPos();
+      return selection instanceof TextSelection && typeof pos === "number"
+        && selection.from > pos && selection.to < pos + node.nodeSize;
+    },
+  });
+  const diagram = useDiagramBlock({
+    code: node.textContent,
+    language,
+    editing: editing ?? false,
+    // The cursor leaves the code it would otherwise keep on screen: the block
+    // is selected as a whole, like an image.
+    onShowDiagram: () => {
+      const pos = getPos();
+      if (editing && typeof pos === "number") editor.commands.setNodeSelection(pos);
+    },
+  });
+
   return (
     <NodeViewWrapper as="div">
       <CodeBlockSurface
         code={node.textContent}
+        diagram={diagram}
         languageControl={
           <SearchSelect
             value={language || null}

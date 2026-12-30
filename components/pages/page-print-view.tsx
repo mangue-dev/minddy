@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { File02Icon } from "@hugeicons/core-free-icons";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { TextLinesSkeleton } from "@/components/loading-skeletons";
@@ -14,10 +14,22 @@ import { displayName } from "@/lib/display-name";
 import { fetchPageApi } from "@/lib/pages-api";
 import { pageKey, usePagesQuery } from "@/lib/use-pages-query";
 import { descendantIds } from "@/lib/pages";
+import { diagramsSettled, EagerDiagrams } from "@/components/mermaid-diagram";
 import { PageEditor } from "@/components/pages/page-editor";
 import type { PagesLookup } from "@/components/pages/pages-lookup";
 import { PageIconGlyph } from "@/components/page-icon";
 import { pageIconValue } from "@/lib/page-icon";
+import { isMermaidLanguage } from "@/lib/mermaid-render";
+
+/** How many diagrams a document draws. */
+function countDiagrams(node: JSONContent | null | undefined): number {
+  if (!node) return 0;
+  if (node.type === "codeBlock") {
+    const code = (node.content ?? []).map((child) => child.text ?? "").join("");
+    return isMermaidLanguage(node.attrs?.language as string | null) && code.trim() !== "" ? 1 : 0;
+  }
+  return (node.content ?? []).reduce((total, child) => total + countDiagrams(child), 0);
+}
 
 /**
  * The PDF of a page, and it's the PRINT of the browser that makes it
@@ -90,15 +102,29 @@ export function PagePrintView({
     };
   }, []);
 
+  const root = useRef<HTMLDivElement>(null);
+  const diagrams = ready
+    ? results.reduce((total, { data }) =>
+        total + (data ? countDiagrams(pageDatabaseDocument(data, pages, names) as JSONContent | null) : 0), 0)
+    : 0;
   useEffect(() => {
-    if (!ready) return;
-    // After painting: `print()` freezes the rendering as is, and a document whose
-    // blocks are not mounted would print half empty.
-    const handle = requestAnimationFrame(() => {
-      requestAnimationFrame(() => window.print());
+    if (!ready || !root.current) return;
+    let handle = 0;
+    let live = true;
+    // The diagrams first: they load their library, and would print as code.
+    void diagramsSettled(root.current, diagrams).then(() => {
+      if (!live) return;
+      // After painting: `print()` freezes the rendering as is, and a document whose
+      // blocks are not mounted would print half empty.
+      handle = requestAnimationFrame(() => {
+        handle = requestAnimationFrame(() => window.print());
+      });
     });
-    return () => cancelAnimationFrame(handle);
-  }, [ready]);
+    return () => {
+      live = false;
+      cancelAnimationFrame(handle);
+    };
+  }, [ready, diagrams]);
 
   if (!ready) {
     return (
@@ -107,7 +133,8 @@ export function PagePrintView({
   }
 
   return (
-    <div data-print-root className="mx-auto w-full max-w-3xl px-8 py-10">
+    <EagerDiagrams.Provider value={true}>
+    <div ref={root} data-print-root className="mx-auto w-full max-w-3xl px-8 py-10">
       {results.map((result, index) => {
         const page = result.data;
         if (!page) return null;
@@ -139,5 +166,6 @@ export function PagePrintView({
         );
       })}
     </div>
+    </EagerDiagrams.Provider>
   );
 }

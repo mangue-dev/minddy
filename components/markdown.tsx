@@ -418,6 +418,20 @@ function ScrollablePre({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * A fenced block uses the same read-only surface as Pages and the notebook:
+ * language label, lowlight highlighting, wrap and copy controls, and the
+ * drawing of a Mermaid block. The hast tree is read (not the rendered
+ * children) because the inner <code> never mounts; the fallback keeps the old
+ * muted block for a shape we don't recognize. At module level like the image
+ * above: a diagram would be drawn again on every render of the text.
+ */
+function MarkdownPre({ node, children }: ComponentPropsWithoutRef<"pre"> & ExtraProps) {
+  const block = extractCodeBlock(node);
+  if (block) return <ReadOnlyCodeBlock code={block.code} language={block.language || undefined} />;
+  return <ScrollablePre>{children}</ScrollablePre>;
+}
+
 function MarkdownRenderer({
   children,
   className,
@@ -520,23 +534,7 @@ function MarkdownRenderer({
             "mr-1.5 inline-block size-3.5 translate-y-[0.15em] accent-primary",
           ),
           code: styled("code", INLINE_CODE_CLASS),
-          /* A fenced block uses the same read-only surface as Pages and the
-             notebook: language label, lowlight highlighting, wrap and copy
-             controls. The hast tree is read (not the rendered
-             children) because the inner <code> never mounts — the fallback
-             below keeps the old muted block for a shape we don't recognize. */
-          pre: ({ node, children }) => {
-            const block = extractCodeBlock(node);
-            if (block) {
-              return (
-                <ReadOnlyCodeBlock
-                  code={block.code}
-                  language={block.language || undefined}
-                />
-              );
-            }
-            return <ScrollablePre>{children}</ScrollablePre>;
-          },
+          pre: MarkdownPre,
           kbd: styled(
             "kbd",
             "rounded border border-border bg-muted px-1 font-mono text-[0.85em]",

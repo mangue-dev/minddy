@@ -1,6 +1,7 @@
 "use client";
 
 import { all, createLowlight } from "lowlight";
+import { mermaidGrammar } from "@/components/mermaid-grammar";
 import {
   codeLanguageOptions,
   publishFullCodeLanguageCatalog,
@@ -10,7 +11,7 @@ import {
 /* Keep the complete grammar catalog in the browser editor chunks. Read-only
    Markdown loads this module on demand; server-side page parsing continues to
    use the smaller common grammar set. */
-export const codeBlockLowlight = createLowlight(all);
+export const codeBlockLowlight = createLowlight({ ...all, mermaid: mermaidGrammar });
 
 export const CODE_LANGUAGE_OPTIONS = codeLanguageOptions(codeBlockLowlight);
 
