@@ -583,6 +583,7 @@ installation wizard and the manual show.
 | `adopt` | Takes over an instance installed from a clone, without changing it (`install.sh --adopt` places the release first) |
 | `up`, `down`, `status`, `logs` | Compose operations on the installed profile; `up` rewrites `minddy.env.app` and removes the containers of the on-demand services (complete profile) |
 | `studio`, `studio stop` | Starts or stops Supabase Studio and postgres-meta on the loopback maintenance port (complete profile) |
+| `signing-key rotate`, `signing-key retire` | Replaces the key that signs sessions, then stops accepting the previous one (complete profile, see [Session signing keys](self-hosting-operations.md#session-signing-keys)) |
 | `migrate` | Applies pending migrations from the ops container |
 | `doctor` | Runs the doctor with the Compose state and Docker data-root facts the container cannot see |
 | `update` | Moves to the next published release: verified download, backup, new image pins, migrations, start and check, with an automatic return to the previous release on failure (`--check` only reports the next release) |

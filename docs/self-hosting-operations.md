@@ -671,13 +671,72 @@ lines is left as it is, with a warning. Without the lines, `compose.full.yml`
 passes `[]` and `{"keys":[]}`, and the stack signs with `JWT_SECRET` as before.
 A rollback restores `minddy.env.before-update`, without the keys: access tokens
 signed with the P-256 key are then refused, and the browser renews its session
-once from its refresh token (`lib/session-revocation.ts`). Nothing rotates the
-key yet. Check a running stack:
+once from its refresh token (`lib/session-revocation.ts`). Check a running
+stack:
 
 ```bash
 compose exec auth printenv GOTRUE_JWT_KEYS | grep -c '"EC"'
 curl -fsS "$MINDDY_PUBLIC_SUPABASE_URL/auth/v1/.well-known/jwks.json"
 ```
+
+#### Rotate the key
+
+Once a year, on releases after v0.60.2:
+
+```bash
+sudo minddyctl signing-key rotate
+# One hour later (JWT_EXPIRY), once the previous key's access tokens have expired:
+sudo minddyctl signing-key retire
+```
+
+`rotate` (`rotateSigningKey` in `scripts/self-hosting-install.mjs`) writes a new
+P-256 key as the only one with the `sign` operation, reduces the previous key
+to its public half in both sets, and drops its private half. `minddyctl` then
+recreates `realtime`, `rest` and `auth`, in that order: a verifier always knows
+a key before Auth signs with it, so stopping halfway breaks nothing and
+`minddyctl up` completes it. The application needs no restart; it fetches a key
+it does not know. `retire` removes the previous key and recreates the same
+services. A second `rotate` is refused until then.
+
+Rehearsed on the Cloud's preview: a session opened before the rotation kept
+working on the application, PostgREST, Auth and Realtime, a new sign-in used
+the new key, and renewing the old session moved it to that key. After `retire`,
+a token of the previous key was refused although it had not expired. PostgREST
+answers 503 for under a second; Realtime takes about twelve to come back, and
+clients reconnect alone.
+
+- Retiring early signs nobody out: each open session renews once.
+- The application keeps a retired public key for up to ten minutes
+  (`JWKS_MAX_AGE_MS` in `lib/server/auth-jwks.ts`). If the private key leaked,
+  run `retire` right after `rotate`, then `minddyctl restart`.
+- `JWT_SECRET` stays trusted in both sets, so a rotation is not enough when the
+  whole deployment file leaked.
+- A backup or a rollback file made before the rotation holds the previous key:
+  restoring it makes open sessions renew once.
+
+#### Before another signature algorithm
+
+ES256 is not post-quantum. NIST deprecates it after 2030 and disallows it after
+2035 (IR 8547); its replacement in tokens is ML-DSA (RFC 9964). On 2026-12-30
+Auth (2.201.0) cannot sign with it, and Supabase announces ES384 and ES512
+first. Three things to check before any change of algorithm:
+
+- **Every verifier first.** `@supabase/auth-js` 2.117.2 verifies RS256 and ES256
+  only. For a published key of another algorithm `getClaims` throws and the
+  application answers 503 to every request, so its support must ship before
+  Auth signs with the new key. PostgREST and Realtime need it too.
+- **Size.** Measured with the pinned `@supabase/ssr`, for a synthetic Google
+  account with a photo and saved preferences: the session `Cookie` header is
+  7.6 kB with ES256 (3 cookies), 11.9 kB with ML-DSA-44 (4), 13.5 kB with
+  ML-DSA-65 (5) and 15.8 kB with ML-DSA-87 (5). It fits: the application
+  accepts 64 kB of headers (`--max-http-header-size` in `Dockerfile`),
+  PostgREST at least 45 kB, the Supabase gateway 60 kB, Cloudflare 128 kB, and
+  Caddy let through every size tried. A Node.js server left at its default of
+  16 kB would not do.
+- **Speed.** On an Apple silicon Mac, one verification takes 38 µs with ES256,
+  and 52, 79 and 131 µs with the three ML-DSA levels: local verification stays
+  worthwhile. Signing goes from 25 µs to between 250 and 500 µs, once per
+  sign-in or renewal. Measure the application again after the change.
 
 ### Storage signed-URL advisories
 

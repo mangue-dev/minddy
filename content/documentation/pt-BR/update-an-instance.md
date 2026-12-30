@@ -319,6 +319,16 @@ sudo minddyctl doctor
 
 O projeto Compose mantém o nome, então `up` recria os mesmos containers e preserva os dados deles. `adopt` verifica as variáveis obrigatórias, grava `minddy.env.app` e `minddyctl.conf` e não altera mais nada. A partir daí, o Compose lê os arquivos desta release em `/opt/minddy/current`.
 
+No perfil full, o Auth assina as sessões com uma chave própria da instância. As versões posteriores à v0.60.2 permitem substituí-la; faça isso uma vez por ano. A API para por cerca de um segundo, as atualizações ao vivo por alguns segundos a mais, e ninguém é desconectado:
+
+```bash
+sudo minddyctl signing-key rotate
+# Uma hora depois, quando os tokens de acesso da chave anterior tiverem expirado:
+sudo minddyctl signing-key retire
+```
+
+`rotate` assina as novas sessões com uma nova chave e ainda aceita as da anterior; `retire` encerra isso. Nenhum dos dois substitui `JWT_SECRET`: se `/etc/minddy/minddy.env` ou um backup descriptografado vazou, eles não bastam.
+
 ## Verificar o resultado {#verify}
 
 Execute doctor em manutenção antes de reabrir entradas e jobs, e execute normalmente depois da reabertura. Entre, confira identificadores preservados, crie ou altere dados de demonstração e transfira um anexo conferindo seu SHA-256. Teste Realtime e um job inofensivo; uma chave revogada deve continuar falhando. Registre digest e histórico de migrações. Se a verificação falhar, mantenha a stack parada. Um rollback incompatível restaura o conjunto completo anterior em um destino vazio. Migrações inversas não são geradas.

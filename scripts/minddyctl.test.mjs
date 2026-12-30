@@ -159,6 +159,26 @@ test("studio starts and stops Studio and postgres-meta on request, on the comple
   assert.match(managed.stderr, /Studio belongs to the complete profile/);
 });
 
+test("signing-key restarts the services that verify sessions before Auth signs with the new key", (t) => {
+  const { run, calls } = sandbox(t);
+  const rotated = run("signing-key", "rotate");
+  assert.equal(rotated.status, 0, rotated.stderr);
+  assert.match(rotated.stdout, /minddyctl signing-key retire/);
+  const steps = calls().map((line) => line.split(" :: ")[1]).filter((step) => step.startsWith("compose --env-file"));
+  assert.match(steps[0], /ops signing-key rotate$/);
+  assert.deepEqual(steps.slice(1).map((step) => step.split(" up -d --no-deps --wait --wait-timeout 180 ")[1]), ["realtime", "rest", "auth"]);
+  assert.equal(run("signing-key", "retire").status, 0);
+  assert.notEqual(run("signing-key").status, 0);
+
+  const failed = sandbox(t, { failOps: "signing-key" });
+  assert.notEqual(failed.run("signing-key", "rotate").status, 0);
+  assert.ok(!failed.calls().some((line) => line.includes(" up -d ")), "nothing restarts when the keys were not written");
+
+  const managed = sandbox(t, { mode: "managed" }).run("signing-key", "rotate");
+  assert.notEqual(managed.status, 0);
+  assert.match(managed.stderr, /belongs to the complete profile/);
+});
+
 test("down also stops the on-demand services, so no container keeps the networks", (t) => {
   const { run, calls } = sandbox(t);
   const result = run("down");

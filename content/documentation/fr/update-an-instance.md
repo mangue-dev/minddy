@@ -320,6 +320,16 @@ sudo minddyctl doctor
 
 Le projet Compose garde son nom : `up` recrée donc les mêmes conteneurs et conserve leurs données. `adopt` vérifie les variables requises, écrit `minddy.env.app` et `minddyctl.conf` et ne modifie rien d’autre. Désormais, Compose lit les fichiers de cette release dans `/opt/minddy/current`.
 
+Sur le profil full, Auth signe les sessions avec une clé propre à l’instance. Les versions publiées après v0.60.2 permettent de la remplacer ; faites-le une fois par an. L’API s’arrête environ une seconde, les mises à jour en direct quelques-unes de plus, et personne n’est déconnecté :
+
+```bash
+sudo minddyctl signing-key rotate
+# Une heure plus tard, quand les jetons d’accès de l’ancienne clé ont expiré :
+sudo minddyctl signing-key retire
+```
+
+`rotate` signe les nouvelles sessions avec une nouvelle clé et accepte encore celles de l’ancienne ; `retire` y met fin. Aucune des deux ne remplace `JWT_SECRET` : si `/etc/minddy/minddy.env` ou une sauvegarde déchiffrée a fuité, elles ne suffisent pas.
+
 ## Vérifier le résultat {#verify}
 
 Exécutez doctor en maintenance avant entrée publique/jobs, puis normalement après réouverture. Connectez-vous, vérifiez identifiants de projets/tickets conservés, créez et modifiez des données de démonstration, transférez une pièce jointe et comparez son SHA-256, puis testez Realtime et un job inoffensif. Une clé d’intégration révoquée doit toujours échouer. Relevez digest d’image et historique de migrations. En cas d’échec, gardez la pile fautive arrêtée ; un rollback incompatible restaure l’ensemble antérieur sur cible vierge. Aucune migration inverse n’est générée.

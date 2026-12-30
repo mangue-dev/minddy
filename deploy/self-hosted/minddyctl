@@ -993,6 +993,28 @@ cmd_restart() {
   say "✓ minddy restarted and answers."
 }
 
+# Replaces the key Auth signs sessions with (MIN-1296). The services that
+# verify sessions restart first: they know the new key before Auth signs with
+# it. One at a time: recreating PostgREST along with Realtime, which is slow to
+# stop, cut the API for ten seconds instead of one. An interruption leaves
+# every open session valid; `up` completes it.
+cmd_signing_key() {
+  require_root signing-key
+  load_settings
+  [ "$MODE" = full ] || fail "the session signing key belongs to the complete profile; on the managed profile, rotate it in your Supabase project's dashboard."
+  case ${1:-} in rotate|retire) ;; *) fail "usage: minddyctl signing-key rotate|retire" ;; esac
+  compose --profile ops run --rm --no-deps -T ops signing-key "$1"
+  for service in realtime rest auth; do
+    compose up -d --no-deps --wait --wait-timeout 180 "$service"
+  done
+  if [ "$1" = rotate ]; then
+    say "✓ new sessions use the new key. Open sessions keep working with the previous one."
+    say "  Once their access tokens have expired (JWT_EXPIRY, one hour by default), run: minddyctl signing-key retire"
+  else
+    say "✓ only the current key is accepted."
+  fi
+}
+
 # The agent's folders. The application writes its requests as its own user;
 # nothing else of the host is shared with it.
 prepare_ops_dirs() {
@@ -1789,6 +1811,9 @@ Usage: minddyctl <command> [options]
   restart              Restart the application alone and wait until it answers.
   studio [start|stop]  Open or close Supabase Studio on the loopback maintenance
                        port (complete profile).
+  signing-key rotate|retire
+                       Replace the key that signs sessions, then stop accepting
+                       the previous one (complete profile).
   doctor [options]     Check configuration, containers, database and network.
   logs [service…]      Show recent logs (add -f to follow).
   migrate [--status|--dry-run|--include-all]
@@ -1833,6 +1858,7 @@ case $command in
     if [ "${1:-}" = --json ]; then state_json; else compose ps; fi ;;
   restart) cmd_restart ;;
   studio) cmd_studio "$@" ;;
+  signing-key) cmd_signing_key "$@" ;;
   agent) cmd_agent "$@" ;;
   doctor) require_root doctor; load_settings; cmd_doctor "$@" ;;
   logs) load_settings; compose logs --tail 200 "$@" ;;
