@@ -105,9 +105,13 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * the answer (about 6 KB unminified). Raised again for MIN-1280: the shell keeps
  * several accounts of Claude Code and Codex, each in a folder it links to the
  * person's own settings, signs them in and out, and starts each conversation
- * with its own (about 17 KB unminified).
+ * with its own (about 17 KB unminified). Raised again for MIN-1406: each
+ * adapter tells when its CLI read a message or did not take it, and moves the
+ * command that keeps it from being read to the background; Codex, which has no
+ * request for it, has its turn taken over by another one (about 15 KB
+ * unminified for the four).
  */
-const MAX_BUNDLE_BYTES = 716_000;
+const MAX_BUNDLE_BYTES = 733_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

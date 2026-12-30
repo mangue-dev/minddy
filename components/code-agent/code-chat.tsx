@@ -42,7 +42,7 @@ import {
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { codeOpenCallIds, codeTurnsByUserMessage } from "@/lib/code-agent/session-state";
 import {
-  CodeMessageConverter, codeNotesOf, codeTurnSummaries, isSteeredCodeMessage, waitingCodeNotes,
+  CodeMessageConverter, codeNotesOf, codeReceiptOf, codeTurnSummaries, isSteeredCodeMessage, waitingCodeNotes,
   type CodeFileChange, type CodeSubagentView, type CodeTurnSummary,
 } from "@/lib/code-agent/to-assistant-messages";
 import { buildToolCallResultsFromMessages, type ToolCallResult } from "@/lib/tool-call-view";
@@ -514,6 +514,7 @@ export function CodeChat({
         askUserAnswer={askUserReplies.byMessageId.get(message.id)}
         showCopyButton={copyIds.has(message.id)}
         pinCopyButton={message.id === latestCopyId}
+        receipt={codeReceiptOf(message)}
       />
     ) : null;
     const { sent, received } = codeNotesOf(message);

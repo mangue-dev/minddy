@@ -185,11 +185,15 @@ export class ClaudeProtocol {
   /**
    * A user turn, after switching model and effort when they differ from the
    * last turn's, and the permission mode when it differs from the CLI's.
+   * Claude Code reports what becomes of a message that has an id.
    */
   async send(text: string, settings: ClaudeTurnSettings & { permissionMode?: string | null; fast?: boolean },
-    files: readonly CodeCliFile[] = []): Promise<void> {
+    files: readonly CodeCliFile[] = [], messageId?: string): Promise<void> {
     // Never in another mode than the one chosen: it might ask for less (MIN-1275).
-    if (settings.permissionMode && !(await this.setPermissionMode(settings.permissionMode))) return;
+    if (settings.permissionMode && !(await this.setPermissionMode(settings.permissionMode))) {
+      if (messageId) this.options.emit({ type: "message_failed", messageId });
+      return;
+    }
     if (settings.fast !== undefined && settings.fast !== this.fast) {
       this.fast = settings.fast;
       // Session settings, as `--settings` gives them: the person's own file is left alone.
@@ -215,7 +219,8 @@ export class ClaudeProtocol {
       type: "image", source: { type: "base64", media_type: file.mime, data: base64Of(file.data) },
     }));
     const content = images.length ? [{ type: "text", text }, ...images] : text;
-    this.write({ type: "user", message: { role: "user", content }, parent_tool_use_id: null, session_id: "" });
+    this.write({ type: "user", message: { role: "user", content }, parent_tool_use_id: null, session_id: "",
+      ...(messageId ? { uuid: messageId } : {}) });
   }
 
   /**
@@ -257,6 +262,17 @@ export class ClaudeProtocol {
     if (!task) return false;
     await this.request({ subtype: "stop_task", task_id: task });
     return true;
+  }
+
+  /**
+   * Moves running commands and sub-agents to the background, as Ctrl+B does in
+   * Claude Code (MIN-1406). It answers `backgrounded: false` during a command's
+   * first seconds. Each by its call: without one, it would also move the
+   * commands the sub-agents wait for.
+   */
+  async backgroundCalls(toolIds: readonly string[]): Promise<boolean> {
+    const answers = await Promise.all(toolIds.map((toolId) => this.request({ subtype: "background_tasks", tool_use_id: toolId })));
+    return answers.some((answer) => answer.backgrounded === true);
   }
 
   /** The person's answer to a `can_use_tool` request. Unknown or settled requests are ignored. */

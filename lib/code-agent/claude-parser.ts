@@ -247,6 +247,10 @@ export class ClaudeStreamParser {
       case "result":
         this.result(msg, out);
         break;
+      case "command_lifecycle":
+        // What became of a message sent with an id: `queued`, then `started` once it goes to the model (MIN-1406).
+        if (msg.state === "started" && str(msg.command_uuid)) out.push({ type: "message_read", messageId: str(msg.command_uuid)! });
+        break;
     }
     return this.context.stamp(out);
   }

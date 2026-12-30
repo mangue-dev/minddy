@@ -70,6 +70,12 @@ export interface CodeMessageMetadata {
   codeTurnId?: string;
   /** On a user message: sent while a turn ran, it belongs to that turn's work. */
   codeSteered?: true;
+  /**
+   * On a user message: `delivered` once the CLI has it, `read` once its model
+   * does, `failed` when it never will (MIN-1406). Absent from one recorded
+   * before minddy followed it.
+   */
+  codeReceipt?: CodeReceipt;
   /** On a user message: the CLI's session moved on outside minddy before it. */
   codeResumedExternally?: true;
   /** On a user message: the files sent with it, in Numo's attachment shape. */
@@ -156,6 +162,14 @@ export function isSteeredCodeMessage(message: AssistantMessage): boolean {
   return message.metadata?.codeSteered === true;
 }
 
+export type CodeReceipt = "delivered" | "read" | "failed";
+
+/** Whether the agent has read a user message; null when the conversation does not say. */
+export function codeReceiptOf(message: AssistantMessage): CodeReceipt | null {
+  const receipt = message.metadata?.codeReceipt;
+  return receipt === "delivered" || receipt === "read" || receipt === "failed" ? receipt : null;
+}
+
 /** The sub-agent linked to one tool call of a message, if any. */
 export function codeSubagentOf(message: AssistantMessage, toolCallId: string): CodeSubagentView | null {
   const subagents = message.metadata?.subagents;
@@ -197,6 +211,10 @@ const TOP = "";
 /** The key that pairs an event closing something with the event that opened it. */
 function openerKey(event: CodeEvent): string | null {
   switch (event.type) {
+    case "user_message":
+    case "message_read":
+    case "message_failed":
+      return event.messageId ? `sent:${event.messageId}` : null;
     case "tool_started":
     case "tool_finished":
       return `tool:${event.toolId}`;
@@ -319,6 +337,8 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
   /** Text being written, by `messageId`, until its final `text` replaces it. */
   const drafts = new Map<string, AssistantMessage>();
   const workflows = new Set<string>();
+  /** The person's messages that say whether they were read, by `messageId`. */
+  const sentMessages = new Map<string, AssistantMessage>();
 
   /** The tool call message that the next `tool_started` joins, if nothing came between. */
   let toolGroup: AssistantMessage | null = null;
@@ -415,12 +435,24 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         // Numo's shape: the files row above the bubble reads them from here.
         if (event.attachments?.length) metadata.attachments = event.attachments;
         if (notes.length > 0) metadata.codeNotes = notes;
+        if (event.messageId) metadata.codeReceipt = "delivered";
         resumedExternally = false;
         const message = push(event, `user:${event.seq}`, {
           role: "user", content: event.text, metadata, ...(event.context ? { context: event.context } : {}),
         });
+        if (event.messageId) sentMessages.set(event.messageId, message);
         pendingUser = message;
         outputSinceTurnStart = false;
+        break;
+      }
+      case "message_read": {
+        const message = sentMessages.get(event.messageId);
+        if (message) message.metadata.codeReceipt = "read";
+        break;
+      }
+      case "message_failed": {
+        const message = sentMessages.get(event.messageId);
+        if (message) message.metadata.codeReceipt = "failed";
         break;
       }
       case "turn_started": {

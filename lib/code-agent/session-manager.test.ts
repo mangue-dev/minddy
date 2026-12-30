@@ -88,6 +88,150 @@ describe("code session manager", () => {
     });
   });
 
+  describe("a message the agent has not read (MIN-1406)", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    /** A turn at work; `say` sends a message and returns its id. */
+    async function working() {
+      const harness = setup();
+      const backgroundCalls = vi.fn(async (_toolIds: readonly string[]) => true);
+      vi.mocked(harness.adapter.start).mockImplementation(async (startOptions) => {
+        Object.assign(harness, { emit: startOptions.emit, ended: startOptions.ended });
+        return { ...harness.run, backgroundCalls };
+      });
+      const held = harness as typeof harness & Pick<CodeAdapterStartOptions, "emit" | "ended">;
+      await held.start();
+      const events = () => held.delivered.flatMap((message) => message.events);
+      const say = async (text: string) => {
+        await held.manager.send({ sessionId: SESSION, text, model: null, effort: null, permissionMode: null });
+        const sent = events().findLast((event) => event.type === "user_message");
+        return sent?.type === "user_message" ? sent.messageId! : "";
+      };
+      const read = () => events().flatMap((event) => (event.type === "message_read" ? [event.messageId] : []));
+      const command = (toolId: string, parent?: string) =>
+        held.emit({ type: "tool_started", toolId, name: "Bash", tool: { kind: "command", command: toolId }, ...(parent ? { parent } : {}) });
+      const first = await say("Test");
+      held.emit({ type: "turn_started", turnId: "t1", model: null, effort: null });
+      return { ...held, emit: held.emit, ended: held.ended, backgroundCalls, say, read, command, first };
+    }
+
+    it("counts a message as read when the agent starts on it, or when its CLI says so, once", async () => {
+      const { emit, say, read, first } = await working();
+      expect(read()).toEqual([]);
+      emit({ type: "reasoning", messageId: "r", text: "Hm" });
+      expect(read()).toEqual([first]);
+      const second = await say("Faster");
+      emit({ type: "text", messageId: "m", text: "Running them" });
+      expect(read()).toEqual([first]);
+      emit({ type: "message_read", messageId: second });
+      emit({ type: "message_read", messageId: second });
+      emit({ type: "message_read", messageId: "someone-else" });
+      expect(read()).toEqual([first, second]);
+    });
+
+    it("counts one the CLI kept until the end of the turn as read by the next", async () => {
+      const { emit, say, read, first } = await working();
+      emit({ type: "text", messageId: "m", text: "On it" });
+      const second = await say("Faster");
+      emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+      emit({ type: "turn_started", turnId: "t2", model: null, effort: null });
+      emit({ type: "text", messageId: "n", text: "Sure" });
+      expect(read()).toEqual([first, second]);
+    });
+
+    it("says once that a message failed: its CLI did not take it, or stopped before reading it", async () => {
+      const { emit, ended, run, say, read, first, delivered } = await working();
+      const failed = () => delivered.flatMap(({ events }) => events.flatMap((event) => (event.type === "message_failed" ? [event.messageId] : [])));
+      emit({ type: "text", messageId: "m", text: "On it" });
+      emit({ type: "message_failed", messageId: first });
+      expect(failed()).toEqual([]);
+      const refused = await say("Faster");
+      emit({ type: "message_failed", messageId: refused });
+      emit({ type: "message_read", messageId: refused });
+      run.send.mockRejectedValueOnce(new Error("no thread"));
+      await expect(say("Again")).rejects.toThrow("no thread");
+      expect(failed()).toEqual([refused, expect.any(String)]);
+      const unread = await say("Still there?");
+      ended();
+      expect(failed()).toEqual([refused, expect.any(String), unread]);
+      expect(read()).toEqual([first]);
+    });
+
+    it("moves a command that has held the agent for three seconds, and leaves a short one to finish", async () => {
+      const { emit, say, command, backgroundCalls } = await working();
+      command("short");
+      command("its own", "sub-agent");
+      await say("Faster");
+      await vi.advanceTimersByTimeAsync(2_000);
+      emit({ type: "tool_finished", toolId: "short", ok: true });
+      command("long");
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(backgroundCalls).not.toHaveBeenCalled();
+      backgroundCalls.mockImplementationOnce(async ([toolId]) => {
+        emit({ type: "background_command", toolId, state: "running" });
+        return true;
+      });
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(backgroundCalls).toHaveBeenCalledExactlyOnceWith(["long"]);
+      // The agent ran it after the message could reach it: nothing is in the way any more.
+      command("next");
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(backgroundCalls).toHaveBeenCalledOnce();
+    });
+
+    it("moves a sub-agent the agent waits for, not one it started in the background nor any other call", async () => {
+      const { emit, say, backgroundCalls } = await working();
+      const call = (toolId: string, name: string, parent?: string) =>
+        emit({ type: "tool_started", toolId, name, tool: { kind: "other" }, ...(parent ? { parent } : {}) });
+      const agent = (toolId: string, parent?: string) => {
+        call(toolId, "Agent", parent);
+        emit({ type: "subagent_started", subagentId: toolId, toolId, description: toolId, agentType: null, ...(parent ? { parent } : {}) });
+      };
+      agent("waited for");
+      agent("nested", "waited for");
+      agent("in the background");
+      emit({ type: "tool_finished", toolId: "in the background", ok: true });
+      call("late", "subagent");
+      emit({ type: "tool_finished", toolId: "late", ok: true });
+      emit({ type: "subagent_started", subagentId: "child", toolId: "late", description: "late", agentType: null });
+      call("fetch", "WebFetch");
+      await say("Faster");
+      // Claude Code answers the call of a sub-agent that moved, and tells its end later.
+      backgroundCalls.mockImplementationOnce(async ([toolId]) => {
+        emit({ type: "tool_finished", toolId, ok: true });
+        return true;
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(backgroundCalls).toHaveBeenCalledExactlyOnceWith(["waited for"]);
+    });
+
+    it("asks again while the CLI is not ready, and gives up when it will not", async () => {
+      const { say, command, backgroundCalls } = await working();
+      command("long");
+      await say("Faster");
+      backgroundCalls.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("disabled"));
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(backgroundCalls).toHaveBeenCalledTimes(2);
+    });
+
+    it("moves nothing once the message is read, nor while the person has something to answer", async () => {
+      const { emit, manager, say, command, backgroundCalls } = await working();
+      command("build");
+      emit({ type: "approval", requestId: "a", tool: "Bash", summary: "build" });
+      const second = await say("Faster");
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(backgroundCalls).not.toHaveBeenCalled();
+      // Its three seconds start with the answer.
+      await manager.respond({ sessionId: SESSION, requestId: "a", answer: { kind: "approval", decision: "allow" } });
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(backgroundCalls).not.toHaveBeenCalled();
+      emit({ type: "message_read", messageId: second });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(backgroundCalls).not.toHaveBeenCalled();
+    });
+  });
+
   describe("a conversation's account (MIN-1280)", () => {
     const WORK = "aaaaaaaaaaaa";
     const say = (accountId: string | null) =>
@@ -351,7 +495,7 @@ describe("code session manager", () => {
       expect(await sent).toBe(true);
       expect(harness.adapter.start).toHaveBeenCalledTimes(2);
       expect(harness.options()).toMatchObject({ resumeId: "native-1", model: "opus", effort: "high" });
-      expect(harness.run.send).toHaveBeenCalledExactlyOnceWith("And then?", expect.anything(), []);
+      expect(harness.run.send).toHaveBeenCalledExactlyOnceWith("And then?", expect.anything(), [], expect.any(String));
       expect(ends(harness)).toBe(0);
       expect(events(harness).filter((event) => event.seq > last)).toMatchObject([
         { seq: last + 1, type: "resumed", external: false }, { seq: last + 2, type: "user_message", text: "And then?" },
@@ -404,7 +548,7 @@ describe("code session manager", () => {
       harness.run.send.mockClear();
       expect(await harness.manager.send(message("What now?", OTHER_SESSION))).toBe(true);
       expect(events(harness).filter((event) => event.type === "note")).toMatchObject([{ text: "The API changed." }]);
-      expect(harness.run.send).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("The API changed."), expect.anything(), []);
+      expect(harness.run.send).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("The API changed."), expect.anything(), [], expect.any(String));
     });
   });
 
@@ -566,11 +710,11 @@ describe("code session manager", () => {
     expect(options()).toMatchObject({ cwd: "/repo", model: "opus", effort: "low", resumeId: null });
 
     expect(await manager.send({ sessionId: SESSION, text: "Fix it", model: "opus", effort: "high" })).toBe(true);
-    expect(run.send).toHaveBeenCalledWith("Fix it", { model: "opus", effort: "high", permissionMode: null }, []);
+    expect(run.send).toHaveBeenCalledWith("Fix it", { model: "opus", effort: "high", permissionMode: null }, [], expect.any(String));
     options().emit({ type: "text", messageId: "m1", text: "Done." });
 
     expect(delivered.flatMap((message) => message.events).map((event) => [event.seq, event.type])).toEqual([
-      [5, "user_message"], [6, "text"],
+      [5, "user_message"], [6, "message_read"], [7, "text"],
     ]);
     expect(delivered[0].events[0].at).toBe("2026-12-17T10:00:00.000Z");
     expect(await manager.send({ sessionId: SESSION, text: "Again", model: "unknown", effort: null })).toBe(false);
@@ -654,7 +798,7 @@ describe("code session manager", () => {
       expect(await pick(manager, "default")).toBe("applied");
       recorded("tree");
       await sent;
-      expect(run.send).toHaveBeenCalledWith("Go", expect.objectContaining({ permissionMode: "default" }), []);
+      expect(run.send).toHaveBeenCalledWith("Go", expect.objectContaining({ permissionMode: "default" }), [], expect.any(String));
     });
   });
 
@@ -1334,7 +1478,7 @@ describe("code session manager", () => {
       .toBe(true);
     expect(files.save).toHaveBeenCalledWith(SESSION, [attachment]);
     expect(run.send).toHaveBeenCalledWith(expect.stringContaining("/data/files/s1/shot.png"),
-      { model: null, effort: null, permissionMode: null }, saved);
+      { model: null, effort: null, permissionMode: null }, saved, expect.any(String));
     const [message] = delivered.flatMap((delivery) => delivery.events);
     // The conversation names the stored file, never the copy on this computer or its bytes.
     expect(message).toMatchObject({ type: "user_message", text: "Look", attachments: [{

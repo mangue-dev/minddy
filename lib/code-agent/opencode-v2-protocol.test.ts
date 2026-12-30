@@ -269,8 +269,10 @@ describe("OpenCodeV2Client", () => {
       [`PATCH /api/session/${SESSION}`]: { status: 400, body: { _tag: "BadRequest", message: "invalid ruleset" } },
     });
     await client.start(null);
-    await client.send("hello", { model: null, effort: null, permissionMode: "full-access" });
-    expect(events.at(-1)).toEqual({ type: "error", message: "OpenCode did not take the permission mode: invalid ruleset" });
+    await client.send("hello", { model: null, effort: null, permissionMode: "full-access" }, [], "sent");
+    expect(events.slice(-2)).toEqual([
+      { type: "error", message: "OpenCode did not take the permission mode: invalid ruleset" }, { type: "message_failed", messageId: "sent" },
+    ]);
     expect(sent.map(routeOf)).not.toContain(`POST /api/session/${SESSION}/prompt`);
   });
 
@@ -346,10 +348,11 @@ describe("OpenCodeV2Client", () => {
   it("ends the turn with the reason when OpenCode refuses the model or the message", async () => {
     const refused = setup({ [`POST /api/session/${SESSION}/model`]: { status: 400, body: { message: "Unknown model" } } });
     await refused.client.start(null);
-    await refused.client.send("hello", { model: "p/nope", effort: null });
-    expect(refused.events.slice(-2)).toEqual([
+    await refused.client.send("hello", { model: "p/nope", effort: null }, [], "sent");
+    expect(refused.events.slice(-3)).toEqual([
       { type: "error", message: "OpenCode did not take the model: Unknown model" },
       { type: "turn_finished", turnId: "turn-1", reason: "error", error: "OpenCode did not take the model: Unknown model" },
+      { type: "message_failed", messageId: "sent" },
     ]);
     expect(refused.sent.some((request) => request.path.endsWith("/prompt"))).toBe(false);
   });
@@ -522,5 +525,36 @@ describe("a command left in the background (MIN-1334)", () => {
     run(h, "dev", "sh_1");
     await h.client.close();
     expect(routeOf(h.sent.at(-1)!)).toBe("DELETE /api/shell/sh_1");
+  });
+});
+
+describe("a message sent while a command runs (MIN-1406)", () => {
+  const read = (events: CodeEventInput[]) => events.flatMap((event) => (event.type === "message_read" ? [event.messageId] : []));
+
+  it("is read once it leaves OpenCode's inbox, whichever of the stream and the answer comes first", async () => {
+    let inbox = 0;
+    const h = setup({ [`POST /api/session/${SESSION}/prompt`]: () => {
+      inbox += 1;
+      // The stream is ahead of the answer for the first one.
+      if (inbox === 1) h.stream("session.inbox.delivered", { inboxID: "msg_1" });
+      return { status: 200, body: { data: { id: `msg_${inbox}`, type: "user" } } };
+    } });
+    await h.client.start(null);
+    await h.client.send("Test", { model: null, effort: null }, [], "first");
+    expect(read(h.events)).toEqual(["first"]);
+    await h.client.send("Faster", { model: null, effort: null }, [], "second");
+    h.stream("session.inbox.delivered", { inboxID: "msg_synthetic" });
+    expect(read(h.events)).toEqual(["first"]);
+    h.stream("session.inbox.delivered", { inboxID: "msg_2" });
+    expect(read(h.events)).toEqual(["first", "second"]);
+  });
+
+  it("asks OpenCode to move the command, and says when it cannot", async () => {
+    const h = setup({ [`POST /api/session/${SESSION}/background`]: { status: 204, body: null } });
+    await h.client.start(null);
+    expect(await h.client.backgroundCalls()).toBe(true);
+    const older = setup();
+    await older.client.start(null);
+    await expect(older.client.backgroundCalls()).rejects.toThrow("Not found");
   });
 });

@@ -94,11 +94,12 @@ vi.mock("@/components/assistant/chat-message", async () => {
   const { ToolCallList } = await import("@/components/assistant/tool-call-display");
   const { toolCallItemsOf } = await import("@/lib/tool-call-view");
   return {
-    ChatMessage: ({ message, toolCallResults }: { message: AssistantMessage; toolCallResults?: Map<string, never> }) => {
+    ChatMessage: ({ message, toolCallResults, receipt }: { message: AssistantMessage; toolCallResults?: Map<string, never>; receipt?: string | null }) => {
       h.drawn.push({ message, toolCallResults });
       return (
         <div data-message={message.role}>
           {message.content ? <p>{message.content}</p> : null}
+          {receipt ? <span data-receipt>{receipt}</span> : null}
           {message.tool_calls?.length ? <ToolCallList items={toolCallItemsOf(message.tool_calls, toolCallResults)} /> : null}
         </div>
       );
@@ -1309,6 +1310,29 @@ describe("CodeChat", () => {
       await act(async () => button("Send").click());
       expect(h.send).toHaveBeenCalledWith("Run the linter too", [], {});
       expect(h.interrupt).not.toHaveBeenCalled();
+    });
+
+    it("gives each message its state, once the turn is over too (MIN-1406)", async () => {
+      const receipts = () => [...document.querySelectorAll("[data-receipt]")].map((node) => node.textContent);
+      const sent = events(
+        { type: "user_message", text: "Fix the failing test", messageId: "a" },
+        { type: "turn_started", turnId: "t1", model: null, effort: null },
+        { type: "message_read", messageId: "a" },
+        { type: "user_message", text: "Only the unit tests", messageId: "b" },
+        { type: "message_read", messageId: "b" },
+        { type: "turn_finished", turnId: "t1", reason: "done" },
+        { type: "user_message", text: "And the linter", messageId: "c" },
+        { type: "message_failed", messageId: "c" },
+      );
+      h.controller = controller(sent.slice(0, 4), { busy: true });
+      await render();
+      expect(receipts()).toEqual(["read", "delivered"]);
+      h.controller = controller(sent.slice(0, 5), { busy: true });
+      await render();
+      expect(receipts()).toEqual(["read", "read"]);
+      h.controller = controller(sent);
+      await render();
+      expect(receipts()).toEqual(expect.arrayContaining(["read", "failed"]));
     });
 
     it("stops the turn first when the CLI cannot take it, and goes first in the queue", async () => {

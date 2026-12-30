@@ -128,11 +128,12 @@ export const codexAdapter: CodeAgentAdapter = {
     }
     started = true;
     return {
-      send: (text, turn, files) => client.send(text, turn, files),
+      send: (text, turn, files, messageId) => client.send(text, turn, files, messageId),
       setPermissionMode: async (mode) => client.setPermissionMode(mode),
       permissionMode: () => client.permissionMode,
       interrupt: () => client.interrupt(),
       stopCommand: (toolId) => client.stopCommand(toolId),
+      backgroundCalls: () => client.backgroundCalls(),
       respond: async (requestId, answer) => client.respond(requestId, answer),
       close: stop,
     };

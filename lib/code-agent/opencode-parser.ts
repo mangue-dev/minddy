@@ -111,6 +111,10 @@ export class OpenCodeTranslator {
   private title: string | null = null;
   private mcpServers: string[] = [];
   private readonly roles = new Map<string, unknown>();
+  /** The person's messages not read yet, in order, and the id OpenCode gave each once it is known (MIN-1406). */
+  private readonly sent: { messageId: string; text: string; nativeId: string | null }[] = [];
+  /** The user messages already matched to one sent: two may say the same thing. */
+  private readonly matched = new Set<string>();
   private readonly texts = new Map<string, TextPart>();
   private readonly tools = new Map<string, ToolCall>();
   /** Part id of a tool call, by `sessionId` and provider call id, for approvals. */
@@ -167,6 +171,20 @@ export class OpenCodeTranslator {
     return [{ type: "turn_started", turnId, model, effort }];
   }
 
+  /**
+   * A message of the person is on its way. OpenCode 1 answers without naming
+   * it, and takes no id but one that sorts after its own: its text finds it.
+   */
+  messageSent(messageId: string, text: string): void {
+    this.sent.push({ messageId, text, nativeId: null });
+  }
+
+  /** An answer to a message: the model has read it, and those before it. */
+  private onAnswerTo(nativeId: string | undefined): void {
+    const index = nativeId ? this.sent.findIndex((message) => message.nativeId === nativeId) : -1;
+    for (const { messageId } of this.sent.splice(0, index + 1)) this.out.push({ type: "message_read", messageId });
+  }
+
   /** An interrupt was asked: sub-agents ending now were interrupted, not failed. */
   markAborting(): void {
     if (this.turn) this.turn.aborting = true;
@@ -217,6 +235,7 @@ export class OpenCodeTranslator {
           // Its `id` is the message's own: only its model fields are read.
           const { model } = openCodeModelOf({ providerID: info.providerID, modelID: info.modelID });
           if (info.role === "assistant" && model) this.stepModel = model;
+          if (info.role === "assistant") this.onAnswerTo(asString(info.parentID));
         }
         break;
       }
@@ -352,6 +371,13 @@ export class OpenCodeTranslator {
       return;
     }
     const messageId = asString(part.messageID) ?? "";
+    if (part.type === "text" && sessionId === this.root && this.roles.get(messageId) === "user" && !this.matched.has(messageId)) {
+      const sent = this.sent.find((message) => message.nativeId === null && message.text === part.text);
+      if (sent) {
+        sent.nativeId = messageId;
+        this.matched.add(messageId);
+      }
+    }
     // The summary is what the CLI now knows, not something it said to the person.
     if (this.roles.get(messageId) === "user" || this.summaries.has(messageId)) return;
     switch (part.type) {

@@ -212,8 +212,8 @@ describe("ClaudeProtocol", () => {
     const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high") },
       { set_permission_mode: refusal });
     await cli.protocol.initialize();
-    await cli.protocol.send("go", { model: null, effort: null, permissionMode: "bypassPermissions" });
-    expect(cli.events).toEqual([{ type: "error", message: refusal }]);
+    await cli.protocol.send("go", { model: null, effort: null, permissionMode: "bypassPermissions" }, [], "sent");
+    expect(cli.events).toEqual([{ type: "error", message: refusal }, { type: "message_failed", messageId: "sent" }]);
     expect(cli.written.some((line) => line.type === "user")).toBe(false);
     await cli.protocol.send("go", { model: null, effort: null, permissionMode: "default" });
     expect(cli.written.at(-1)?.message.content).toBe("go");
@@ -410,5 +410,27 @@ describe("a command left in the background (MIN-1334)", () => {
     expect(states(cli.events)).toEqual([["dev", "running"]]);
     cli.receive(changed());
     expect(states(cli.events)).toEqual([["dev", "running"], ["dev", "done"]]);
+  });
+});
+
+describe("a message sent while a command runs (MIN-1406)", () => {
+  it("carries its id, and is read once Claude Code gives it to the model", async () => {
+    const { protocol, written, receive, events } = fakeCli({ initialize: INITIALIZE });
+    await protocol.send("Faster", { model: null, effort: null }, [], "msg");
+    expect(written.at(-1)).toMatchObject({ type: "user", uuid: "msg" });
+    receive({ type: "command_lifecycle", command_uuid: "msg", state: "queued" });
+    expect(events).toEqual([]);
+    receive({ type: "command_lifecycle", command_uuid: "msg", state: "started" });
+    expect(events).toEqual([{ type: "message_read", messageId: "msg" }]);
+  });
+
+  it("moves each command by its call, and says when Claude Code is not ready to", async () => {
+    const ready = fakeCli({ background_tasks: { backgrounded: true } });
+    expect(await ready.protocol.backgroundCalls(["tests", "build"])).toBe(true);
+    expect(ready.requests()).toEqual([
+      { subtype: "background_tasks", tool_use_id: "tests" }, { subtype: "background_tasks", tool_use_id: "build" },
+    ]);
+    expect(await fakeCli({ background_tasks: { backgrounded: false } }).protocol.backgroundCalls(["tests"])).toBe(false);
+    await expect(fakeCli({}, { background_tasks: "disabled" }).protocol.backgroundCalls(["tests"])).rejects.toThrow("disabled");
   });
 });

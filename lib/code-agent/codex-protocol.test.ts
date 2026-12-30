@@ -9,7 +9,7 @@ import type { CodeEventInput } from "./events";
  */
 
 type Json = Record<string, unknown>;
-type Reply = Json | Error | ((params: Json) => Json) | undefined;
+type Reply = Json | Error | ((params: Json) => Json | Error) | undefined;
 
 const THREAD = { thread: { id: "th-1", cliVersion: "0.178.0" }, model: "gpt-6-luna",
   reasoningEffort: "medium", approvalPolicy: "on-request" };
@@ -32,11 +32,12 @@ function harness(replies: Record<string, Reply> = {}) {
     write: (line) => {
       const message = JSON.parse(line) as Json;
       written.push(message);
-      const reply = typeof message.method === "string" && message.id !== undefined ? all[message.method] : undefined;
+      const known = typeof message.method === "string" && message.id !== undefined ? all[message.method] : undefined;
+      const reply = typeof known === "function" ? known(message.params as Json) : known;
       if (reply === undefined) return;
       queueMicrotask(() => client.receive(JSON.stringify(reply instanceof Error
         ? { id: message.id, error: { code: -32600, message: reply.message } }
-        : { id: message.id, result: typeof reply === "function" ? reply(message.params as Json) : reply })));
+        : { id: message.id, result: reply })));
     },
   });
   const push = (message: Json) => client.receive(JSON.stringify(message));
@@ -118,9 +119,9 @@ describe("codex protocol client", () => {
 
   it("starts each turn with the model and effort chosen for it", async () => {
     const { client, sent, events, push } = await opened();
-    await client.send("Add subtract", { model: "gpt-5.6-luna", effort: "low" });
+    await client.send("Add subtract", { model: "gpt-5.6-luna", effort: "low" }, [], "m1");
     expect(sent("account/read")).toHaveLength(1);
-    expect(sent("turn/start")[0].params).toEqual({ threadId: "th-1",
+    expect(sent("turn/start")[0].params).toEqual({ threadId: "th-1", clientUserMessageId: "m1",
       input: [{ type: "text", text: "Add subtract", text_elements: [] }], model: "gpt-5.6-luna", effort: "low" });
     push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-1" } } });
     expect(events.at(-1)).toEqual({ type: "turn_started", turnId: "turn-1", model: "gpt-5.6-luna", effort: "low",
@@ -197,16 +198,26 @@ describe("codex protocol client", () => {
     await client.send("Count", { model: null, effort: null });
     push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-1" } } });
     await client.send("Count to five instead", { model: null, effort: null });
-    expect(sent("turn/steer")[0].params).toEqual({ threadId: "th-1", expectedTurnId: "turn-1",
+    expect(sent("turn/steer")[0].params).toEqual({ threadId: "th-1", expectedTurnId: "turn-1", clientUserMessageId: expect.any(String),
       input: [{ type: "text", text: "Count to five instead", text_elements: [] }] });
     expect(sent("turn/start")).toHaveLength(1);
   });
 
   it("does not start a turn when Codex is not signed in", async () => {
     const { client, sent, events } = await opened({ "account/read": { account: null, requiresOpenaiAuth: true } });
-    await client.send("Hello", { model: null, effort: null });
+    await client.send("Hello", { model: null, effort: null }, [], "sent");
     expect(sent("turn/start")).toHaveLength(0);
-    expect(events.at(-1)).toMatchObject({ type: "error", code: "not_signed_in" });
+    expect(events.slice(-2)).toMatchObject([{ type: "error", code: "not_signed_in" }, { type: "message_failed", messageId: "sent" }]);
+  });
+
+  it("says that Codex did not take a message or a command (MIN-1406)", async () => {
+    const { client, events } = await opened({ "turn/start": new Error("no capacity"), "review/start": new Error("not a repository") });
+    await client.send("Hello", { model: null, effort: null }, [], "sent");
+    await client.send("/review", { model: null, effort: null }, [], "command");
+    expect(events.slice(-4)).toMatchObject([
+      { type: "error", message: "no capacity" }, { type: "message_failed", messageId: "sent" },
+      { type: "error", message: "not a repository" }, { type: "message_failed", messageId: "command" },
+    ]);
   });
 
   it("interrupts the running turn, then the shell commands it left running", async () => {
@@ -531,5 +542,107 @@ describe("a command left in the background (MIN-1334)", () => {
     expect(await deleting({})).toEqual({ threadId: "th-1" });
     await expect(deleting(new Error("no rollout found for thread id th-1"))).resolves.toBeDefined();
     await expect(deleting(new Error("Invalid request: unknown variant `thread/delete`"))).rejects.toThrow("unknown variant");
+  });
+});
+
+/** Codex has no request that moves a command to the background: minddy leaves the turn as Codex's own terminal does. */
+describe("a message that waits behind a command (MIN-1406)", () => {
+  const TURN = { model: null, effort: null };
+  const text = (value: string) => ({ type: "text", text: value, text_elements: [] });
+  const states = (events: CodeEventInput[]) => events.filter((event) => ["turn_started", "turn_finished", "background_command", "message_read"].includes(event.type));
+
+  /** A turn that waits for a command, with a message added to it. */
+  async function waiting(replies: Record<string, Reply> = {}) {
+    let turns = 0;
+    const h = await opened({ "turn/steer": { turnId: "turn-1" }, "turn/start": () => ({ turn: { id: `turn-${++turns}` } }), ...replies });
+    const turn = (method: string, id: string, status?: string) =>
+      h.push({ method, params: { threadId: "th-1", turn: { id, ...(status ? { status } : {}) } } });
+    const item = (method: string, value: Json) => h.push({ method, params: { threadId: "th-1", item: value } });
+    await h.client.send("Test", TURN, [], "first");
+    turn("turn/started", "turn-1");
+    item("item/started", { type: "userMessage", id: "u1", clientId: "first" });
+    item("item/started", { type: "commandExecution", id: "tests", command: "npm test", processId: "7" });
+    await h.client.send("Only the unit tests", TURN, [], "second");
+    return { ...h, turn, item };
+  }
+
+  it("reads it at once in a turn that goes on, while the command runs in the background", async () => {
+    const { client, events, sent, turn, item } = await waiting();
+    await client.send("And the linter", TURN, [], "third");
+    const moved = client.backgroundCalls();
+    await vi.waitFor(() => expect(sent("turn/interrupt")).toHaveLength(1));
+    turn("turn/completed", "turn-1", "interrupted");
+    expect(await moved).toBe(true);
+    // Codex dropped both with the turn: they are sent again, and its terminals are left alone.
+    expect(sent("turn/start")[1].params).toEqual({ threadId: "th-1", clientUserMessageId: "third",
+      input: [text("Only the unit tests"), text("And the linter")] });
+    expect(sent("thread/backgroundTerminals/clean")).toEqual([]);
+    turn("turn/started", "turn-2");
+    item("item/started", { type: "userMessage", id: "u2", clientId: "third" });
+    turn("turn/completed", "turn-2", "completed");
+    item("item/completed", { type: "commandExecution", id: "tests", command: "npm test", exitCode: 0, aggregatedOutput: "ok" });
+    expect(states(events)).toMatchObject([
+      { type: "turn_started", turnId: "turn-1" },
+      { type: "message_read", messageId: "first" },
+      { type: "background_command", toolId: "tests", state: "running" },
+      { type: "message_read", messageId: "second" },
+      { type: "message_read", messageId: "third" },
+      { type: "turn_finished", turnId: "turn-1", reason: "done" },
+      { type: "background_command", toolId: "tests", state: "done" },
+    ]);
+  });
+
+  it("leaves the turn alone while anything but a command would be cut short, or once the message was read", async () => {
+    const { client, sent, item } = await waiting();
+    item("item/started", { type: "mcpToolCall", id: "call", server: "minddy", tool: "read" });
+    expect(await client.backgroundCalls()).toBe(false);
+    item("item/completed", { type: "mcpToolCall", id: "call", server: "minddy", tool: "read", status: "completed" });
+    item("item/started", { type: "userMessage", id: "u2", clientId: "second" });
+    expect(await client.backgroundCalls()).toBe(false);
+    expect(sent("turn/interrupt")).toEqual([]);
+  });
+
+  it("starts nothing when the turn ended by itself meanwhile", async () => {
+    const { client, events, sent, turn } = await waiting();
+    const moved = client.backgroundCalls();
+    turn("turn/completed", "turn-1", "completed");
+    expect(await moved).toBe(true);
+    expect(sent("turn/start")).toHaveLength(1);
+    expect(events.at(-1)).toMatchObject({ type: "turn_finished", turnId: "turn-1", reason: "done" });
+  });
+
+  it("stops for good when the person stops the turn in between", async () => {
+    const { client, events, sent, turn } = await waiting();
+    const moved = client.backgroundCalls();
+    await client.interrupt();
+    turn("turn/completed", "turn-1", "interrupted");
+    await moved;
+    expect(sent("turn/start")).toHaveLength(1);
+    expect(events.slice(-2)).toMatchObject([
+      { type: "turn_finished", turnId: "turn-1", reason: "interrupted" }, { type: "message_failed", messageId: "second" },
+    ]);
+  });
+
+  it("says that a stopped turn took the messages it had not read with it, and no other", async () => {
+    const { client, events, turn, item } = await waiting();
+    await client.send("And the linter", TURN, [], "third");
+    item("item/started", { type: "userMessage", id: "u2", clientId: "second" });
+    await client.interrupt();
+    turn("turn/completed", "turn-1", "interrupted");
+    expect(events.filter((event) => event.type === "message_failed")).toEqual([{ type: "message_failed", messageId: "third" }]);
+  });
+
+  it("ends the turn with the reason when Codex refuses the next one", async () => {
+    const answers = [{ turn: { id: "turn-1" } }, new Error("no capacity")];
+    const { client, events, turn, sent } = await waiting({ "turn/start": () => answers.shift()! });
+    const moved = client.backgroundCalls();
+    turn("turn/completed", "turn-1", "interrupted");
+    await moved;
+    expect(sent("turn/start")).toHaveLength(2);
+    expect(events.slice(-2)).toMatchObject([
+      { type: "turn_finished", turnId: "turn-1", reason: "error", error: "no capacity" },
+      { type: "message_failed", messageId: "second" },
+    ]);
+    expect(client.translator.activeTurnId).toBeNull();
   });
 });

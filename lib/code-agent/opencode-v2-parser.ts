@@ -98,6 +98,10 @@ export class OpenCodeV2Translator {
   private readonly children = new Map<string, Child>();
   /** The background commands still running, by the id of their shell. */
   private readonly shells = new Map<string, { toolId: string; sessionId: string }>();
+  /** The person's messages waiting in OpenCode's inbox, by the id it gave each (MIN-1406). */
+  private readonly inbox = new Map<string, string>();
+  /** What left the inbox before the answer that names it came: the stream and the call race. */
+  private readonly delivered = new Set<string>();
   private readonly forms = new Map<string, OpenCodeV2FormField[]>();
   /** The session that asked each permission or question: a sub-agent's own, for its requests. */
   private readonly askers = new Map<string, string>();
@@ -172,9 +176,26 @@ export class OpenCodeV2Translator {
 
   startTurn(turnId: string, model: string | null, effort: string | null): CodeEventInput[] {
     this.context.clear();
+    this.delivered.clear();
     this.turn = { id: turnId, aborting: false, usage: null, retries: new Set() };
     const permissionMode = this.permissionMode;
     return [{ type: "turn_started", turnId, model, effort, ...(permissionMode ? { permissionMode } : {}) }];
+  }
+
+  /** OpenCode took a message of the person, under an id of its own. */
+  messageTaken(inboxId: string, messageId: string): CodeEventInput[] {
+    if (this.delivered.delete(inboxId)) return [{ type: "message_read", messageId }];
+    this.inbox.set(inboxId, messageId);
+    return [];
+  }
+
+  /** `session.inbox.delivered`: the model gets it with its next call. */
+  private onInboxDelivered(inboxId: string | undefined): void {
+    if (!inboxId) return;
+    const messageId = this.inbox.get(inboxId);
+    this.inbox.delete(inboxId);
+    if (messageId) this.out.push({ type: "message_read", messageId });
+    else this.delivered.add(inboxId);
   }
 
   /** An interrupt was asked: sub-agents ending now were interrupted, not failed. */
@@ -207,6 +228,9 @@ export class OpenCodeV2Translator {
         break;
       case "session.renamed":
         if (data.sessionID === this.root) this.onTitle(data.title);
+        break;
+      case "session.inbox.delivered":
+        if (data.sessionID === this.root) this.onInboxDelivered(asString(data.inboxID));
         break;
       case "session.execution.started":
         this.onExecutionStarted(asString(data.sessionID));
