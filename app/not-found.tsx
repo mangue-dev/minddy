@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Button } from "@/components/ui/button";
 import { DeferredMarketingFooter, DeferredMarketingNav } from "@/components/marketing/deferred-chrome";
+import { BAND_TONES } from "@/components/marketing/card-tones";
+import { NumoFace } from "@/components/numo-face";
 import { appPageMetadata } from "@/lib/app-metadata";
 import { localizedHref } from "@/lib/locale-href";
+import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
 
 /**
@@ -21,14 +23,11 @@ import type { Locale } from "@/i18n/config";
  * Marketing chrome rather than a bare screen: we have come across this page since
  * the outside, and a nav is what catches up with the visitor.
  *
- * THE SCALE IS THAT OF THE LANDING, not that of a dialog box. There
- * first version was in a `max-w-lg` with a title in `text-3xl`: asked
- * between the nav and the footer, taller than their normal size, it read like
- * a note lost in the middle of a blank screen. The title therefore takes up the measure of
- * hero (`hero.tsx`), and the number becomes a real display element — even
- * recipe as the wordmark of the footer: a fluid size in `clamp`, a
- * `leading-none` and tight tracking, so that it occupies the width required for it
- * looks on a phone like a big screen.
+ * It opens like the landing (`components/marketing/hero.tsx`): a band of color
+ * behind the navigation, one window tall, that fades into the footer. Numo
+ * stands in for the zero and looks around for the page (`numo-search` in
+ * globals.css). `NumoFace` is plain SVG: this file is loaded on every route,
+ * so it must not bring in an animation library.
  */
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -43,21 +42,30 @@ export default async function NotFound() {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">
       <DeferredMarketingNav />
-      <main className="flex flex-1 items-center justify-center px-6 py-20 sm:py-28">
-        <div className="mx-auto w-full max-w-2xl text-center">
-          <p className="mb-4 font-display text-[clamp(6rem,20vw,13rem)] leading-none font-semibold tracking-[-0.06em] text-muted-foreground/40 sm:mb-6">
-            404
-          </p>
-          <h1 className="mb-4 text-4xl leading-[1.05] font-semibold tracking-tighter text-balance sm:text-5xl">
-            {t("notFoundTitle")}
-          </h1>
-          <p className="mb-10 text-lg leading-relaxed text-pretty text-muted-foreground">
-            {t("notFoundBody")}
-          </p>
-          <Button asChild size="lg">
-            <Link href={localizedHref("/", locale as Locale)}>{t("notFoundCta")}</Link>
-          </Button>
-        </div>
+      <main
+        className={cn(
+          "relative -mt-[76px] flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 pt-[100px] pb-[150px] text-center",
+          BAND_TONES.butter,
+        )}
+      >
+        <p className="flex items-center justify-center text-[clamp(5rem,min(38vw,34svh),20rem)] leading-none font-medium tracking-[-0.05em] text-foreground">
+          <span className="sr-only">404</span>
+          <span aria-hidden>4</span>
+          <NumoFace mouth="flat" className="numo-search -mr-[0.023em] ml-[0.04em] h-[0.71em] w-[0.874em]" />
+          <span aria-hidden>4</span>
+        </p>
+        <h1 className="mt-2 max-w-[11em] text-[clamp(2.75rem,5vw,4.5rem)] leading-[1.02] font-medium tracking-[-0.055em] text-balance text-foreground md:max-w-none">
+          {t("notFoundTitle")}
+        </h1>
+        <p className="mt-4 text-[17px] leading-normal text-pretty md:mt-5 md:text-[21px]">{t("notFoundBody")}</p>
+        <Link
+          href={localizedHref("/", locale as Locale)}
+          className="relative z-10 mt-7 flex h-[54px] items-center justify-center rounded-full bg-foreground px-6 text-[17px] font-medium whitespace-nowrap text-background transition-colors hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:mt-9"
+        >
+          {t("notFoundCta")}
+        </Link>
+        {/* As on the landing, the band has no lower edge. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[140px] bg-linear-to-t from-background from-10% to-transparent" />
       </main>
       <DeferredMarketingFooter />
     </div>
