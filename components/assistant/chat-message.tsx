@@ -98,6 +98,8 @@ interface ChatMessageProps {
   /** The host draws this message's reminder approval cards under the turn's
    *  answer, so its tool calls leave them out. */
   watchProposalsOutside?: boolean;
+  /** Under the user's message: whether it was read ("Delivered", "Read"). */
+  receipt?: string;
 }
 
 // ── Copy button and sent time ─────────────────────────────────────
@@ -149,23 +151,27 @@ function SentTime({ sentAt }: { sentAt: string }) {
 }
 
 /** The row under a bubble: Copy, with the time on the side away from the
- *  bubble's edge (after it for Numo, before it for the user). */
+ *  bubble's edge (after it for Numo, before it for the user). A receipt
+ *  stays visible, at that edge. */
 function MessageActions({
   text,
   sentAt,
   side,
   pinned = false,
+  receipt,
 }: {
   text: string;
   sentAt: string;
   side: "start" | "end";
   pinned?: boolean;
+  receipt?: string;
 }) {
   return (
     // Under Numo's answer the row starts at the text's edge: the button's own
     // padding is pulled back so its icon lines up with the first letter. The
     // user's bubble is right-aligned and keeps it.
     <div className={cn("flex items-center gap-1.5", side === "end" ? "flex-row-reverse" : "-ml-1.5")}>
+      {receipt ? <span className="text-xs text-muted-foreground">{receipt}</span> : null}
       <CopyButton text={text} pinned={pinned} />
       <SentTime sentAt={sentAt} />
     </div>
@@ -496,7 +502,7 @@ function AssistantText({ content: received, citedImages, live }: {
 const EMPTY_KEYS: readonly string[] = [];
 
 /** What the person sent: their words in a bubble, or the card of a message minddy wrote (MIN-1359). */
-function UserMessage({ message }: { message: AssistantMessage }) {
+function UserMessage({ message, receipt }: { message: AssistantMessage; receipt?: string }) {
   const card = usePromptCard(message.content, message.context);
   // A workflow leaves the message the person's own: its pill, then their words (MIN-1284).
   const workflow = useMemo(() => {
@@ -542,7 +548,7 @@ function UserMessage({ message }: { message: AssistantMessage }) {
             </div>
           )}
           <div className="-mt-0.5">
-            <MessageActions text={text || message.content} sentAt={message.created_at} side="end" />
+            <MessageActions text={text || message.content} sentAt={message.created_at} side="end" receipt={receipt} />
           </div>
         </>
       )}
@@ -574,6 +580,7 @@ export const ChatMessage = memo(function ChatMessage({
   pinCopyButton = false,
   afterContent,
   watchProposalsOutside = false,
+  receipt,
 }: ChatMessageProps) {
   const isUser = message.role === "user";
   const usageExhausted = parseNumoUsageExhausted(message.metadata);
@@ -587,7 +594,7 @@ export const ChatMessage = memo(function ChatMessage({
     >
       <div className="flex w-full flex-col">
         {isUser ? (
-          <UserMessage message={message} />
+          <UserMessage message={message} receipt={receipt} />
         ) : (
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             {message.content && (

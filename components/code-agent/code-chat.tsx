@@ -42,7 +42,7 @@ import {
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { codeOpenCallIds, codeTurnsByUserMessage } from "@/lib/code-agent/session-state";
 import {
-  CodeMessageConverter, codeNotesOf, codeTurnSummaries, isSteeredCodeMessage, waitingCodeNotes,
+  CodeMessageConverter, codeNotesOf, codeReceiptOf, codeTurnSummaries, isSteeredCodeMessage, waitingCodeNotes,
   type CodeFileChange, type CodeSubagentView, type CodeTurnSummary,
 } from "@/lib/code-agent/to-assistant-messages";
 import { buildToolCallResultsFromMessages, type ToolCallResult } from "@/lib/tool-call-view";
@@ -382,6 +382,7 @@ export function CodeChat({
     () => blocks.flatMap((block) => (block.kind === "message" && block.message.role === "user" ? [block.message] : [])),
     [blocks],
   );
+  const lastSentId = useMemo(() => messages.findLast((message) => codeReceiptOf(message) !== null)?.id, [messages]);
   const turnsByExchange = useMemo(
     () => codeTurnsByUserMessage(summaries, openers.map((message) => message.created_at)),
     [summaries, openers],
@@ -491,6 +492,15 @@ export function CodeChat({
   // Each message sent moves the thread to it, one that joined the running turn included.
   const userMessages = [...openers, ...messages.filter(isSteeredCodeMessage)];
   const replyCount = userMessages.filter((message) => askUserReplies.hiddenBubbleIds.has(message.id)).length;
+  /**
+   * Whether the agent has read a message (MIN-1406): said of each one it has
+   * not, and of the latest while it works. Its answer says it afterwards.
+   */
+  const receiptOf = (message: AssistantMessage): string | undefined => {
+    const receipt = codeReceiptOf(message);
+    if (receipt === "delivered") return t("messageDelivered");
+    return receipt === "read" && working && message.id === lastSentId ? t("messageRead") : undefined;
+  };
   const renderMessage = (message: AssistantMessage) => {
     if (askUserReplies.hiddenBubbleIds.has(message.id)) return null;
     if (message.role === "assistant" && isCodeError(message) && message.content) {
@@ -514,6 +524,7 @@ export function CodeChat({
         askUserAnswer={askUserReplies.byMessageId.get(message.id)}
         showCopyButton={copyIds.has(message.id)}
         pinCopyButton={message.id === latestCopyId}
+        receipt={receiptOf(message)}
       />
     ) : null;
     const { sent, received } = codeNotesOf(message);
@@ -582,6 +593,7 @@ export function CodeChat({
     block.active && waitsForPerson, block.active && cloning,
     ...(block.summary ? [...block.work, block.summary] : block.work).flatMap(({ id }) => [
       askUserReplies.byMessageId.get(id), askUserReplies.hiddenBubbleIds.has(id), copyIds.has(id), id === latestCopyId,
+      working && id === lastSentId,
     ]),
   ];
   const nodes: ReactNode[] = [exchangeHeader(-1)];

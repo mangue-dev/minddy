@@ -4066,6 +4066,8 @@
     "sendWhenDone": "Enviar cuando el agente termine",
     "sendSteer": "Enviar ahora",
     "sendInterrupt": "Detener el agente y enviar",
+    "messageDelivered": "Entregado",
+    "messageRead": "Leído",
     "queuedLabel": "En cola",
     "nextReplies": "Respuestas sugeridas",
     "createPullRequest": "Crear PR",

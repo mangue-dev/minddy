@@ -30,9 +30,9 @@ export const CODE_HEARTBEAT_MS = 60_000;
  */
 export const CODE_TEXT_BATCH_MS = 100;
 
-// A turn's start too, so that another device shows the message and the work at once.
+// A turn's start and a message read too, so that another device shows them at once.
 const SAVES_AT_ONCE = new Set<CodeEvent["type"]>([
-  "user_message", "turn_started", "turn_finished", "question", "approval", "session", "background_command",
+  "user_message", "message_read", "turn_started", "turn_finished", "question", "approval", "session", "background_command",
 ]);
 
 export interface CodeRecorderDeps {

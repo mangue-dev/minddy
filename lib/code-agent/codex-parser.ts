@@ -159,6 +159,13 @@ export class CodexTranslator {
   minddyServer: string = MCP_SERVER_NAME;
   /** The top-level turn running now. */
   activeTurnId: string | null = null;
+  /** The items of that turn that started and have not completed, by id, with their type. */
+  private readonly openItems = new Map<string, unknown>();
+  /**
+   * The turn goes on in another one of Codex's (`handOver`), under the id it
+   * is shown with: `from` until Codex interrupted that one, then null.
+   */
+  private relay: { shown: string; from: string | null } | null = null;
 
   private readonly roots = new Set<string>();
   private settings: { model: string | null; effort: string | null; permissionMode: string | null } =
@@ -214,12 +221,52 @@ export class CodexTranslator {
 
   /** The process ended: a running turn ends with it, as an error unless minddy stopped it (no `message`). */
   ended(message: string | null): CodeEventInput[] {
-    const turnId = this.activeTurnId;
+    const turnId = this.relay?.shown ?? this.activeTurnId;
     this.activeTurnId = null;
+    this.relay = null;
     if (!turnId) return [];
     return [message === null
       ? { type: "turn_finished", turnId, reason: "interrupted" }
       : { type: "turn_finished", turnId, reason: "error", error: message }];
+  }
+
+  /** Whether commands are all the turn waits for: nothing else would be lost by leaving it. */
+  get waitsOnCommands(): boolean {
+    return this.openItems.size > 0 && [...this.openItems.values()].every((type) => type === "commandExecution");
+  }
+
+  /**
+   * minddy is about to interrupt the turn and start another one in its place,
+   * for the messages waiting for the agent (MIN-1406). The conversation shows
+   * one turn, whose commands run on in the background.
+   */
+  handOver(): CodeEventInput[] {
+    if (!this.activeTurnId) return [];
+    this.relay = { shown: this.relay?.shown ?? this.activeTurnId, from: this.activeTurnId };
+    return [...this.commands].flatMap(([toolId, command]): CodeEventInput[] => {
+      if (command.background || command.threadId !== this.threadId) return [];
+      command.background = true;
+      return [{ type: "background_command", toolId, state: "running" }];
+    });
+  }
+
+  /** The interrupt did not end the turn: it goes on, and its own end will be the end. */
+  handOverFailed(): void {
+    if (this.relay) this.relay.from = "";
+  }
+
+  /** Whether the turn left by `handOver` was interrupted and nothing took its place yet. */
+  get betweenTurns(): boolean {
+    return this.relay !== null && this.relay.from === null && this.activeTurnId === null;
+  }
+
+  /** No turn takes the place of the one `handOver` left: it ends there. */
+  relayFailed(error: string | null): CodeEventInput[] {
+    const { relay } = this;
+    this.relay = null;
+    if (!relay) return [];
+    return [{ type: "turn_finished", turnId: relay.shown,
+      ...(error === null ? { reason: "interrupted" as const } : { reason: "error" as const, error: error.slice(0, 20_000) }) }];
   }
 
   notification(method: string, params: unknown): CodeEventInput[] {
@@ -368,6 +415,8 @@ export class CodexTranslator {
           return [];
         }
         this.activeTurnId = turnId;
+        this.openItems.clear();
+        if (this.relay?.from === null) return [];
         this.usage = null;
         this.context.clear();
         return [{ type: "turn_started", turnId, ...this.settings }];
@@ -383,11 +432,18 @@ export class CodexTranslator {
         if (this.activeTurnId === turnId) this.activeTurnId = null;
         this.lastFinishedTurnId = turnId;
         this.patches.clear();
+        this.openItems.clear();
         const status = turn.status;
+        if (this.relay?.from === turnId && status === "interrupted") {
+          this.relay.from = null;
+          return [];
+        }
+        const shown = this.relay?.shown ?? turnId;
+        this.relay = null;
         const error = errorMessage(turn.error);
         return [{
           type: "turn_finished",
-          turnId,
+          turnId: shown,
           reason: status === "interrupted" ? "interrupted" : status === "failed" ? "error" : "done",
           ...(this.usage ? { usage: this.usage } : {}),
           ...(this.context.latest ? { context: this.context.latest } : {}),
@@ -419,9 +475,15 @@ export class CodexTranslator {
         const delta = str(p.delta);
         return messageId && delta ? [{ type: "text_delta", messageId, delta: delta.slice(0, TEXT_MAX) }] : [];
       }
-      case "item/started":
-        return this.itemStarted(obj(p.item), str(p.threadId) ?? this.threadId);
+      case "item/started": {
+        const item = obj(p.item);
+        if (!parent && str(item.id) && item.type !== "userMessage") this.openItems.set(str(item.id)!, item.type);
+        // Codex reports the person's message when the model gets it, a steered one included.
+        if (!parent && item.type === "userMessage" && str(item.clientId)) return [{ type: "message_read", messageId: str(item.clientId)! }];
+        return this.itemStarted(item, str(p.threadId) ?? this.threadId);
+      }
       case "item/completed":
+        if (!parent) this.openItems.delete(str(obj(p.item).id) ?? "");
         return this.itemCompleted(obj(p.item), parent);
       case "error": {
         // A failure the CLI retries is not one yet; the last attempt's comes with `willRetry: false`.

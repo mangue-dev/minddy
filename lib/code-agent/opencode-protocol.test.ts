@@ -342,3 +342,32 @@ describe("loadOpenCodeCapabilities", () => {
     await expect(loadOpenCodeCapabilities(transport, CWD)).rejects.toThrow("OpenCode did not list its models (HTTP 500)");
   });
 });
+
+describe("a message sent while OpenCode 1 works (MIN-1406)", () => {
+  it("is read once OpenCode answers it, with those before it", async () => {
+    const { client, events, stream } = setup();
+    await client.start(null);
+    const turn = { model: null, effort: null };
+    const message = (info: Record<string, unknown>) =>
+      stream({ type: "message.updated", properties: { info: { sessionID: SESSION, ...info } } });
+    const user = (id: string, text: string) => {
+      message({ id, role: "user" });
+      stream({ type: "message.part.updated", properties: { part: { id: `p-${id}`, messageID: id, sessionID: SESSION, type: "text", text } } });
+    };
+    const read = () => events.flatMap((event) => (event.type === "message_read" ? [event.messageId] : []));
+    await client.send("Go on", turn, [], "first");
+    user("msg_1", "Go on");
+    message({ id: "msg_2", role: "assistant", parentID: "msg_1" });
+    expect(read()).toEqual(["first"]);
+    // The same words twice are two messages.
+    await client.send("Go on", turn, [], "second");
+    user("msg_1", "Go on");
+    user("msg_3", "Go on");
+    await client.send("Faster", turn, [], "third");
+    user("msg_4", "Faster");
+    message({ id: "msg_2", role: "assistant", parentID: "msg_1" });
+    expect(read()).toEqual(["first"]);
+    message({ id: "msg_5", role: "assistant", parentID: "msg_4" });
+    expect(read()).toEqual(["first", "second", "third"]);
+  });
+});

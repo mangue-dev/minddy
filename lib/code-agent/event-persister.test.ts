@@ -44,6 +44,22 @@ describe("CodeEventPersister", () => {
     expect(append).toHaveBeenCalledWith([text(1)]);
   });
 
+  it("goes on without the messages read when an older instance refuses them (MIN-1406)", async () => {
+    const read = (seq: number): CodeEvent => ({ seq, at, type: "message_read", messageId: "m" });
+    const append = vi.fn(async (events: CodeEvent[]) => {
+      if (events.some((event) => event.type === "message_read")) throw Object.assign(new Error("HTTP 400: invalid"), { status: 400 });
+      return events.length;
+    });
+    const persister = new CodeEventPersister({ append, persistedSeq: -1 });
+    persister.add([text(0), read(1), text(2)]);
+    await persister.flush();
+    expect(append).toHaveBeenLastCalledWith([text(0), text(2)]);
+    expect(persister.hasPending).toBe(false);
+    persister.add([read(3), text(4)]);
+    await persister.flush();
+    expect(append.mock.calls.slice(2)).toEqual([[[text(4)]]]);
+  });
+
   it("sends what arrives during a save right after it, and saves the rest when disposed", async () => {
     let release: () => void = () => {};
     const append = vi.fn((events: CodeEvent[]) => new Promise<number>((resolve) => {

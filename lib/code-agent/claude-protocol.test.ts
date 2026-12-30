@@ -412,3 +412,25 @@ describe("a command left in the background (MIN-1334)", () => {
     expect(states(cli.events)).toEqual([["dev", "running"], ["dev", "done"]]);
   });
 });
+
+describe("a message sent while a command runs (MIN-1406)", () => {
+  it("carries its id, and is read once Claude Code gives it to the model", async () => {
+    const { protocol, written, receive, events } = fakeCli({ initialize: INITIALIZE });
+    await protocol.send("Faster", { model: null, effort: null }, [], "msg");
+    expect(written.at(-1)).toMatchObject({ type: "user", uuid: "msg" });
+    receive({ type: "command_lifecycle", command_uuid: "msg", state: "queued" });
+    expect(events).toEqual([]);
+    receive({ type: "command_lifecycle", command_uuid: "msg", state: "started" });
+    expect(events).toEqual([{ type: "message_read", messageId: "msg" }]);
+  });
+
+  it("moves each command by its call, and says when Claude Code is not ready to", async () => {
+    const ready = fakeCli({ background_tasks: { backgrounded: true } });
+    expect(await ready.protocol.backgroundCommands(["tests", "build"])).toBe(true);
+    expect(ready.requests()).toEqual([
+      { subtype: "background_tasks", tool_use_id: "tests" }, { subtype: "background_tasks", tool_use_id: "build" },
+    ]);
+    expect(await fakeCli({ background_tasks: { backgrounded: false } }).protocol.backgroundCommands(["tests"])).toBe(false);
+    await expect(fakeCli({}, { background_tasks: "disabled" }).protocol.backgroundCommands(["tests"])).rejects.toThrow("disabled");
+  });
+});

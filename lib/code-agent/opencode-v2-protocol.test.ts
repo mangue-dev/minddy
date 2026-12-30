@@ -524,3 +524,34 @@ describe("a command left in the background (MIN-1334)", () => {
     expect(routeOf(h.sent.at(-1)!)).toBe("DELETE /api/shell/sh_1");
   });
 });
+
+describe("a message sent while a command runs (MIN-1406)", () => {
+  const read = (events: CodeEventInput[]) => events.flatMap((event) => (event.type === "message_read" ? [event.messageId] : []));
+
+  it("is read once it leaves OpenCode's inbox, whichever of the stream and the answer comes first", async () => {
+    let inbox = 0;
+    const h = setup({ [`POST /api/session/${SESSION}/prompt`]: () => {
+      inbox += 1;
+      // The stream is ahead of the answer for the first one.
+      if (inbox === 1) h.stream("session.inbox.delivered", { inboxID: "msg_1" });
+      return { status: 200, body: { data: { id: `msg_${inbox}`, type: "user" } } };
+    } });
+    await h.client.start(null);
+    await h.client.send("Test", { model: null, effort: null }, [], "first");
+    expect(read(h.events)).toEqual(["first"]);
+    await h.client.send("Faster", { model: null, effort: null }, [], "second");
+    h.stream("session.inbox.delivered", { inboxID: "msg_synthetic" });
+    expect(read(h.events)).toEqual(["first"]);
+    h.stream("session.inbox.delivered", { inboxID: "msg_2" });
+    expect(read(h.events)).toEqual(["first", "second"]);
+  });
+
+  it("asks OpenCode to move the command, and says when it cannot", async () => {
+    const h = setup({ [`POST /api/session/${SESSION}/background`]: { status: 204, body: null } });
+    await h.client.start(null);
+    expect(await h.client.backgroundCommands()).toBe(true);
+    const older = setup();
+    await older.client.start(null);
+    await expect(older.client.backgroundCommands()).rejects.toThrow("Not found");
+  });
+});

@@ -4066,6 +4066,8 @@
     "sendWhenDone": "Envoyer quand l'agent a terminé",
     "sendSteer": "Envoyer maintenant",
     "sendInterrupt": "Arrêter l'agent et envoyer",
+    "messageDelivered": "Distribué",
+    "messageRead": "Lu",
     "queuedLabel": "En attente",
     "nextReplies": "Réponses suggérées",
     "createPullRequest": "Créer une PR",

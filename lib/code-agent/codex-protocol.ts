@@ -25,6 +25,8 @@ import { codexMcpConfig, codexMcpName, mcpUnavailable, type CodeMcpServer } from
 type Json = Record<string, unknown>;
 
 const REQUEST_TIMEOUT_MS = 60_000;
+/** How long Codex gets to end a turn it was asked to interrupt. */
+const TURN_END_TIMEOUT_MS = 10_000;
 const CODEX_FULL_ACCESS = "full-access" satisfies CodexPermissionPreset;
 /** The thread setting that gives the agent Codex's plan tool. */
 const CODEX_PLAN_TOOL = "tools.update_plan.enabled";
@@ -92,6 +94,16 @@ export class CodexClient {
   private fast = false;
   private fastApplied = false;
   private stopped = false;
+  /** What each message added to the running turn says, until the model gets it (MIN-1406). */
+  private readonly steered = new Map<string, Json[]>();
+  /** The turn being left for the messages that wait (`backgroundCommands`): a message sent meanwhile comes after. */
+  private handingOver: Promise<boolean> | null = null;
+  /** Resolves once Codex ended the turn being left. */
+  private turnEnded: (() => void) | null = null;
+  /** The messages that went to the model with another one, whose id Codex reports. */
+  private readWith: { id: string; others: string[] } | null = null;
+  /** The person stopped the turn meanwhile. */
+  private stopAsked = false;
   /** Full access was picked, which Codex itself only takes with the next turn. */
   private fullAccess = false;
   /** minddy's own MCP server was added to the thread, so its failure is worth saying, once. */
@@ -143,6 +155,7 @@ export class CodexClient {
       }
     }
     this.emitAll(this.translator.notification(method, message.params));
+    if (method === "turn/completed" && !this.translator.activeTurnId) this.turnEnded?.();
   }
 
   async initialize(): Promise<void> {
@@ -293,7 +306,8 @@ export class CodexClient {
    * would fail after a minute of retries.
    */
   async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null; fast?: boolean },
-    files: readonly CodeCliFile[] = []): Promise<void> {
+    files: readonly CodeCliFile[] = [], messageId?: string): Promise<void> {
+    await this.handingOver?.catch(() => {});
     const threadId = this.translator.threadId;
     if (isCodexPermissionPreset(turn.permissionMode)) this.fullAccess = turn.permissionMode === CODEX_FULL_ACCESS;
     if (threadId && !this.translator.activeTurnId && await this.runCommand(threadId, text)) return;
@@ -307,13 +321,18 @@ export class CodexClient {
       ...files.filter((file) => CODE_INLINE_IMAGE_MIMES.has(file.mime)).map((file) => ({ type: "localImage", path: file.path })),
     ];
     if (!threadId) throw new Error("Codex has no open thread");
+    // A note from a side chat has no id: it needs one all the same, to be sent again if the turn is left before it is read.
+    const id = messageId ?? `note-${this.nextId}`;
     const running = this.translator.activeTurnId;
     if (running) {
+      // Before the answer: the model may get it first.
+      this.steered.set(id, input);
       const steered = await this.request("turn/steer", {
-        threadId, expectedTurnId: running, input,
+        threadId, expectedTurnId: running, input, clientUserMessageId: id,
       }).then(() => true, () => false);
       // The turn ended meanwhile: the message starts the next one.
       if (steered) return;
+      this.steered.delete(id);
     }
     try {
       if (!this.signedIn) {
@@ -336,6 +355,7 @@ export class CodexClient {
       const result = await this.request("turn/start", {
         threadId,
         input,
+        clientUserMessageId: id,
         ...(turn.model ? { model: turn.model } : {}),
         ...(turn.effort ? { effort: turn.effort } : {}),
         ...(fast !== this.fastApplied ? { serviceTier: tier } : {}),
@@ -363,6 +383,7 @@ export class CodexClient {
     const { threadId, activeTurnId } = this.translator;
     if (!threadId) return;
     this.translator.stoppingCommands();
+    this.stopAsked = true;
     if (activeTurnId) await this.request("turn/interrupt", { threadId, turnId: activeTurnId }).catch(() => {});
     await this.request("thread/backgroundTerminals/clean", { threadId }).catch(() => {});
   }
@@ -374,6 +395,67 @@ export class CodexClient {
     this.translator.stoppingCommands(toolId);
     const { terminated } = await this.request("thread/backgroundTerminals/terminate", { ...command });
     return terminated !== false;
+  }
+
+  /**
+   * Leaves the running commands behind so that the model reads the messages
+   * added to the turn (MIN-1406). Codex has no request for it: a message
+   * waits until the model's own wait for the command ends, minutes later. This
+   * does what Codex's terminal does: it interrupts the turn without cleaning
+   * its terminals, which run on, and starts one with those messages. Codex
+   * tells the model that the commands still run.
+   *
+   * Only while commands are all the turn waits for: an interrupt would cut
+   * short a tool call or an answer being written.
+   */
+  backgroundCommands(): Promise<boolean> {
+    const { threadId, activeTurnId } = this.translator;
+    if (!threadId || !activeTurnId || this.handingOver || this.requests.size > 0 ||
+      this.steered.size === 0 || !this.translator.waitsOnCommands) return Promise.resolve(false);
+    this.stopAsked = false;
+    const handing = this.handOver(threadId, activeTurnId).finally(() => {
+      this.handingOver = null;
+    });
+    this.handingOver = handing;
+    return handing;
+  }
+
+  private async handOver(threadId: string, turnId: string): Promise<boolean> {
+    this.emitAll(this.translator.handOver());
+    // Codex answers before it reports the end of the turn.
+    const ended = new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), this.options.timeoutMs ?? TURN_END_TIMEOUT_MS);
+      this.turnEnded = () => {
+        clearTimeout(timer);
+        resolve(true);
+      };
+    });
+    await this.request("turn/interrupt", { threadId, turnId }).catch(() => {});
+    if (!(await ended)) this.translator.handOverFailed();
+    this.turnEnded = null;
+    // It may also have ended by itself just before: its end was reported as it is.
+    if (!this.translator.betweenTurns) return true;
+    const waiting = [...this.steered];
+    if (this.stopAsked || waiting.length === 0) {
+      this.emitAll(this.translator.relayFailed(null));
+      return true;
+    }
+    // Codex dropped them with the turn. They go as one message, under the id of the last.
+    this.steered.clear();
+    const last = waiting[waiting.length - 1][0];
+    this.readWith = { id: last, others: waiting.slice(0, -1).map(([id]) => id) };
+    try {
+      const result = await this.request("turn/start", {
+        threadId, input: waiting.flatMap(([, input]) => input), clientUserMessageId: last,
+      });
+      this.translator.turnAccepted(str(obj(result.turn).id));
+    } catch (error) {
+      if (!this.stopped) this.emitAll(this.translator.relayFailed(messageOf(error)));
+      return true;
+    }
+    // Stopped between the two turns: there was nothing to interrupt then.
+    if (this.stopAsked) await this.interrupt();
+    return true;
   }
 
   /** Deletes a saved thread for good. One Codex no longer has counts as deleted. */
@@ -404,6 +486,7 @@ export class CodexClient {
     }
     this.calls.clear();
     this.requests.clear();
+    this.turnEnded?.();
     this.emitAll(this.translator.ended(byChoice ? null : "Codex stopped before the turn finished."));
   }
 
@@ -466,7 +549,16 @@ export class CodexClient {
   }
 
   private emitAll(events: CodeEventInput[]): void {
-    for (const event of events) this.options.emit(event);
+    for (const event of events) {
+      if (event.type === "message_read") {
+        this.steered.delete(event.messageId);
+        if (event.messageId === this.readWith?.id) {
+          for (const messageId of this.readWith.others) this.options.emit({ type: "message_read", messageId });
+          this.readWith = null;
+        }
+      } else if (event.type === "turn_finished" && !event.parent) this.steered.clear();
+      this.options.emit(event);
+    }
   }
 }
 

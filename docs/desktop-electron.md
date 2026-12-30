@@ -803,6 +803,35 @@ keeps the queue in memory
 hears every session sends it, so it leaves with the conversation closed; a
 reload drops it.
 
+Each message says whether the agent has read it (MIN-1406). The `user_message`
+event carries a `messageId`, and a `message_read` event names it once the CLI
+gives the message to its model. In between, the chat shows **Delivered**. The
+session manager counts the message that starts a turn as read at the agent's
+first step in it, for a CLI that says nothing of it (`/compact`). A
+conversation recorded before then shows no state. An instance older than its
+runner refuses the new event type: the runner then saves everything but these
+events ([event-persister.ts](../lib/code-agent/event-persister.ts)).
+
+A message cannot be read while a command holds the agent. When a top-level
+command has run in the foreground for three seconds and a message waits, the
+session manager asks the adapter to move it to the background
+(`backgroundCommands` in [adapter.ts](../lib/code-agent/engine/adapter.ts)),
+and asks again every second until the CLI does. A shorter command is left to
+finish, and nothing moves while a question or an approval is on screen.
+
+| CLI | A message is read when | A command moves with |
+| --- | --- | --- |
+| Claude Code | `command_lifecycle` says `started` for its `uuid` | the `background_tasks` control request, refused during a command's first seconds |
+| Codex | the `userMessage` item with its `clientId` starts | `turn/interrupt` without cleaning the terminals, then `turn/start` with the waiting messages |
+| OpenCode 2 | `session.inbox.delivered` names its inbox id | `POST /api/session/{id}/background` |
+| OpenCode 1 | an assistant message has it as `parentID`; its text finds its id | not possible: the message is read when the command ends |
+
+Codex has no request of its own for it, so minddy does what Codex's terminal
+does, and only while commands are all the turn waits for. Codex drops the
+steered messages with the interrupted turn, hence the second send. The
+translator keeps both of Codex's turns under one turn of the conversation, which
+does not show as interrupted.
+
 Files attached in the code composer (MIN-1203) follow Numo's path: up to five,
 20 MB each, uploaded to the person's `chat/{uid}/…` storage, and the user
 message keeps them as `attachments`, which the chat shows above the bubble.

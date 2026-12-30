@@ -181,7 +181,7 @@ export class OpenCodeClient {
 
   /** Starts a turn. A message sent while a turn runs joins it: OpenCode queues it in the same run. */
   async send(text: string, turn: { model: string | null; effort: string | null },
-    files: readonly CodeCliFile[] = []): Promise<void> {
+    files: readonly CodeCliFile[] = [], messageId?: string): Promise<void> {
     const sessionId = this.requireSession();
     if (!this.translator.turnActive && await this.runCommand(sessionId, text, turn, files)) return;
     // OpenCode reads each file from its URL: an image becomes part of the message, a text file its content.
@@ -198,6 +198,7 @@ export class OpenCodeClient {
     if (!this.translator.turnActive) {
       this.emitAll(this.translator.startTurn(this.newId(), model ? turn.model : null, turn.effort));
     }
+    if (messageId) this.translator.messageSent(messageId, text);
     let response: OpenCodeResponse;
     try {
       response = await this.call("POST", `/session/${sessionId}/prompt_async`, body);

@@ -94,11 +94,12 @@ vi.mock("@/components/assistant/chat-message", async () => {
   const { ToolCallList } = await import("@/components/assistant/tool-call-display");
   const { toolCallItemsOf } = await import("@/lib/tool-call-view");
   return {
-    ChatMessage: ({ message, toolCallResults }: { message: AssistantMessage; toolCallResults?: Map<string, never> }) => {
+    ChatMessage: ({ message, toolCallResults, receipt }: { message: AssistantMessage; toolCallResults?: Map<string, never>; receipt?: string }) => {
       h.drawn.push({ message, toolCallResults });
       return (
         <div data-message={message.role}>
           {message.content ? <p>{message.content}</p> : null}
+          {receipt}
           {message.tool_calls?.length ? <ToolCallList items={toolCallItemsOf(message.tool_calls, toolCallResults)} /> : null}
         </div>
       );
@@ -1309,6 +1310,30 @@ describe("CodeChat", () => {
       await act(async () => button("Send").click());
       expect(h.send).toHaveBeenCalledWith("Run the linter too", [], {});
       expect(h.interrupt).not.toHaveBeenCalled();
+    });
+
+    it("says whether the agent has read each message, until its answer does (MIN-1406)", async () => {
+      const sent = [
+        { type: "user_message", text: "Fix the failing test", messageId: "a" },
+        { type: "turn_started", turnId: "t1", model: null, effort: null },
+        { type: "message_read", messageId: "a" },
+      ] as const;
+      h.controller = controller(events(...sent), { busy: true });
+      await render();
+      expect(text()).toContain("Read");
+      const joined = [...sent, { type: "user_message", text: "Only the unit tests", messageId: "b" }] as const;
+      h.controller = controller(events(...joined), { busy: true });
+      await render();
+      expect(text()).toContain("Delivered");
+      expect(text()).not.toContain("Read");
+      const read = [...joined, { type: "message_read", messageId: "b" }] as const;
+      h.controller = controller(events(...read), { busy: true });
+      await render();
+      expect(text()).toContain("Read");
+      expect(text()).not.toContain("Delivered");
+      h.controller = controller(events(...read, { type: "turn_finished", turnId: "t1", reason: "done" }));
+      await render();
+      expect(text()).not.toMatch(/Read|Delivered/);
     });
 
     it("stops the turn first when the CLI cannot take it, and goes first in the queue", async () => {

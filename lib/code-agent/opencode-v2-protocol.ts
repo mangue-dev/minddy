@@ -258,7 +258,7 @@ export class OpenCodeV2Client {
    * a turn runs joins it: OpenCode steers it into the same run.
    */
   async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null },
-    files: readonly CodeCliFile[] = []): Promise<void> {
+    files: readonly CodeCliFile[] = [], messageId?: string): Promise<void> {
     const sessionId = this.requireSession();
     const model = splitOpenCodeModel(turn.model);
     const command = this.translator.turnActive ? null : await this.commandOf(text);
@@ -283,6 +283,8 @@ export class OpenCodeV2Client {
             text, ...attached, ...(command?.kind === "skill" ? { skills: [{ id: command.id }] } : {}),
           });
       if (!ok(response)) this.emitAll(this.translator.failTurn(failure(response, "OpenCode did not take the message")));
+      const inboxId = messageId && ok(response) ? asString(asRecord(asRecord(response.body).data).id) : undefined;
+      if (messageId && inboxId) this.emitAll(this.translator.messageTaken(inboxId, messageId));
     } catch (error) {
       this.emitAll(this.translator.failTurn(`OpenCode did not take the message: ${errorText(error)}`));
     }
@@ -434,6 +436,13 @@ export class OpenCodeV2Client {
   async stopCommand(toolId: string): Promise<boolean> {
     const shell = this.translator.backgroundShell(toolId);
     return shell !== null && ok(await this.endShell(shell));
+  }
+
+  /** Moves what the session waits for to the background (MIN-1406); a sub-agent's commands belong to its own session. */
+  async backgroundCommands(): Promise<boolean> {
+    const response = await this.call("POST", `/api/session/${this.requireSession()}/background`);
+    if (!ok(response)) throw new Error(failure(response, "OpenCode did not move the command to the background"));
+    return true;
   }
 
   private endShell(id: string): Promise<OpenCodeResponse> {

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import path from "node:path";
 
@@ -59,6 +60,12 @@ const IMAGES_TIMEOUT_MS = 10_000;
 export const CODE_SESSION_IDLE_MS = 15 * 60_000;
 /** A check this late means that the computer slept: the time spent asleep does not count as rest. */
 const SLEPT_MS = 60_000;
+/** How long a command holds the agent, a message waiting, before it goes to the background: a short one is left to finish (MIN-1406). */
+const COMMAND_HOLD_MS = 3_000;
+/** How often a waiting message is looked at. */
+const UNREAD_CHECK_MS = 1_000;
+/** What a turn's agent does once it has read the message that started it. */
+const READ_BY = new Set<CodeAdapterEvent["type"]>(["text", "text_delta", "reasoning", "tool_started", "compaction"]);
 /** Notes kept for a conversation that takes none now, the latest ones. */
 const WAITING_NOTES_MAX = 10;
 
@@ -134,6 +141,17 @@ export interface CodeSessionManagerDeps {
   now?: () => Date;
 }
 
+/** A message of the person the agent has not read yet. */
+interface UnreadMessage {
+  /** The next turn starts with it: the first thing the agent does there shows it was read. */
+  opensTurn: boolean;
+  /**
+   * Only the commands started before then are moved out of its way: null
+   * until some were, and 0 for a message that no longer waits in the CLI.
+   */
+  clearedAt: number | null;
+}
+
 interface LiveSession {
   cli: CodeAgentCli;
   cwd: string;
@@ -179,6 +197,12 @@ interface LiveSession {
   background: Set<string>;
   /** The commands left in the background and still running, by the call that started each. */
   commands: Set<string>;
+  /** The top-level commands the agent waits for, and since when, by the call that started each. */
+  holding: Map<string, number>;
+  /** The person's messages the agent has not read, by id. */
+  unread: Map<string, UnreadMessage>;
+  /** The next look at whether a command keeps the agent from one of them. */
+  unreadTimer: ReturnType<typeof setTimeout> | null;
   /** The page read, or being read, of each local server among them, by the same call. */
   serverPages: Map<string, { url: string; abort: AbortController }>;
   /** What the turn's tools named, to recognize the worktrees and branches the agent worked in. */
@@ -387,7 +411,7 @@ export class CodeSessionManager {
     const session: LiveSession = {
       cli: input.cli, cwd, input, nativeSessionId: resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
       requests: new Map(), pickedMode: null, turnId: null, closing: false, branch: null, inRepository, ownFolder,
-      worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), background: new Set(), commands: new Set(), serverPages: new Map(), traces: new CodeWorktreeTraces(), alongside: new Set(), turnHead: null, reportedFiles: false, files: new Map(),
+      worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), background: new Set(), commands: new Set(), holding: new Map(), unread: new Map(), unreadTimer: null, serverPages: new Map(), traces: new CodeWorktreeTraces(), alongside: new Set(), turnHead: null, reportedFiles: false, files: new Map(),
       filesDir: null, reads: new Map(), knownImages: new Set(), writing: new Map(), opening: copies, notesSent: 0, turnOptions: null, minddy: false, queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
       resumable: resumeId !== null, activeAt: Date.now(), idleTimer: null, retired: null, waking: false,
@@ -610,8 +634,10 @@ export class CodeSessionManager {
     }
     for (const file of namedImagePaths(input.text)) session.knownImages.add(canonical(file));
     // The conversation shows the files from the person's storage, never from this computer.
+    const messageId = randomUUID();
+    session.unread.set(messageId, { opensTurn: session.turnId === null, clearedAt: null });
     this.emit(input.sessionId, session, {
-      type: "user_message", text: input.text,
+      type: "user_message", text: input.text, messageId,
       ...(input.context ? { context: input.context } : {}),
       ...(attachments.length ? { attachments: attachments.map((attachment) => ({
         storage_path: attachment.storage_path, file_name: attachment.file_name,
@@ -636,8 +662,53 @@ export class CodeSessionManager {
     const mail = codeCommandOf(input.text) ? undefined : this.mail.get(input.sessionId);
     if (mail) this.mail.delete(input.sessionId);
     await session.run.send(codeCliText(input.text) + codeContextText(input.context, session.minddy) +
-      codeSideChatText({ opening, ...mail }) + codeFilesText(files), options, files);
+      codeSideChatText({ opening, ...mail }) + codeFilesText(files), options, files, messageId);
+    this.watchUnread(session);
     return true;
+  }
+
+  /**
+   * Looks every second at whether a command keeps the agent from a message
+   * sent while it works, and moves that command to the background once it has
+   * held the agent for `COMMAND_HOLD_MS` (MIN-1406). A question or an approval
+   * on screen comes first: the person is about to answer it.
+   */
+  private watchUnread(session: LiveSession): void {
+    if (session.unreadTimer || !session.run?.backgroundCommands) return;
+    if (session.turnId === null || ![...session.unread.values()].some(({ clearedAt }) => clearedAt !== 0)) return;
+    session.unreadTimer = setTimeout(() => {
+      void this.clearTheWay(session).finally(() => {
+        session.unreadTimer = null;
+        if (session.running) this.watchUnread(session);
+      });
+    }, UNREAD_CHECK_MS);
+    session.unreadTimer.unref?.();
+  }
+
+  private async clearTheWay(session: LiveSession): Promise<void> {
+    if (!session.running || session.closing || session.turnId === null) return;
+    const now = Date.now();
+    if (session.requests.size > 0) {
+      // A command that waited for its approval only starts after it.
+      for (const toolId of session.holding.keys()) session.holding.set(toolId, now);
+      return;
+    }
+    const waiting = [...session.unread.values()];
+    // A command started after the others were moved comes from a model that has read the message since, whatever its CLI says.
+    const inTheWay = [...session.holding].flatMap(([toolId, since]) => (now - since >= COMMAND_HOLD_MS &&
+      waiting.some(({ clearedAt }) => clearedAt === null || since < clearedAt) ? [toolId] : []));
+    if (inTheWay.length === 0) return;
+    // A CLI that will not is not asked again for these messages.
+    const moved = await session.run!.backgroundCommands!(inTheWay).then((done) => (done ? now : null), () => 0);
+    if (moved === null) return;
+    for (const message of waiting) message.clearedAt ??= moved;
+  }
+
+  /** The agent starts on the turn a message opened: it has read it, whether its CLI says so or not. */
+  private readByWork(sessionId: string, session: LiveSession): void {
+    for (const [messageId, { opensTurn }] of session.unread) {
+      if (opensTurn) this.emit(sessionId, session, { type: "message_read", messageId });
+    }
   }
 
   /**
@@ -805,6 +876,9 @@ export class CodeSessionManager {
     const current = this.sessions.get(sessionId);
     if (current && current !== session) return;
     session.activeAt = Date.now();
+    // Read once, and only a message sent from here.
+    if (event.type === "message_read" && !session.unread.delete(event.messageId)) return;
+    if (!event.parent && READ_BY.has(event.type)) this.readByWork(sessionId, session);
     if (event.type === "error" && event.code === "mcp_unavailable") {
       session.withoutMinddy.now = true;
       // The person did not see the CLI close: nothing new to them.
@@ -990,6 +1064,8 @@ export class CodeSessionManager {
       if (event.status === "running") session.background.add(`workflow:${event.workflowId}`);
       else session.background.delete(`workflow:${event.workflowId}`);
     }
+    if (event.type === "tool_started" && event.tool.kind === "command" && !event.parent) session.holding.set(event.toolId, Date.now());
+    if (event.type === "tool_finished" || event.type === "background_command") session.holding.delete(event.toolId);
     if (event.type === "background_command") {
       if (event.state === "running") session.commands.add(event.toolId);
       else {
@@ -1020,6 +1096,12 @@ export class CodeSessionManager {
     }
     if (event.type === "turn_finished" && !event.parent) {
       session.turnId = null;
+      session.holding.clear();
+      for (const message of session.unread.values()) {
+        // One the CLI kept opens the next turn; a turn cut short may have lost it.
+        if (event.reason === "done") message.opensTurn = true;
+        else message.clearedAt = 0;
+      }
       if (event.reason !== "done") session.background.clear();
       // The turn used some of the plan: the next read asks the CLI again.
       this.usageReads.delete(usageKey(session.cli, session.input.accountId));
@@ -1176,6 +1258,7 @@ export class CodeSessionManager {
       this.stamp(sessionId, session, { type: "background_command", toolId, state: "interrupted" });
     }
     session.running = false;
+    if (session.unreadTimer) clearTimeout(session.unreadTimer);
     if (session.idleTimer) clearTimeout(session.idleTimer);
     if (!session.waking) this.deps.deliver({ sessionId, events: [], ended: true });
   }

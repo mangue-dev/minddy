@@ -319,12 +319,13 @@ export const opencodeAdapter: CodeAgentAdapter = {
     }
 
     return {
-      send: (text, options, files) => client.send(text, options, files),
-      // OpenCode 1 declares no mode, and leaves no command in the background.
+      send: (text, options, files, messageId) => client.send(text, options, files, messageId),
+      // OpenCode 1 declares no mode, and runs every command in the foreground.
       ...(client instanceof OpenCodeV2Client ? {
         setPermissionMode: (mode: string) => client.setPermissionMode(mode),
         permissionMode: () => client.translator.currentPermissionMode,
         stopCommand: (toolId: string) => client.stopCommand(toolId),
+        backgroundCommands: () => client.backgroundCommands(),
       } : {}),
       interrupt: () => client.interrupt(),
       respond: (requestId, answer) => client.respond(requestId, answer),

@@ -77,8 +77,12 @@ export interface CodeAgentRun {
    * Starts a turn with the person's message, in the model, effort and
    * permission mode chosen for it. `text` already lists the files; the run
    * also hands them over in the form its CLI takes, when it takes one.
+   *
+   * `messageId`, a UUID, names the message in the `message_read` event the run
+   * emits once the CLI gives it to its model (MIN-1406), when the CLI says so.
+   * The manager works it out for a message that starts a turn.
    */
-  send(text: string, options: CodeTurnOptions, files: readonly CodeCliFile[]): Promise<void>;
+  send(text: string, options: CodeTurnOptions, files: readonly CodeCliFile[], messageId?: string): Promise<void>;
   /**
    * Switches to a mode the adapter declared, a running turn included: from its
    * next action on. False when the CLI refused it, which the run reports as an
@@ -99,6 +103,14 @@ export interface CodeAgentRun {
    * it no longer runs. Left out by an adapter whose CLI has no such commands.
    */
   stopCommand?(toolId: string): Promise<boolean>;
+  /**
+   * Moves the commands these calls started, which hold the agent, to the
+   * background, so that it reads the message waiting for it (MIN-1406). They
+   * run on, and a `background_command` event says so. False when nothing could
+   * move yet: the manager asks again. Rejects when the CLI will not do it.
+   * Left out by an adapter whose CLI cannot.
+   */
+  backgroundCommands?(toolIds: readonly string[]): Promise<boolean>;
   /**
    * Whether the CLI will start a turn by itself later, at a time its agent
    * set: no event says so, and ending the process would cancel it. Left out

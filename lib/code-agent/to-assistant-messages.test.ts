@@ -8,6 +8,7 @@ import type { CodeEvent } from "./events";
 import { CodeMessageConverter,
   codeEventsToAssistantMessages,
   codeNotesOf,
+  codeReceiptOf,
   codeSubagentOf,
   codeTurnSummaries,
   isSteeredCodeMessage,
@@ -528,6 +529,20 @@ describe("codeEventsToAssistantMessages", () => {
     // Other events under the same numbers: nothing is kept of the first ones.
     const others = session({ type: "user_message", text: "Another" }, turn("o1"));
     expect(converter.convert(others)).toEqual(convert(others));
+  });
+
+  it("says whether each message was read, one read after its turn ended included (MIN-1406)", () => {
+    const events = session(
+      { type: "user_message", text: "Old one" }, turn("t0"), { type: "turn_finished", turnId: "t0", reason: "done" },
+      { type: "user_message", text: "Test", messageId: "a" }, turn("t1"), { type: "message_read", messageId: "a" },
+      { type: "user_message", text: "Faster", messageId: "b" },
+      { type: "turn_finished", turnId: "t1", reason: "done" }, { type: "message_read", messageId: "b" },
+    );
+    const receipts = (messages: AssistantMessage[]) => messages.map(codeReceiptOf);
+    const converter = new CodeMessageConverter("s1");
+    expect(receipts(converter.convert(events.slice(0, 5)))).toEqual([null, "delivered"]);
+    expect(receipts(converter.convert(events.slice(0, -1)))).toEqual([null, "read", "delivered"]);
+    expect(receipts(converter.convert(events))).toEqual([null, "read", "read"]);
   });
 
   it("gives distinct ids to two texts that share a CLI message id", () => {
