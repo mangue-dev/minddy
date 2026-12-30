@@ -6,7 +6,8 @@ export function plainMarkdown(md: string): string {
     .replace(/```[\s\S]*?```/g, " ")
     // The column widths of a table (lib/table-column-widths.ts), among others.
     .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/`([^`]+)`/g, "$1")
+    // Code, then the formatting written as HTML (components/markdown-inline-tags.ts).
+    .replace(/`([^`]+)`|<\/?(?:sup|sub|u|strong|em|s)>/g, "$1")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/^\s{0,3}#{1,6}\s+/gm, "")

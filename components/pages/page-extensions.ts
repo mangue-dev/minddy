@@ -28,6 +28,7 @@ import { Markdown } from "tiptap-markdown";
 import { MentionNodeBase } from "@/components/mention-node";
 import { writeTextEscapingMath } from "@/components/pages/blocks/math";
 import { FrontMatter } from "@/components/pages/front-matter";
+import { installMarkdownWriter } from "@/components/pages/markdown-writer";
 import { Subscript, Superscript } from "@/components/pages/script-marks";
 import type { MarkdownState } from "@/components/pages/blocks/types";
 import {
@@ -129,6 +130,14 @@ const MarkdownText = Text.extend({
   },
 });
 
+/** tiptap-markdown, with minddy's way of writing marks (markdown-writer.ts). */
+const PageMarkdown = Markdown.extend({
+  onBeforeCreate(event) {
+    this.parent?.(event);
+    installMarkdownWriter(this.editor);
+  },
+});
+
 export function pageExtensions(
   options: PageExtensionsOptions = {}
 ): Extensions {
@@ -178,7 +187,7 @@ export function pageExtensions(
       types: BLOCK_ID_TYPES,
       ...(uniqueIdFilter ? { filterTransaction: uniqueIdFilter } : {}),
     }),
-    Markdown.configure({
+    PageMarkdown.configure({
       // `true`: the leaflet and the subpage are projected in minimal HTML
       // (see blocks/details.ts and blocks/subpage.ts) — markdown has neither
       // the other. Without that, both would end up in escaped text.

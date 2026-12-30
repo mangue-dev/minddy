@@ -38,7 +38,8 @@
  * quote, callout (including its icon and color), code, equations (`$latex$`
  * inline, a `$$` fence for a block; see blocks/math.ts), tables (alignment
  * and column widths included; see blocks/table.ts), separator, leaflet,
- * subpage, bold/italic/code/link, superscript and subscript (`<sup>`, `<sub>`),
+ * subpage, bold/italic/code/link (as a tag where delimiters would not be read,
+ * see components/pages/markdown-writer.ts), superscript and subscript (`<sup>`, `<sub>`),
  * the width of a resized image (its `"width=60%"` title, see blocks/image.ts) —
  * returns identical, and lib/pages-markdown.test.ts plays it block by block, in
  * BROADCASTING the register: a block added without its projection causes the sequence to fall.
@@ -71,6 +72,7 @@ import {
   pageExtensions,
   type PageExtensionsOptions,
 } from "@/components/pages/page-extensions";
+import { markdownBeforeTags } from "@/components/pages/markdown-writer";
 import { ScratchpadParagraph } from "@/components/scratchpad/scratchpad-paragraph";
 import {
   BLOCK_ID_ATTRIBUTE,
@@ -405,6 +407,9 @@ export function documentForEditor(
   try {
     const projected = bodyToMarkdown(stored, profile).trim();
     if (projected === markdown.trim()) return stored;
+    // Saved before MIN-1426, a mark stuck to a letter could damage the
+    // Markdown while the document beside it stayed right: keep the document.
+    if (savedBeforeTags(stored, profile) === markdown.trim()) return stored;
     // Saved before empty paragraphs had a Markdown form (MIN-745): the
     // document kept the blank lines the Markdown beside it could not say.
     if (!markdown.includes(SPACER_LINE) && stripScratchpadSpacers(projected).trim() === markdown.trim()) {
@@ -415,6 +420,15 @@ export function documentForEditor(
     // A document this schema cannot read (written by a later version, or
     // damaged) is no reason not to open the text.
     return markdown;
+  }
+}
+
+function savedBeforeTags(content: JSONContent, profile: DocumentProfile): string {
+  const editor = pageEditor(content, profile);
+  try {
+    return markdownBeforeTags(editor).trim();
+  } finally {
+    editor.destroy();
   }
 }
 
