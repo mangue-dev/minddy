@@ -139,7 +139,7 @@ function Hero({ title, body, actions, art, cut = false, testId }: {
       aria-labelledby={headingId}
       data-testid={testId}
       className={cn(
-        "flex flex-col gap-8 overflow-hidden rounded-xl bg-control px-4.5 pt-5 @3xl/home:h-62 @3xl/home:flex-row @3xl/home:items-center @3xl/home:gap-11 @3xl/home:px-7 @3xl/home:py-0",
+        "flex flex-col gap-8 overflow-hidden rounded-2xl bg-control px-4.5 pt-5 @3xl/home:h-62 @3xl/home:flex-row @3xl/home:items-center @3xl/home:gap-11 @3xl/home:px-7 @3xl/home:py-0",
         cut ? "h-100" : "pb-4.5",
       )}
     >
@@ -216,7 +216,7 @@ function Discover({ title, pages = false, inviteTo = null }: { title: string; pa
 }
 
 const DISCOVER_CARD =
-  "group flex min-w-0 items-start gap-3 rounded-lg bg-control px-4 py-3.5 text-left outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover active:bg-control-hover @2xl/home:flex-col @2xl/home:items-stretch @2xl/home:rounded-xl @2xl/home:px-2.5 @2xl/home:pt-2.5";
+  "group flex min-w-0 items-start gap-3 rounded-2xl bg-control p-4 text-left outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover active:bg-control-hover @2xl/home:flex-col @2xl/home:items-stretch @2xl/home:px-2.5 @2xl/home:pt-2.5";
 
 /** A picture and a sentence; a row with an icon on a narrow column. The whole card acts. */
 function DiscoverCard({ href, onClick, icon, art, title, body, action }: {

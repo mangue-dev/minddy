@@ -29,7 +29,7 @@ export function HomeAssignmentRulesNotice() {
         <li
           key={warning.projectId}
           {...GROUP_SURFACE}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-control px-5 py-4 text-sm @2xl/home:flex-nowrap"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-control px-5 py-4 text-sm @2xl/home:flex-nowrap"
         >
           <div className="flex min-w-0 items-start gap-2.5">
             <HugeiconsIcon icon={Alert01Icon} className="mt-0.5 size-4 shrink-0 text-warning-strong" aria-hidden />

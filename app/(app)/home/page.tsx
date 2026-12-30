@@ -271,6 +271,7 @@ function HomeWorkSection({ work }: { work: HomeWorkState }) {
   );
 }
 
+/** Cards in a grid under their heading; on a phone, one panel of rows like the two below it. */
 function CardSection({ title, action, children, testId }: {
   title: string;
   action?: ReactNode;
@@ -279,12 +280,12 @@ function CardSection({ title, action, children, testId }: {
 }) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} data-testid={testId} className="flex flex-col gap-2 @md/home:gap-2.5">
-      <div className="flex min-h-5 items-center justify-between gap-3">
-        <h2 id={headingId} className="min-w-0 truncate text-sm font-medium text-muted-foreground">{title}</h2>
+    <section aria-labelledby={headingId} data-testid={testId} className="flex flex-col gap-2 rounded-2xl bg-control px-3 pt-4 pb-3 @md/home:gap-2.5 @md/home:rounded-none @md/home:bg-transparent @md/home:p-0">
+      <div className="flex min-h-6 items-center justify-between gap-3 px-2 @md/home:min-h-5 @md/home:px-0">
+        <h2 id={headingId} className="min-w-0 truncate text-sm font-medium @md/home:text-muted-foreground">{title}</h2>
         {action}
       </div>
-      <ul className="grid gap-2 @md/home:grid-cols-2 @md/home:gap-3 @2xl/home:grid-cols-3">{children}</ul>
+      <ul className="flex flex-col @md/home:grid @md/home:grid-cols-2 @md/home:gap-3 @2xl/home:grid-cols-3">{children}</ul>
     </section>
   );
 }
@@ -301,7 +302,7 @@ function NothingAssigned() {
     <div
       {...GROUP_SURFACE}
       data-testid="home-nothing-assigned"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-control px-5 py-4"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-control px-5 py-4"
     >
       <p className="text-sm text-muted-foreground">{t("nothingAssigned")}</p>
       {canWrite && (

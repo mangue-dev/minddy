@@ -26,7 +26,7 @@ export function HomeInvitations() {
           <li
             key={invitation.id}
             {...GROUP_SURFACE}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-control px-5 py-4 text-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-control px-5 py-4 text-sm"
           >
             <p className="min-w-0 wrap-break-word">
               {t.rich("invitationLine", {

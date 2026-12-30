@@ -102,7 +102,7 @@ export function DesktopInstallBanner() {
     // Same shell as the other welcome banners
     // (`pending-invitations-banner.tsx`): the column that carries them already holds
     // the differences, therefore no own margin.
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
       {/* The real icon of the app — the one used to make the `.icns`. */}
       <Image
         src="/web-app-manifest-192x192.png"

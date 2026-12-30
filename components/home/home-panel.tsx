@@ -41,7 +41,7 @@ function HomePanel({ title, action, children, testId }: {
       {...GROUP_SURFACE}
       aria-labelledby={headingId}
       data-testid={testId}
-      className="flex min-w-0 flex-1 flex-col gap-2 rounded-xl bg-control px-3 pt-4 pb-3"
+      className="flex min-w-0 flex-1 flex-col gap-2 rounded-2xl bg-control px-3 pt-4 pb-3"
     >
       <div className="flex min-h-6 items-center justify-between gap-3 px-2">
         <h2 id={headingId} className="min-w-0 truncate text-sm font-medium">{title}</h2>

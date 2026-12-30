@@ -5,6 +5,7 @@ import { AppIcon } from "@/components/icon";
 import { AlertCircleIcon, ArrowReloadHorizontalIcon, Copy01Icon, LinkSquare01Icon, ArrowUpRight01Icon, BubbleChatIcon, GitBranchIcon, GitMergeIcon, GitPullRequestDraftIcon, Shield01Icon, CheckIcon, UserCircleIcon, UserRoundCheckIcon as UserRoundCheck, ViewIcon } from "@hugeicons/core-free-icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
+import { clockParts } from "@/lib/clock-parts";
 import { useLiveNow } from "@/lib/use-live-now";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -66,20 +67,16 @@ const CHECK_ROW_TEXT: Record<CheckState, string> = {
   neutral: "text-foreground",
 };
 
-/** “42 s”, “3 min 7 s”. `null` when the forge does not date the run. */
+/** “42 s”, “3 min 7 s”, “1 h 15 min”. `null` when the forge does not date the run. */
 function formatRunDuration(
   t: ReturnType<typeof useTranslations<"PullRequests">>,
   durationMs: number | null,
 ): string | null {
   if (durationMs == null || !Number.isFinite(durationMs) || durationMs < 0)
     return null;
-  const seconds = Math.round(durationMs / 1000);
-  return seconds < 60
-    ? t("checkDurationSeconds", { seconds })
-    : t("checkDurationMinutes", {
-        minutes: Math.floor(seconds / 60),
-        seconds: seconds % 60,
-      });
+  const { hours, minutes, seconds } = clockParts(Math.round(durationMs / 1000));
+  if (hours > 0) return t("checkDurationHours", { hours, minutes });
+  return minutes > 0 ? t("checkDurationMinutes", { minutes, seconds }) : t("checkDurationSeconds", { seconds });
 }
 
 interface PrInsight {

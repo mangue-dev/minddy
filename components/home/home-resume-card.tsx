@@ -31,8 +31,12 @@ import { cn } from "@/lib/utils";
 /**
  * One piece of work to pick up again (MIN-1354): what it is, where it stands,
  * its title, and when it last moved. The whole card is the link, which opens
- * in its own tab: Home stays where it is. On a narrow
- * column the last line leaves and the cards stack.
+ * in its own tab: Home stays where it is.
+ *
+ * Its padding is the same on every side and its corners follow the round icon
+ * in the first one: 9px of icon and 16px of padding make the 24px radius. On a
+ * phone it is a row of the section's own panel instead (`CardSection` in app/(app)/home/page.tsx):
+ * the title on one line, what it is and where it stands under it.
  */
 export function HomeCard({ href, onOpen, lead, reference, state, attention = false, title, foot }: {
   href: string;
@@ -56,16 +60,22 @@ export function HomeCard({ href, onOpen, lead, reference, state, attention = fal
         else if (!openBeside(href)) return;
         event.preventDefault();
       }}
-      className="flex min-w-0 flex-col gap-2 rounded-lg bg-control px-3.5 py-3 outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover active:bg-control-hover @md/home:min-h-31 @md/home:gap-2.5 @md/home:px-4 @md/home:py-3.5"
+      className={cn(
+        "grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 rounded-sm px-2 py-2.5 outline-none transition-colors hover:bg-(--floating-control-hover) focus-visible:bg-(--floating-control-hover) active:bg-(--floating-control-hover)",
+        "@md/home:flex @md/home:min-h-33 @md/home:flex-col @md/home:items-stretch @md/home:gap-2.5 @md/home:rounded-2xl @md/home:bg-control @md/home:p-4 @md/home:hover:bg-control-hover @md/home:focus-visible:bg-control-hover @md/home:active:bg-control-hover",
+      )}
     >
-      <span className="flex min-w-0 items-center gap-2 text-xs">
-        <span className="flex size-4.5 shrink-0 items-center justify-center">{lead}</span>
-        {reference && <span className="min-w-0 truncate text-muted-foreground tabular-nums">{reference}</span>}
+      <span className="contents text-xs @md/home:flex @md/home:min-w-0 @md/home:items-center @md/home:gap-2">
+        <span className="row-span-2 flex size-4.5 shrink-0 items-center justify-center">{lead}</span>
+        {reference && <span className="col-start-2 row-start-2 min-w-0 truncate text-muted-foreground tabular-nums">{reference}</span>}
         {state && (
-          <span className={cn("ml-auto shrink-0", attention ? "text-warning-strong" : "text-muted-foreground")}>{state}</span>
+          <span className={cn("col-start-3 row-start-2 ml-auto shrink-0", attention ? "text-warning-strong" : "text-muted-foreground")}>{state}</span>
         )}
       </span>
-      <TruncatedText text={title} className="line-clamp-2 text-sm leading-[1.35] font-medium wrap-break-word" />
+      <TruncatedText
+        text={title}
+        className="col-span-2 col-start-2 row-start-1 truncate text-sm leading-[1.35] font-medium wrap-break-word @md/home:line-clamp-2 @md/home:whitespace-normal"
+      />
       {foot && <span className="mt-auto hidden truncate text-xs text-muted-foreground @md/home:block">{foot}</span>}
     </Link>
   );

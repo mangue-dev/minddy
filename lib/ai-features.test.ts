@@ -2,8 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { FEATURE_CALL_KEYS, LEDGER_FEATURE_IDS } from "@/lib/ai-features";
+import { ADMIN_COST_FEATURES, FEATURE_CALL_KEYS, LEDGER_FEATURE_IDS } from "@/lib/ai-features";
 import { AI_TASK_ROUTES, FEATURE_TIERS, defaultTierOfCallKey } from "@/lib/ai-router";
+import messages from "@/messages/en.json";
 
 const MIGRATIONS = join(__dirname, "..", "supabase", "migrations");
 
@@ -31,6 +32,13 @@ describe("AI feature registry", () => {
       expect(FEATURE_TIERS[feature], `feature ${feature}`).toBe(tier);
       expect(defaultTierOfCallKey(callKey), `${feature} vs ${callKey}`).toBe(tier);
     }
+  });
+
+  it("names every feature in the admin Costs tab", () => {
+    // The key is built at runtime, out of the i18n contract's reach; that
+    // contract keeps the other catalogs aligned on this one.
+    const labels: Record<string, string> = messages.Admin.costs.features;
+    expect(ADMIN_COST_FEATURES.filter((feature) => !labels[feature])).toEqual([]);
   });
 
   it("only pairs features with call types that have a route", () => {
