@@ -165,8 +165,11 @@ import {
 import { forgeFor } from "@/lib/server/agent/forge";
 import {
   currentPullRequest,
+  isPullRequestOf,
   listPullRequestsForIssues,
+  reposForProject,
   rowProvider,
+  type PullRequestRow,
 } from "@/lib/server/agent/pull-requests";
 import {
   buildIssueBrief,
@@ -187,6 +190,7 @@ import {
   linkPullRequestToIssue,
   pullRequestUrlMatchesRepo,
   resolveProjectPullRequest,
+  type PrResolveFailure,
 } from "@/lib/server/agent/pr-link";
 import { parsePullRequestRef } from "@/lib/server/agent/pr-ingest-core";
 import {
@@ -289,6 +293,7 @@ import {
 import {
   NOT_IN_CURRENT_CYCLE_TEXT,
   PR_LINK_REFUSAL_TEXTS,
+  PR_RESOLVE_FAILURE_TEXTS,
   ROLE_ERROR_TEXTS,
 } from "@/lib/server/agent/error-texts";
 import { MAX_BULK_ISSUES, MAX_EDIT_DIFF_CHARS } from "./surface-limits";
@@ -314,6 +319,15 @@ const MAX_INLINE_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 /** A core failure's `errorKey`: a key of the app's `ApiErrors` messages. */
 type ApiErrorKey = MessageKey<"ApiErrors">;
 
+
+/** The code of each reason a number or a URL names no pull request. */
+const PR_RESOLVE_FAILURE_CODES: Record<PrResolveFailure, string> = {
+  invalid_ref: "invalid_params",
+  no_repository: "no_repository",
+  not_found: "pull_request_not_found",
+  ambiguous: "pull_request_ambiguous",
+  outside_repo: "pull_request_outside_repo",
+};
 
 /** A list shows enough of a description to choose from, with the same ceiling
  as minddy_list_issues; minddy_get_objective reads the whole document. */
@@ -1774,40 +1788,49 @@ export function registerMinddyTools(
         );
       }
 
-      let target;
+      // An issue keeps the pull requests of a repository its project unlinked:
+      // only those of the repositories linked today are read, listed or named.
+      let repos;
       try {
-        target = await resolveLinkedRepository(scope.access.project.id);
+        repos = await reposForProject(scope.access.project.id);
       } catch (e) {
-        return forgeFailure("git_link_invalid", e);
+        return fail("database_error", (e as Error).message);
       }
-      if (!target) {
-        return fail("no_repository", "This project has no linked repository.");
-      }
-      // A project that changed repository keeps its older links: only those of
-      // the current one are read, listed or named.
-      const { provider, repoFullName } = target;
-      rows = rows.filter((row) => rowProvider(row) === provider && row.repo_full_name === repoFullName);
+      if (repos.length === 0) return fail("no_repository", PR_RESOLVE_FAILURE_TEXTS.no_repository);
+      const repoOf = (row: PullRequestRow) => repos.find((repo) => isPullRequestOf(row, repo));
+      rows = rows.filter(repoOf);
       let linked = currentPullRequest(rows);
       if (linked && args.pull_request !== undefined) {
         const number = parsePullRequestRef(args.pull_request);
-        if (number == null) {
-          return fail("invalid_params", "pull_request must be a pull request number (42, '#42', '!42') or its URL on the forge.");
+        if (number == null) return fail("invalid_params", PR_RESOLVE_FAILURE_TEXTS.invalid_ref);
+        const named = rows.filter((row) => row.number === number &&
+          pullRequestUrlMatchesRepo(args.pull_request, { provider: rowProvider(row), repoFullName: row.repo_full_name }));
+        if (named.length > 1) {
+          return fail("pull_request_ambiguous",
+            `Pull requests of several repositories have the number ${number}: pass one of ${named.map((row) => row.url).join(", ")}.`);
         }
-        linked = rows.find((row) => row.number === number &&
-          pullRequestUrlMatchesRepo(args.pull_request, { provider, repoFullName })) ?? null;
+        linked = named[0] ?? null;
         if (!linked) {
           return fail(
             "pull_request_not_found",
-            `Pull request #${number} is not linked to '${ref.issue.identifier}'. Linked: ${rows.map((row) => `#${row.number}`).join(", ")}.`,
+            `Pull request #${number} is not linked to '${ref.issue.identifier}'. Linked: ${rows.map((row) => repos.length > 1 ? row.url ?? `${row.repo_full_name}#${row.number}` : `#${row.number}`).join(", ")}.`,
           );
         }
       }
-      if (!linked) {
+      const repo = linked && repoOf(linked);
+      if (!linked || !repo) {
         return fail(
           "pull_request_not_found",
-          `The pull request of '${ref.issue.identifier}' is not in this project's repository.`,
+          `The pull request of '${ref.issue.identifier}' is not in a repository this project links.`,
         );
       }
+      let target;
+      try {
+        target = await resolveLinkedRepository(scope.access.project.id, repo);
+      } catch (e) {
+        return forgeFailure("git_link_invalid", e);
+      }
+      if (!target) return fail("no_repository", `minddy can no longer reach ${repo.repoFullName}.`);
       const prNumber = linked.number;
       const others = rows.filter((row) => row.id !== linked.id);
 
@@ -1852,6 +1875,7 @@ export function registerMinddyTools(
             ? {
                 other_pull_requests: others.map((row) => ({
                   id: row.id, number: row.number, url: row.url, state: row.state, title: row.title,
+                  repository: row.repo_full_name,
                 })),
               }
             : {}),
@@ -1867,13 +1891,14 @@ export function registerMinddyTools(
     {
       title: "Link pull request to issue",
       description:
-        "Attach an existing pull request of the project's linked repository to a minddy " +
+        "Attach an existing pull request of a repository the project links to a minddy " +
         "issue, when it was not attached on its own. A PR normally finds its issue by " +
         "CONVENTION at ingestion — the issue identifier in the branch name, the title, or a " +
         "closing line ('Fixes MIND-42') of the description — so use this tool only for a PR " +
         "that followed none of them and shows up with no issue. " +
         "Identify the PR by number ('42', '#42', '!42' for a GitLab merge request) or by " +
-        "pasting its forge URL; the repository is the one the project links. " +
+        "pasting its forge URL. A number found in several linked repositories fails with " +
+        "'pull_request_ambiguous': pass the URL. " +
         "Attaching also ALIGNS the issue's status: in_review while any linked PR is open, " +
         "otherwise in_progress while one is a draft, otherwise the state of this PR " +
         "(merged → done, closed → todo); `issue_status` in the response says which. " +
@@ -1902,25 +1927,7 @@ export function registerMinddyTools(
         userId: scope.userId,
       });
       if ("error" in found) {
-        if (found.error === "invalid_ref") {
-          return fail(
-            "invalid_params",
-            "pull_request must be a pull request number (42, '#42', '!42') or its URL on the forge.",
-          );
-        }
-        if (found.error === "no_repository") {
-          return fail(
-            "no_repository",
-            "This project has no linked repository.",
-          );
-        }
-        if (found.error === "outside_repo") {
-          return fail("pull_request_outside_repo", "This pull request belongs to another repository than the one linked to this project.");
-        }
-        return fail(
-          "pull_request_not_found",
-          "No pull request with that number in the repository linked to this project.",
-        );
+        return fail(PR_RESOLVE_FAILURE_CODES[found.error], PR_RESOLVE_FAILURE_TEXTS[found.error]);
       }
 
       const result = await linkPullRequestToIssue({
@@ -1956,7 +1963,7 @@ export function registerMinddyTools(
     {
       title: "Link commit to issue",
       description:
-        "Attach a commit of the project's linked repository to an issue when its message " +
+        "Attach a commit of a repository the project links to an issue when its message " +
         "did not name it (a commit naming 'MIND-42' attaches on its own). " +
         COMMIT_OR_PULL_REQUEST_RULE + " Give its SHA (7+ characters) or forge URL. Like a " +
         "pushed commit, the link starts the issue, and a closing commit on the default " +

@@ -48,7 +48,7 @@ export interface PromptPullRequest {
   baseBranch?: string | null;
 }
 
-/** The repository linked to the issue's project, when there is one. */
+/** One of the repositories the issue's project links. */
 export interface PromptRepository {
   provider: string;
   fullName: string;
@@ -78,8 +78,8 @@ export interface IssuePromptInput {
       means the metadata could not be loaded — the prompt says so instead of
       claiming there is no pull request. */
   pullRequests?: PromptPullRequest[] | null;
-  /** The project's linked repository; absent when unknown or not linked. */
-  repository?: PromptRepository | null;
+  /** The repositories the project links; absent when unknown, empty when none. */
+  repositories?: PromptRepository[] | null;
   /** The person wants a pull request opened at the end of an implementation
       (MIN-1346). The other actions ignore it. */
   openPullRequest?: boolean;
@@ -182,12 +182,12 @@ function pullRequestsBlock(pullRequests: PromptPullRequest[] | null | undefined)
 
 /**
  * The `<issue>` block shared by every prompt: the fields of the ticket, as
- * is, without the plan, plus its repository and linked pull requests.
+ * is, without the plan, plus its repositories and linked pull requests.
  * `withBranch` adds the branch suggestion for the actions that may create one,
  * and only when no live pull request already carries the work.
  */
 function issueBlock(input: IssuePromptInput, withBranch: boolean): string {
-  const { issue, projectKey, categories, relations, resourceCount, planProgress, repository } = input;
+  const { issue, projectKey, categories, relations, resourceCount, planProgress, repositories } = input;
   const identifier = issueIdentifier(projectKey, issue.number);
   const standing = pullRequestStanding(input.pullRequests);
 
@@ -223,15 +223,12 @@ function issueBlock(input: IssuePromptInput, withBranch: boolean): string {
     ? [`  <plan_progress>${planProgress.done}/${planProgress.total} tasks done</plan_progress>`]
     : [];
 
-  const repositoryBlock = repository
-    ? [
-        `  <repository provider="${escapeAttribute(repository.provider)}"${
-          repository.defaultBranch
-            ? ` default_branch="${escapeAttribute(repository.defaultBranch)}"`
-            : ""
-        }>${escapePromptText(repository.fullName)}</repository>`,
-      ]
-    : [];
+  const repositoryBlock = (repositories ?? []).map((repository) =>
+    `  <repository provider="${escapeAttribute(repository.provider)}"${
+      repository.defaultBranch
+        ? ` default_branch="${escapeAttribute(repository.defaultBranch)}"`
+        : ""
+    }>${escapePromptText(repository.fullName)}</repository>`);
 
   const branchBlock =
     withBranch && !(standing && standing.live.length > 0)

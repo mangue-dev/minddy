@@ -23,7 +23,7 @@ import { displayName } from "@/lib/display-name";
 import { isClosedStatus, issueIdentifier, type IssueStatus } from "@/lib/issue-constants";
 import {
   findPullRequestByHeadBranch, findPullRequestsWithProjects, isLivePullRequest, livePullRequestIds, projectsForRepo,
-  pullRequestHeadsSince, readPullRequestReferences, repoForProject, type PullRequestHead, type RepoRef,
+  pullRequestHeadsSince, readPullRequestReferences, reposForProject, type PullRequestHead, type RepoRef,
 } from "@/lib/server/agent/pull-requests";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
@@ -1013,10 +1013,10 @@ async function recordWorkedBranches(row: Pick<CodeSessionRow, "id" | "project_id
     if (updateError) throw new Error("Unable to save the session's branches");
   }
   try {
-    const repo = await repoForProject(row.project_id);
-    if (!repo) return;
+    const repos = await reposForProject(row.project_id);
+    if (repos.length === 0) return;
     const worked = new Set(branches);
-    const heads = await pullRequestHeadsSince(repo, stored.created_at);
+    const heads = (await Promise.all(repos.map((repo) => pullRequestHeadsSince(repo, stored.created_at)))).flat();
     const found = heads.filter((head) => worked.has(headWorkedSince(head, stored.created_at) ?? "")).map((head) => head.id);
     if (found.length === 0) return;
     const linked = (await linkedPullRequestIds([row.id])).get(row.id) ?? [];
@@ -1040,8 +1040,10 @@ async function pullRequestOnBranch(row: Pick<CodeSessionRow, "id" | "project_id"
     if (!row.project_id || row.without_folder) return null;
     const held = row.pull_request_id;
     if (held && (await livePullRequestIds([held])).has(held)) return null;
-    const repo = await repoForProject(row.project_id);
-    const found = repo ? await findPullRequestByHeadBranch(repo, branch) : null;
+    let found: string | null = null;
+    for (const repo of await reposForProject(row.project_id)) {
+      found ??= await findPullRequestByHeadBranch(repo, branch);
+    }
     if (found) await linkPullRequests(row.id, [...(held ? [held] : []), found]);
     return found;
   } catch {

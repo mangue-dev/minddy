@@ -18,7 +18,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
 vi.mock("@/lib/use-pull-request-queries", () => ({ useIssuePullRequestsQuery: () => state.pullRequests }));
-vi.mock("@/lib/use-project-git-link-query", () => ({ useProjectGitLinkQuery: () => ({ link: state.repository }) }));
+vi.mock("@/lib/use-project-git-link-query", () => ({ useProjectGitLinkQuery: () => ({ links: state.repository ? [state.repository] : [] }) }));
 vi.mock("@/lib/use-link-issues-to-pull-request", () => ({ useLinkIssuesToPullRequest: () => state.link }));
 vi.mock("@/components/pull-requests/pr-unlink-confirmation", () => ({
   usePrUnlinkConfirmation: () => ({ isPending: false, requestUnlink: state.requestUnlink }),

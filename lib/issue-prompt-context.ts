@@ -4,7 +4,7 @@ import type { PromptPullRequest, PromptRepository } from "./issue-prompt";
 
 /**
  * Forge context the copied issue prompts carry (MIN-719): linked pull
- * requests and the project's repository, read from minddy when the user
+ * requests and the project's repositories, read from minddy when the user
  * copies — no forge call, no paid generation.
  *
  * Copying must stay instant and must never fail because of it (MIN-723).
@@ -18,7 +18,7 @@ import type { PromptPullRequest, PromptRepository } from "./issue-prompt";
  */
 export interface IssuePromptForgeContext {
   pullRequests: PromptPullRequest[] | null;
-  repository: PromptRepository | null;
+  repositories: PromptRepository[] | null;
 }
 
 /** Deadline of the background read itself, not of the copy. */
@@ -34,7 +34,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const UNAVAILABLE_FORGE_CONTEXT: IssuePromptForgeContext = {
   pullRequests: null,
-  repository: null,
+  repositories: null,
 };
 
 interface CacheEntry {

@@ -5,7 +5,7 @@ import type { AgentProjectInput } from "./project-operations";
 
 const h = vi.hoisted(() => ({
   create: vi.fn(), icon: vi.fn(), importCsv: vi.fn(), issueLimit: vi.fn(), hasAi: vi.fn(), canAssign: vi.fn(),
-  bind: vi.fn(), find: vi.fn(), link: vi.fn(), list: vi.fn(), unlink: vi.fn(), projectLink: vi.fn(), folder: vi.fn(),
+  bind: vi.fn(), find: vi.fn(), link: vi.fn(), list: vi.fn(), unlink: vi.fn(), projectLinks: vi.fn(), folder: vi.fn(),
   clearIcon: vi.fn(), storeIcon: vi.fn(), compress: vi.fn(), access: vi.fn(), download: vi.fn(),
 }));
 
@@ -26,7 +26,7 @@ vi.mock("@/lib/server/git/project-repository", () => ({
   bindRepositoryToProject: h.bind, findAccessibleRepository: h.find,
   linkRepositoryByReference: h.link, listAccessibleRepositories: h.list,
 }));
-vi.mock("@/lib/server/git/repo-links", () => ({ getProjectLink: h.projectLink, unlinkProject: h.unlink }));
+vi.mock("@/lib/server/git/repo-links", () => ({ getProjectLinks: h.projectLinks, unlinkRepository: h.unlink }));
 vi.mock("@/lib/server/code-sessions/machine-requests", () => ({ linkFolderOnMachine: h.folder }));
 
 const { FaviconError } = await import("@/lib/server/favicon");
@@ -39,7 +39,7 @@ const PROJECT = "3f2a9c81-0000-4000-8000-000000000001";
 const REPOSITORY = {
   provider: "github", fullName: "acme/site", defaultBranch: "main", connectionId: "connection", externalRepoId: "42",
 };
-const LINK = { provider: "github", repo_full_name: "acme/site", default_branch: "main" };
+const LINK = { id: "link-site", provider: "github", repo_full_name: "acme/site", default_branch: "main" };
 const CSV = "Title,Status\nFirst,Todo\nSecond,Done\n";
 
 // The creation limit counts per account: each test has its own.
@@ -159,18 +159,39 @@ describe("a project's repository", () => {
     });
   });
 
-  it("names the repository already linked, for the agent to ask before replacing it", async () => {
-    h.link.mockResolvedValue({ ok: false, reason: "already_linked", repository: "acme/old" });
-    expect(await linkRepositoryForAgent({ projectId: PROJECT, userId, repository: "acme/site" }))
-      .toMatchObject({ ok: false, code: "already_linked", details: { linked_repository: "acme/old" } });
+  const MOBILE = { id: "link-mobile", provider: "github", repo_full_name: "acme/mobile", default_branch: "main" };
+  const TWIN = { ...MOBILE, id: "link-twin", provider: "gitlab" };
+
+  it("lists every repository of the project once one more is linked (MIN-1337)", async () => {
+    h.link.mockResolvedValue({ ok: true, link: MOBILE });
+    h.projectLinks.mockResolvedValue([LINK, MOBILE]);
+    expect(await linkRepositoryForAgent({ projectId: PROJECT, userId, repository: "acme/mobile" })).toMatchObject({
+      ok: true, repository: { name: "acme/mobile" }, repositories: [{ name: "acme/site" }, { name: "acme/mobile" }],
+    });
   });
 
   it("says which repository it unlinked, or that there was none", async () => {
-    h.projectLink.mockResolvedValue(LINK);
+    h.projectLinks.mockResolvedValue([LINK]);
     h.unlink.mockResolvedValue(true);
-    expect(await unlinkRepositoryForAgent(PROJECT)).toMatchObject({ ok: true, repository: { name: "acme/site" } });
-    h.projectLink.mockResolvedValue(null);
+    expect(await unlinkRepositoryForAgent(PROJECT)).toMatchObject({ ok: true, repository: { name: "acme/site" }, repositories: [] });
+    h.projectLinks.mockResolvedValue([]);
     expect(await unlinkRepositoryForAgent(PROJECT)).toMatchObject({ ok: false, code: "not_linked" });
+  });
+
+  it("never picks the repository to unlink among several (MIN-1337)", async () => {
+    h.projectLinks.mockResolvedValue([LINK, MOBILE, TWIN]);
+    h.unlink.mockResolvedValue(true);
+    expect(await unlinkRepositoryForAgent(PROJECT)).toMatchObject({
+      ok: false, code: "repository_required",
+      details: { linked_repositories: [{ name: "acme/site" }, { name: "acme/mobile" }, { name: "acme/mobile", provider: "gitlab" }] },
+    });
+    expect(await unlinkRepositoryForAgent(PROJECT, "acme/other")).toMatchObject({ ok: false, code: "not_linked" });
+    expect(await unlinkRepositoryForAgent(PROJECT, "acme/mobile")).toMatchObject({ ok: false, code: "ambiguous_repository" });
+    expect(h.unlink).not.toHaveBeenCalled();
+    expect(await unlinkRepositoryForAgent(PROJECT, "https://gitlab.com/Acme/Mobile")).toMatchObject({
+      ok: true, repository: { provider: "gitlab" }, repositories: [{ name: "acme/site" }, { name: "acme/mobile" }],
+    });
+    expect(h.unlink).toHaveBeenCalledExactlyOnceWith(PROJECT, "link-twin");
   });
 });
 

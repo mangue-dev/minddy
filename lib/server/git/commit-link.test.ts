@@ -26,10 +26,14 @@ const world = {
   onDefaultBranch: true,
   forgePullRequestNumbers: [] as number[],
   commitExists: true,
+  /** Repositories linked after REPO, and those that have the commit. */
+  otherRepositories: [] as string[],
+  repositoriesWithCommit: [REPO],
 };
 
 const forge = {
-  getCommit: vi.fn(async ({ sha }: { sha: string }) => world.commitExists && SHA.startsWith(sha)
+  getCommit: vi.fn(async ({ sha, repoFullName }: { sha: string; repoFullName: string }) =>
+    world.commitExists && world.repositoriesWithCommit.includes(repoFullName) && SHA.startsWith(sha)
     ? {
         sha: SHA, message: world.message, author: null, authorName: "Camille",
         authorEmail: null, authoredAt: "2026-12-01T10:00:00Z", url: null, verified: null,
@@ -45,10 +49,10 @@ const forge = {
 vi.mock("@/lib/server/agent/forge", () => ({ forgeFor: () => forge }));
 
 vi.mock("@/lib/server/agent/repo-access", () => ({
-  resolveLinkedRepository: async () => ({
-    provider: "github", repoFullName: REPO, defaultBranch: "main", token: "t",
-    linkId: "l", connectionId: "c", externalRepoId: "42",
-  }),
+  resolveLinkedRepositories: async () => [REPO, ...world.otherRepositories].map((repoFullName, index) => ({
+    provider: "github", repoFullName, defaultBranch: "main", token: "t",
+    linkId: `l${index}`, connectionId: "c", externalRepoId: String(42 + index),
+  })),
 }));
 
 vi.mock("@/lib/server/agent/pull-requests", () => ({
@@ -143,6 +147,8 @@ beforeEach(() => {
   world.onDefaultBranch = true;
   world.forgePullRequestNumbers = [];
   world.commitExists = true;
+  world.otherRepositories = [];
+  world.repositoriesWithCommit = [REPO];
   syncIssueStatusFromForgeWork.mockClear();
 });
 
@@ -195,6 +201,29 @@ describe("linkCommitToIssue", () => {
     expect(again).toMatchObject({ ok: true, already: false, commit: { closes: true } });
     expect(world.commits[0].closes).toBe(true);
     expect(world.events).toHaveLength(1);
+  });
+
+  it("finds the repository that has the commit, and asks for the URL when two do (MIN-1337)", async () => {
+    world.otherRepositories = ["acme/mobile"];
+    world.repositoriesWithCommit = ["acme/mobile"];
+    expect(await link(SHA)).toMatchObject({ ok: true, commit: { url: `https://github.com/acme/mobile/commit/${SHA}` } });
+
+    world.commits = [];
+    world.repositoriesWithCommit = [REPO, "acme/mobile"];
+    expect(await link(SHA)).toEqual({ ok: false, code: "commit_in_several_repositories" });
+    expect(world.commits).toHaveLength(0);
+    expect(await link(`https://github.com/${REPO}/commit/${SHA}`)).toMatchObject({ ok: true });
+  });
+
+  it("does not let an unreadable repository hide the commit of another", async () => {
+    world.otherRepositories = ["acme/mobile"];
+    forge.getCommit.mockRejectedValueOnce(new Error("forge down"));
+    world.repositoriesWithCommit = ["acme/mobile"];
+    expect(await link(SHA)).toMatchObject({ ok: true });
+    // Not found is only said once every repository answered.
+    world.repositoriesWithCommit = [];
+    forge.getCommit.mockRejectedValueOnce(new Error("forge down"));
+    await expect(link(SHA)).rejects.toThrow("forge down");
   });
 
   it("refuses a commit that a pull request linked to the issue carries, naming it", async () => {

@@ -81,10 +81,16 @@ describe("link_repository and unlink_repository", () => {
     expect(h.unlink).not.toHaveBeenCalled();
   });
 
-  it("replaces only on an explicit true", async () => {
-    h.linkRepository.mockResolvedValue({ ok: true, repository: { name: "acme/site" } });
-    await executeTool("link_repository", { project_id: "project-1", repository: "acme/site", replace: "yes" }, context());
-    expect(h.linkRepository).toHaveBeenCalledWith({ projectId: "project-1", userId: "user-1", repository: "acme/site", replace: false });
+  it("name the repository they act on, and the ones the project links (MIN-1337)", async () => {
+    const repositories = [{ name: "acme/app" }, { name: "acme/site" }];
+    h.linkRepository.mockResolvedValue({ ok: true, repository: { name: "acme/site" }, repositories });
+    expect(await executeTool("link_repository", { project_id: "project-1", repository: "acme/site" }, context()))
+      .toEqual({ success: true, result: { linked: true, repository: { name: "acme/site" }, repositories } });
+    expect(h.linkRepository).toHaveBeenCalledWith({ projectId: "project-1", userId: "user-1", repository: "acme/site" });
+
+    h.unlink.mockResolvedValue({ ok: true, repository: { name: "acme/site" }, repositories: [{ name: "acme/app" }] });
+    await executeTool("unlink_repository", { project_id: "project-1", repository: "acme/site" }, context());
+    expect(h.unlink).toHaveBeenCalledWith("project-1", "acme/site");
   });
 });
 

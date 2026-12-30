@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
-import { resolveLinkedRepository } from "@/lib/server/agent/repo-access";
+import { resolveDefaultRepository } from "@/lib/server/agent/repo-access";
 import { getRunnerActor } from "@/lib/server/code-sessions/runner-auth";
 import { getProjectAccess } from "@/lib/server/project-access";
 
 /**
  * Where a runner clones a project's repository from (MIN-1212): the linked
- * repository's public addresses, HTTPS and SSH. The runner clones with the
+ * repository's public addresses, HTTPS and SSH. A project has one folder per
+ * machine, so one that links several repositories (MIN-1337) gives the first. The runner clones with the
  * machine's own git credentials (an SSH key, `gh`, a credential helper);
  * minddy gives it no forge token. Only for a project its owner is a member
  * of, and only to a runner.
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   if (!(await getProjectAccess(result.actor.userId, projectId))) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
-  const target = await resolveLinkedRepository(projectId).catch(() => null);
+  const target = await resolveDefaultRepository(projectId).catch(() => null);
   if (!target || target.connectionSource === "demo") return NextResponse.json({ error: "no_repository" }, { status: 404 });
   const host = HOSTS[target.provider];
   return NextResponse.json({

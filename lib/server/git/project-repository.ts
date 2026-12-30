@@ -13,7 +13,7 @@ import type { CandidateRepo, ProjectGitLink } from "@/lib/types";
 import { syncDefaultBranchCommits } from "./commit-ingest";
 import { getUserConnection, listUserConnections } from "./connections";
 import { isDemoForgeEnabled } from "./demo-forge-flag";
-import { bindRepo, getProjectLink, listCandidateRepos } from "./repo-links";
+import { bindRepo, getProjectLinks, listCandidateRepos } from "./repo-links";
 
 /**
  * Linking a repository to a project, for the settings route, the MCP server
@@ -27,9 +27,10 @@ import { bindRepo, getProjectLink, listCandidateRepos } from "./repo-links";
  * Scans the pull requests of the repository just linked (MIN-143). Best
  * effort: the link succeeded, and `/api/pull-requests` catches up anyway.
  */
-async function backfillRepoPullRequests(projectId: string): Promise<void> {
+async function backfillRepoPullRequests(projectId: string, link: ProjectGitLink): Promise<void> {
   try {
-    const target = await resolveLinkedRepository(projectId);
+    const target = await resolveLinkedRepository(projectId,
+      { provider: link.provider, externalRepoId: link.external_repo_id });
     if (!target) return;
     const { count, truncated } = await syncRepoPullRequests({
       provider: target.provider,
@@ -53,13 +54,14 @@ export async function reserveBackfill(params: {
   actorId: string;
   provider: RepoProviderId;
   projectId: string;
+  externalRepoId: string;
   kind: "issues" | "pull_requests";
 }): Promise<boolean> {
   const reservation = await reserveProviderOperation({
     actorId: params.actorId,
     provider: params.provider,
     operation: `${params.kind}_backfill`,
-    resourceKey: `project:${params.projectId}:${params.kind}`,
+    resourceKey: `project:${params.projectId}:repo:${params.externalRepoId}:${params.kind}`,
     limit: 10,
     windowSeconds: 3600,
     dedupeSeconds: 120,
@@ -108,9 +110,9 @@ export async function bindRepositoryToProject({ projectId, userId, connectionId,
     const result = await bindRepo({ projectId, userId, connectionId, externalRepoId });
     if (!result.ok) return { ok: false, reason: result.errorKey, status: result.status };
     if (await reserveBackfill({
-      actorId: userId, provider: result.link.provider, projectId, kind: "pull_requests",
+      actorId: userId, provider: result.link.provider, projectId, externalRepoId, kind: "pull_requests",
     })) {
-      afterOrNow(() => backfillRepoPullRequests(projectId));
+      afterOrNow(() => backfillRepoPullRequests(projectId, result.link));
     }
     return { ok: true, link: result.link };
   } catch (err) {
@@ -218,23 +220,21 @@ export async function findAccessibleRepository(userId: string, reference: string
 export type LinkRepositoryResult =
   | { ok: true; link: ProjectGitLink }
   | Exclude<FindRepositoryResult, { ok: true }>
-  | Exclude<BindRepositoryResult, { ok: true }>
-  | { ok: false; reason: "already_linked"; repository: string | null };
+  | Exclude<BindRepositoryResult, { ok: true }>;
 
-/** Links the repository a person or an agent named. Another one already linked is replaced only when asked. */
-export async function linkRepositoryByReference({ projectId, userId, repository, replace = false }: {
+/**
+ * Links the repository a person or an agent named, next to those the project
+ * already links (MIN-1337). One already linked is left as it is.
+ */
+export async function linkRepositoryByReference({ projectId, userId, repository }: {
   projectId: string;
   userId: string;
   repository: string;
-  replace?: boolean;
 }): Promise<LinkRepositoryResult> {
   const found = await findAccessibleRepository(userId, repository);
   if (!found.ok) return found;
   const { provider, connectionId, externalRepoId } = found.repository;
-  const current = await getProjectLink(projectId);
-  if (current) {
-    if (current.provider === provider && current.external_repo_id === externalRepoId) return { ok: true, link: current };
-    if (!replace) return { ok: false, reason: "already_linked", repository: current.repo_full_name };
-  }
-  return bindRepositoryToProject({ projectId, userId, connectionId, externalRepoId });
+  const linked = (await getProjectLinks(projectId)).find((link) =>
+    link.provider === provider && link.external_repo_id === externalRepoId);
+  return linked ? { ok: true, link: linked } : bindRepositoryToProject({ projectId, userId, connectionId, externalRepoId });
 }

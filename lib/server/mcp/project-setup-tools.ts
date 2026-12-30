@@ -152,17 +152,16 @@ export function registerProjectSetupTools(server: McpServer): void {
     {
       title: "Link repository",
       description:
-        "Link a GitHub or GitLab repository to an existing project, once the user named or confirmed it. Owner only. " +
+        "Link a GitHub or GitLab repository to an existing project, next to those it already links, once the user named or confirmed it. Owner only. " +
         "Its pull requests and commits then attach to the issues they name. " +
         "The repository is found through the accounts the user connected to minddy (minddy_list_repositories). " +
         "Fails with 'git_not_connected' when there is none: give the user the settings_url; " +
-        "with 'repository_not_found' when minddy has no access to it; with 'already_linked' when the project has " +
-        "another repository. It links the repository on GitHub or GitLab, not a folder of this computer, which is " +
+        "with 'repository_not_found' when minddy has no access to it. `repositories` lists all those the project " +
+        "links. It links the repository on GitHub or GitLab, not a folder of this computer, which is " +
         "minddy_link_project_folder.",
       inputSchema: z.object({
         project_id: PROJECT_ID,
         repository: REPOSITORY.describe("The repository's address (https://github.com/owner/name) or full name (owner/name)."),
-        replace: z.boolean().optional().describe("true: replaces the repository already linked. Only once the user agreed."),
       }),
       annotations: { ...WRITE_IDEMPOTENT, openWorldHint: true },
     },
@@ -172,9 +171,11 @@ export function registerProjectSetupTools(server: McpServer): void {
       const projectId = scope.access.project.id;
       try {
         const result = await linkRepositoryForAgent({
-          projectId, userId: scope.userId, repository: args.repository, replace: args.replace,
+          projectId, userId: scope.userId, repository: args.repository,
         });
-        return result.ok ? ok({ linked: true, project_id: projectId, repository: result.repository }) : refusal(result);
+        return result.ok ? ok({
+          linked: true, project_id: projectId, repository: result.repository, repositories: result.repositories,
+        }) : refusal(result);
       } catch {
         return fail("database_error", "Could not link the repository.");
       }
@@ -186,11 +187,15 @@ export function registerProjectSetupTools(server: McpServer): void {
     {
       title: "Unlink repository",
       description:
-        "Unlink the GitHub or GitLab repository of a project, only at the user's request. Owner only. " +
+        "Unlink a GitHub or GitLab repository from a project, only at the user's request. Owner only. " +
         "The repository itself is untouched, and so are the project's issues; minddy stops following its " +
-        "pull requests, commits and issues until it is linked again. To change repository, call " +
-        "minddy_link_repository with replace: true instead. Fails with 'not_linked' when there is none.",
-      inputSchema: z.object({ project_id: PROJECT_ID }),
+        "pull requests, commits and issues until it is linked again. Fails with 'not_linked' when it is not " +
+        "linked, and with 'repository_required' when the project links several and none is named.",
+      inputSchema: z.object({
+        project_id: PROJECT_ID,
+        repository: REPOSITORY.optional().describe(
+          "The repository to unlink: its address or its full name (owner/name). Optional when the project links only one."),
+      }),
       annotations: { ...WRITE, destructiveHint: true },
     },
     async (args, extra) => {
@@ -198,8 +203,10 @@ export function registerProjectSetupTools(server: McpServer): void {
       if ("error" in scope) return scope.error;
       const projectId = scope.access.project.id;
       try {
-        const result = await unlinkRepositoryForAgent(projectId);
-        return result.ok ? ok({ unlinked: true, project_id: projectId, repository: result.repository }) : refusal(result);
+        const result = await unlinkRepositoryForAgent(projectId, args.repository);
+        return result.ok ? ok({
+          unlinked: true, project_id: projectId, repository: result.repository, repositories: result.repositories,
+        }) : refusal(result);
       } catch {
         return fail("database_error", "Could not unlink the repository.");
       }

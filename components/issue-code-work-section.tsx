@@ -63,8 +63,8 @@ export const IssueCodeWorkSection = memo(function IssueCodeWorkSection({
   const [unlinking, setUnlinking] = useState<IssueCommit | null>(null);
   // Commits and branches only reach an issue through a linked repository: a
   // project without one asks nothing. The link is read once per project.
-  const { link } = useProjectGitLinkQuery(projectId);
-  const { commits, commitCount, branches } = useIssueCodeWorkQuery(link ? issueId : null);
+  const { links } = useProjectGitLinkQuery(projectId);
+  const { commits, commitCount, branches } = useIssueCodeWorkQuery(links.length > 0 ? issueId : null);
   const [expanded, setExpanded] = useState(false);
   const membersById = useMemo(
     () => new Map(members.map((member) => [member.user_id, member])),
@@ -92,7 +92,7 @@ export const IssueCodeWorkSection = memo(function IssueCodeWorkSection({
           <PropertyRow label={t("codeBranches")}>{null}</PropertyRow>
           <ul className="flex flex-col gap-1 pb-2">
             {branches.map((branch) => (
-              <BranchRow key={`${branch.provider}:${branch.name}`} branch={branch} />
+              <BranchRow key={`${branch.provider}:${branch.url ?? ""}:${branch.name}`} branch={branch} />
             ))}
           </ul>
         </div>
@@ -105,7 +105,7 @@ export const IssueCodeWorkSection = memo(function IssueCodeWorkSection({
           <ul className="flex flex-col gap-2 pb-2">
             {shown.map((commit) => (
               <CommitRow
-                key={`${commit.provider}:${commit.sha}`}
+                key={`${commit.provider}:${commit.url ?? ""}:${commit.sha}`}
                 commit={commit}
                 members={membersById}
                 onUnlink={readOnly || commit.inPullRequest ? undefined : () => setUnlinking(commit)}

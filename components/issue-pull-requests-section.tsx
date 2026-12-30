@@ -54,7 +54,7 @@ export const IssuePullRequestsSection = memo(function IssuePullRequestsSection({
   const t = useTranslations("IssueUI");
   const tPr = useTranslations("PullRequests");
   const tCommon = useTranslations("Common");
-  const { link: repository } = useProjectGitLinkQuery(projectId);
+  const { links } = useProjectGitLinkQuery(projectId);
   const pullRequests = useIssuePullRequestsQuery(issueId);
   const linkIssues = useLinkIssuesToPullRequest();
   const { isPending: unlinking, requestUnlink } = usePrUnlinkConfirmation();
@@ -63,7 +63,7 @@ export const IssuePullRequestsSection = memo(function IssuePullRequestsSection({
   const linkedIds = useMemo(() => pullRequests.map((pr) => pr.prId), [pullRequests]);
   const open = useOpenPullRequest();
 
-  const canLink = !readOnly && !!repository;
+  const canLink = !readOnly && links.length > 0;
   if (pullRequests.length === 0 && !canLink) return null;
   const shown = expanded ? pullRequests : pullRequests.slice(0, COLLAPSED_PULL_REQUESTS);
 

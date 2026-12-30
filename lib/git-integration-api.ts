@@ -41,7 +41,8 @@ export interface ProviderConnectInfo {
 }
 
 export interface ProjectGitLinkResponse {
-  link: ProjectGitLink | null;
+  /** The repositories the project links, first linked first (MIN-1337). */
+  links: ProjectGitLink[];
   isOwner: boolean;
   providers: ProviderConnectInfo[];
 }
@@ -84,9 +85,10 @@ export async function fetchProjectGitLinkApi(
   return parseJson(await fetch(`/api/projects/${projectId}/git-link`));
 }
 
+/** What to report for each linked repository, by link id. */
 export async function fetchProjectGitWarningsApi(
   projectId: string,
-): Promise<ProjectGitWarnings> {
+): Promise<{ warnings: Record<string, ProjectGitWarnings> }> {
   return parseJson(await fetch(`/api/projects/${projectId}/git-link?warnings=1`));
 }
 
@@ -132,16 +134,17 @@ export async function startDemoGitConnectApi(
   );
 }
 
-/** A new sample pull request on the project's demo repository (MIN-1094). */
+/** A new sample pull request on one of the project's demo repositories (MIN-1094). */
 export async function addDemoPullRequestApi(
   projectId: string,
+  linkId: string,
   template: DemoTemplateId,
 ): Promise<{ number: number }> {
   return parseJson(
     await fetch(`/api/projects/${projectId}/git-link`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "add_demo_pull", template }),
+      body: JSON.stringify({ action: "add_demo_pull", link_id: linkId, template }),
     }),
   );
 }
@@ -165,9 +168,9 @@ export async function bindGitRepoApi(
 }
 
 /**
- * Toggles the synchronization of outputs from the linked repository (MIN-97). Returns the binding
- * refreshed — the backfill runs on the server side after the response and
- * arrives via realtime.
+ * Toggles the synchronization of the issues of one linked repository (MIN-97).
+ * The backfill runs on the server side after the response and arrives via
+ * realtime.
  *
  * `writeMissingUrl` is only present upon activation, and only when
  * the GitHub installation has not accepted that `Issues (Read)`: the import works, but
@@ -176,23 +179,26 @@ export async function bindGitRepoApi(
  */
 export async function setGitIssueSyncApi(
   projectId: string,
+  link: Pick<ProjectGitLink, "id" | "provider">,
   enabled: boolean,
-  provider: RepoProviderId,
-): Promise<{ link: ProjectGitLink | null; writeMissingUrl?: string | null }> {
-  trackEvent("project_git_issue_sync_toggled", { provider, enabled });
+): Promise<{ writeMissingUrl?: string | null }> {
+  trackEvent("project_git_issue_sync_toggled", { provider: link.provider, enabled });
   return parseJson(
     await fetch(`/api/projects/${projectId}/git-link`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "issue_sync", enabled }),
+      body: JSON.stringify({ action: "issue_sync", link_id: link.id, enabled }),
     }),
   );
 }
 
-export async function unlinkGitRepoApi(projectId: string): Promise<void> {
-  trackEvent("project_git_unlinked", { provider: "unknown" });
+export async function unlinkGitRepoApi(
+  projectId: string,
+  link: Pick<ProjectGitLink, "id" | "provider">,
+): Promise<void> {
+  trackEvent("project_git_unlinked", { provider: link.provider });
   await parseJson(
-    await fetch(`/api/projects/${projectId}/git-link`, { method: "DELETE" }),
+    await fetch(`/api/projects/${projectId}/git-link?link=${encodeURIComponent(link.id)}`, { method: "DELETE" }),
   );
 }
 

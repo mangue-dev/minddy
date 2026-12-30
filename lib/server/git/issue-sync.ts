@@ -155,15 +155,17 @@ export async function listIssueSyncTargets(params: {
   return Promise.all(((data ?? []) as TargetRow[]).map(toTarget));
 }
 
-/** The link of a project, whether active or not (backfill, activation). */
+/** One of the project's links, whether active or not (backfill, activation). */
 export async function getIssueSyncLink(
   projectId: string,
+  linkId: string,
 ): Promise<IssueSyncTarget | null> {
   const service = getServiceClient();
   const { data } = await service
     .from("project_git_links")
     .select(TARGET_COLUMNS)
     .eq("project_id", projectId)
+    .eq("id", linkId)
     .maybeSingle();
   return data ? await toTarget(data as TargetRow) : null;
 }

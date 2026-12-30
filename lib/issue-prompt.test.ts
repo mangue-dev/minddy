@@ -42,7 +42,7 @@ const input: IssuePromptInput = {
   relations: [{ type: "blocks" as const, identifier: "MIN-7", title: "Palette v2" }],
   resourceCount: 2,
   pullRequests: [],
-  repository: { provider: "github", fullName: "acme/app", defaultBranch: "main" },
+  repositories: [{ provider: "github", fullName: "acme/app", defaultBranch: "main" }],
 };
 
 const planned = { ...input, issue: { ...issue, plan: "- [x] a\n- [ ] b\n- [ ] c" } as Issue };
@@ -91,6 +91,9 @@ describe("issue context", () => {
     expect(prompt).toContain('<relation type="blocks">');
     expect(prompt).toContain('<resources count="2" />');
     expect(prompt).toContain('<repository provider="github" default_branch="main">acme/app</repository>');
+    // One line per repository the project links (MIN-1337).
+    const several = buildIssuePrompt({ ...input, repositories: [...input.repositories!, { provider: "gitlab", fullName: "acme/mobile" }] });
+    expect(several).toContain('acme/app</repository>\n  <repository provider="gitlab">acme/mobile</repository>');
   });
 
   it("user-written structural tags cannot close the context early", () => {
@@ -175,7 +178,7 @@ describe("pull request and branch context", () => {
   it("missing forge fields are omitted rather than invented", () => {
     const prompt = buildIssuePrompt({
       ...input,
-      repository: null,
+      repositories: null,
       pullRequests: [{ number: 5, state: "closed", url: null, headBranch: null }],
     });
     expect(prompt).toContain('<pull_request number="5" state="closed" />');

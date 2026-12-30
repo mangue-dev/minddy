@@ -8,6 +8,7 @@ import {
   COMMIT_UNLINKED_EVENT,
   forgeActorValue,
 } from "@/lib/pr-events";
+import type { PullRequestCommit } from "@/lib/pull-request-contract";
 import { forgeFor } from "@/lib/server/agent/forge";
 import { readIssueStatus, syncIssueStatusFromForgeWork } from "@/lib/server/agent/issue-status-sync";
 import { issueRefsFromCommit } from "@/lib/server/agent/pr-ingest-core";
@@ -17,7 +18,7 @@ import {
   rowProvider,
   type PullRequestRow,
 } from "@/lib/server/agent/pull-requests";
-import { resolveLinkedRepository, type LinkedRepository } from "@/lib/server/agent/repo-access";
+import { resolveLinkedRepositories, type LinkedRepository } from "@/lib/server/agent/repo-access";
 import { insertEvents } from "@/lib/server/issue-events";
 import { issueStore } from "@/lib/server/issue-store";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -92,7 +93,7 @@ function owningView(pr: Pick<PullRequestRow, "id" | "number" | "url">): OwningPu
 /**
  * The pull request linked to the issue that carries this commit: the one
  * whose merge produced it, or one the forge lists for it. Only pull requests
- * of the linked repository can carry it.
+ * of the commit's repository can carry it.
  */
 async function owningPullRequest(opts: {
   repo: LinkedRepository;
@@ -153,7 +154,39 @@ async function issueIdentifier(issueId: string, projectId: string): Promise<stri
 }
 
 /**
- * Links a commit of the project's repository to an issue. Idempotent: the
+ * The commit a reference names among the project's repositories. A URL names
+ * one of them; a SHA is looked for in each, and one that several repositories
+ * have (a fork, a copied history) is refused rather than guessed.
+ */
+async function findCommit(projectId: string, parsed: NonNullable<ReturnType<typeof parseCommitRef>>):
+  Promise<{ ok: true; repo: LinkedRepository; read: PullRequestCommit } | { ok: false; code: CommitLinkRefusal }> {
+  const linked = await resolveLinkedRepositories(projectId);
+  if (linked.length === 0) return { ok: false, code: "no_repository" };
+  const repos = parsed.provider
+    ? linked.filter((repo) => repo.provider === parsed.provider &&
+        repo.repoFullName.toLowerCase() === parsed.repoFullName?.toLowerCase())
+    : linked;
+  if (repos.length === 0) return { ok: false, code: "commit_outside_repo" };
+  const reads = await Promise.allSettled(repos.map(async (repo) => ({
+    repo,
+    read: await forgeFor(repo).getCommit({
+      token: repo.token, repoFullName: repo.repoFullName, sha: parsed.sha,
+    }),
+  })));
+  const [commit, another] = reads.flatMap((result) => {
+    if (result.status === "rejected" || !result.value.read) return [];
+    return [{ repo: result.value.repo, read: result.value.read }];
+  });
+  if (!commit) {
+    const failed = reads.find((result) => result.status === "rejected");
+    if (failed) throw failed.reason;
+    return { ok: false, code: "commit_not_found" };
+  }
+  return another ? { ok: false, code: "commit_in_several_repositories" } : { ok: true, ...commit };
+}
+
+/**
+ * Links a commit of one of the project's repositories to an issue. Idempotent: the
  * same link again changes nothing and reports `already`. Asking `closes` on a
  * commit linked without it adds it.
  *
@@ -173,17 +206,9 @@ export async function linkCommitToIssue(opts: {
   const { issue } = opts;
   const parsed = parseCommitRef(opts.ref);
   if (!parsed) return { ok: false, code: "invalid_commit_ref" };
-  const repo = await resolveLinkedRepository(issue.projectId);
-  if (!repo) return { ok: false, code: "no_repository" };
-  if (parsed.provider && (parsed.provider !== repo.provider ||
-      parsed.repoFullName?.toLowerCase() !== repo.repoFullName.toLowerCase())) {
-    return { ok: false, code: "commit_outside_repo" };
-  }
-
-  const read = await forgeFor(repo).getCommit({
-    token: repo.token, repoFullName: repo.repoFullName, sha: parsed.sha,
-  });
-  if (!read) return { ok: false, code: "commit_not_found" };
+  const found = await findCommit(issue.projectId, parsed);
+  if (!found.ok) return found;
+  const { repo, read } = found;
   const sha = read.sha;
   const service = getServiceClient();
 

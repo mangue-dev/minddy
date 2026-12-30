@@ -1,5 +1,5 @@
 import "server-only";
-import { PR_LINK_REFUSAL_TEXTS } from "@/lib/server/agent/error-texts";
+import { PR_LINK_REFUSAL_TEXTS, PR_RESOLVE_FAILURE_TEXTS } from "@/lib/server/agent/error-texts";
 import { assertIssueInProject } from "@/lib/server/issue-reads";
 import { linkPullRequestToIssue, resolveProjectPullRequest } from "@/lib/server/agent/pr-link";
 import { executePullRequestWriteTool, resolvePullRequest, type PullRequestWriteToolName } from "@/lib/server/assistant/pull-request-writes";
@@ -36,7 +36,7 @@ export const PULL_REQUESTS_NUMO_TOOLS = [
       function: {
         name: "list_pull_requests",
         description:
-          "List the pull requests of the project's linked repository, open ones (open and draft) by default, the most recently updated first: minddy id, number, title, state, URL, author, branches, and the issues each is attached to — an empty `issues` means a PR attached to no issue. Use it whenever the user talks about a pull request you have no id or number for, from any page (the board, an issue, a conversation): 'merge the open PR', 'the PR on the login fix'. Then act on it with its number through read_pull_request, merge_pull_request and the other PR tools. When several match and you cannot tell which one the user means, ask. Read-only.",
+          "List the pull requests of the repositories the project links, open ones (open and draft) by default, the most recently updated first: minddy id, number, repository, title, state, URL, author, branches, and the issues each is attached to — an empty `issues` means a PR attached to no issue. Use it whenever the user talks about a pull request you have no id or number for, from any page (the board, an issue, a conversation): 'merge the open PR', 'the PR on the login fix'. Then act on it with its number, or its URL when `repositories` lists several, through read_pull_request, merge_pull_request and the other PR tools. When several match and you cannot tell which one the user means, ask. Read-only.",
         parameters: {
           type: "object",
           properties: {
@@ -174,7 +174,7 @@ export const PULL_REQUESTS_NUMO_TOOLS = [
       function: {
         name: "link_pull_request",
         description:
-          "Attach an existing pull request of the project's linked repository to an issue, when it did not attach on its own. A PR normally finds its issue by CONVENTION at ingestion — the issue identifier in the branch name, the title, or a closing line ('Fixes MIND-42') of the description — Use it to add an issue to a PR the user identifies, including a PR already linked to other issues. Identify it by number ('42', '#42', '!42' for a GitLab merge request) or by the forge URL the user pasted; on the pull requests page, 'this PR' is the one in context. Attaching also ALIGNS the issue's status: in_review while any linked PR is open, otherwise in_progress while one is a draft, otherwise the state of this PR (merged → done, closed → todo) — say which one the result reports. A PR may carry multiple issues, and an issue multiple PRs, live ones included. Ask the user before attaching when you had to guess either side.",
+          "Attach an existing pull request of a repository the project links to an issue, when it did not attach on its own. A PR normally finds its issue by CONVENTION at ingestion — the issue identifier in the branch name, the title, or a closing line ('Fixes MIND-42') of the description — Use it to add an issue to a PR the user identifies, including a PR already linked to other issues. Identify it by number ('42', '#42', '!42' for a GitLab merge request) or by the forge URL the user pasted; on the pull requests page, 'this PR' is the one in context. Attaching also ALIGNS the issue's status: in_review while any linked PR is open, otherwise in_progress while one is a draft, otherwise the state of this PR (merged → done, closed → todo) — say which one the result reports. A PR may carry multiple issues, and an issue multiple PRs, live ones included. Ask the user before attaching when you had to guess either side.",
         parameters: {
           type: "object",
           properties: {
@@ -210,15 +210,7 @@ export const PULL_REQUESTS_NUMO_TOOLS = [
         userId: ctx.userId,
       });
       if ("error" in found) {
-        return toolError(
-          found.error === "invalid_ref"
-            ? "pull_request must be a pull request number (42, '#42', '!42') or its URL on the forge."
-            : found.error === "no_repository"
-              ? "This project has no linked repository."
-              : found.error === "outside_repo"
-                ? "This pull request belongs to another repository than the one linked to this project."
-                : "No pull request with that number in the repository linked to this project.",
-        );
+        return toolError(PR_RESOLVE_FAILURE_TEXTS[found.error]);
       }
 
       const result = await linkPullRequestToIssue({
@@ -237,6 +229,7 @@ export const PULL_REQUESTS_NUMO_TOOLS = [
             url: found.pr.url,
             state: found.pr.state,
             title: found.pr.title,
+            repository: found.pr.repo_full_name,
           },
           issue_id: issueId,
           issue_status: result.status,
@@ -259,7 +252,7 @@ export const PULL_REQUESTS_NUMO_TOOLS = [
       function: {
         name: "merge_pull_request",
         description:
-          "Merge a pull request of the project's linked repository. MERGING IS IRREVERSIBLE: never merge on your own initiative — confirm the intent with the user first (ask_user), and never merge with red or running CI checks, with merge conflicts, or a pull request still in draft. The tool re-checks the draft state and the conflicts and refuses; the forge enforces the branch's required checks, so with protection a red or running CI refuses the merge — but where no protection demands checks the forge would accept a red one, so check the CI summary yourself and never merge through one. A refusal is information, not a challenge: report it instead of retrying. Identify the pull request by issue_id, pull_request_id or pull_request (its number or URL), exactly one (same resolution as read_pull_request). Pass merge_method only when the user named one (merge, squash, rebase — only the methods the forge offers). On success the linked issue is done, unless another of its pull requests is still open or in draft. If the merge is refused for reasons you cannot fix yourself (protection rules, missing approvals), say so.",
+          "Merge a pull request of a repository the project links. MERGING IS IRREVERSIBLE: never merge on your own initiative — confirm the intent with the user first (ask_user), and never merge with red or running CI checks, with merge conflicts, or a pull request still in draft. The tool re-checks the draft state and the conflicts and refuses; the forge enforces the branch's required checks, so with protection a red or running CI refuses the merge — but where no protection demands checks the forge would accept a red one, so check the CI summary yourself and never merge through one. A refusal is information, not a challenge: report it instead of retrying. Identify the pull request by issue_id, pull_request_id or pull_request (its number or URL), exactly one (same resolution as read_pull_request). Pass merge_method only when the user named one (merge, squash, rebase — only the methods the forge offers). On success the linked issue is done, unless another of its pull requests is still open or in draft. If the merge is refused for reasons you cannot fix yourself (protection rules, missing approvals), say so.",
         parameters: {
           type: "object",
           properties: {

@@ -45,6 +45,7 @@ import { useRefreshGitAccountNames } from "@/lib/use-refresh-git-account-names";
 import {
   GIT_LINKED_PROJECTS_KEY,
   projectGitLinkQueryKey,
+  useProjectGitLinkQuery,
 } from "@/lib/use-project-git-link-query";
 
 /**
@@ -69,15 +70,15 @@ const PROVIDER_SCENE = {
  * What the wizard links the repository to.
  *
  * - `project`: a known project (its Git settings).
- * - `pick`: one of the projects the user owns that has no repository yet;
- *   the wizard asks which one first (the code review home).
+ * - `pick`: one of the projects the user owns; the wizard asks which one
+ *   first (the code review home).
  * - `draft`: a project that does not exist yet (the creation wizard). Nothing
  *   is linked: the chosen repository goes back to the caller, which links it
  *   once the project is created.
  */
 export type GitConnectTarget =
   | { kind: "project"; projectId: string }
-  | { kind: "pick"; linkedProjectIds: readonly string[] }
+  | { kind: "pick" }
   | {
       kind: "draft";
       onPicked: (repo: DraftRepo) => void;
@@ -89,13 +90,13 @@ export type GitConnectTarget =
 
 type StepId = "project" | "provider" | "repository";
 
-/** The projects a `pick` target offers: owned, and without a repository. */
-export function useLinkableProjects(linkedProjectIds: readonly string[]) {
+/** The projects a `pick` target offers: those the user owns. */
+export function useLinkableProjects() {
   const { user } = useAuth();
   const { projects } = useProjects();
   return useMemo(
-    () => projects.filter((project) => project.owner_id === user?.id && !linkedProjectIds.includes(project.id)),
-    [projects, user?.id, linkedProjectIds],
+    () => projects.filter((project) => project.owner_id === user?.id),
+    [projects, user?.id],
   );
 }
 
@@ -127,7 +128,7 @@ export function GitConnectWizard({
   const queryClient = useQueryClient();
   const { connections, providers, loading: providersLoading } = useGitConnectionsQuery(open);
   useRefreshGitAccountNames(open);
-  const linkable = useLinkableProjects(target.kind === "pick" ? target.linkedProjectIds : NO_PROJECTS);
+  const linkable = useLinkableProjects();
 
   const [pickedProjectId, setPickedProjectId] = useState<string | null>(null);
   const [stepId, setStepId] = useState<StepId | null>(null);
@@ -144,6 +145,11 @@ export function GitConnectWizard({
     : target.kind === "pick"
       ? (linkable.find((project) => project.id === pickedProjectId) ?? (linkable.length === 1 ? linkable[0] : null))?.id ?? null
       : null;
+  // A project links each repository once: those it has are shown, not offered.
+  const { links } = useProjectGitLinkQuery(open ? projectId : null);
+  const provider = connections.find((connection) => connection.id === connectionId)?.provider;
+  const isLinked = (repo: CandidateRepo) => links.some((link) =>
+    link.external_repo_id === repo.external_repo_id && (!provider || link.provider === provider));
 
   const reset = () => {
     setPickedProjectId(null);
@@ -241,7 +247,6 @@ export function GitConnectWizard({
     const candidate = (candidates ?? []).find((repo) => repo.external_repo_id === repoId);
     if (!candidate || !connectionId || binding) return;
     if (target.kind === "draft") {
-      const provider = connections.find((connection) => connection.id === connectionId)?.provider;
       if (!provider) return;
       // Chosen, not linked: the link waits for the project to exist.
       target.onPicked({
@@ -391,6 +396,7 @@ export function GitConnectWizard({
         options={candidates.map((candidate) => ({
           value: candidate.external_repo_id,
           label: candidate.full_name,
+          unavailable: isLinked(candidate) ? t("gitRepoAlreadyLinked") : undefined,
         }))}
       />
     ),
@@ -421,8 +427,6 @@ export function GitConnectWizard({
     />
   );
 }
-
-const NO_PROJECTS: readonly string[] = [];
 
 /** Past this many projects, the rows get a search field. */
 const PROJECT_SEARCH_FROM = 7;
@@ -510,7 +514,8 @@ function OptionList({
   label: string;
   searchPlaceholder: string;
   emptyText: string;
-  options: Array<{ value: string; label: string }>;
+  /** `unavailable`: why the option cannot be chosen. */
+  options: Array<{ value: string; label: string; unavailable?: string }>;
   value: string | null;
   onSelect: (value: string) => void;
 }) {
@@ -525,9 +530,13 @@ function OptionList({
             // The id keeps two options with the same name apart.
             value={`${option.label} ${option.value}`}
             data-checked={option.value === value}
+            disabled={option.unavailable !== undefined}
             onSelect={() => onSelect(option.value)}
           >
             <span className="truncate">{option.label}</span>
+            {option.unavailable !== undefined ? (
+              <span className="ml-auto shrink-0 text-xs text-muted-foreground">{option.unavailable}</span>
+            ) : null}
           </CommandItem>
         ))}
       </CommandList>

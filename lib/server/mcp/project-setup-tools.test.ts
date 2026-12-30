@@ -71,10 +71,14 @@ it("only the owner links or unlinks a repository", async () => {
   expect((await call("minddy_link_repository", { project_id: PROJECT, repository: "acme/site" })).error.code).toBe("forbidden");
   expect((await call("minddy_unlink_repository", { project_id: PROJECT })).error.code).toBe("forbidden");
   h.access.mockResolvedValue(access(true));
-  h.link.mockResolvedValue({ ok: true, repository: { name: "acme/site" } });
-  expect(await call("minddy_link_repository", { project_id: PROJECT, repository: "acme/site", replace: true }))
-    .toEqual({ linked: true, project_id: PROJECT, repository: { name: "acme/site" } });
-  expect(h.link).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT, userId: "user-1", repository: "acme/site", replace: true });
+  const repositories = [{ name: "acme/app" }, { name: "acme/site" }];
+  h.link.mockResolvedValue({ ok: true, repository: { name: "acme/site" }, repositories });
+  expect(await call("minddy_link_repository", { project_id: PROJECT, repository: "acme/site" }))
+    .toEqual({ linked: true, project_id: PROJECT, repository: { name: "acme/site" }, repositories });
+  expect(h.link).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT, userId: "user-1", repository: "acme/site" });
+  h.unlink.mockResolvedValue({ ok: false, code: "repository_required", message: "Which one?", details: { linked_repositories: repositories } });
+  expect(await call("minddy_unlink_repository", { project_id: PROJECT }))
+    .toEqual({ error: { code: "repository_required", message: "Which one?", linked_repositories: repositories } });
 });
 
 describe("minddy_set_project_icon", () => {

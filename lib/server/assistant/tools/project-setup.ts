@@ -192,13 +192,12 @@ export const PROJECT_SETUP_NUMO_TOOLS = [
       function: {
         name: "link_repository",
         description:
-          "Link a GitHub or GitLab repository to an existing project, once the user named or confirmed it. OWNER ONLY. Its pull requests and commits then attach to the issues they name. It goes through the accounts the user connected to minddy. When another repository is linked, the call is refused with its name: ask before passing replace.",
+          "Link a GitHub or GitLab repository to an existing project, next to those it already links, once the user named or confirmed it. OWNER ONLY. Its pull requests and commits then attach to the issues they name. It goes through the accounts the user connected to minddy. `repositories` lists all those the project links.",
         parameters: {
           type: "object",
           properties: {
             project_id: PROJECT_ID,
             repository: { type: "string", description: `The repository: ${REPOSITORY}.` },
-            replace: { type: "boolean", description: "true replaces the repository already linked. Only once the user agreed." },
           },
           required: ["project_id", "repository"],
         },
@@ -207,10 +206,10 @@ export const PROJECT_SETUP_NUMO_TOOLS = [
     execute: async (args, ctx, projectId) => {
       const repository = text(args.repository);
       if (!repository) return toolError("repository is required.");
-      const result = await linkRepositoryForAgent({
-        projectId, userId: ctx.userId, repository, replace: args.replace === true,
-      });
-      return result.ok ? { result: { linked: true, repository: result.repository }, success: true } : refusal(result);
+      const result = await linkRepositoryForAgent({ projectId, userId: ctx.userId, repository });
+      return result.ok
+        ? { result: { linked: true, repository: result.repository, repositories: result.repositories }, success: true }
+        : refusal(result);
     },
   }),
   defineNumoTool({
@@ -220,13 +219,22 @@ export const PROJECT_SETUP_NUMO_TOOLS = [
       function: {
         name: "unlink_repository",
         description:
-          "Unlink the GitHub or GitLab repository of a project, only when the user asks for it. OWNER ONLY. The repository itself and the project's issues are untouched; minddy stops following its pull requests, commits and issues until it is linked again. To change repository, use link_repository with replace.",
-        parameters: { type: "object", properties: { project_id: PROJECT_ID }, required: ["project_id"] },
+          "Unlink a GitHub or GitLab repository from a project, only when the user asks for it. OWNER ONLY. The repository itself and the project's issues are untouched; minddy stops following its pull requests, commits and issues until it is linked again. When the project links several, name the one to unlink.",
+        parameters: {
+          type: "object",
+          properties: {
+            project_id: PROJECT_ID,
+            repository: { type: "string", description: `The repository to unlink: ${REPOSITORY}. Optional when the project links only one.` },
+          },
+          required: ["project_id"],
+        },
       },
     },
-    execute: async (_args, _ctx, projectId) => {
-      const result = await unlinkRepositoryForAgent(projectId);
-      return result.ok ? { result: { unlinked: true, repository: result.repository }, success: true } : refusal(result);
+    execute: async (args, _ctx, projectId) => {
+      const result = await unlinkRepositoryForAgent(projectId, text(args.repository));
+      return result.ok
+        ? { result: { unlinked: true, repository: result.repository, repositories: result.repositories }, success: true }
+        : refusal(result);
     },
   }),
   defineNumoTool({

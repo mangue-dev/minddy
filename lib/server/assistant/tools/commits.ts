@@ -70,7 +70,7 @@ export const COMMITS_NUMO_TOOLS = [
       function: {
         name: "link_commit",
         description:
-          "Attach a commit of the project's linked repository to an issue, when its message did not name the issue (a commit naming 'MIND-42' attaches on its own). " +
+          "Attach a commit of a repository the project links to an issue, when its message did not name the issue (a commit naming 'MIND-42' attaches on its own). " +
           COMMIT_OR_PULL_REQUEST_RULE +
           " Identify it by SHA (7+ characters) or by the forge URL the user pasted. Like a pushed commit, the link starts the issue, and a closing commit on the default branch completes it: say the resulting status.",
         parameters: {

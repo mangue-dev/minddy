@@ -280,6 +280,7 @@ function PrRow({
           ) : null}
           <GitLogin login={pr.author?.login} className="text-xs" />
         </span>
+        {pr.repository ? <span className="min-w-0 truncate" translate="no">{pr.repository}</span> : null}
         <span className="ml-auto shrink-0 text-xs text-muted-foreground">{dateLabel}</span>
       </span>
     </button>
@@ -681,6 +682,7 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
         p.author?.login,
         `#${p.pr_number}`,
         p.project?.name,
+        p.repository,
         ...linkedIssues(p).flatMap((issue) => [issue.title, issueIdentifier(issue.project_key, issue.number)]),
         p.project && p.issue
           ? issueIdentifier(p.project.key, p.issue.number)

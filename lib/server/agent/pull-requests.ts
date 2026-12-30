@@ -419,19 +419,26 @@ async function repoFromLink(data: unknown): Promise<RepoRef | null> {
 }
 
 /**
- * Project-related repository — at most ONE (`project_git_links.project_id` is
- * unique). The opposite is multiple: several projects can link the same
- * repository, which `projectsForRepo` serves.
+ * The repositories the project links, first linked first (MIN-1337). The
+ * opposite, the projects that link one repository, is `projectsForRepo`.
  */
-export async function repoForProject(
-  projectId: string,
-): Promise<RepoRef | null> {
-  const { data } = await getServiceClient()
+export async function reposForProject(projectId: string): Promise<RepoRef[]> {
+  const { data, error } = await getServiceClient()
     .from("project_git_links")
     .select("provider, repo_full_name")
     .eq("project_id", projectId)
-    .maybeSingle();
-  return repoFromLink(data);
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) throw new Error("Unable to read the project's repositories");
+  const repos = await Promise.all(((data ?? []) as unknown[]).map(repoFromLink));
+  return repos.filter((repo) => repo !== null);
+}
+
+/** Whether a pull request is one of these repositories'. */
+export function isPullRequestOf(pr: Pick<PullRequestRow, "provider" | "repo_full_name">,
+  repo: RepoRef): boolean {
+  return rowProvider(pr) === repo.provider &&
+    pr.repo_full_name.toLowerCase() === repo.repoFullName.toLowerCase();
 }
 
 /** Atomically append an issue without replacing any existing association. */

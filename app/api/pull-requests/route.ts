@@ -270,6 +270,9 @@ export async function GET(request: NextRequest) {
     repos.map((r) => [repoSyncKey(r.provider, r.repoFullName), r.project]),
   );
 
+  const repoCountOf = new Map<string, number>();
+  for (const repo of repos) repoCountOf.set(repo.project.id, (repoCountOf.get(repo.project.id) ?? 0) + 1);
+
   await earlyReviewQueues;
   await readReviewQueues(reviewRepos(page).filter((repo) =>
     !reviewQueueAttempts.has(repoSyncKey(repo.provider, repo.repoFullName))));
@@ -282,6 +285,9 @@ export async function GET(request: NextRequest) {
     // (MIN-133). RA remains in the list, simply DETACHED: it exists
     // at the forge, and hiding it would again show half the deposit.
     const issue = row.issue;
+    const project = (issue ? projectById.get(issue.project_id) : null) ??
+      projectByRepo.get(repoSyncKey(provider, row.repo_full_name)) ??
+      null;
     return {
       prId: row.id,
       createdByMe,
@@ -300,10 +306,10 @@ export async function GET(request: NextRequest) {
       updated_at: row.updated_at,
       issue: issue ? { id: issue.id, number: issue.number, title: issue.title } : null,
       issues: row.issues,
-      project:
-        (issue ? projectById.get(issue.project_id) : null) ??
-        projectByRepo.get(repoSyncKey(provider, row.repo_full_name)) ??
-        null,
+      project,
+      ...(project && (repoCountOf.get(project.id) ?? 0) > 1
+        ? { repository: row.repo_full_name.split("/").at(-1) }
+        : {}),
     };
   });
 

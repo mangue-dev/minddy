@@ -5538,7 +5538,7 @@
       "functionReferences": []
     },
     "migrate_forge_default_branch(uuid,text,text)": {
-      "sha256": "e74e725d131255273570066c6af5bc5be9a50bcfab1bd9d86531659644bd5dfc",
+      "sha256": "eeb46d59278c53ff3016ccf3dbed34393a7771624d2859f85e1beb383efc6f27",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -6926,7 +6926,7 @@
       "functionReferences": []
     },
     "record_encryption_backfill_progress(text,text,jsonb,boolean)": {
-      "sha256": "bd2407f149090822e6de3330e0d70844bb05923df11de1791b596531df707aca",
+      "sha256": "a0e6d0bd29e70c9f28ceefbc982c34a2c16147e1b9f7c85c700f97ba44c8634d",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""

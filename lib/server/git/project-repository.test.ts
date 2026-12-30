@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("./connections", () => ({ listUserConnections: h.connections, getUserConnection: h.connection }));
-vi.mock("./repo-links", () => ({ bindRepo: h.bind, getProjectLink: h.current, listCandidateRepos: h.candidates }));
+vi.mock("./repo-links", () => ({ bindRepo: h.bind, getProjectLinks: h.current, listCandidateRepos: h.candidates }));
 vi.mock("./demo-forge-flag", () => ({ isDemoForgeEnabled: () => false }));
 vi.mock("./commit-ingest", () => ({ syncDefaultBranchCommits: vi.fn() }));
 vi.mock("@/lib/server/agent/pull-requests", () => ({ syncRepoPullRequests: vi.fn() }));
@@ -38,7 +38,7 @@ function connected(accounts: Record<string, { provider: "github" | "gitlab"; rep
 beforeEach(() => {
   vi.resetAllMocks();
   h.reserve.mockResolvedValue({ state: "reserved" });
-  h.current.mockResolvedValue(null);
+  h.current.mockResolvedValue([]);
   h.bind.mockResolvedValue({ ok: true, link: link("1", "acme/site") });
 });
 
@@ -72,8 +72,7 @@ describe("findAccessibleRepository", () => {
 });
 
 describe("linkRepositoryByReference", () => {
-  const linkSite = (replace?: boolean) =>
-    linkRepositoryByReference({ projectId: "project", userId: USER, repository: "acme/site", replace });
+  const linkSite = () => linkRepositoryByReference({ projectId: "project", userId: USER, repository: "acme/site" });
 
   beforeEach(() => connected({ work: { provider: "github", repos: [repo("1", "acme/site")] } }));
 
@@ -83,15 +82,16 @@ describe("linkRepositoryByReference", () => {
     expect(h.release).toHaveBeenCalledOnce();
   });
 
-  it("replaces another repository only when asked", async () => {
-    h.current.mockResolvedValue(link("9", "acme/old"));
-    expect(await linkSite()).toEqual({ ok: false, reason: "already_linked", repository: "acme/old" });
-    expect(h.bind).not.toHaveBeenCalled();
-    expect(await linkSite(true)).toMatchObject({ ok: true });
+  it("links next to the repositories the project has, each with its own catch-up (MIN-1337)", async () => {
+    h.current.mockResolvedValue([link("9", "acme/old")]);
+    expect(await linkSite()).toMatchObject({ ok: true, link: { external_repo_id: "1" } });
+    expect(h.bind).toHaveBeenCalledOnce();
+    // A key shared by the project would skip the second repository's catch-up.
+    expect(h.reserve).toHaveBeenCalledWith(expect.objectContaining({ resourceKey: "project:project:repo:1:pull_requests" }));
   });
 
-  it("changes nothing when this repository is already the one linked", async () => {
-    h.current.mockResolvedValue(link("1", "acme/site"));
+  it("changes nothing when this repository is already linked", async () => {
+    h.current.mockResolvedValue([link("9", "acme/old"), link("1", "acme/site")]);
     expect(await linkSite()).toMatchObject({ ok: true });
     expect(h.bind).not.toHaveBeenCalled();
   });

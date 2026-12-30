@@ -2068,7 +2068,7 @@
   {
     "name": "minddy_link_repository",
     "title": "Link repository",
-    "description": "Link a GitHub or GitLab repository to an existing project, once the user named or confirmed it. Owner only. Its pull requests and commits then attach to the issues they name. The repository is found through the accounts the user connected to minddy (minddy_list_repositories). Changes Minddy data; repeating the same request is idempotent. Returns JSON text; failures use { error: { code, message } }. Important errors: repository_not_found.",
+    "description": "Link a GitHub or GitLab repository to an existing project, next to those it already links, once the user named or confirmed it. Owner only. Its pull requests and commits then attach to the issues they name. The repository is found through the accounts the user connected to minddy (minddy_list_repositories). Changes Minddy data; repeating the same request is idempotent. Returns JSON text; failures use { error: { code, message } }. Important errors: repository_not_found.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2084,10 +2084,6 @@
           "minLength": 1,
           "maxLength": 500,
           "description": "The repository's address (https://github.com/owner/name) or full name (owner/name)."
-        },
-        "replace": {
-          "description": "true: replaces the repository already linked. Only once the user agreed.",
-          "type": "boolean"
         }
       },
       "required": [
@@ -2105,7 +2101,7 @@
   {
     "name": "minddy_unlink_repository",
     "title": "Unlink repository",
-    "description": "Unlink the GitHub or GitLab repository of a project, only at the user's request. Owner only. The repository itself is untouched, and so are the project's issues; minddy stops following its pull requests, commits and issues until it is linked again. Changes Minddy data and may revoke or remove the target. Returns JSON text; failures use { error: { code, message } }.",
+    "description": "Unlink a GitHub or GitLab repository from a project, only at the user's request. Owner only. The repository itself is untouched, and so are the project's issues; minddy stops following its pull requests, commits and issues until it is linked again. Changes Minddy data and may revoke or remove the target. Returns JSON text; failures use { error: { code, message } }.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2115,6 +2111,12 @@
           "format": "uuid",
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "description": "Project UUID. Use minddy_list_projects to discover ids."
+        },
+        "repository": {
+          "description": "The repository to unlink: its address or its full name (owner/name). Optional when the project links only one.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
         }
       },
       "required": [
@@ -2397,7 +2399,7 @@
   {
     "name": "minddy_link_pull_request",
     "title": "Link pull request to issue",
-    "description": "Attach an existing pull request of the project's linked repository to a minddy issue, when it was not attached on its own. Changes Minddy data; repeating the same request is idempotent. Returns JSON text; failures use { error: { code, message } }.",
+    "description": "Attach an existing pull request of a repository the project links to a minddy issue, when it was not attached on its own. Changes Minddy data; repeating the same request is idempotent. Returns JSON text; failures use { error: { code, message } }.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2435,7 +2437,7 @@
   {
     "name": "minddy_link_commit",
     "title": "Link commit to issue",
-    "description": "Attach a commit of the project's linked repository to an issue when its message did not name it (a commit naming 'MIND-42' attaches on its own). Work that goes through a pull request (branch, review, merge) is linked as the PULL REQUEST: its commits belong to it and are never linked on their own. Changes Minddy data; repeating the same request is idempotent. Returns JSON text; failures use { error: { code, message } }.",
+    "description": "Attach a commit of a repository the project links to an issue when its message did not name it (a commit naming 'MIND-42' attaches on its own). Work that goes through a pull request (branch, review, merge) is linked as the PULL REQUEST: its commits belong to it and are never linked on their own. Changes Minddy data; repeating the same request is idempotent. Returns JSON text; failures use { error: { code, message } }.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",

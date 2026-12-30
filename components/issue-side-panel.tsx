@@ -181,6 +181,7 @@ export function IssueSidePanel({
   const guest = !!useShare();
   const memberIssueId = guest ? null : issue?.id ?? null;
   const gitLink = useProjectGitLinkQuery(guest ? null : issue?.project_id ?? null);
+  const hasRepository = gitLink.links.length > 0;
   const { openIssue: openGlobalIssue } = useIssuePanelActions();
   // Project readers (MIN-693) see the ticket without editing controls; the
   // server rejects their writes regardless.
@@ -867,7 +868,7 @@ export function IssueSidePanel({
     extraActions: buildCycleActions(issue),
     onDelete: () => setConfirmDelete(true),
     // Commits only reach an issue through a linked repository.
-    onLinkCommit: !readOnly && gitLink.link ? () => setLinkCommitOpen(true) : undefined,
+    onLinkCommit: !readOnly && hasRepository ? () => setLinkCommitOpen(true) : undefined,
     readOnly,
   });
 
@@ -881,12 +882,12 @@ export function IssueSidePanel({
   // one, the owner goes and links it, when this instance offers GitHub or
   // GitLab (MIN-863). A member of a project without a repository can do
   // neither, so the tutorial waits for the link.
-  const copyBranchAction = gitLink.link
+  const copyBranchAction = hasRepository
     ? menuActions.find((action) => action.id === "copy-branch-name")
     : undefined;
   const gitTutorialAction: FeatureTutorialAction | undefined = copyBranchAction?.onSelect
     ? { label: tPr("copyBranch"), run: copyBranchAction.onSelect }
-    : !gitLink.link && gitLink.isOwner && gitAvailable
+    : !hasRepository && gitLink.isOwner && gitAvailable
       ? {
           label: tTutorials("gitLinkRepository"),
           run: () => router.push(`${projectPath(issue.project_id)}/settings?tab=git`),

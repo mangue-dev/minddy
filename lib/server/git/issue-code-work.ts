@@ -13,7 +13,7 @@ import {
   type IssueCommitAuthor,
 } from "@/lib/issue-code-work";
 import { isRepoProviderId, type RepoProviderId } from "@/lib/repo-providers";
-import { listPullRequestsForIssues } from "@/lib/server/agent/pull-requests";
+import { isPullRequestOf, listPullRequestsForIssues } from "@/lib/server/agent/pull-requests";
 import { getServiceClient } from "@/lib/supabase-service";
 import { decodeCodeWorkRow } from "./commit-content";
 import { buildForgeAssigneeIndex } from "./forge-members";
@@ -130,7 +130,7 @@ export async function readForgeWork(issueId: string): Promise<ForgeWork> {
  * pull request is shown there, and so is its branch. `pullRequestCommits`
  * lists those commits too, for a reader that has no pull request view next to
  * it (an agent reading the issue, MIN-1067). Links are built from the
- * repository the issue's project links today; work pushed to a repository
+ * repositories the issue's project links today; work pushed to a repository
  * that was since unlinked keeps its line, without a link.
  */
 export async function listIssueCodeWork(
@@ -141,26 +141,25 @@ export async function listIssueCodeWork(
   let commitQuery = client.from("issue_commits").select(COMMIT_COLUMNS, { count: "exact" })
     .eq("issue_id", issue.id);
   if (!opts.pullRequestCommits) commitQuery = commitQuery.is("pull_request_id", null);
-  const [commitRead, branches, link, pullRequests] = await Promise.all([
+  const [commitRead, branches, links, pullRequests] = await Promise.all([
     commitQuery
       .order("committed_at", { ascending: false, nullsFirst: false })
       .order("id", { ascending: false }).limit(opts.limit ?? 200),
     readIssueBranches(client, issue.id),
     client.from("project_git_links").select("provider, external_repo_id, repo_full_name")
-      .eq("project_id", issue.projectId).maybeSingle(),
+      .eq("project_id", issue.projectId),
     listPullRequestsForIssues([issue.id]).then((byIssue) => byIssue.get(issue.id) ?? []),
   ]);
   if (commitRead.error) throw new Error("Unable to read issue commits");
-  const repo = link.data as {
+  const repositoryKey = (provider: string, externalRepoId: string) => `${provider}\0${externalRepoId}`;
+  const names = new Map(await Promise.all(((links.data ?? []) as Array<{
     provider: string; external_repo_id: string; repo_full_name: string | null;
-  } | null;
-  const repoName = repo?.repo_full_name
-    ? await decodeRepositoryName(repo.provider, repo.repo_full_name)
-    : null;
+  }>).map(async (repo) => [
+    repositoryKey(repo.provider, repo.external_repo_id),
+    await decodeRepositoryName(repo.provider, repo.repo_full_name),
+  ] as const)));
   const nameFor = (provider: string, externalRepoId: string): string | null =>
-    repo && repoName && repo.provider === provider && repo.external_repo_id === externalRepoId
-      ? repoName
-      : null;
+    names.get(repositoryKey(provider, externalRepoId)) ?? null;
   const providerOf = (provider: string): RepoProviderId =>
     isRepoProviderId(provider) ? provider : "github";
 
@@ -209,15 +208,19 @@ export async function listIssueCodeWork(
     };
   });
 
-  const prBranches = new Set(pullRequests.map((pr) => pr.head_branch).filter(Boolean));
+  // The same branch name can be in several repositories: only the one of the
+  // pull request is its own. An unlinked repository has no name to compare.
+  const inPullRequest = (row: BranchRow, name: string | null) => pullRequests.some((pr) =>
+    pr.head_branch === row.branch && (!name ||
+      isPullRequestOf(pr, { provider: providerOf(row.provider), repoFullName: name })));
   const seen = new Set<string>();
   const shown: IssueBranch[] = [];
   for (const row of [...branches].sort((a, b) => b.pushed_at.localeCompare(a.pushed_at))) {
     const key = `${row.provider}\0${row.external_repo_id}\0${row.branch}`;
-    if (prBranches.has(row.branch) || seen.has(key)) continue;
+    const name = nameFor(row.provider, row.external_repo_id);
+    if (inPullRequest(row, name) || seen.has(key)) continue;
     seen.add(key);
     const provider = providerOf(row.provider);
-    const name = nameFor(row.provider, row.external_repo_id);
     shown.push({
       name: row.branch,
       url: name ? forgeBranchUrl(provider, name, row.branch) : null,

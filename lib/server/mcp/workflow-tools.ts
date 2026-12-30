@@ -89,8 +89,10 @@ async function recordId(record: RecordRef, userId: string, projectId: string | n
   if (record.type === "pull_request") {
     if (!projectId) return { error: recordProblem(record, "is not an id: pass project_id with its number or URL.") };
     const found = await resolveProjectPullRequest({ projectId, ref: record.id, userId });
-    return "pr" in found ? found.pr.id
-      : { error: recordProblem(record, "was not found in the repository linked to this project. Leave it out of records and give its URL in your message.") };
+    if ("pr" in found) return found.pr.id;
+    return found.error === "ambiguous"
+      ? { error: recordProblem(record, "is in several repositories of this project: give its URL as the id.") }
+      : { error: recordProblem(record, "was not found in the repositories linked to this project. Leave it out of records and give its URL in your message.") };
   }
   if (record.type !== "issue") return { error: recordProblem(record, "is not an id minddy returned.") };
   let owner = projectId;

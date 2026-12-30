@@ -110,7 +110,7 @@ function fixtures(projectId) {
     mergeAllowed: true, methods: MERGE_METHODS, preferredMethod: "squash",
   };
   return {
-    gitLink: { link, isOwner: true, providers: [{ id: "github", configured: true, connection: { id: link.connection_id, account_login: "aurora-labs" } }, { id: "gitlab", configured: false, connection: null }], writeMissingUrl: null },
+    gitLink: { links: [link], isOwner: true, providers: [{ id: "github", configured: true, connection: { id: link.connection_id, account_login: "aurora-labs" } }, { id: "gitlab", configured: false, connection: null }] },
     skills: { skills: [skill] },
     skill: { skill: { ...skill, content: SKILL_TEXT[locale][1] } },
     push: {
@@ -145,7 +145,7 @@ function fixtures(projectId) {
 /** Answers a GET with demonstration data, or returns null to let it through. */
 function demoResponse(path, search, data) {
   const project = `/api/projects/${data.projectId}`;
-  if (path === `${project}/git-link`) return search.has("candidates") ? { candidates: [] } : data.gitLink;
+  if (path === `${project}/git-link`) return search.has("candidates") ? { candidates: [] } : search.has("warnings") ? { warnings: {} } : data.gitLink;
   if (path === "/api/projects/git-linked") return { projectIds: [data.projectId] };
   if (path === `${project}/skills`) return search.get("path") === SKILL_PATH ? data.skill : data.skills;
   if (path === "/api/account/push-subscriptions") return data.push;
@@ -224,7 +224,7 @@ try {
 
   // The Git card of the project settings: a linked demo repository, issue sync off.
   await capture("forge-issue-sync-workflow", `/projects/${aurora.id}/settings?tab=git&section=project-git`, () => page.locator("#settings-section-project-git").locator(".."), async () => {
-    await page.locator("#git-issue-sync").waitFor();
+    await page.locator("#git-issue-sync-demo-forge-link").waitFor();
   }, { width: 1440, height: 1100 });
 
   // The skill preview, opened from a skill chip placed in the Numo composer.

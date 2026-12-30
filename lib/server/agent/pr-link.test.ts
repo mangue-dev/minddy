@@ -98,6 +98,7 @@ vi.mock("@/lib/supabase-service", () => {
     const chain = () => query;
     query.select = chain;
     query.limit = chain;
+    query.order = chain;
     query.update = (values: Record<string, unknown>) => {
       patch = values;
       return query;
@@ -302,6 +303,20 @@ describe("resolveProjectPullRequest", () => {
     // repository without webhook is not yet in base, and “not found” would be false.
     expect(linkedRepository).toHaveBeenCalled();
     expect(sweep).toHaveBeenCalled();
+  });
+
+  it("looks in every repository the project links, and never guesses between two (MIN-1337)", async () => {
+    const mobile = "acme/mobile";
+    const mobilePr = makePr({ id: "pr-mobile", repo_full_name: mobile, number: 7, url: `https://github.com/${mobile}/pull/7` });
+    world.links.push({ provider: "github", repo_full_name: mobile, project_id: PROJECT_ID });
+    world.prs.push(mobilePr);
+    await expect(resolve("#7")).resolves.toEqual({ pr: mobilePr });
+    await expect(resolve("#42")).resolves.toEqual({ pr: world.prs[0] });
+    expect(sweep).not.toHaveBeenCalled();
+
+    world.prs.push(makePr({ id: "pr-twin", number: 7 }));
+    await expect(resolve("#7")).resolves.toEqual({ error: "ambiguous" });
+    await expect(resolve(`https://github.com/${mobile}/pull/7`)).resolves.toEqual({ pr: mobilePr });
   });
 
   it("handles forge failures during resolution", async () => {

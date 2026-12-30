@@ -1,4 +1,4 @@
-import { projectPath } from "@/lib/app-urls";
+import { isUuid, projectPath } from "@/lib/app-urls";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { connectsThroughRelay } from "@/lib/server/git/forge-channel";
 import { gitProviderUnavailable } from "@/lib/server/git/provider-unavailable";
@@ -45,9 +45,9 @@ import {
 } from "@/lib/server/git/connections";
 import { bindRepositoryToProject, reserveBackfill } from "@/lib/server/git/project-repository";
 import {
-  getProjectLink,
+  getProjectLinks,
   listCandidateRepos,
-  unlinkProject,
+  unlinkRepository,
 } from "@/lib/server/git/repo-links";
 import { resolveLinkedRepository } from "@/lib/server/agent/repo-access";
 import { syncRepoPullRequests } from "@/lib/server/agent/pull-requests";
@@ -99,14 +99,13 @@ const permissionsUrlFor = (installationId: number | null): string | null =>
  */
 async function issueSyncWriteMissingUrl(
   projectId: string,
-  link: ProjectGitLink | null,
-  isOwner: boolean,
+  link: ProjectGitLink,
 ): Promise<string | null> {
-  if (!isOwner || link?.provider !== "github" || !link.issue_sync_enabled) {
+  if (link.provider !== "github" || !link.issue_sync_enabled) {
     return null;
   }
   try {
-    const sync = await getIssueSyncLink(projectId);
+    const sync = await getIssueSyncLink(projectId, link.id);
     if (sync?.installationId == null) return null;
     const level = await getIssuesPermission(sync.installationId);
     // `none` is another problem (no event would be delivered) and it already has
@@ -130,12 +129,11 @@ async function issueSyncWriteMissingUrl(
  */
 async function pushEventMissingUrl(
   projectId: string,
-  link: ProjectGitLink | null,
-  isOwner: boolean,
+  link: ProjectGitLink,
 ): Promise<string | null> {
-  if (!isOwner || link?.provider !== "github") return null;
+  if (link.provider !== "github") return null;
   try {
-    const sync = await getIssueSyncLink(projectId);
+    const sync = await getIssueSyncLink(projectId, link.id);
     if (sync?.installationId == null) return null;
     const receives = await installationReceivesPush(sync.installationId);
     return receives === false ? permissionsUrlFor(sync.installationId) : null;
@@ -147,8 +145,9 @@ async function pushEventMissingUrl(
 
 /**
  * GET /api/projects/[id]/git-link
- * - default: { link, isOwner, providers[] }, from the database alone.
- * - ?warnings=1: { writeMissingUrl, pushMissingUrl } (asks GitHub, owner only).
+ * - default: { links[], isOwner, providers[] }, from the database alone.
+ * - ?warnings=1: { warnings: { [linkId]: { writeMissingUrl, pushMissingUrl } } }
+ *   (asks GitHub, owner only).
  * - ?candidates=<connectionId>: { candidates } (connection repositories, owner).
  */
 export async function GET(request: NextRequest, { params }: RouteContext) {
@@ -211,17 +210,20 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   // link (MIN-1414), which every issue panel reads too: GitHub's answer time
   // must not hold it back.
   if (request.nextUrl.searchParams.has("warnings")) {
-    const link = access.isOwner ? await getProjectLink(id) : null;
-    const [writeMissingUrl, pushMissingUrl] = await Promise.all([
-      issueSyncWriteMissingUrl(id, link, access.isOwner),
-      pushEventMissingUrl(id, link, access.isOwner),
-    ]);
-    return NextResponse.json({ writeMissingUrl, pushMissingUrl });
+    const links = access.isOwner ? await getProjectLinks(id) : [];
+    const warnings = Object.fromEntries(await Promise.all(links.map(async (link) => {
+      const [writeMissingUrl, pushMissingUrl] = await Promise.all([
+        issueSyncWriteMissingUrl(id, link),
+        pushEventMissingUrl(id, link),
+      ]);
+      return [link.id, { writeMissingUrl, pushMissingUrl }] as const;
+    })));
+    return NextResponse.json({ warnings });
   }
 
   // Providers configured + possible reusable connection (owner only).
-  const [link, providers] = await Promise.all([
-    getProjectLink(id),
+  const [links, providers] = await Promise.all([
+    getProjectLinks(id),
     Promise.all(
       ACTIVE_PROVIDERS.map(async (p) => {
         const configured = isProviderConfigured(p.id);
@@ -241,7 +243,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   ]);
 
   return NextResponse.json({
-    link,
+    links,
     isOwner: access.isOwner,
     providers,
   });
@@ -250,11 +252,13 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 /**
  * POST /api/projects/[id]/git-link — owner uniquement.
  *  - { action:'start', provider } → { mode:'reuse'|'install'|'oauth', url?, connectionId? }
- *  - { action:'bind', connection_id, external_repo_id } → { link }
- * - { action:'issue_sync', enabled } → { link } (sync issues depot → minddy)
+ *  - { action:'bind', connection_id, external_repo_id } → { link }: adds a
+ *   repository next to those the project links (MIN-1337)
+ * - { action:'issue_sync', link_id, enabled } → { writeMissingUrl? } (sync
+ *   issues of one linked repository → minddy)
  * - { action:'start_demo', provider } → { mode:'reuse', connectionId } (MIN-1094)
- * - { action:'add_demo_pull', template } → { number }: a new sample pull
- *   request on the linked demo repository (MIN-1094)
+ * - { action:'add_demo_pull', link_id, template } → { number }: a new sample
+ *   pull request on a linked demo repository (MIN-1094)
  *
  * The two demo actions answer 404 wherever the demo forge is disabled.
  */
@@ -279,6 +283,10 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: t("invalidJson") }, { status: 400 });
   }
   const action = (body as { action?: unknown })?.action;
+  // The linked repository an action is about, checked against this project by
+  // every read that takes it.
+  const givenLinkId = (body as { link_id?: unknown })?.link_id;
+  const linkId = typeof givenLinkId === "string" && isUuid(givenLinkId) ? givenLinkId : null;
 
   // The owner's demo connection (MIN-1094), created without leaving the app.
   if (action === "start_demo") {
@@ -299,10 +307,12 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
     const template = (body as { template?: unknown }).template;
-    if (!isDemoTemplateId(template)) {
+    if (!isDemoTemplateId(template) || !linkId) {
       return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
     }
-    const target = await resolveLinkedRepository(id);
+    const link = (await getProjectLinks(id)).find((linked) => linked.id === linkId);
+    const target = link && await resolveLinkedRepository(id,
+      { provider: link.provider, externalRepoId: link.external_repo_id });
     if (!target || !isDemoConnectionSource(target.connectionSource)) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
@@ -445,10 +455,10 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   // without deleting anything.
   if (action === "issue_sync") {
     const enabled = (body as { enabled?: unknown }).enabled;
-    if (typeof enabled !== "boolean") {
+    if (typeof enabled !== "boolean" || !linkId) {
       return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
     }
-    const link = await getIssueSyncLink(id);
+    const link = await getIssueSyncLink(id, linkId);
     if (!link) {
       return NextResponse.json({ error: t("gitRepoNotFound") }, { status: 404 });
     }
@@ -554,6 +564,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
           actorId: auth.user.id,
           provider: link.provider,
           projectId: id,
+          externalRepoId: link.externalRepoId,
           kind: "issues",
         })
       ) {
@@ -566,17 +577,16 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     }
 
     return NextResponse.json({
-      link: await getProjectLink(id),
       // The panel uses this to prompt you to accept “Issues (Write)” when
       // only reading is granted. Absent on deactivation.
-      ...(enabled && !canWrite ? { writeMissingUrl: permissionsUrl } : {}),
+      writeMissingUrl: enabled && !canWrite ? permissionsUrl : null,
     });
   }
 
   return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
 }
 
-/** DELETE /api/projects/[id]/git-link — owner unlinks the project repository. */
+/** DELETE /api/projects/[id]/git-link?link=<id>: the owner unlinks one repository. */
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   const auth = await getAuthedUser(request);
@@ -591,6 +601,11 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: t("ownerOnly") }, { status: 403 });
   }
 
-  await unlinkProject(id);
+  const linkId = request.nextUrl.searchParams.get("link");
+  if (!linkId || !isUuid(linkId)) {
+    return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
+  }
+  // Already gone is what the caller asked for.
+  await unlinkRepository(id, linkId);
   return NextResponse.json({ ok: true });
 }

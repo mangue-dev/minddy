@@ -143,9 +143,9 @@ export function fromForgeCommit(commit: PullRequestCommit): PushCommit {
 /** The linked repository a forge read of this push goes through, or null. */
 async function pushRepository(push: RepoPush, projects: LinkedProject[]) {
   for (const project of projects) {
-    const target = await resolveLinkedRepository(project.id);
-    if (target && target.provider === push.provider &&
-        target.externalRepoId === push.externalRepoId) return target;
+    const target = await resolveLinkedRepository(project.id,
+      { provider: push.provider, externalRepoId: push.externalRepoId });
+    if (target) return target;
   }
   return null;
 }

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  row: null as Record<string, unknown> | null,
   rows: [] as Record<string, unknown>[],
   accessibleProjects: new Set<string>(),
   readOnlyProjects: new Set<string>(),
@@ -19,7 +18,7 @@ vi.mock("@/lib/supabase-service", () => ({
         h.selectedColumns.push(columns);
         const query = {
           eq: () => query,
-          maybeSingle: async () => ({ data: h.row }),
+          order: () => query,
           then: (resolve: (result: { data: typeof h.rows }) => unknown) =>
             resolve({ data: h.rows }),
         };
@@ -55,6 +54,8 @@ vi.mock("@/lib/server/git/forge-provider", () => ({
 }));
 
 import {
+  resolveDefaultRepository,
+  resolveLinkedRepositories,
   resolveLinkedRepository,
   resolveLinkedRepositoryForRepo,
   resolveLinkedRepositoryWithAccess,
@@ -62,7 +63,6 @@ import {
 
 beforeEach(() => {
   h.installationCalls.length = 0;
-  h.row = null;
   h.rows = [];
   h.accessibleProjects.clear();
   h.readOnlyProjects.clear();
@@ -70,6 +70,8 @@ beforeEach(() => {
   h.providerSources.length = 0;
   h.gitlabCalls.length = 0;
 });
+
+const APP = { provider: "github", repoFullName: "acme/private-app" } as const;
 
 function githubLink(overrides: Record<string, unknown> = {}) {
   return {
@@ -88,10 +90,10 @@ function githubLink(overrides: Record<string, unknown> = {}) {
 
 describe("incomplete GitHub repository links", () => {
   it.each(["local", "relay"])("recovers the installation from the linked %s connection", async (source) => {
-    h.row = githubLink({
+    h.rows = [githubLink({
       git_connections: { provider: "github", installation_id: 4242, source },
-    });
-    const target = await resolveLinkedRepository("project-1");
+    })];
+    const target = await resolveLinkedRepository("project-1", APP);
     expect(target?.connectionId).toBe("connection-1");
     expect(h.installationCalls).toEqual([{
       installationId: 4242,
@@ -102,10 +104,10 @@ describe("incomplete GitHub repository links", () => {
   });
 
   it("handles an array-shaped embedded connection", async () => {
-    h.row = githubLink({
+    h.rows = [githubLink({
       git_connections: [{ provider: "github", installation_id: 4242, source: "relay" }],
-    });
-    expect(await resolveLinkedRepository("project-1")).not.toBeNull();
+    })];
+    expect(await resolveLinkedRepository("project-1", APP)).not.toBeNull();
     expect(h.installationCalls[0]).toMatchObject({ installationId: 4242 });
     expect(h.providerSources).toEqual(["relay"]);
   });
@@ -117,27 +119,27 @@ describe("incomplete GitHub repository links", () => {
     { provider: "github", installation_id: -1, source: "local" },
     null,
   ])("returns no target when the linked connection has no GitHub installation: %j", async (connection) => {
-    h.row = githubLink({ git_connections: connection });
-    await expect(resolveLinkedRepository("project-1")).resolves.toBeNull();
+    h.rows = [githubLink({ git_connections: connection })];
+    await expect(resolveLinkedRepository("project-1", APP)).resolves.toBeNull();
     expect(h.installationCalls).toEqual([]);
     expect(h.gitlabCalls).toEqual([]);
   });
 
   it("preserves a complete link's installation rather than replacing it", async () => {
-    h.row = githubLink({
+    h.rows = [githubLink({
       installation_id: 42,
       git_connections: { provider: "github", installation_id: 4242, source: "local" },
-    });
-    expect(await resolveLinkedRepository("project-1")).not.toBeNull();
+    })];
+    expect(await resolveLinkedRepository("project-1", APP)).not.toBeNull();
     expect(h.installationCalls[0]).toMatchObject({ installationId: 42 });
   });
 
   it("still rejects a malformed repository identity after recovering the installation", async () => {
-    h.row = githubLink({
+    h.rows = [githubLink({
       external_repo_id: "fixture-repo",
       git_connections: { provider: "github", installation_id: 4242, source: "local" },
-    });
-    await expect(resolveLinkedRepository("project-1")).rejects.toThrow(
+    })];
+    await expect(resolveLinkedRepository("project-1", APP)).rejects.toThrow(
       "GitHub link is missing a stable repository id",
     );
     expect(h.installationCalls).toEqual([]);
@@ -173,8 +175,8 @@ describe("incomplete GitHub repository links", () => {
 
 describe("forge credentials", () => {
   it("scopes the GitHub token to the linked repository and returns no credential URL", async () => {
-    h.row = githubLink({ installation_id: 42 });
-    const target = await resolveLinkedRepository("project-1");
+    h.rows = [githubLink({ installation_id: 42 })];
+    const target = await resolveLinkedRepository("project-1", APP);
     expect(h.installationCalls).toEqual([
       { installationId: 42, scope: { repositoryIds: [9001] } },
     ]);
@@ -183,22 +185,65 @@ describe("forge credentials", () => {
   });
 
   it("uses the linking connection's GitLab token", async () => {
-    h.row = githubLink({
+    h.rows = [githubLink({
       id: "link-2",
       provider: "gitlab",
       connection_id: "connection-2",
       external_repo_id: "12345",
       repo_full_name: "group/private-app",
       git_connections: { source: "local" },
-    });
-    const target = await resolveLinkedRepository("project-1");
+    })];
+    const target = await resolveLinkedRepository("project-1", { provider: "gitlab", externalRepoId: "12345" });
     expect(h.gitlabCalls).toEqual(["connection-2"]);
     expect(target).toMatchObject({ provider: "gitlab", token: "gitlab-account-wide-token" });
   });
 
   it("refuses an unknown provider", async () => {
-    h.row = githubLink({ provider: "bitbucket", installation_id: 42 });
-    await expect(resolveLinkedRepository("project-1")).rejects.toThrow("Unknown repo provider");
+    h.rows = [githubLink({ provider: "bitbucket", installation_id: 42 })];
+    await expect(resolveDefaultRepository("project-1")).rejects.toThrow("Unknown repo provider");
+  });
+});
+
+describe("several repositories in one project (MIN-1337)", () => {
+  const web = () => githubLink({ installation_id: 41 });
+  const mobile = () => githubLink({
+    id: "link-2", provider: "gitlab", connection_id: "connection-2", external_repo_id: "77",
+    repo_full_name: "Acme/Mobile", git_connections: { source: "local" },
+  });
+
+  it("reaches the one asked for, by name or stable id, and mints no token for the others", async () => {
+    h.rows = [web(), mobile()];
+    const byName = await resolveLinkedRepository("project-1", { provider: "gitlab", repoFullName: "acme/mobile" });
+    expect(byName?.linkId).toBe("link-2");
+    expect(h.installationCalls).toEqual([]);
+    expect((await resolveLinkedRepository("project-1", { provider: "github", externalRepoId: "9001" }))?.linkId).toBe("link-1");
+    // The same id at the other forge is another repository.
+    expect(await resolveLinkedRepository("project-1", { provider: "github", externalRepoId: "77" })).toBeNull();
+  });
+
+  it("lists them in order, without the one whose installation is gone", async () => {
+    h.rows = [web(), mobile()];
+    expect((await resolveLinkedRepositories("project-1")).map((target) => target.linkId)).toEqual(["link-1", "link-2"]);
+    h.rows = [githubLink(), mobile()];
+    expect((await resolveLinkedRepositories("project-1")).map((target) => target.linkId)).toEqual(["link-2"]);
+  });
+
+  it("hides a malformed link behind a usable one, and reports it when it is alone", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const malformed = githubLink({ installation_id: 41, external_repo_id: "fixture-repo" });
+    h.rows = [malformed, mobile()];
+    expect(await resolveLinkedRepositories("project-1")).toHaveLength(1);
+    expect((await resolveDefaultRepository("project-1"))?.linkId).toBe("link-2");
+    h.rows = [malformed];
+    await expect(resolveLinkedRepositories("project-1")).rejects.toThrow("stable repository id");
+    await expect(resolveDefaultRepository("project-1")).rejects.toThrow("stable repository id");
+  });
+
+  it("takes the first linked where only one can be used", async () => {
+    h.rows = [web(), mobile()];
+    expect((await resolveDefaultRepository("project-1"))?.linkId).toBe("link-1");
+    h.rows = [];
+    expect(await resolveDefaultRepository("project-1")).toBeNull();
   });
 });
 

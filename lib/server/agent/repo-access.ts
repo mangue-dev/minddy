@@ -13,10 +13,10 @@ import { isDemoConnectionSource, isDemoForgeEnabled } from "@/lib/server/git/dem
 import { demoCredential } from "./demo-forge/model";
 
 /**
- * Forge credential of the repository linked to a project (MIN-46, MIN-69):
+ * Forge credentials of the repositories linked to a project (MIN-46, MIN-69):
  * the token server code uses for forge API calls in minddy's name.
  *
- * Read `project_git_links` with its bound connection rather than getProjectLink(),
+ * Read `project_git_links` with its bound connection rather than getProjectLinks(),
  * which does not return the installation ID required to mint the token. Older
  * links may omit that denormalized ID even when the connection still has it.
  * Call again before a later network operation when the credential may have expired.
@@ -79,22 +79,72 @@ function githubInstallationId(row: GitLinkRow): number | null {
 const GIT_LINK_COLUMNS =
   "id, project_id, provider, connection_id, installation_id, external_repo_id, repo_full_name, default_branch, git_connections(source, provider, installation_id)";
 
-/**
- * Forge target of the project, or null if no repository is linked or its GitHub
- * installation is unavailable. Other malformed links and unknown providers raise.
- */
-export async function resolveLinkedRepository(
-  projectId: string,
-): Promise<LinkedRepository | null> {
-  const supabase = getServiceClient();
-  const { data } = await supabase
+/** The forge's own name of a repository, or its stable id. */
+export type RepositoryKey = { provider: RepoProviderId } & ({ repoFullName: string } | { externalRepoId: string });
+
+/** The project's links, first linked first. */
+async function projectLinkRows(projectId: string): Promise<GitLinkRow[]> {
+  const { data, error } = await getServiceClient()
     .from("project_git_links")
     .select(GIT_LINK_COLUMNS)
     .eq("project_id", projectId)
-    .maybeSingle();
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) throw new Error("Unable to read the project's repositories");
+  return (data ?? []) as GitLinkRow[];
+}
 
-  if (!data) return null;
-  return targetFromLink(data as GitLinkRow);
+/**
+ * Forge target of one of the project's repositories, or null when the project
+ * does not link it or its GitHub installation is unavailable. Other malformed
+ * links and unknown providers raise.
+ */
+export async function resolveLinkedRepository(
+  projectId: string,
+  repository: RepositoryKey,
+): Promise<LinkedRepository | null> {
+  for (const row of await projectLinkRows(projectId)) {
+    if (row.provider !== repository.provider) continue;
+    const matches = "externalRepoId" in repository
+      ? row.external_repo_id === repository.externalRepoId
+      : (await decodeRepositoryName(row.provider, row.repo_full_name))?.toLowerCase() ===
+        repository.repoFullName.toLowerCase();
+    if (matches) return targetFromLink(row);
+  }
+  return null;
+}
+
+/**
+ * Forge targets of every repository the project links (MIN-1337), first linked
+ * first. An unavailable one is left out, so it never hides the others; when
+ * none is usable, the error of a malformed link raises.
+ */
+export async function resolveLinkedRepositories(projectId: string): Promise<LinkedRepository[]> {
+  const settled = await Promise.allSettled((await projectLinkRows(projectId)).map(targetFromLink));
+  const targets = settled.flatMap((result) =>
+    result.status === "fulfilled" && result.value ? [result.value] : []);
+  const failed = settled.find((result) => result.status === "rejected");
+  if (failed && targets.length === 0) throw failed.reason;
+  if (failed) console.error("[repo-access] linked_repository_unavailable");
+  return targets;
+}
+
+/**
+ * The repository that stands for the project where only one can: the first
+ * linked that is usable.
+ */
+export async function resolveDefaultRepository(projectId: string): Promise<LinkedRepository | null> {
+  let failure: unknown = null;
+  for (const row of await projectLinkRows(projectId)) {
+    try {
+      const target = await targetFromLink(row);
+      if (target) return target;
+    } catch (error) {
+      failure ??= error;
+    }
+  }
+  if (failure) throw failure;
+  return null;
 }
 
 /**

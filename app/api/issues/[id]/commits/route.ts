@@ -33,6 +33,7 @@ const REFUSALS = {
   no_repository: ["commitNoRepository", 400],
   commit_outside_repo: ["commitOutsideRepo", 400],
   commit_not_found: ["commitNotFound", 404],
+  commit_in_several_repositories: ["commitInSeveralRepositories", 409],
   commit_in_pull_request: ["commitInPullRequest", 409],
   commit_not_linked: ["commitNotLinked", 404],
   commit_ambiguous: ["commitAmbiguous", 409],
