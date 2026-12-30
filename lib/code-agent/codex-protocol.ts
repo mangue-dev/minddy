@@ -96,7 +96,7 @@ export class CodexClient {
   private stopped = false;
   /** What each message added to the running turn says, until the model gets it (MIN-1406). */
   private readonly steered = new Map<string, Json[]>();
-  /** The turn being left for the messages that wait (`backgroundCommands`): a message sent meanwhile comes after. */
+  /** The turn being left for the messages that wait (`backgroundCalls`): a message sent meanwhile comes after. */
   private handingOver: Promise<boolean> | null = null;
   /** Resolves once Codex ended the turn being left. */
   private turnEnded: (() => void) | null = null;
@@ -408,7 +408,7 @@ export class CodexClient {
    * Only while commands are all the turn waits for: an interrupt would cut
    * short a tool call or an answer being written.
    */
-  backgroundCommands(): Promise<boolean> {
+  backgroundCalls(): Promise<boolean> {
     const { threadId, activeTurnId } = this.translator;
     if (!threadId || !activeTurnId || this.handingOver || this.requests.size > 0 ||
       this.steered.size === 0 || !this.translator.waitsOnCommands) return Promise.resolve(false);

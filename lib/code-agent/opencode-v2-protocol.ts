@@ -439,7 +439,7 @@ export class OpenCodeV2Client {
   }
 
   /** Moves what the session waits for to the background (MIN-1406); a sub-agent's commands belong to its own session. */
-  async backgroundCommands(): Promise<boolean> {
+  async backgroundCalls(): Promise<boolean> {
     const response = await this.call("POST", `/api/session/${this.requireSession()}/background`);
     if (!ok(response)) throw new Error(failure(response, "OpenCode did not move the command to the background"));
     return true;

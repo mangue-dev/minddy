@@ -549,9 +549,9 @@ describe("a message sent while a command runs (MIN-1406)", () => {
   it("asks OpenCode to move the command, and says when it cannot", async () => {
     const h = setup({ [`POST /api/session/${SESSION}/background`]: { status: 204, body: null } });
     await h.client.start(null);
-    expect(await h.client.backgroundCommands()).toBe(true);
+    expect(await h.client.backgroundCalls()).toBe(true);
     const older = setup();
     await older.client.start(null);
-    await expect(older.client.backgroundCommands()).rejects.toThrow("Not found");
+    await expect(older.client.backgroundCalls()).rejects.toThrow("Not found");
   });
 });

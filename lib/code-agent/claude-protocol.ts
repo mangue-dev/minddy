@@ -262,12 +262,12 @@ export class ClaudeProtocol {
   }
 
   /**
-   * Moves running commands to the background, as Ctrl+B does in Claude Code
-   * (MIN-1406). It answers `backgrounded: false` during a command's first
-   * seconds. Each by its call: without one, it would also move those of the
-   * sub-agents.
+   * Moves running commands and sub-agents to the background, as Ctrl+B does in
+   * Claude Code (MIN-1406). It answers `backgrounded: false` during a command's
+   * first seconds. Each by its call: without one, it would also move the
+   * commands the sub-agents wait for.
    */
-  async backgroundCommands(toolIds: readonly string[]): Promise<boolean> {
+  async backgroundCalls(toolIds: readonly string[]): Promise<boolean> {
     const answers = await Promise.all(toolIds.map((toolId) => this.request({ subtype: "background_tasks", tool_use_id: toolId })));
     return answers.some((answer) => answer.backgrounded === true);
   }

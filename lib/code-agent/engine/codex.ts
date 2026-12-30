@@ -133,7 +133,7 @@ export const codexAdapter: CodeAgentAdapter = {
       permissionMode: () => client.permissionMode,
       interrupt: () => client.interrupt(),
       stopCommand: (toolId) => client.stopCommand(toolId),
-      backgroundCommands: () => client.backgroundCommands(),
+      backgroundCalls: () => client.backgroundCalls(),
       respond: async (requestId, answer) => client.respond(requestId, answer),
       close: stop,
     };

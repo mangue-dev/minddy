@@ -426,11 +426,11 @@ describe("a message sent while a command runs (MIN-1406)", () => {
 
   it("moves each command by its call, and says when Claude Code is not ready to", async () => {
     const ready = fakeCli({ background_tasks: { backgrounded: true } });
-    expect(await ready.protocol.backgroundCommands(["tests", "build"])).toBe(true);
+    expect(await ready.protocol.backgroundCalls(["tests", "build"])).toBe(true);
     expect(ready.requests()).toEqual([
       { subtype: "background_tasks", tool_use_id: "tests" }, { subtype: "background_tasks", tool_use_id: "build" },
     ]);
-    expect(await fakeCli({ background_tasks: { backgrounded: false } }).protocol.backgroundCommands(["tests"])).toBe(false);
-    await expect(fakeCli({}, { background_tasks: "disabled" }).protocol.backgroundCommands(["tests"])).rejects.toThrow("disabled");
+    expect(await fakeCli({ background_tasks: { backgrounded: false } }).protocol.backgroundCalls(["tests"])).toBe(false);
+    await expect(fakeCli({}, { background_tasks: "disabled" }).protocol.backgroundCalls(["tests"])).rejects.toThrow("disabled");
   });
 });

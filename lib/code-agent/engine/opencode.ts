@@ -325,7 +325,7 @@ export const opencodeAdapter: CodeAgentAdapter = {
         setPermissionMode: (mode: string) => client.setPermissionMode(mode),
         permissionMode: () => client.translator.currentPermissionMode,
         stopCommand: (toolId: string) => client.stopCommand(toolId),
-        backgroundCommands: () => client.backgroundCommands(),
+        backgroundCalls: () => client.backgroundCalls(),
       } : {}),
       interrupt: () => client.interrupt(),
       respond: (requestId, answer) => client.respond(requestId, answer),

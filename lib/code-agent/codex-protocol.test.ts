@@ -559,7 +559,7 @@ describe("a message that waits behind a command (MIN-1406)", () => {
   it("reads it at once in a turn that goes on, while the command runs in the background", async () => {
     const { client, events, sent, turn, item } = await waiting();
     await client.send("And the linter", TURN, [], "third");
-    const moved = client.backgroundCommands();
+    const moved = client.backgroundCalls();
     await vi.waitFor(() => expect(sent("turn/interrupt")).toHaveLength(1));
     turn("turn/completed", "turn-1", "interrupted");
     expect(await moved).toBe(true);
@@ -585,16 +585,16 @@ describe("a message that waits behind a command (MIN-1406)", () => {
   it("leaves the turn alone while anything but a command would be cut short, or once the message was read", async () => {
     const { client, sent, item } = await waiting();
     item("item/started", { type: "mcpToolCall", id: "call", server: "minddy", tool: "read" });
-    expect(await client.backgroundCommands()).toBe(false);
+    expect(await client.backgroundCalls()).toBe(false);
     item("item/completed", { type: "mcpToolCall", id: "call", server: "minddy", tool: "read", status: "completed" });
     item("item/started", { type: "userMessage", id: "u2", clientId: "second" });
-    expect(await client.backgroundCommands()).toBe(false);
+    expect(await client.backgroundCalls()).toBe(false);
     expect(sent("turn/interrupt")).toEqual([]);
   });
 
   it("starts nothing when the turn ended by itself meanwhile", async () => {
     const { client, events, sent, turn } = await waiting();
-    const moved = client.backgroundCommands();
+    const moved = client.backgroundCalls();
     turn("turn/completed", "turn-1", "completed");
     expect(await moved).toBe(true);
     expect(sent("turn/start")).toHaveLength(1);
@@ -603,7 +603,7 @@ describe("a message that waits behind a command (MIN-1406)", () => {
 
   it("stops for good when the person stops the turn in between", async () => {
     const { client, events, sent, turn } = await waiting();
-    const moved = client.backgroundCommands();
+    const moved = client.backgroundCalls();
     await client.interrupt();
     turn("turn/completed", "turn-1", "interrupted");
     await moved;
@@ -614,7 +614,7 @@ describe("a message that waits behind a command (MIN-1406)", () => {
   it("ends the turn with the reason when Codex refuses the next one", async () => {
     const answers = [{ turn: { id: "turn-1" } }, new Error("no capacity")];
     const { client, events, turn, sent } = await waiting({ "turn/start": () => answers.shift()! });
-    const moved = client.backgroundCommands();
+    const moved = client.backgroundCalls();
     turn("turn/completed", "turn-1", "interrupted");
     await moved;
     expect(sent("turn/start")).toHaveLength(2);

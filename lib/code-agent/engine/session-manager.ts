@@ -60,8 +60,8 @@ const IMAGES_TIMEOUT_MS = 10_000;
 export const CODE_SESSION_IDLE_MS = 15 * 60_000;
 /** A check this late means that the computer slept: the time spent asleep does not count as rest. */
 const SLEPT_MS = 60_000;
-/** How long a command holds the agent, a message waiting, before it goes to the background: a short one is left to finish (MIN-1406). */
-const COMMAND_HOLD_MS = 3_000;
+/** How long a command or a sub-agent holds the agent, a message waiting, before it goes to the background: a short one is left to finish (MIN-1406). */
+const CALL_HOLD_MS = 3_000;
 /** How often a waiting message is looked at. */
 const UNREAD_CHECK_MS = 1_000;
 /** What a turn's agent does once it has read the message that started it. */
@@ -146,7 +146,7 @@ interface UnreadMessage {
   /** The next turn starts with it: the first thing the agent does there shows it was read. */
   opensTurn: boolean;
   /**
-   * Only the commands started before then are moved out of its way: null
+   * Only the calls started before then are moved out of its way: null
    * until some were, and 0 for a message that no longer waits in the CLI.
    */
   clearedAt: number | null;
@@ -197,8 +197,8 @@ interface LiveSession {
   background: Set<string>;
   /** The commands left in the background and still running, by the call that started each. */
   commands: Set<string>;
-  /** The top-level commands the agent waits for, and since when, by the call that started each. */
-  holding: Map<string, number>;
+  /** The top-level calls the agent waits for, and since when; `movable` for a command or a sub-agent, which can go on in the background. */
+  holding: Map<string, { since: number; movable: boolean }>;
   /** The person's messages the agent has not read, by id. */
   unread: Map<string, UnreadMessage>;
   /** The next look at whether a command keeps the agent from one of them. */
@@ -668,13 +668,13 @@ export class CodeSessionManager {
   }
 
   /**
-   * Looks every second at whether a command keeps the agent from a message
-   * sent while it works, and moves that command to the background once it has
-   * held the agent for `COMMAND_HOLD_MS` (MIN-1406). A question or an approval
+   * Looks every second at whether a command or a sub-agent keeps the agent
+   * from a message sent while it works, and moves it to the background once it
+   * has held the agent for `CALL_HOLD_MS` (MIN-1406). A question or an approval
    * on screen comes first: the person is about to answer it.
    */
   private watchUnread(session: LiveSession): void {
-    if (session.unreadTimer || !session.run?.backgroundCommands) return;
+    if (session.unreadTimer || !session.run?.backgroundCalls) return;
     if (session.turnId === null || ![...session.unread.values()].some(({ clearedAt }) => clearedAt !== 0)) return;
     session.unreadTimer = setTimeout(() => {
       void this.clearTheWay(session).finally(() => {
@@ -690,16 +690,16 @@ export class CodeSessionManager {
     const now = Date.now();
     if (session.requests.size > 0) {
       // A command that waited for its approval only starts after it.
-      for (const toolId of session.holding.keys()) session.holding.set(toolId, now);
+      for (const call of session.holding.values()) call.since = now;
       return;
     }
     const waiting = [...session.unread.values()];
-    // A command started after the others were moved comes from a model that has read the message since, whatever its CLI says.
-    const inTheWay = [...session.holding].flatMap(([toolId, since]) => (now - since >= COMMAND_HOLD_MS &&
+    // A call started after the others were moved comes from a model that has read the message since, whatever its CLI says.
+    const inTheWay = [...session.holding].flatMap(([toolId, { since, movable }]) => (movable && now - since >= CALL_HOLD_MS &&
       waiting.some(({ clearedAt }) => clearedAt === null || since < clearedAt) ? [toolId] : []));
     if (inTheWay.length === 0) return;
     // A CLI that will not is not asked again for these messages.
-    const moved = await session.run!.backgroundCommands!(inTheWay).then((done) => (done ? now : null), () => 0);
+    const moved = await session.run!.backgroundCalls!(inTheWay).then((done) => (done ? now : null), () => 0);
     if (moved === null) return;
     for (const message of waiting) message.clearedAt ??= moved;
   }
@@ -1054,6 +1054,9 @@ export class CodeSessionManager {
     }
     if (event.type === "subagent_started") {
       session.subagents.add(event.subagentId);
+      // Not the call of one started in the background: it has ended, or is about to.
+      const call = !event.parent && event.toolId ? session.holding.get(event.toolId) : undefined;
+      if (call) call.movable = true;
       session.background.add(`subagent:${event.subagentId}`);
     }
     if (event.type === "subagent_finished") {
@@ -1064,7 +1067,9 @@ export class CodeSessionManager {
       if (event.status === "running") session.background.add(`workflow:${event.workflowId}`);
       else session.background.delete(`workflow:${event.workflowId}`);
     }
-    if (event.type === "tool_started" && event.tool.kind === "command" && !event.parent) session.holding.set(event.toolId, Date.now());
+    if (event.type === "tool_started" && !event.parent) {
+      session.holding.set(event.toolId, { since: Date.now(), movable: event.tool.kind === "command" });
+    }
     if (event.type === "tool_finished" || event.type === "background_command") session.holding.delete(event.toolId);
     if (event.type === "background_command") {
       if (event.state === "running") session.commands.add(event.toolId);

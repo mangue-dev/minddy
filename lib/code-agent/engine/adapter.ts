@@ -104,13 +104,14 @@ export interface CodeAgentRun {
    */
   stopCommand?(toolId: string): Promise<boolean>;
   /**
-   * Moves the commands these calls started, which hold the agent, to the
-   * background, so that it reads the message waiting for it (MIN-1406). They
-   * run on, and a `background_command` event says so. False when nothing could
-   * move yet: the manager asks again. Rejects when the CLI will not do it.
+   * Moves what these calls started and the agent waits for, commands or
+   * sub-agents, to the background, so that it reads the message waiting for it
+   * (MIN-1406). They run on: a `background_command` event says so for a
+   * command, the end of its call for a sub-agent. False when nothing could move
+   * yet: the manager asks again. Rejects when the CLI will not do it.
    * Left out by an adapter whose CLI cannot.
    */
-  backgroundCommands?(toolIds: readonly string[]): Promise<boolean>;
+  backgroundCalls?(toolIds: readonly string[]): Promise<boolean>;
   /**
    * Whether the CLI will start a turn by itself later, at a time its agent
    * set: no event says so, and ending the process would cancel it. Left out

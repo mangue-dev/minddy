@@ -95,10 +95,10 @@ describe("code session manager", () => {
     /** A turn at work; `say` sends a message and returns its id. */
     async function working() {
       const harness = setup();
-      const backgroundCommands = vi.fn(async (_toolIds: readonly string[]) => true);
+      const backgroundCalls = vi.fn(async (_toolIds: readonly string[]) => true);
       vi.mocked(harness.adapter.start).mockImplementation(async (startOptions) => {
         Object.assign(harness, { emit: startOptions.emit });
-        return { ...harness.run, backgroundCommands };
+        return { ...harness.run, backgroundCalls };
       });
       const held = harness as typeof harness & { emit: CodeAdapterStartOptions["emit"] };
       await held.start();
@@ -113,7 +113,7 @@ describe("code session manager", () => {
         held.emit({ type: "tool_started", toolId, name: "Bash", tool: { kind: "command", command: toolId }, ...(parent ? { parent } : {}) });
       const first = await say("Test");
       held.emit({ type: "turn_started", turnId: "t1", model: null, effort: null });
-      return { ...held, emit: held.emit, backgroundCommands, say, read, command, first };
+      return { ...held, emit: held.emit, backgroundCalls, say, read, command, first };
     }
 
     it("counts a message as read when the agent starts on it, or when its CLI says so, once", async () => {
@@ -141,7 +141,7 @@ describe("code session manager", () => {
     });
 
     it("moves a command that has held the agent for three seconds, and leaves a short one to finish", async () => {
-      const { emit, say, command, backgroundCommands } = await working();
+      const { emit, say, command, backgroundCalls } = await working();
       command("short");
       command("its own", "sub-agent");
       await say("Faster");
@@ -149,42 +149,68 @@ describe("code session manager", () => {
       emit({ type: "tool_finished", toolId: "short", ok: true });
       command("long");
       await vi.advanceTimersByTimeAsync(2_000);
-      expect(backgroundCommands).not.toHaveBeenCalled();
-      backgroundCommands.mockImplementationOnce(async ([toolId]) => {
+      expect(backgroundCalls).not.toHaveBeenCalled();
+      backgroundCalls.mockImplementationOnce(async ([toolId]) => {
         emit({ type: "background_command", toolId, state: "running" });
         return true;
       });
       await vi.advanceTimersByTimeAsync(2_000);
-      expect(backgroundCommands).toHaveBeenCalledExactlyOnceWith(["long"]);
+      expect(backgroundCalls).toHaveBeenCalledExactlyOnceWith(["long"]);
       // The agent ran it after the message could reach it: nothing is in the way any more.
       command("next");
       await vi.advanceTimersByTimeAsync(10_000);
-      expect(backgroundCommands).toHaveBeenCalledOnce();
+      expect(backgroundCalls).toHaveBeenCalledOnce();
+    });
+
+    it("moves a sub-agent the agent waits for, not one it started in the background nor any other call", async () => {
+      const { emit, say, backgroundCalls } = await working();
+      const call = (toolId: string, name: string, parent?: string) =>
+        emit({ type: "tool_started", toolId, name, tool: { kind: "other" }, ...(parent ? { parent } : {}) });
+      const agent = (toolId: string, parent?: string) => {
+        call(toolId, "Agent", parent);
+        emit({ type: "subagent_started", subagentId: toolId, toolId, description: toolId, agentType: null, ...(parent ? { parent } : {}) });
+      };
+      agent("waited for");
+      agent("nested", "waited for");
+      agent("in the background");
+      emit({ type: "tool_finished", toolId: "in the background", ok: true });
+      call("late", "subagent");
+      emit({ type: "tool_finished", toolId: "late", ok: true });
+      emit({ type: "subagent_started", subagentId: "child", toolId: "late", description: "late", agentType: null });
+      call("fetch", "WebFetch");
+      await say("Faster");
+      // Claude Code answers the call of a sub-agent that moved, and tells its end later.
+      backgroundCalls.mockImplementationOnce(async ([toolId]) => {
+        emit({ type: "tool_finished", toolId, ok: true });
+        return true;
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(backgroundCalls).toHaveBeenCalledExactlyOnceWith(["waited for"]);
     });
 
     it("asks again while the CLI is not ready, and gives up when it will not", async () => {
-      const { say, command, backgroundCommands } = await working();
+      const { say, command, backgroundCalls } = await working();
       command("long");
       await say("Faster");
-      backgroundCommands.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("disabled"));
+      backgroundCalls.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("disabled"));
       await vi.advanceTimersByTimeAsync(20_000);
-      expect(backgroundCommands).toHaveBeenCalledTimes(2);
+      expect(backgroundCalls).toHaveBeenCalledTimes(2);
     });
 
     it("moves nothing once the message is read, nor while the person has something to answer", async () => {
-      const { emit, manager, say, command, backgroundCommands } = await working();
+      const { emit, manager, say, command, backgroundCalls } = await working();
       command("build");
       emit({ type: "approval", requestId: "a", tool: "Bash", summary: "build" });
       const second = await say("Faster");
       await vi.advanceTimersByTimeAsync(10_000);
-      expect(backgroundCommands).not.toHaveBeenCalled();
+      expect(backgroundCalls).not.toHaveBeenCalled();
       // Its three seconds start with the answer.
       await manager.respond({ sessionId: SESSION, requestId: "a", answer: { kind: "approval", decision: "allow" } });
       await vi.advanceTimersByTimeAsync(2_000);
-      expect(backgroundCommands).not.toHaveBeenCalled();
+      expect(backgroundCalls).not.toHaveBeenCalled();
       emit({ type: "message_read", messageId: second });
       await vi.advanceTimersByTimeAsync(10_000);
-      expect(backgroundCommands).not.toHaveBeenCalled();
+      expect(backgroundCalls).not.toHaveBeenCalled();
     });
   });
 
