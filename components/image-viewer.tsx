@@ -136,7 +136,13 @@ export function PreviewViewer({ label, open, onOpenChange, children, action, clo
     if (open && !host) setHost(createReaderHost());
   }, [open, host]);
 
-  useLayoutEffect(() => () => { host?.remove(); }, [host]);
+  // An in-app tab keeps its view when hidden, but runs its cleanups: the host
+  // comes back with the tab, before the effect below shows the dialog again.
+  useLayoutEffect(() => {
+    if (!host) return;
+    if (!host.isConnected) document.body.appendChild(host);
+    return () => host.remove();
+  }, [host]);
 
   // The host lasts until the closing animation ends, so the thumbnail is still
   // there for the image to fly back to.
@@ -168,6 +174,7 @@ export function PreviewViewer({ label, open, onOpenChange, children, action, clo
   useLayoutEffect(() => () => {
     dialog.current?.close();
     restoreScroll.current?.();
+    restoreScroll.current = null;
   }, []);
 
   const onPrevious = navigation?.onPrevious;

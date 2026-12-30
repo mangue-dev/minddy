@@ -6,6 +6,13 @@ export const DESKTOP_HANG_GRACE_MS = 5_000;
  * the window comes back to the front; that is not a hang worth a dialog.
  */
 export const DESKTOP_DEV_HANG_GRACE_MS = 30_000;
+/**
+ * How long the hang dialog stays away once the person chose to wait (MIN-1428).
+ * Chromium reports the hang again after each further input the page leaves
+ * unanswered; past this delay, that report brings the dialog back. Without it,
+ * a window that never recovers could only be quit.
+ */
+export const DESKTOP_HANG_REPEAT_MS = 60_000;
 export type WindowStall = "loading" | "unresponsive";
 
 interface Options {
@@ -13,32 +20,41 @@ interface Options {
   unavailable: () => boolean;
   prompt: (reason: WindowStall, signal: AbortSignal) => Promise<boolean>;
   recover: (reason: WindowStall) => void;
-  schedule?: (work: () => void, delay: number) => () => void;
   /** How long an unresponsive window waits before the dialog; defaults to `DESKTOP_HANG_GRACE_MS`. */
   hangGraceMs?: number;
 }
 
-/** Offer recovery once per stalled episode; never discard work automatically. */
+/**
+ * Offer recovery when a window stalls: once per load, and again for a hang when
+ * the person still tries to use the window. Never discard work automatically.
+ */
 export function createWindowStallRecovery(options: Options) {
-  const schedule = options.schedule ?? ((work, delay) => {
+  const schedule = (work: () => void, delay: number) => {
     const timer = setTimeout(work, delay);
     return () => clearTimeout(timer);
-  });
+  };
   const hangGrace = options.hangGraceMs ?? DESKTOP_HANG_GRACE_MS;
   let generation = 0;
   let loading = false;
   let hung = false;
   let loadPrompted = false;
-  let hangPrompted = false;
+  /** When the hang dialog may show again after Wait; 0 until it has been answered. */
+  let hangQuietUntil = 0;
   let cancelLoad: (() => void) | undefined;
   let cancelHang: (() => void) | undefined;
   let prompt: { reason: WindowStall; controller: AbortController } | undefined;
   const abortPrompt = () => { prompt?.controller.abort(); prompt = undefined; };
   const stillStalled = (reason: WindowStall) => reason === "loading" ? loading : hung;
+  const scheduleHang = () => {
+    if (cancelHang || prompt?.reason === "unresponsive") return;
+    cancelHang = schedule(() => {
+      cancelHang = undefined;
+      offer("unresponsive");
+    }, Math.max(hangGrace, hangQuietUntil - Date.now()));
+  };
   const offer = (reason: WindowStall) => {
     if (options.unavailable() || prompt || !stillStalled(reason)) return;
     if (reason === "loading") loadPrompted = true;
-    else hangPrompted = true;
     const at = generation;
     const controller = new AbortController();
     prompt = { reason, controller };
@@ -54,12 +70,12 @@ export function createWindowStallRecovery(options: Options) {
     }).catch(() => {
       // A failed native dialog must not kill the main process or reload edits.
     }).finally(() => {
-      if (prompt?.controller === controller) prompt = undefined;
-      // A hang takes priority if the load dialog was open when it began.
-      if (hung && !hangPrompted && !prompt && !options.unavailable()) {
-        cancelHang?.();
-        cancelHang = schedule(() => offer("unresponsive"), hangGrace);
+      if (prompt?.controller === controller) {
+        prompt = undefined;
+        if (reason === "unresponsive") hangQuietUntil = Date.now() + DESKTOP_HANG_REPEAT_MS;
       }
+      // A hang that began while the load dialog was open still needs its own.
+      if (reason === "loading" && hung) scheduleHang();
     });
   };
   function stop() {
@@ -73,7 +89,8 @@ export function createWindowStallRecovery(options: Options) {
     navigationStarted(url: string, sameDocument: boolean) {
       if (sameDocument) return;
       stop();
-      loadPrompted = hangPrompted = false;
+      loadPrompted = false;
+      hangQuietUntil = 0;
       try { loading = new URL(url).origin === new URL(options.origin()).origin; } catch { loading = false; }
       if (loading && !options.unavailable()) cancelLoad = schedule(() => {
         if (!loadPrompted && !hung) offer("loading");
@@ -86,12 +103,10 @@ export function createWindowStallRecovery(options: Options) {
     },
     unresponsive() {
       hung = true;
-      if (!hangPrompted && !cancelHang && !options.unavailable()) {
-        cancelHang = schedule(() => { cancelHang = undefined; offer("unresponsive"); }, hangGrace);
-      }
+      scheduleHang();
     },
     responsive() {
-      hung = false; hangPrompted = false;
+      hung = false; hangQuietUntil = 0;
       cancelHang?.(); cancelHang = undefined;
       if (prompt?.reason === "unresponsive") abortPrompt();
       // A transient hang must not permanently suppress a pending load deadline.

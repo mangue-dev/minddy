@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, useState } from "react";
+import { Activity, act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { motion } from "framer-motion";
 import { NextIntlClientProvider } from "next-intl";
@@ -58,4 +58,27 @@ it("brings the thumbnail back before the closing image starts to fade", async ()
   const fadeStart = (copy.keyframes.offset as number[])[1] * (copy.options.duration as number);
   const thumbnailBack = heroThumbnailMotion(false, false, layoutId).transition.opacity.delay * 1000;
   expect(thumbnailBack).toBeLessThan(fadeStart);
+});
+
+it("shows the open image again when its in-app tab comes back", async () => {
+  // Like the browser, which refuses a dialog that is not in the document.
+  HTMLDialogElement.prototype.showModal = function () {
+    if (!this.isConnected) throw new DOMException("The element is not in a Document.", "InvalidStateError");
+    this.setAttribute("open", "");
+  };
+  const render = (visible: boolean) => act(() => root.render(
+    <NextIntlClientProvider locale="en" messages={{ Common: { close: "Close" } }}>
+      <Activity mode={visible ? "visible" : "hidden"}>
+        <ImageViewer src="/image.png" alt="" label="Image" open onOpenChange={() => {}} />
+      </Activity>
+    </NextIntlClientProvider>,
+  ));
+  await render(true);
+  expect(document.querySelector("dialog[open]")).not.toBeNull();
+  await render(false);
+  // The other tab stays usable: no modal, and the page scrolls.
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(document.body.style.overflow).toBe("");
+  await render(true);
+  expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
 });
