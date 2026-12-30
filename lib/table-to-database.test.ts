@@ -136,6 +136,12 @@ describe("the table in the page", () => {
     expect(rows[0][1]).toBe(`see [@](mention:member/${MEMBER})\nnow`);
   });
 
+  it("keeps a secret's name out of the titles, which take the name shown elsewhere (MIN-1277)", () => {
+    const editor = editorAt(`| [@Canary](mention:secret/${MEMBER}) | Note |\n| --- | --- |\n| [@Canary](mention:secret/${MEMBER}) | x |`);
+    const { headers, rows } = tableText(editor, selectedTable(editor)!);
+    expect([headers[0], rows[0][0]]).toEqual(["@Secret", "@Secret"]);
+  });
+
   it("names the database after the heading above it", () => {
     const editor = editorAt(`# First\n\n## Budget\n\nText\n\n${TABLE}\n\n# After`);
     expect(headingAbove(editor.state.doc, selectedTable(editor)!.pos)).toBe("Budget");

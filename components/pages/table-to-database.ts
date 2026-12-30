@@ -8,7 +8,7 @@ import { blockRange } from "@/components/pages/block-actions";
 import { BLOCK_ID_ATTRIBUTE } from "@/components/pages/blocks/types";
 import { tableAt } from "@/components/pages/table-commands";
 import type { TableText } from "@/lib/database-import/from-table";
-import { isMentionLinkType, mentionMarkdown, mentionMetaFromAttr } from "@/lib/mention-link";
+import { isMentionLinkType, mentionMarkdown, mentionMetaFromAttr, SECRET_MENTION_LABEL } from "@/lib/mention-link";
 import { pageLinkLine } from "@/lib/pages-subpage";
 
 export interface SelectedTable {
@@ -44,6 +44,8 @@ function inlineText(editor: Editor, node: PMNode, pos: number, plain: boolean): 
     if (!plain && !legacy && isMentionLinkType(mentionType) && mentionId) {
       return mentionMarkdown(mentionType, mentionId, "", mentionMetaFromAttr(meta));
     }
+    // Everyone in the project reads a title: a secret's name stays in its pill.
+    if (mentionType === "secret") return `@${SECRET_MENTION_LABEL}`;
     return editor.view.nodeDOM(pos)?.textContent?.trim() || `@${mentionLabel ?? ""}`;
   }
   const text = node.text ?? "";

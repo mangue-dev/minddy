@@ -19,6 +19,7 @@ import {
   PULL_REQUEST_ICON,
   ROUTINE_ICON,
   SCRATCHPAD_ICON,
+  SECRET_ICON,
 } from "@/components/feature-icons";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -67,6 +68,7 @@ export interface MentionOption {
     | "cycle"
     | "skill"
     | "mcp"
+    | "secret"
     | "date";
   id: string;
   /** What is written after the “@”. */
@@ -157,6 +159,8 @@ export function useMentionSectionLabel(): (id: string, count?: number) => string
         return t("mentionSectionSkills");
       case "mcp":
         return t("mentionSectionMcp");
+      case "secrets":
+        return t("mentionSectionSecrets");
       case "planning":
         return t("mentionSectionPlanning");
       case "semantic":
@@ -181,6 +185,7 @@ const OPTION_GLYPHS = {
   routine: ROUTINE_ICON,
   scratchpad: SCRATCHPAD_ICON,
   cycle: CYCLE_ICON,
+  secret: SECRET_ICON,
   skill: Layers01Icon,
   mcp: MCP_ICON,
   date: DATE_ICON,

@@ -31,6 +31,7 @@ import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
 import { issueStore } from "@/lib/server/issue-store";
 import { accessibleProjectIds, getProjectAccess } from "@/lib/server/project-access";
 import { getServiceClient } from "@/lib/supabase-service";
+import { withoutSecretDetails } from "./secret-redaction";
 import { codeMachineOwnerFor } from "./sharing";
 import {
   codeSessionScope, codeWorkedBranches, decodeCodeEventPayload, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeSessionFields,
@@ -766,7 +767,8 @@ const CODE_EVENT_READ_MAX_BYTES = 3_000_000;
 
 /**
  * One page of persisted events after `afterSeq`, in order, and where the next
- * one starts. A payload that no longer validates is skipped, so a page may
+ * one starts. Anyone but the session's owner reads it without what it says of
+ * a secret (secret-redaction.ts). A payload that no longer validates is skipped, so a page may
  * hold fewer events than it read and still not be the last.
  */
 export async function readCodeEvents(row: Pick<CodeSessionRow, "id" | "project_id" | "user_id">, actorId: string,
@@ -787,7 +789,7 @@ export async function readCodeEvents(row: Pick<CodeSessionRow, "id" | "project_i
     const payload = await decodeCodeEventPayload(item.id as string, codeSessionScope(row),
       item.payload as string, actorId);
     const parsed = codeEventSchema.safeParse({ ...(payload as object), seq: item.seq, type: item.kind });
-    if (parsed.success) events.push(parsed.data);
+    if (parsed.success) events.push(actorId === row.user_id ? parsed.data : withoutSecretDetails(parsed.data));
   }
   const last = stored.length === CODE_EVENT_READ_LIMIT ? stored[stored.length - 1] : null;
   return { events, nextAfterSeq: last ? (last.seq as number) : null };
@@ -823,7 +825,9 @@ export async function readCodeEventsBackward(row: Pick<CodeSessionRow, "id" | "p
       const payload = await decodeCodeEventPayload(item.id as string, codeSessionScope(row),
         item.payload as string, actorId);
       const parsed = codeEventSchema.safeParse({ ...(payload as object), seq: item.seq, type: item.kind });
-      if (parsed.success && !options.take(parsed.data)) return before;
+      if (parsed.success && !options.take(actorId === row.user_id ? parsed.data : withoutSecretDetails(parsed.data))) {
+        return before;
+      }
       before = item.seq as number;
       if (size > CODE_EVENT_READ_MAX_BYTES) return before > 0 ? before : null;
     }

@@ -5,7 +5,7 @@ summary: Work with Numo in minddy and connect external agents or personal MCP to
 category: automation
 audience: both
 tags: [agent, mcp, oauth, codex, claude, cursor]
-lastReviewed: 2026-12-26
+lastReviewed: 2026-12-30
 ---
 
 Numo is minddy's built-in conversation for understanding and acting on project work. The floating Numo button is the one place conversations live: it opens the Numo panel, adds the current page as context, and keeps every conversation reachable from its conversation list. Contextual actions such as **Ask Numo** enter this same conversation instead of opening a separate agent destination, and links to the retired dedicated Numo page open the panel too.
@@ -25,6 +25,8 @@ Numo can read the conversations a project's members hold with their code agents 
 Numo can create a project, owned by the user who asks, only when they ask for one. It agrees on the name and the key (2 to 5 letters) first; a key already used by another of the user's projects is refused and nothing is created. The same request can link a GitHub or GitLab repository, take the icon of a website and import issues from a CSV file added to the conversation. In a project the user owns, Numo can link, replace or unlink the repository, among those the Git accounts connected in Account settings → Git give access to; only the user connects an account. Numo can also link the project's folder on one of the user's own computers when they give its full path and minddy is open there. External agents do the same through MCP with `minddy_create_project`, `minddy_list_repositories`, `minddy_link_repository`, `minddy_unlink_repository` and, for an agent minddy started on the computer, `minddy_link_project_folder`. Numo does all of this only in a conversation with the user, never from an `@Numo` comment, a routine, a reminder or the background.
 
 minddy also exposes an OAuth-based MCP server for external tools. This is how coding agents such as Claude Code, Codex or Cursor work with minddy: they can read issues and their context, update status and properties, write plans and comments, create linked issues and objectives, and work with project pages, feedback posts, cycles, routines, and the task notebook. The MCP setup page provides the endpoint and setup instructions for supported clients. When an MCP client or Numo searches a project's issues (`minddy_list_issues` with `query`, or Numo's issue search), text matches and exact identifiers come first; a descriptive query can then add issues of the same project found by meaning, marked `match: "semantic"`, which should be read before being relied on. That search by meaning is billed to the connected account as "Issue search" and is skipped when the account turned off "Index issues". The MCP server and Numo are available on every plan; available AI usage and model choices depend on the account plan or an optional personal API key.
+
+A project keeps its passwords, tokens and small files such as `.env` in its settings, under **Secrets**, encrypted. The owner and the people the owner chooses can open all of them; the other members see only whom to ask. An external agent can add one with `minddy_create_secret` when the user asks and has access: the tool returns an address that the agent's shell sends the value to, so the value is never in the conversation. No agent can list or read secrets, and Numo has no access to them: when asked for a password or a token, Numo points to that tab, and never asks for the value in a conversation.
 
 ## Connect Numo to an MCP server
 

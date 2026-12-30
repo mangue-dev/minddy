@@ -1390,5 +1390,20 @@
     "illustration": "Text: explicit scope and status instructions are sufficient",
     "requiresFigures": false,
     "section": "export-issues"
+  },
+  {
+    "workflow": "W20",
+    "article": "secrets",
+    "outcome": "Keep a project's passwords, tokens and files, choose who opens them and have an agent store one",
+    "audiences": [
+      "owner",
+      "member"
+    ],
+    "type": "guide",
+    "source": "`components/settings/project-secrets-section.tsx`; `lib/server/project-secrets.ts`; `lib/server/mcp/secret-tools.ts`",
+    "gaps": "None",
+    "illustration": "The Secrets tab with its access list",
+    "requiresFigures": true,
+    "section": "secrets"
   }
 ]

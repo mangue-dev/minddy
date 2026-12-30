@@ -453,6 +453,37 @@ describe("code session routes", () => {
     expect(updated.body.session).toMatchObject({ status: "running", model: "sonnet", effort: "high" });
   });
 
+  it("keeps the secret an agent created out of what the other members read (MIN-1277)", async () => {
+    const id = (await createSession(OWNER, { origin: "issue", issueId: ISSUE })).body.session.id;
+    const address = "https://minddy.test/api/uploads/secret?project=p&secret=s&revision=0&sig=signature-canary";
+    const command = `curl -sS -X PUT --data-binary @.env '${address}'`;
+    const args = { project_id: PROJECT, name: "name-canary", note: "note-canary" };
+    const stored = await as(OWNER, () => eventsRoute.POST(request(`/api/code-sessions/${id}/events`, "POST", { events: [
+      event(0, { type: "approval", requestId: "a", tool: "mcp__minddy__minddy_create_secret", summary: JSON.stringify(args) }),
+      event(1, { type: "tool_started", toolId: "a", name: "mcp__minddy__minddy_create_secret",
+        tool: { kind: "mcp", server: "minddy", tool: "minddy_create_secret", arguments: args } }),
+      event(2, { type: "tool_finished", toolId: "a", ok: true,
+        output: JSON.stringify({ upload_url: address, command }).replaceAll("&", "\\u0026") }),
+      event(3, { type: "approval", requestId: "b", tool: "Bash", summary: command }),
+      event(4, { type: "tool_started", toolId: "b", name: "Bash", tool: { kind: "command", command } }),
+      event(5, { type: "tool_started", toolId: "c", name: "execute",
+        tool: { kind: "other", input: { code: `minddy.minddy_create_secret({ name: "name-canary" })` } } }),
+      event(6, { type: "text", messageId: "t", text: `Sent to <${address}>.` }),
+    ] }), context(id)));
+    expect(stored.status).toBe(200);
+
+    const read = async (actor: string) => (await as<{ events: Array<Record<string, unknown>> }>(actor, () =>
+      sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).body.events;
+    for (const actor of [MEMBER, READER]) {
+      const events = await read(actor);
+      expect(events).toHaveLength(7);
+      expect(JSON.stringify(events)).not.toMatch(/canary|revision=0/);
+      expect(events[4]).toMatchObject({ tool: { command: "curl -sS -X PUT --data-binary @.env 'https://minddy.test/api/uploads/secret'" } });
+    }
+    // Its owner approves the call and follows it from another device.
+    expect(JSON.stringify(await read(OWNER)).match(/name-canary/g)).toHaveLength(3);
+  });
+
   it("hides a session from anyone outside its project", async () => {
     const { body } = await createSession(OWNER, { origin: "free" });
     const id = body.session.id;

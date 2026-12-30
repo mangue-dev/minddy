@@ -207,6 +207,10 @@ export const PROJECT_TAB_COVERAGE: Readonly<Record<string, TabCoverage>> = {
     tools: [],
     humanOnly: "The project's folder is a device setting: each person chooses it on their own computers.",
   },
+  secrets: {
+    tools: [],
+    humanOnly: "A secret's value must not reach a model, and the owner alone decides who opens them.",
+  },
   import: {
     tools: [],
     humanOnly: "An import reads a file or another tracker's account the person provides.",

@@ -310,7 +310,7 @@ export function useMentionLinksFor(
   const projectOf = useMemo(() => {
     const local = mentionProjectLookup({ issues, objectives, pages, references });
     return (type: MentionTargetType, id: string) =>
-      local(type, id) ?? (type === "issue" || type === "objective" || type === "page"
+      local(type, id) ?? (type === "issue" || type === "objective" || type === "page" || type === "secret"
         ? resolvedMentionProject(type, id)
         : undefined);
   }, [issues, objectives, pages, references]);

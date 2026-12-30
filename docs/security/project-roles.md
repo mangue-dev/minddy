@@ -200,6 +200,18 @@ the feedback SSO secret.
 | Change roles and comment option, change a pending invitation's role, remove members | yes | no | no |
 | Transfer ownership, delete project | yes | no | no |
 | Leave the project | no | yes | yes |
+| Secrets: list, open, copy, download, history | yes | S | S |
+| Secrets: create, rename, replace, delete | yes | S | no |
+| Secrets: create through MCP | yes | S | no |
+| Secrets: choose who has access | yes | no | no |
+
+`S` = with the access the owner gives (`project_secret_access`, MIN-1277). It
+covers every secret of the project, including those other people created, and is
+off by default for everyone but the owner. Someone without it sees whom to ask,
+and neither the names nor the number of secrets. The row hangs from the
+membership: leaving or being removed ends the access, and coming back does not
+restore it. A demotion to Reader keeps it, read-only. After a transfer, the new
+owner has access as the owner, and the former owner becomes a Member without it.
 
 ## 4. Enforcement points
 
@@ -228,6 +240,11 @@ the feedback SSO secret.
   role of the link and a live invitation (`lib/server/invite-link.ts`,
   `lib/server/invitation-response.ts`).
 - Routines: comment-triggered events from readers are skipped at processing.
+- Secrets: `secretAccessOf` in `lib/server/project-secrets.ts` decides, and each
+  SQL function checks again in its own transaction
+  (`assert_project_secret_actor`). Hidden, foreign and absent secrets get the
+  same answer. `minddy_create_secret` is the only MCP tool; it refuses a
+  connection limited to one project, and Numo has none.
 - Cycles: rollover and fill skip projects where the user cannot write.
 - Clients: `Project.my_role` / `my_can_comment` and `MembersResponse.myRole`
   drive UI gating; the server remains authoritative. Project settings are the

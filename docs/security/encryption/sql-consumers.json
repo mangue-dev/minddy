@@ -8425,6 +8425,132 @@
       ],
       "protectedRelations": [],
       "functionReferences": []
+    },
+    "delete_project_secret(uuid,uuid,uuid)": {
+      "sha256": "5e29bdaa2fd259dc99b03953d8b6d788690601f8f984d76e1a34921f00d4b26c",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "project_secrets"
+      ],
+      "protectedRelations": [
+        "project_secrets"
+      ],
+      "functionReferences": [
+        "assert_project_secret_actor"
+      ]
+    },
+    "read_project_secret_value(uuid,uuid,uuid)": {
+      "sha256": "524dbb93ced8302108343e87a1047c038afb371c97427d8e737e3f654587bfc1",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "project_secret_events",
+        "project_secret_values"
+      ],
+      "protectedRelations": [
+        "project_secret_values"
+      ],
+      "functionReferences": [
+        "assert_project_secret_actor"
+      ]
+    },
+    "assert_project_secret_actor(uuid,uuid,boolean)": {
+      "sha256": "ce32b85bf02722dbb28cba401278842d8a069b5af3f3e69c1817dece6966cc39",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "projects",
+        "project_members",
+        "project_secret_access"
+      ],
+      "protectedRelations": [
+        "projects"
+      ],
+      "functionReferences": []
+    },
+    "set_project_secret_access(uuid,uuid,uuid,boolean)": {
+      "sha256": "feddcd7a751590c63dc95b4c36917ad3c3c42e94217deb7f4c3c3c08c442ff6a",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "projects",
+        "project_members",
+        "project_secret_access"
+      ],
+      "protectedRelations": [
+        "projects"
+      ],
+      "functionReferences": []
+    },
+    "update_project_secret_details(uuid,uuid,uuid,text,text)": {
+      "sha256": "4709864ea2ab9a22c935bdfc4792fb534faf89a23bb70c908272af005fda2764",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "project_secrets"
+      ],
+      "protectedRelations": [
+        "project_secrets"
+      ],
+      "functionReferences": [
+        "assert_project_secret_actor"
+      ]
+    },
+    "create_project_secret(uuid,uuid,uuid,text,text,integer,boolean,uuid)": {
+      "sha256": "272d4bb5316afc166b9f76acafd7dfe3d38a6d46d21272270d2d643eea921bd5",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "project_secret_events",
+        "project_secret_values",
+        "project_secrets"
+      ],
+      "protectedRelations": [
+        "project_secret_values",
+        "project_secrets"
+      ],
+      "functionReferences": [
+        "assert_project_secret_actor"
+      ]
+    },
+    "write_project_secret_value(uuid,uuid,uuid,integer,text,integer,boolean,text,text,uuid)": {
+      "sha256": "b11774e541ebab0686f75faf1e85d8b1ce62b78825249dc0c2532e8f6e5fd8f1",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "project_secret_events",
+        "project_secret_values",
+        "project_secrets"
+      ],
+      "protectedRelations": [
+        "project_secret_values",
+        "project_secrets"
+      ],
+      "functionReferences": [
+        "assert_project_secret_actor"
+      ]
     }
   },
   "triggers": {

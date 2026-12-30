@@ -13659,5 +13659,202 @@
         "targetColumn": "id"
       }
     ]
+  },
+  "project_secret_access": {
+    "columns": {
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "project_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "project_id",
+      "user_id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "project_members",
+        "column": "project_id",
+        "targetColumn": "project_id"
+      },
+      {
+        "table": "project_members",
+        "column": "user_id",
+        "targetColumn": "user_id"
+      }
+    ]
+  },
+  "project_secret_events": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "action": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "actor_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "secret_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "api_key_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "project_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "actor_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "api_keys",
+        "column": "api_key_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "projects",
+        "column": "project_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "project_secrets",
+        "column": "secret_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "project_secret_values": {
+    "columns": {
+      "value": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "secret_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "project_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "secret_id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "projects",
+        "column": "project_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "project_secrets",
+        "column": "secret_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "project_secrets": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "details": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "revision": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "created_by": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "project_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "value_bytes": {
+        "type": "integer",
+        "nullable": true,
+        "generated": false
+      },
+      "value_is_text": {
+        "type": "boolean",
+        "nullable": true,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "created_by",
+        "targetColumn": "id"
+      },
+      {
+        "table": "projects",
+        "column": "project_id",
+        "targetColumn": "id"
+      }
+    ]
   }
 }

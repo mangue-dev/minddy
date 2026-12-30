@@ -6,6 +6,7 @@ import { deletionPreviewQueryOptions } from "@/lib/deletion-preview";
 import { recurrencesQueryOptions } from "@/lib/issues-api";
 import { fetchNumoMemoriesApi, numoMemoriesQueryKey } from "@/lib/numo-memory-api";
 import { fetchNumoWatchesApi, numoWatchesQueryKey } from "@/lib/numo-watches-api";
+import { projectSecretsQueryOptions } from "@/lib/project-secrets-api";
 import { projectSharesQueryOptions } from "@/lib/project-shares";
 import { CODE_DEVICES_KEY, statsKey } from "@/lib/query-keys";
 import { fetchStatsApi } from "@/lib/stats-api";
@@ -81,6 +82,8 @@ export function projectSettingsTabReads(tab: string, projectId: string): TabRead
       return [projectGitLinkQueryOptions(projectId)];
     case "code":
       return [{ queryKey: CODE_DEVICES_KEY, queryFn: fetchCodeDevices }];
+    case "secrets":
+      return [projectSecretsQueryOptions(projectId), membersQueryOptions(projectId)];
     case "integrations":
       return [integrationsQueryOptions(projectId)];
     case "shares":

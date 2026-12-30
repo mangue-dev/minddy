@@ -30,6 +30,7 @@ const EXPECTED_TOOL_NAMES = [
   "minddy_create_page",
   "minddy_create_project",
   "minddy_create_routine",
+  "minddy_create_secret",
   "minddy_create_workflow",
   "minddy_delete_comment",
   "minddy_delete_routine",
@@ -286,8 +287,9 @@ describe("MCP cold-start discovery", () => {
     // project and listing, linking and unlinking its repository (MIN-1309),
     // then from 29,000 with minddy_regenerate_integration_key (MIN-1238),
     // then from 29,400 with the five workflow tools (MIN-1284), then from
-    // 31,200 with the two tools of the user's MCP connections (MIN-1365).
-    expect(descriptions).toBeLessThanOrEqual(32_000);
+    // 31,200 with the two tools of the user's MCP connections (MIN-1365),
+    // then from 32,000 with minddy_create_secret (MIN-1277).
+    expect(descriptions).toBeLessThanOrEqual(32_400);
     // Each new tool adds its description and one more copy of the
     // instructions; raised from 50,000 with minddy_delete_comment (MIN-1049),
     // then from 51,000 with the two commit tools (MIN-1069), then from
@@ -297,8 +299,9 @@ describe("MCP cold-start discovery", () => {
     // project setup tools (MIN-1309), then from 57,800 with
     // minddy_regenerate_integration_key (MIN-1238), then from 58,600 with the
     // five workflow tools (MIN-1284), then from 62,200 with the two tools of
-    // the user's MCP connections (MIN-1365).
-    expect(repeatedInitializationCost).toBeLessThanOrEqual(63_800);
+    // the user's MCP connections (MIN-1365), then from 63,800 with
+    // minddy_create_secret (MIN-1277).
+    expect(repeatedInitializationCost).toBeLessThanOrEqual(64_600);
     expect(MCP_FULL_USAGE_GUIDE.length).toBeGreaterThan(10_000);
     expect(MCP_FULL_USAGE_GUIDE).toContain("minddy_update_plan_task");
   });

@@ -1,7 +1,8 @@
 "use client";
 
 // The targets MIN-872 adds to the "@" menu: pull requests, routines, the task
-// notebook, cycles, connected MCP servers and the project's repository skills.
+// notebook, cycles, connected MCP servers, the project's repository skills and
+// its secrets.
 //
 // None of them loads with the editor. They are read once the reader types
 // "@" (`arm`), so a description that is only read never pays for a pull
@@ -13,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { SCRATCHPAD_MENTION_ID, type MentionMeta } from "@/lib/mention-link";
+import { projectSecretsQueryOptions } from "@/lib/project-secrets-api";
 import { useMcpConnections } from "@/lib/use-mcp-connections";
 import { mcpServiceForUrl } from "@/lib/mcp-catalog";
 import { useMyCycleQuery } from "@/lib/use-my-cycle-query";
@@ -93,6 +95,12 @@ export function useFeatureMentions(
   const { cyclesEnabled, currentCycle, upcomingCycles } = useMyCycleQuery();
   const { data: mcp } = useMcpConnections(armed ? user?.id : undefined);
   const { skills } = useRepositorySkills(armed ? (projectId ?? null) : null, "mention");
+  // Empty for anyone without access to them, who is told nothing (MIN-1277).
+  const { data: secretsView } = useQuery({
+    ...projectSecretsQueryOptions(projectId ?? ""),
+    enabled: armed && !!projectId,
+    staleTime: 5 * 60_000,
+  });
   // Open pull requests first; the completed ones follow once those arrived.
   const open = useQuery({
     queryKey: ["mention-pull-requests", "open"],
@@ -133,6 +141,11 @@ export function useFeatureMentions(
     [mcp?.connections],
   );
 
+  const secrets = useMemo(
+    () => (projectId && secretsView && secretsView.access !== "none" ? secretsView.secrets : []),
+    [projectId, secretsView],
+  );
+
   const options = useMemo<MentionOption[]>(() => {
     if (!armed) return [];
     const scratchpad: MentionOption = {
@@ -162,6 +175,9 @@ export function useFeatureMentions(
         const service = mcpServiceForUrl(connection.url);
         return { type: "mcp" as const, id: connection.id, label: connection.name, ...(service ? { mcpService: service } : {}) };
       }),
+      ...secrets.map((secret) => ({
+        type: "secret" as const, id: secret.id, label: secret.name, projectId: secret.projectId,
+      })),
       ...pullRequests.map((pr) => ({
         type: "pull_request" as const,
         id: pr.prId,
@@ -170,17 +186,18 @@ export function useFeatureMentions(
         keywords: pr.title ? [pr.title] : [],
       })),
     ];
-  }, [armed, t, locale, cycles, currentCycle, visibleRoutines, projectSkills, projectId, connections, pullRequests]);
+  }, [armed, t, locale, cycles, currentCycle, visibleRoutines, projectSkills, projectId, connections, secrets, pullRequests]);
 
   const labels = useMemo(() => {
     const map = new Map<string, string>();
     for (const routine of visibleRoutines) map.set(`routine:${routine.id}`, routine.title);
     for (const cycle of cycles) map.set(`cycle:${cycle.id}`, cycleMentionLabel(cycle));
     for (const connection of connections) map.set(`mcp:${connection.id}`, connection.name);
+    for (const secret of secrets) map.set(`secret:${secret.id}`, secret.name);
     for (const pr of pullRequests) map.set(`pull_request:${pr.prId}`, `#${pr.pr_number}${pr.title ? ` ${pr.title}` : ""}`);
     for (const skill of projectSkills) map.set(`skill:${projectId}/${skill.id}`, skill.name);
     return map;
-  }, [visibleRoutines, cycles, connections, pullRequests, projectSkills, projectId]);
+  }, [visibleRoutines, cycles, connections, secrets, pullRequests, projectSkills, projectId]);
   const details = useMemo(
     () => new Map(projectSkills.map((skill) => [`skill:${projectId}/${skill.id}`, skill.description])),
     [projectSkills, projectId],

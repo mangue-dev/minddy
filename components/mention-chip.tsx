@@ -53,6 +53,7 @@ import {
   PULL_REQUEST_ICON,
   ROUTINE_ICON,
   SCRATCHPAD_ICON,
+  SECRET_ICON,
 } from "@/components/feature-icons";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { McpServiceLogo } from "@/components/mcp-service-logo";
@@ -86,6 +87,7 @@ export type MentionChipType =
   | "scratchpad"
   | "cycle"
   | "mcp"
+  | "secret"
   | "date"
   /** A mention whose target the reader may not see (MIN-734): no name, no
    figure of its own, no link — the label is the neutral one it is given. */
@@ -405,6 +407,7 @@ const FEATURE_GLYPHS = {
   scratchpad: SCRATCHPAD_ICON,
   cycle: CYCLE_ICON,
   mcp: MCP_ICON,
+  secret: SECRET_ICON,
   date: DATE_ICON,
 } as const;
 
@@ -461,6 +464,7 @@ function mentionTone(
       return prState ? PULL_REQUEST_TONES[prState] : "var(--muted-foreground)";
     case "routine":
     case "mcp":
+    case "secret":
       return "var(--color-amber-600)";
     case "scratchpad":
     case "cycle":

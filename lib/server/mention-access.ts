@@ -9,6 +9,7 @@ import {
   mentionTargetKey,
   relabelMentions,
   SCRATCHPAD_MENTION_ID,
+  SECRET_MENTION_LABEL,
   stripCutMention,
   type MentionLinkType,
   type MentionMeta,
@@ -27,6 +28,7 @@ import { decodeAttachmentRow } from "@/lib/server/attachment-content";
 import { decodePageProjection } from "@/lib/server/page-content";
 import { decodeProjectName } from "@/lib/server/project-content";
 import { accessibleProjectIds } from "@/lib/server/project-access";
+import { secretsForMentions } from "@/lib/server/project-secrets";
 import { getServiceClient } from "@/lib/supabase-service";
 
 /**
@@ -44,7 +46,10 @@ import { getServiceClient } from "@/lib/supabase-service";
  * metadata). A pull request is visible through any project linking its
  * repository. A member is visible to a reader who shares a project with them.
  * A cycle and an MCP connection belong to one account: only their owner sees
- * them. The task notebook is a feature, and a date its own value: both are
+ * them. A secret's name goes to the pills of the people with access to its
+ * project's secrets (MIN-1277), and to nothing else: agents, exports and
+ * notifications read a neutral label, since what they write can reach others.
+ * The task notebook is a feature, and a date its own value: both are
  * visible to everyone.
  *
  * A resource (an attachment, MIN-742) is mentioned only from the surface that
@@ -99,7 +104,20 @@ export async function resolvedMentionsForReader(
   const issueStatuses = new Map<string, IssueStatus>();
   const targetProjects = new Map<string, string>();
   const issueTitles = new Map<string, string>();
-  const resolution = await resolveMentionTargets(userId, refs, service, statuses, services, pages, prStates, seeds, issueStatuses, targetProjects, issueTitles);
+  const [resolution, secrets] = await Promise.all([
+    resolveMentionTargets(userId, refs, service, statuses, services, pages, prStates, seeds, issueStatuses, targetProjects, issueTitles),
+    secretsForMentions(refs.filter((ref) => ref.type === "secret").map((ref) => ref.id), userId)
+      // One that does not open reads as unavailable, not as a failure of every pill.
+      .catch(() => {
+        console.error("[mentions] secrets_unavailable");
+        return [];
+      }),
+  ]);
+  for (const ref of refs) if (ref.type === "secret") resolution.set(mentionKey(ref), null);
+  for (const secret of secrets) {
+    resolution.set(`secret:${secret.id}`, secret.name);
+    targetProjects.set(`secret:${secret.id}`, secret.projectId);
+  }
   return refs.map((ref) => {
     const key = mentionKey(ref);
     const status = statuses.get(key);
@@ -188,10 +206,13 @@ export async function resolveMentionTargets(
   const unique = new Map<string, MentionRef>();
   const skills = new Map<string, MentionRef>();
   for (const ref of refs) {
-    // Values that need no row: a date, the notebook.
+    // Values that need no row: a date, the notebook, a secret.
     if (ref.type === "date") resolution.set(mentionKey(ref), dateLabel(ref));
     else if (ref.type === "scratchpad") {
       resolution.set(mentionKey(ref), ref.id === SCRATCHPAD_MENTION_ID ? SCRATCHPAD_MENTION_LABEL : null);
+    } else if (ref.type === "secret") {
+      // Never its name, nor whether it exists: only resolvedMentionsForReader names one.
+      resolution.set(mentionKey(ref), SECRET_MENTION_LABEL);
     } else if (ref.type === "skill") {
       const project = ref.meta?.project;
       resolution.set(mentionKey(ref), null);

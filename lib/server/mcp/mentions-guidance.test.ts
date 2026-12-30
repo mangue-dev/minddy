@@ -5,7 +5,7 @@ import { MCP_FULL_USAGE_GUIDE, MCP_IMAGES_IN_MARKDOWN, MCP_MENTIONS_IN_MARKDOWN 
 
 describe("MCP mention guidance", () => {
   it("lists every type, the notebook and dates", () => {
-    for (const type of ["issue", "objective", "project", "page", "member", "resource", "pull_request", "routine", "cycle", "mcp", "skill"]) {
+    for (const type of ["issue", "objective", "project", "page", "member", "resource", "pull_request", "routine", "cycle", "secret", "mcp", "skill"]) {
       expect(MCP_MENTIONS_IN_MARKDOWN).toContain(type);
     }
     expect(MCP_MENTIONS_IN_MARKDOWN).toContain("[@Task notebook](mention:scratchpad/notebook)");

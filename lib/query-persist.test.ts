@@ -1,6 +1,7 @@
 import { appTabsQueryKey } from "./use-app-tabs-query";
 import { authSessionsQueryKey } from "./use-auth-sessions-query";
 import { deletionPreviewQueryOptions } from "./deletion-preview";
+import { projectSecretsKey, secretEventsKey } from "./project-secrets-api";
 import { inviteLinkWarmupOptions } from "./use-invite-link-query";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
@@ -25,6 +26,8 @@ describe("isPersistableKey", () => {
     expect(isPersistableKey(appTabsQueryKey("owner"))).toBe(false);
   });
   it("keeps invite tokens and deletion counts in memory, warmed on every settings visit (MIN-1414)", () => {
+    expect(isPersistableKey(projectSecretsKey("p1"))).toBe(false);
+    expect(isPersistableKey(secretEventsKey("p1", "s1"))).toBe(false);
     expect(isPersistableKey(inviteLinkKey("p1"))).toBe(false);
     expect(isPersistableKey(inviteLinkWarmupOptions("p1").queryKey)).toBe(false);
     expect(isPersistableKey(deletionPreviewQueryOptions.queryKey)).toBe(false);

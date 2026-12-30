@@ -2,7 +2,7 @@ import { projectPath } from "./app-urls";
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import type { AppIcon } from "@/components/icon";
 import { useMemo } from "react";
-import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, ServerStack01Icon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, Mail01Icon as Mail, CalendarClockIcon, CodeSimpleIcon as Code2, Download, Folder01Icon, GitBranchIcon as GitBranch, GitPullRequestIcon as GitPullRequest, ImportIcon, InboxIcon as Inbox, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, Shield01Icon, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
+import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, ServerStack01Icon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, Mail01Icon as Mail, CalendarClockIcon, CodeSimpleIcon as Code2, Download, Folder01Icon, GitBranchIcon as GitBranch, GitPullRequestIcon as GitPullRequest, ImportIcon, InboxIcon as Inbox, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, Shield01Icon, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload01Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import { useDesktopWindowMaterial } from "@/lib/desktop/use-window-material";
 import { useCanShareLinks } from "@/lib/use-public-reachability";
@@ -69,6 +69,7 @@ export type ProjectSettingsTab =
   | "feedback"
   | "git"
   | "code"
+  | "secrets"
   | "import"
   | "integrations"
   | "shares";
@@ -85,14 +86,16 @@ export const PROJECT_SETTINGS_TAB_ALIASES: Readonly<Record<string, ProjectSettin
 /**
  * The project settings tabs a member or reader can open (MIN-962). Settings
  * belong to the owner: everyone else sees the General tab (read-only identity
- * and statistics, hide or leave the project), the read-only member list, and
- * the Code tab, where each person sets the project's folder on their own
- * computers (MIN-1321).
+ * and statistics, hide or leave the project), the read-only member list, the
+ * Code tab, where each person sets the project's folder on their own
+ * computers (MIN-1321), and the Secrets tab, which says whom to ask to anyone
+ * without access (MIN-1277).
  */
 export const PROJECT_SETTINGS_MEMBER_TABS: readonly ProjectSettingsTab[] = [
   "general",
   "members",
   "code",
+  "secrets",
 ];
 
 /**
@@ -228,6 +231,7 @@ export const SETTINGS_SECTIONS = {
   projectGit: "project-git",
   projectPrSecurity: "project-pr-security",
   projectCodeRepo: "project-code-repo",
+  projectSecrets: "project-secrets",
   projectImport: "project-import",
   projectIntegrations: "project-integrations",
   projectShares: "project-shares",
@@ -342,6 +346,7 @@ export function useSettingsSections(): SettingsSection[] {
       feedback: tSettings("feedbackTab"),
       git: tSettings("gitTab"),
       code: tSettings("codeTab"),
+      secrets: tSettings("secretsTab"),
       import: tSettings("importTab"),
       integrations: tSettings("integrationsTab"),
       shares: tSettings("sharesTab"),
@@ -1128,6 +1133,17 @@ export function useSettingsSections(): SettingsSection[] {
         keywords: [
           "dossier", "folder", "dépôt", "depot", "repository", "repo", "local",
           "ordinateur", "computer", "runner", "agent", "code", "clone",
+        ],
+      }),
+      project({
+        id: SETTINGS_SECTIONS.projectSecrets,
+        tab: "secrets",
+        icon: LockIcon,
+        title: tSettings("secretsTab"),
+        keywords: [
+          "secret", "secrets", "mot de passe", "mots de passe", "password", "passwords", "jeton", "token",
+          "clé", "cle", "key", ".env", "env", "identifiants", "credentials", "coffre", "coffre-fort", "vault",
+          "certificat", "certificate",
         ],
       }),
       project({

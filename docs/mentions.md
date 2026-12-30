@@ -4,7 +4,7 @@ MIN-734, MIN-872, MIN-879. A mention is a typed reference to a target: a person,
 issue, an objective, a project, a page, a resource (an attachment) of the
 surface being written (MIN-742), and since MIN-872 a pull request, a routine,
 the task notebook, a cycle, a repository skill, a connected MCP server or a
-date. This document is the contract between the editors, the renderers, the
+date, and a project secret (MIN-1277). This document is the contract between the editors, the renderers, the
 server and the agents.
 
 ## Stored format
@@ -23,7 +23,7 @@ Fix [@](mention:issue/9f1c2a3b-…) with [@](mention:member/5ad9b962-…) by [@]
 
 | Type | Id | Metadata |
 | --- | --- | --- |
-| `member`, `issue`, `objective`, `project`, `page`, `resource`, `pull_request`, `routine`, `cycle`, `mcp` | the row's UUID (`mcp`: the connection's) | none |
+| `member`, `issue`, `objective`, `project`, `page`, `resource`, `pull_request`, `routine`, `cycle`, `secret`, `mcp` | the row's UUID (`mcp`: the connection's) | none |
 | `scratchpad` | always `notebook`: the feature, never one of its tasks | none |
 | `skill` | the folder holding the skill's `SKILL.md` | `project` |
 | `date` | a local calendar day, `YYYY-MM-DD` | `time`, `end` |
@@ -77,8 +77,9 @@ task notebook, the reader's current and upcoming cycles (as many as their
 settings create, and none while cycles are off, from `GET /api/me/cycle`),
 their routines, the surface project's repository skills (only on a surface
 with a project), their enabled MCP connections and pull requests, the open
-ones first and the completed ones after (`GET /api/pull-requests`). None of
-them loads before the first `@`.
+ones first and the completed ones after (`GET /api/pull-requests`). On a surface
+with a project, it also lists the project's secrets for people with access to
+them. None of them loads before the first `@`.
 
 In a conversation, what its agent mentioned leads the menu, under a section
 that names it: Numo (MIN-969), or the CLI of a code conversation (MIN-1396).
@@ -181,6 +182,7 @@ Access rules:
 | routine | the reader has access to its project, and it is not trashed |
 | skill | the reader has access to the project its `project` metadata names |
 | cycle, mcp | the reader owns it |
+| secret | the reader has access to its project's secrets, in the app's pills alone (see Secrets) |
 | scratchpad | always: it names the feature, and opens the reader's own notebook |
 | date | always: it is its own value, never sent to the server |
 
@@ -248,8 +250,8 @@ What a card costs, kept off navigation:
 - A typed pill subscribes twice to the resolution cache: its label, and what
   came with it (`useResolvedMentionDetails`).
 
-A date keeps its relative tooltip, and a resource its click preview: both
-have no card. Excerpts are Markdown cut at a line (`cutExcerpt`) and rendered
+A date keeps its relative tooltip, and a resource its click preview: neither
+has a card. A secret has none either: its name is all a mention may show. Excerpts are Markdown cut at a line (`cutExcerpt`) and rendered
 by the read-only document editor (`LazyDocumentEditor`), so code blocks,
 callouts, task lists and pills look as in the text. Like a database's rows,
 an excerpt starts under the card's title, on a surface wider than the card,
@@ -272,7 +274,8 @@ nothing.
 
 A pull request opens the Pull requests screen, a routine its detail, a cycle
 the global board's cycle view, an MCP server its settings card, and the
-notebook opens in place (`lib/mention-target.ts`). A skill leads nowhere; its
+notebook opens in place, and a secret opens the Secrets tab of its project's
+settings (`lib/mention-target.ts`). A skill leads nowhere; its
 pill shows its hover card.
 
 In an editor, the pills a selection covers are marked `mention-selected` and
@@ -318,6 +321,17 @@ the row. A recovered draft keeps its ids.
 The server resolves resource mentions for agents and plain previews
 (`resolveMentionTargets`): the attachment's decoded name under project
 access. It does not check the surface; that scope is the app's.
+
+## Secrets
+
+A secret's name is itself sensitive, and what an agent, a notification or an
+export writes can reach people without access to the secret. Its name therefore
+leaves the server by one way: `resolvedMentionsForReader`, which answers the
+app's pills, for a reader with access (`secretsForMentions` in
+`lib/server/project-secrets.ts`). `resolveMentionTargets`, which every other
+reader goes through, answers the constant `SECRET_MENTION_LABEL` for any secret,
+without looking it up: the label is the same whether the secret exists, is
+hidden or is gone. A mention never gives access, and never shows the value.
 
 ## Plain-text previews and excerpts
 
