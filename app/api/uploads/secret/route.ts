@@ -34,7 +34,10 @@ export const PUT = withPrivateNoStore(async (request: NextRequest) => {
   if (limited) return limited;
   const body = await readBoundedRequestBytes(request, MAX_SECRET_BYTES);
   if (!body.ok) return refuse(REASONS.secretTooLarge!, 413);
-  const written = await writeSecretValue({ ...upload, actorId: upload.userId, value: body.body });
+  const { projectId, secretId, userId, connectionId, revision } = upload;
+  const written = await writeSecretValue({
+    projectId, secretId, actorId: userId, revision, value: body.body, apiKeyId: connectionId,
+  });
   if (!written.ok) return refuse(REASONS[written.errorKey] ?? "The secret could not be saved.", written.status);
   return NextResponse.json({ ok: true, bytes: body.body.byteLength });
 });

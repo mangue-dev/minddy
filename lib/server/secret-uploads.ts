@@ -26,8 +26,8 @@ export interface SecretUpload {
   projectId: string;
   secretId: string;
   userId: string;
-  /** The key of the connection that asked, for the secret's history. */
-  apiKeyId: string | null;
+  /** The id of the connection that asked (not its key), for the secret's history. */
+  connectionId: string | null;
   revision: number;
 }
 
@@ -38,7 +38,7 @@ function signature(key: Buffer, upload: SecretUpload, expires: number): string {
     Buffer.from("minddy-secret-upload-salt-v1"), Buffer.from("minddy-secret-upload-signing-v1"), 32));
   try {
     return createHmac("sha256", signingKey).update(JSON.stringify(["minddy-secret-upload-v1",
-      upload.projectId, upload.secretId, upload.userId, upload.apiKeyId, upload.revision, expires])).digest("base64url");
+      upload.projectId, upload.secretId, upload.userId, upload.connectionId, upload.revision, expires])).digest("base64url");
   } finally { signingKey.fill(0); }
 }
 
@@ -50,7 +50,7 @@ export async function createSecretUpload(upload: SecretUpload): Promise<{ url: s
     url.searchParams.set("project", upload.projectId);
     url.searchParams.set("secret", upload.secretId);
     url.searchParams.set("user", upload.userId);
-    if (upload.apiKeyId) url.searchParams.set("key", upload.apiKeyId);
+    if (upload.connectionId) url.searchParams.set("key", upload.connectionId);
     url.searchParams.set("revision", String(upload.revision));
     url.searchParams.set("expires", String(expires));
     url.searchParams.set("version", String(key.version));
@@ -65,14 +65,14 @@ export async function verifySecretUpload(params: URLSearchParams): Promise<Secre
     projectId: params.get("project") ?? "",
     secretId: params.get("secret") ?? "",
     userId: params.get("user") ?? "",
-    apiKeyId: params.get("key"),
+    connectionId: params.get("key"),
     revision: Number(params.get("revision") ?? NaN),
   };
   const expires = Number(params.get("expires"));
   const version = Number(params.get("version"));
   const sig = params.get("sig") ?? "";
   if (![upload.projectId, upload.secretId, upload.userId].every((id) => UUID.test(id)) ||
-      (upload.apiKeyId !== null && !UUID.test(upload.apiKeyId)) ||
+      (upload.connectionId !== null && !UUID.test(upload.connectionId)) ||
       !Number.isSafeInteger(upload.revision) || upload.revision < 0 ||
       !Number.isSafeInteger(expires) || expires < Math.floor(Date.now() / 1000) ||
       !Number.isSafeInteger(version) || version < 1 ||

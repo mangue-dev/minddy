@@ -225,13 +225,17 @@ describe("a secret's content", () => {
   });
 });
 
+const CONNECTION = "eeeeeeee-0000-4000-8000-000000000001";
+
 describe("the address an agent sends a value to", () => {
   it("fills the secret once, and says nothing of the value", async () => {
     const secret = await existing();
-    const { url } = await createSecretUpload({ projectId: PROJECT, secretId: secret.id, userId: OWNER, apiKeyId: null, revision: 0 });
+    const { url } = await createSecretUpload({ projectId: PROJECT, secretId: secret.id, userId: OWNER, connectionId: CONNECTION, revision: 0 });
     const first = await send(url, VALUE);
     expect(first.status).toBe(200);
     expect(await first.text()).toBe(JSON.stringify({ ok: true, bytes: VALUE.length }));
+    // The history says that an agent sent it.
+    expect(h.calls.at(-1)).toMatchObject({ name: "write_project_secret_value", args: { p_actor_id: OWNER, p_api_key_id: CONNECTION } });
     const read = await secrets.readSecretValue(PROJECT, secret.id, OWNER);
     expect(read.ok && read.bytes.toString()).toBe(VALUE);
     expect((await send(url, "another")).status).toBe(409);
@@ -239,7 +243,7 @@ describe("the address an agent sends a value to", () => {
   });
 
   it("is refused once any signed field changes, or its time is over", async () => {
-    const upload = { projectId: PROJECT, secretId: PROJECT, userId: OWNER, apiKeyId: null, revision: 0 };
+    const upload = { projectId: PROJECT, secretId: PROJECT, userId: OWNER, connectionId: null, revision: 0 };
     const { url } = await createSecretUpload(upload);
     expect(await verifySecretUpload(new URL(url).searchParams)).toEqual(upload);
     for (const [field, value] of [
@@ -257,7 +261,7 @@ describe("the address an agent sends a value to", () => {
   it("stops working when its person loses access", async () => {
     h.access.push({ project_id: PROJECT, user_id: MEMBER });
     const secret = await existing();
-    const { url } = await createSecretUpload({ projectId: PROJECT, secretId: secret.id, userId: MEMBER, apiKeyId: null, revision: 0 });
+    const { url } = await createSecretUpload({ projectId: PROJECT, secretId: secret.id, userId: MEMBER, connectionId: null, revision: 0 });
     h.access = [];
     expect((await send(url, VALUE)).status).toBe(404);
     expect(h.values.size).toBe(0);
@@ -265,7 +269,7 @@ describe("the address an agent sends a value to", () => {
 
   it("refuses a body over the limit", async () => {
     const secret = await existing();
-    const { url } = await createSecretUpload({ projectId: PROJECT, secretId: secret.id, userId: OWNER, apiKeyId: null, revision: 0 });
+    const { url } = await createSecretUpload({ projectId: PROJECT, secretId: secret.id, userId: OWNER, connectionId: null, revision: 0 });
     expect((await send(url, "a".repeat(MAX_SECRET_BYTES + 1))).status).toBe(413);
     expect(h.values.size).toBe(0);
   });
@@ -302,7 +306,7 @@ describe("minddy_create_secret", () => {
 it("never lets a name or a value into a log or a refusal", async () => {
   const secret = await existing(bytes(VALUE));
   await secrets.readSecretValue(PROJECT, secret.id, OWNER);
-  const { url } = await createSecretUpload({ projectId: PROJECT, secretId: secret.id, userId: OWNER, apiKeyId: null, revision: 1 });
+  const { url } = await createSecretUpload({ projectId: PROJECT, secretId: secret.id, userId: OWNER, connectionId: null, revision: 1 });
   // Postgres quotes the refused row in some of its messages.
   h.refusal = { code: "23514", message: `Failing row contains (${NAME}, ${VALUE})` };
   const answers = [

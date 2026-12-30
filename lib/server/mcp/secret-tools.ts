@@ -72,7 +72,7 @@ export function registerSecretTools(server: McpServer): void {
         secret = created.secret;
       }
       const { url, expiresAt } = await createSecretUpload({
-        projectId, secretId: secret.id, userId: scope.userId, apiKeyId: scope.keyId, revision: secret.revision,
+        projectId, secretId: secret.id, userId: scope.userId, connectionId: scope.keyId, revision: secret.revision,
       });
       return ok({
         id: secret.id,
