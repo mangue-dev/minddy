@@ -12,14 +12,8 @@ import { MobileSheetContent } from "@/components/ui/mobile-sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
-import {
-  BLOCK_MATH_NODE,
-  isMathNode,
-  loadMath,
-  mathError,
-  mathReady,
-  renderMath,
-} from "@/components/pages/blocks/math";
+import { BLOCK_MATH_NODE, isMathNode } from "@/components/pages/blocks/math";
+import { loadMath, mathError, mathReady, renderMath } from "@/lib/math-render";
 import { isImeComposing } from "@/lib/keyboard/ime";
 
 interface Target {

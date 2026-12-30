@@ -3,6 +3,8 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { SigmaIcon } from "@hugeicons/core-free-icons";
 import { outsideTables } from "@/components/pages/table-editing";
+import { loadMath, mathReady, renderMath } from "@/lib/math-render";
+import { matchInlineMath, matchParenMath, readMathBlock } from "@/lib/math-syntax";
 import type {
   MarkdownNode,
   MarkdownState,
@@ -16,14 +18,12 @@ import type {
  * `div[data-type="block-math"]`) and the input rules (`$$x$$` typed in a line,
  * `$$$x$$$` alone on one) are those of `@tiptap/extension-mathematics` (MIT).
  * They are written here because that package imports KaTeX statically, and
- * KaTeX (76 KB of gzip) then loads with every page: here it loads with the
- * first equation shown. Around the nodes:
+ * KaTeX then loads with every page: here it loads with the first equation
+ * shown (lib/math-render.ts). Around the nodes:
  *
  * - the MARKDOWN in both directions, for tiptap-markdown. Inline math is `$latex$`, block math a `$$` fence on its
- *   own lines. Reading follows Pandoc's `tex_math_dollars`: no whitespace just
- *   inside the delimiters and no digit right after the closing `$`, so
- *   “costs $5 and $10” stays text. The LaTeX delimiters agents write are read
- *   too: `\(…\)` in a line, `\[` and `\]` each alone on theirs (MIN-1421);
+ *   own lines. What reads as an equation is decided in `lib/math-syntax.ts`,
+ *   which the read-only renderers share;
  * - a node view that renders with `throwOnError: false` (invalid LaTeX shows
  *   KaTeX's red source instead of breaking the line), says when an equation is
  *   empty, and lets a wide block scroll;
@@ -65,54 +65,6 @@ export function setMathLabels(next: { empty: string }): void {
 }
 
 /* ── Rendering ──────────────────────────────────────────────────────────── */
-
-type Katex = typeof import("katex").default;
-
-let katex: Katex | null = null;
-let loading: Promise<void> | null = null;
-
-/** Whether KaTeX is there: before, an equation shows its LaTeX as text. */
-export const mathReady = (): boolean => katex !== null;
-
-/** Loads KaTeX once. A load that failed (offline) is tried again next time. */
-export function loadMath(): Promise<void> {
-  loading ??= import("katex").then(
-    (module) => {
-      katex = module.default;
-    },
-    (error: unknown) => {
-      loading = null;
-      throw error;
-    }
-  );
-  return loading;
-}
-
-/** Renders `latex` into `target`. Never throws: a parse error is drawn by
-    KaTeX itself (`throwOnError: false`), anything else falls back to text. */
-export function renderMath(latex: string, target: HTMLElement, displayMode: boolean): void {
-  if (!katex) {
-    target.textContent = latex;
-    return;
-  }
-  try {
-    katex.render(latex, target, { throwOnError: false, displayMode });
-  } catch {
-    target.textContent = latex;
-  }
-}
-
-/** The KaTeX error for `latex`, or `null` when it renders (or cannot be
-    checked yet). */
-export function mathError(latex: string, displayMode: boolean): string | null {
-  if (!katex) return null;
-  try {
-    katex.renderToString(latex, { throwOnError: true, displayMode });
-    return null;
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error);
-  }
-}
 
 function mathNodeView(displayMode: boolean): NodeViewRenderer {
   return ({ node }) => {
@@ -203,81 +155,7 @@ function blockMathToMarkdown(state: MarkdownState, node: MarkdownNode): void {
   state.closeBlock(node);
 }
 
-/* ── Markdown: the inline delimiter rule ────────────────────────────────── */
-
-const SPACE = /\s/;
-const DIGIT = /[0-9]/;
-
-/**
- * The inline equation that starts at `pos` in `src`, or `null`.
- *
- * `$$latex$$` inside a line is read as an inline equation too (agents write
- * it); `$latex$` follows Pandoc's rule: a non-space right after the opening
- * `$`, a non-space right before the closing one, and no digit after it. The
- * closing `$` is the NEXT unescaped one: when it does not qualify the opening
- * `$` is plain text, which is what keeps “$5 and $10 or $x$” two prices and
- * one equation.
- */
-export function matchInlineMath(
-  src: string,
-  pos: number,
-  max = src.length
-): { end: number; latex: string } | null {
-  if (src[pos] !== "$") return null;
-  if (src[pos + 1] === "$") {
-    for (let i = pos + 2; i < max - 1; i += 1) {
-      if (src[i] === "\\") {
-        i += 1;
-        continue;
-      }
-      if (src[i] === "$") {
-        if (src[i + 1] !== "$") return null;
-        const latex = src.slice(pos + 2, i).trim();
-        return latex ? { end: i + 2, latex } : null;
-      }
-    }
-    return null;
-  }
-  const first = src[pos + 1];
-  if (first === undefined || pos + 1 >= max || SPACE.test(first)) return null;
-  for (let i = pos + 1; i < max; i += 1) {
-    if (src[i] === "\\") {
-      i += 1;
-      continue;
-    }
-    if (src[i] !== "$") continue;
-    if (SPACE.test(src[i - 1])) return null;
-    if (i + 1 < max && DIGIT.test(src[i + 1])) return null;
-    return { end: i + 1, latex: src.slice(pos + 1, i) };
-  }
-  return null;
-}
-
-/**
- * The `\(latex\)` equation that starts at `pos` in `src`, or `null`. Text
- * never takes this form by itself: the serializer escapes a backslash someone
- * typed, and never writes one before a parenthesis.
- */
-export function matchParenMath(
-  src: string,
-  pos: number,
-  max = src.length
-): { end: number; latex: string } | null {
-  if (src[pos] !== "\\" || src[pos + 1] !== "(") return null;
-  for (let i = pos + 2; i < max - 1; i += 1) {
-    if (src[i] !== "\\") continue;
-    if (src[i + 1] === ")") {
-      const latex = src.slice(pos + 2, i).trim();
-      return latex ? { end: i + 2, latex } : null;
-    }
-    // A second opener: the first one is never closed. Stopping here also keeps
-    // a run of them from being scanned to the end once each.
-    if (src[i + 1] === "(") return null;
-    // `\\` is a line break in LaTeX: the `)` after it closes nothing.
-    i += 1;
-  }
-  return null;
-}
+/* ── Markdown: text that looks like an equation ─────────────────────────── */
 
 /**
  * Markdown text in which no `$` opens an equation any more: each `$` that
@@ -402,11 +280,7 @@ function inlineMathRule(state: MdInlineState, silent: boolean): boolean {
   return true;
 }
 
-/**
- * A `$$` fence: `$$` opens a line, and the block ends on the first line that
- * ends with `$$` (`$$ x $$` on one line works too). An unclosed fence is not
- * an equation, and the lines stay a paragraph.
- */
+/** A `$$` or `\[` block: see `readMathBlock`. */
 function blockMathRule(
   state: MdBlockState,
   startLine: number,
@@ -414,82 +288,20 @@ function blockMathRule(
   silent: boolean
 ): boolean {
   if (state.sCount[startLine] - state.blkIndent >= 4) return false;
-  const start = state.bMarks[startLine] + state.tShift[startLine];
-  const end = state.eMarks[startLine];
-  if (state.src.slice(start, start + 2) !== "$$") return false;
-  const rest = state.src.slice(start + 2, end).trim();
-
-  const lines: string[] = [];
-  let last = startLine;
-  let closed = false;
-  if (rest.length >= 2 && rest.endsWith("$$")) {
-    lines.push(rest.slice(0, -2));
-    closed = true;
-  } else {
-    if (rest) lines.push(rest);
-    for (let line = startLine + 1; line < endLine; line += 1) {
-      // A line outdented out of the container (a list item) ends the search.
-      if (state.sCount[line] < state.blkIndent) break;
-      const from = state.bMarks[line] + Math.min(state.tShift[line], state.blkIndent);
-      const text = state.src.slice(from, state.eMarks[line]);
-      if (text.trimEnd().endsWith("$$")) {
-        lines.push(text.trimEnd().slice(0, -2));
-        last = line;
-        closed = true;
-        break;
-      }
-      lines.push(text);
-    }
-  }
-  const latex = lines.join("\n").trim();
-  if (!closed || !latex) return false;
+  const block = readMathBlock((line) => {
+    // A line outdented out of the container (a list item) ends the search.
+    if (line >= endLine || (line > startLine && state.sCount[line] < state.blkIndent)) return null;
+    const from = state.bMarks[line] + Math.min(state.tShift[line], state.blkIndent);
+    return state.src.slice(from, state.eMarks[line]);
+  }, startLine);
+  if (!block) return false;
   if (silent) return true;
-  state.line = last + 1;
+  state.line = block.last + 1;
   const token = state.push(BLOCK_TOKEN, "div", 0);
   token.block = true;
-  token.content = latex;
-  token.markup = "$$";
+  token.content = block.latex;
   token.map = [startLine, state.line];
   return true;
-}
-
-/**
- * A `\[` … `\]` block, each delimiter alone on its line. `\[x\]` on one line
- * is NOT an equation: that is how minddy writes a plain “[x]”. For the same
- * reason a blank line ends the search: paragraphs that say “[”, some text and
- * “]” are written with blank lines between them.
- */
-function bracketMathRule(
-  state: MdBlockState,
-  startLine: number,
-  endLine: number,
-  silent: boolean
-): boolean {
-  if (state.sCount[startLine] - state.blkIndent >= 4) return false;
-  const lineText = (line: number) =>
-    state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]).trimEnd();
-  if (lineText(startLine) !== "\\[") return false;
-
-  const lines: string[] = [];
-  for (let line = startLine + 1; line < endLine; line += 1) {
-    const text = lineText(line);
-    if (!text || text === "\\[" || state.sCount[line] < state.blkIndent) return false;
-    if (text !== "\\]") {
-      const from = state.bMarks[line] + Math.min(state.tShift[line], state.blkIndent);
-      lines.push(state.src.slice(from, state.eMarks[line]));
-      continue;
-    }
-    if (lines.length === 0) return false;
-    if (silent) return true;
-    state.line = line + 1;
-    const token = state.push(BLOCK_TOKEN, "div", 0);
-    token.block = true;
-    token.content = lines.join("\n").trim();
-    token.markup = "\\[";
-    token.map = [startLine, state.line];
-    return true;
-  }
-  return false;
 }
 
 // tiptap-markdown runs every `setup` before each parse, on the same instance.
@@ -503,9 +315,9 @@ function mathMarkdownIt(md: MarkdownIt): void {
   // and `escape` then takes both characters. A code span is consumed from its
   // opening backtick, so its content never reaches this rule.
   md.inline.ruler.before("escape", INLINE_TOKEN, inlineMathRule);
-  const interrupts = { alt: ["paragraph", "reference", "blockquote", "list"] };
-  md.block.ruler.before("fence", BLOCK_TOKEN, blockMathRule, interrupts);
-  md.block.ruler.before("fence", `${BLOCK_TOKEN}_brackets`, bracketMathRule, interrupts);
+  md.block.ruler.before("fence", BLOCK_TOKEN, blockMathRule, {
+    alt: ["paragraph", "reference", "blockquote", "list"],
+  });
   // The reading path is markdown-it → HTML → the nodes' `parseHTML`.
   md.renderer.rules[INLINE_TOKEN] = (tokens, index) =>
     `<span data-type="inline-math" data-latex="${escapeAttribute(tokens[index].content)}"></span>`;
