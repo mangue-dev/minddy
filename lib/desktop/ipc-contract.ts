@@ -195,7 +195,7 @@ interface SendChannels {
   "minddy:set-badge": [count: number];
   "minddy:notification:show": [payload: DesktopLocalNotificationPayload];
   "minddy:notification:dismiss": [id: string];
-  "minddy:notification:clear-inbox": [];
+  "minddy:inbox:clear": [];
   "minddy:push:open-settings": [];
   "minddy:focus": [];
   "minddy:install-update": [];
@@ -416,7 +416,7 @@ export const DESKTOP_IPC: Contract = {
     const id = parseDesktopLocalNotificationId(input);
     return id ? [id] : null;
   }),
-  "minddy:notification:clear-inbox": send("app", noArgs),
+  "minddy:inbox:clear": send("app", noArgs),
   "minddy:push:open-settings": send("app", noArgs),
   "minddy:focus": send("window", noArgs),
   "minddy:install-update": send("app", noArgs),

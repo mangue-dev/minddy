@@ -28,7 +28,7 @@ vi.mock("node:http2", () => ({
   },
 }));
 
-const { apnsProviderToken, isApnsConfigured, sendApnsNotification } = await import("./apns");
+const { apnsProviderToken, isApnsConfigured, sendApnsInboxSeen, sendApnsNotification } = await import("./apns");
 
 const PAYLOAD = { title: "minddy", body: "Hello", url: "/projects/min-3f2a9c81", tag: "t", lang: "en", channel: "inbox" as const };
 const TOKEN = `apns:${"ab".repeat(32)}`;
@@ -73,6 +73,15 @@ it("puts each channel in its own thread, which the apps clear when the inbox ope
   await sendApnsNotification(TOKEN, PAYLOAD);
   await sendApnsNotification(TOKEN, { ...PAYLOAD, channel: "agents" });
   expect(H.calls.map(({ body }) => JSON.parse(body).aps["thread-id"])).toEqual(["inbox", "agents"]);
+});
+
+it("wakes the iOS app without an alert, at the priority Apple requires for it (MIN-1424)", async () => {
+  configure();
+  await sendApnsInboxSeen(TOKEN, 1_800_000_000_000, { platform: "ios", environment: "production" });
+  expect(H.calls[0].headers).toMatchObject({
+    "apns-topic": "app.minddy.ios", "apns-push-type": "background", "apns-priority": "5",
+  });
+  expect(JSON.parse(H.calls[0].body)).toEqual({ aps: { "content-available": 1 }, inboxSeenBefore: 1_800_000_000_000 });
 });
 
 describe("APNs target (MIN-907)", () => {

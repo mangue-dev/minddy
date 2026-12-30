@@ -180,6 +180,19 @@ describe("desktop notification lifecycle", () => {
     expect(shell.setBadgeCount).toHaveBeenLastCalledWith(1);
   });
 
+  it("keeps a banner newer than an inbox opened on another device (MIN-1424)", async () => {
+    state.initialized = true;
+    await render();
+    const row = notification("new");
+    state.rows = [row];
+    await render();
+    const seenAt = (detail: number) => act(() => void window.dispatchEvent(new CustomEvent(INBOX_SEEN_EVENT, { detail })));
+    seenAt(Date.parse(row.created_at) - 1);
+    expect(shell.dismissLocalNotification).not.toHaveBeenCalled();
+    seenAt(Date.parse(row.created_at));
+    expect(shell.dismissLocalNotification).toHaveBeenCalledExactlyOnceWith("new");
+  });
+
   it("dismisses unread native banners and clears the badge when signing out", async () => {
     state.initialized = true;
     await render();

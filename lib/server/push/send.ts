@@ -53,6 +53,7 @@ export interface PushSubscriptionRow {
   /** The session that registered it, the same as its report in `notification_devices`. */
   auth_session_id?: string | null;
   last_seen_at?: string | null;
+  last_push_at?: string | null;
 }
 
 /**
@@ -133,7 +134,7 @@ async function sendToSubscription(
         endpoint: sub.endpoint,
         keys: { p256dh: sub.p256dh, auth: sub.auth },
       },
-      JSON.stringify(payload),
+      JSON.stringify({ ...payload, sentAt: Date.now() }),
       { TTL: TTL_SECONDS, urgency: "normal" }
     );
     await service
@@ -192,7 +193,7 @@ export async function activeSubscriptionsOf(
 ): Promise<PushSubscriptionRow[]> {
   const { data, error } = await service
     .from("push_subscriptions")
-    .select("id, user_id, endpoint, endpoint_digest, transport, apns_platform, apns_environment, p256dh, auth, native_installation_id, device_label, user_agent, encrypted_content, auth_session_id, last_seen_at")
+    .select("id, user_id, endpoint, endpoint_digest, transport, apns_platform, apns_environment, p256dh, auth, native_installation_id, device_label, user_agent, encrypted_content, auth_session_id, last_seen_at, last_push_at")
     .eq("user_id", userId)
     .eq("enabled", true);
   if (error) {

@@ -113,8 +113,9 @@ export function closeNotificationsForView(currentUrl: string): Promise<number> {
   });
 }
 
-/** Sent when the inbox is on screen: the desktop app then takes down the
- *  banners it showed itself (lib/use-desktop-notifications.ts). */
+/** Sent when the inbox was opened: the desktop app then takes down the
+ *  banners it showed itself (lib/use-desktop-notifications.ts). Its detail is
+ *  the `before` of `closeInboxNotifications`. */
 export const INBOX_SEEN_EVENT = "minddy:inbox-seen";
 
 /**
@@ -123,16 +124,22 @@ export const INBOX_SEEN_EVENT = "minddy:inbox-seen";
  * and the alerts of code agent conversations stay, since the inbox never
  * shows them.
  *
+ * `before` is for an inbox opened on another device (lib/push/inbox-seen.ts):
+ * only the notifications sent until then go, never a newer one. macOS gives
+ * the desktop app no date to compare; the server decides for it.
+ *
  * The browser, the iOS app and the macOS app each keep their own list. An
  * installed app too old to clear its own keeps it, as before.
  */
-export async function closeInboxNotifications(): Promise<void> {
-  window.dispatchEvent(new Event(INBOX_SEEN_EVENT));
+export async function closeInboxNotifications(before?: number): Promise<void> {
+  window.dispatchEvent(new CustomEvent<number | undefined>(INBOX_SEEN_EVENT, { detail: before }));
   getDesktopBridge()?.clearInboxNotifications?.();
   await Promise.all([
-    getMobileBridge()?.shell?.clearInboxNotifications?.().catch(() => {}),
-    closeWebNotifications((notification) =>
-      (notification.data as { channel?: unknown } | null)?.channel === "inbox"),
+    getMobileBridge()?.shell?.clearInboxNotifications?.({ before }).catch(() => {}),
+    closeWebNotifications((notification) => {
+      const { channel, sentAt } = (notification.data ?? {}) as { channel?: unknown; sentAt?: unknown };
+      return channel === "inbox" && (before === undefined || typeof sentAt !== "number" || sentAt <= before);
+    }),
   ]);
 }
 

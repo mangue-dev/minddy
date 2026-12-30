@@ -359,10 +359,10 @@ final class MinddyShellPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// The inbox is on screen: what it lists leaves Notification Center.
+    /// The inbox was opened: what it lists leaves Notification Center. With
+    /// `before`, it was on another device: only what was sent until then.
     @objc func clearInboxNotifications(_ call: CAPPluginCall) {
-        PushNotifications.shared.removeDelivered(thread: "inbox")
-        call.resolve()
+        PushNotifications.shared.removeInbox(before: call.getDouble("before")) { call.resolve() }
     }
 
     /// Opens minddy's notification settings in the Settings app.

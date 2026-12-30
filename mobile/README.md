@@ -370,6 +370,14 @@ opens, the page calls the plugin's `clearInboxNotifications`, which removes the
 `inbox` thread from Notification Center (`lib/push/dismiss.ts`). An older app
 does not have the method and keeps its notifications.
 
+When the inbox opens on another device, the server sends the app a silent push
+(`sendApnsInboxSeen` in `lib/server/push/apns.ts`), which the
+`remote-notification` background mode lets it receive while suspended.
+`AppDelegate` then removes the `inbox` notifications whose `sentAt` is not later
+than that opening. iOS may deliver a silent push late, limits how many an app
+gets, and sends none to an app the person swiped away: the page asks the server
+again when it comes back on screen (`lib/push/inbox-seen.ts`).
+
 ## Files dropped from another app
 
 A file dragged from Files or Photos into the WebView is backed by a temporary

@@ -13543,6 +13543,11 @@
         "type": "boolean",
         "nullable": false,
         "generated": false
+      },
+      "inbox_seen_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [

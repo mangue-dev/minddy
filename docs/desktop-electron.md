@@ -1362,6 +1362,16 @@ APNs it is the `thread-id`, which `clearInboxNotifications()` passes to
 Electron's `Notification.removeGroup`. The banners the desktop app shows itself
 are dismissed one by one. A WNS toast is not cleared.
 
+The account's other devices clear them too
+([inbox-seen.ts](../lib/server/push/inbox-seen.ts)). `POST
+/api/account/inbox-seen` stores the time in `notification_devices.inbox_seen_at`
+and broadcasts it on the user's realtime topic, which an open desktop app hears
+even with its window hidden. iPhones get a silent push. A device that missed
+both asks with a `GET` when minddy starts or comes back on screen. Only
+notifications sent until that time go. Electron gives no date for a delivered
+APNs banner, so for the macOS app the server answers nothing to clear once a
+newer push reached it.
+
 The repository contains a dormant C++/WinRT helper around Windows App SDK
 `PushNotificationManager`, but managed builds currently leave its Entra and
 server variables unset. Normal Store packages therefore omit the helper and COM

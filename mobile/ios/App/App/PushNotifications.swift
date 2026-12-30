@@ -70,16 +70,22 @@ final class PushNotifications: NSObject {
 
     // MARK: - Delivered notifications
 
-    /// Removes the notifications of one thread from Notification Center. The
-    /// thread is the `thread-id` the server gives each push, `inbox` or
-    /// `agents` (`lib/server/push/apns.ts`).
-    func removeDelivered(thread: String) {
+    /// Removes the inbox's notifications from Notification Center: the thread
+    /// is the `thread-id` the server gives each push, `inbox` or `agents`
+    /// (`lib/server/push/apns.ts`). With `before`, in epoch milliseconds, the
+    /// ones sent later stay. `sentAt` and `before` both come from the server's
+    /// clock.
+    func removeInbox(before: Double?, _ completion: @escaping () -> Void) {
         UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
-            let identifiers = delivered
-                .filter { $0.request.content.threadIdentifier == thread }
-                .map { $0.request.identifier }
-            guard !identifiers.isEmpty else { return }
-            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: identifiers)
+            let identifiers = delivered.map(\.request).filter { request in
+                guard request.content.threadIdentifier == "inbox" else { return false }
+                guard let before, let sentAt = request.content.userInfo["sentAt"] as? Double else { return true }
+                return sentAt <= before
+            }.map(\.identifier)
+            if !identifiers.isEmpty {
+                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: identifiers)
+            }
+            DispatchQueue.main.async { completion() }
         }
     }
 

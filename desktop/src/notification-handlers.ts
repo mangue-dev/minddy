@@ -23,8 +23,12 @@ interface NotificationDependencies {
   bannersSupported: () => boolean;
   createBanner: (payload: DesktopLocalNotificationPayload) => NativeBanner;
   banners: DesktopLocalNotificationRegistry;
-  /** Electron's `Notification.removeGroup()`, which only macOS has. */
-  removeDelivered: (group: string) => void;
+  /**
+   * Removes the inbox pushes macOS keeps in Notification Center, by the
+   * `thread-id` the server gives them (lib/server/push/apns.ts). Only macOS
+   * has Electron's `Notification.removeGroup`.
+   */
+  clearInbox: () => void;
   origin: () => string;
   /** Opens a route of the selected server, `null` for none, and shows the window. */
   revealTarget: (target: string | null) => void;
@@ -46,7 +50,7 @@ type NotificationChannel =
   | "minddy:set-badge"
   | "minddy:notification:show"
   | "minddy:notification:dismiss"
-  | "minddy:notification:clear-inbox"
+  | "minddy:inbox:clear"
   | "minddy:computer-use:get"
   | "minddy:linux-background:get"
   | "minddy:linux-background:set"
@@ -88,10 +92,7 @@ export function notificationHandlers<E extends { sender: DesktopIpcTarget }>(
     "minddy:notification:dismiss": (_event, id) => {
       deps.banners.dismiss(id);
     },
-    // The group is the `thread-id` the server gives the push (lib/server/push/apns.ts).
-    "minddy:notification:clear-inbox": () => {
-      if (deps.capabilities().backgroundTransport === "apns") deps.removeDelivered("inbox");
-    },
+    "minddy:inbox:clear": deps.clearInbox,
     "minddy:computer-use:get": () => ({ idleMs: Math.max(0, deps.idleSeconds()) * 1000, away: deps.away() }),
     "minddy:linux-background:get": () => deps.linuxBackgroundState(),
     "minddy:linux-background:set": (_event, enabled) => {

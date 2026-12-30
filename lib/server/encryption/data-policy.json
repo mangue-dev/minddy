@@ -5394,7 +5394,8 @@
       ],
       "timestamp": [
         "active_at",
-        "seen_at"
+        "seen_at",
+        "inbox_seen_at"
       ]
     }
   },

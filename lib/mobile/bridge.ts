@@ -111,11 +111,11 @@ export interface MobileShellPlugin {
   /** Stops this installation's notifications at the APNs level. */
   unregisterForPushNotifications?(): Promise<void>;
   /**
-   * Removes the inbox's notifications from Notification Center, for a page
-   * that has the inbox on screen (`lib/push/dismiss.ts`). Absent in older
-   * shells.
+   * Removes the inbox's notifications from Notification Center once the inbox
+   * was opened (`lib/push/dismiss.ts`), with `before` only those sent until
+   * then, in epoch milliseconds. Absent in older shells.
    */
-  clearInboxNotifications?(): Promise<void>;
+  clearInboxNotifications?(options: { before?: number }): Promise<void>;
   /** Opens minddy's notification settings in the Settings app. */
   openNotificationSettings?(): Promise<void>;
   /**

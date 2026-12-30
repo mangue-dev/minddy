@@ -65,6 +65,7 @@ beforeEach(() => {
   visibility = "visible";
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("Notification", { permission: "granted" });
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({})));
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
@@ -129,6 +130,16 @@ describe("clearing the inbox's notifications (MIN-1424)", () => {
     // Apple does not tell the page about a push received meanwhile.
     await render(false);
     expect([desktop.mock.calls.length, mobile.mock.calls.length]).toEqual([2, 2]);
+  });
+
+  it("tells the other devices when the inbox opens or is back on screen, not when it closes", async () => {
+    visibility = "hidden";
+    await render(true);
+    expect(fetch).not.toHaveBeenCalled();
+    visibility = "visible";
+    document.dispatchEvent(new Event("visibilitychange"));
+    await render(false);
+    expect(vi.mocked(fetch).mock.calls.map(([url, init]) => [url, init?.method])).toEqual([["/api/account/inbox-seen", "POST"]]);
   });
 
   it("leaves an installed app without the function alone", async () => {

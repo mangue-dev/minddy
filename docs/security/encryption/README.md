@@ -3433,6 +3433,10 @@ address or content, so all of it stays clear. Each report overwrites the last
 one, so no history of use exists, and the row is deleted with its session. The
 previous release neither reads nor writes them.
 
+Migration `20270109200282` adds `inbox_seen_at`, when the inbox was last opened
+on that device, overwritten each time. It tells the account's other devices
+which notifications to clear.
+
 ## Pull request security scans
 
 Migration `20270109200276` adds `pull_request_security_scans`, a service-only
