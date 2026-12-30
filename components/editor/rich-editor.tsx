@@ -95,7 +95,7 @@ import {
 import { focusDocumentEnd } from "@/components/pages/block-actions";
 import { handleNodeLinkClick } from "@/components/editor-node-link";
 import { handleMarkdownLinkClick } from "@/components/markdown-link-mark";
-import { insertNotionCalloutPaste } from "@/lib/pages-callout-paste";
+import { insertAlertCalloutPaste, insertNotionCalloutPaste } from "@/lib/pages-callout-paste";
 import {
   MentionLinksProvider,
   type MentionLinks,
@@ -628,7 +628,14 @@ export function RichEditor({
 
         const text = event.clipboardData?.getData("text/plain") ?? "";
         const editor = liveEditorRef.current;
-        if (!editor || !insertNotionCalloutPaste(editor, text)) return false;
+        if (!editor) return false;
+        const html = event.clipboardData?.getData("text/html") ?? "";
+        if (
+          !insertNotionCalloutPaste(editor, text) &&
+          !insertAlertCalloutPaste(editor, text, html)
+        ) {
+          return false;
+        }
         event.preventDefault();
         return true;
       },

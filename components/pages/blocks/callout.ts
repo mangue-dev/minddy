@@ -89,6 +89,126 @@ export function normalizeNotionCalloutPaste(text: string): string | null {
   return blocks.join("\n\n");
 }
 
+/* ── `> [!type]` quotes (Obsidian, GitHub) ──────────────────────────────── */
+
+const DEFAULT_ALERT_ICON = "ℹ️";
+
+/** The icon each alert type gives; the icon then picks the automatic color. */
+const ALERT_ICONS = new Map(
+  (
+    [
+      [DEFAULT_ALERT_ICON, ["note", "info"]],
+      ["💡", ["tip", "hint"]],
+      ["❗", ["important"]],
+      ["⚠️", ["warning", "attention"]],
+      ["⛔", ["caution", "danger", "error", "failure", "fail", "missing", "bug"]],
+      ["✅", ["success", "check", "done"]],
+      ["❓", ["question", "help", "faq"]],
+      ["💬", ["quote", "cite"]],
+      ["📋", ["abstract", "summary", "tldr", "todo", "example"]],
+    ] as const
+  ).flatMap(([icon, types]) => types.map((type) => [type as string, icon as string] as const))
+);
+
+/**
+ * `[!type]`, Obsidian's fold mark (`+` or `-`, ignored), then the title. What
+ * follows a type after `|` is Obsidian display metadata. A `[!type]` that
+ * Markdown reads as a link or a link definition is not a marker.
+ */
+const ALERT_MARKER = /^\[!([^\]|]+)(?:\|[^\]]*)?\](?![([:])[+-]?(.*)$/;
+
+// Minimal form of the markdown-it pieces this touches, as in blocks/math.ts.
+interface MdToken {
+  type: string;
+  content: string;
+  block: boolean;
+  map: [number, number] | null;
+  children: MdToken[] | null;
+  attrSet(name: string, value: string): void;
+}
+interface MdBlockState {
+  src: string;
+  bMarks: number[];
+  eMarks: number[];
+  tShift: number[];
+  sCount: number[];
+  blkIndent: number;
+  line: number;
+  tokens: MdToken[];
+  push(type: string, tag: string, nesting: number): MdToken;
+}
+interface MarkdownIt {
+  block: {
+    ruler: {
+      before(
+        before: string,
+        name: string,
+        fn: (state: MdBlockState, startLine: number, endLine: number, silent: boolean) => boolean
+      ): void;
+    };
+  };
+}
+
+/**
+ * Read the first line of a quote as an alert marker. The quote is flagged with
+ * its icon, which is what `Callout` parses, and the title becomes a bold
+ * paragraph. The lines below are left to the ordinary block rules.
+ *
+ * This works on the source, not on the rendered HTML, because a quote that
+ * literally says `[!note]` is written `\[!note\]`: once rendered, the two are
+ * the same text.
+ */
+function alertMarkerRule(
+  state: MdBlockState,
+  startLine: number,
+  _endLine: number,
+  silent: boolean
+): boolean {
+  const quote = state.tokens.at(-1);
+  if (silent || quote?.type !== "blockquote_open" || quote.map?.[0] !== startLine) return false;
+  if (state.sCount[startLine] - state.blkIndent >= 4) return false;
+  const line = state.src.slice(
+    state.bMarks[startLine] + state.tShift[startLine],
+    state.eMarks[startLine]
+  );
+  const marker = ALERT_MARKER.exec(line);
+  if (!marker) return false;
+
+  quote.attrSet(
+    CALLOUT_ICON_ATTRIBUTE,
+    ALERT_ICONS.get(marker[1].trim().toLowerCase()) ?? DEFAULT_ALERT_ICON
+  );
+  state.line = startLine + 1;
+  const title = marker[2].trim();
+  if (title) {
+    const paragraph = state.push("paragraph_open", "p", 1);
+    const strong = state.push("strong_open", "strong", 1);
+    const inline = state.push("inline", "", 0);
+    inline.content = title;
+    inline.map = [startLine, state.line];
+    inline.children = [];
+    // Not `block`: the renderer would put a line break inside the paragraph.
+    for (const token of [
+      paragraph,
+      strong,
+      state.push("strong_close", "strong", -1),
+      state.push("paragraph_close", "p", -1),
+    ]) {
+      token.block = false;
+    }
+  }
+  return true;
+}
+
+// tiptap-markdown runs every `setup` before each parse, on the same instance.
+const installed = new WeakSet<object>();
+
+function calloutMarkdownIt(md: MarkdownIt): void {
+  if (installed.has(md)) return;
+  installed.add(md);
+  md.block.ruler.before("table", "minddy_alert_marker", alertMarkerRule);
+}
+
 function pageColor(value: unknown): PageColor | null {
   return typeof value === "string" && PAGE_COLORS.includes(value as PageColor)
     ? (value as PageColor)
@@ -204,6 +324,11 @@ export const Callout = Node.create({
         // rendered editor HTML wraps it to keep the icon out of the content.
         contentElement: calloutContentElement,
       },
+      {
+        // A `> [!type]` quote (`alertMarkerRule`), read before the plain quote.
+        tag: `blockquote[${CALLOUT_ICON_ATTRIBUTE}]`,
+        priority: 60,
+      },
     ];
   },
 
@@ -303,5 +428,6 @@ export const calloutBlock: PageBlock = {
       state.write("</aside>");
       state.closeBlock(node);
     },
+    fromMarkdown: (markdownit) => calloutMarkdownIt(markdownit as MarkdownIt),
   },
 };
