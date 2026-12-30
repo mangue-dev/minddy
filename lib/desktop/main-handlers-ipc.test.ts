@@ -99,6 +99,7 @@ function setup() {
         return created;
       }),
       banners: new DesktopLocalNotificationRegistry(),
+      clearInbox: vi.fn(),
       origin: () => shell.origin,
       revealTarget: vi.fn(),
       setBannersAvailable: vi.fn(),
@@ -465,6 +466,12 @@ describe("notifications", () => {
     call("minddy:notification:show", page, payload);
     call("minddy:notification:dismiss", page, "n1");
     expect(banners[0].close).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the inbox pushes for the server's page (MIN-1424)", () => {
+    const { deps, call } = setup();
+    call("minddy:inbox:clear", page);
+    expect(deps.notification.clearInbox).toHaveBeenCalledOnce();
   });
 
   it("still removes a banner that timed out into the Action Center, not one the person closed (MIN-1304)", () => {

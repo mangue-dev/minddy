@@ -64,6 +64,8 @@ import {
 import { emitDocumentHead } from "./document-collaboration-signals";
 import { emitCodeLive } from "./code-agent/live-signals";
 import { CODE_LIVE_EVENT } from "./code-agent/live-text";
+import { receiveInboxSeen } from "./push/inbox-seen";
+import { INBOX_SEEN_BROADCAST } from "./push/inbox-seen-contract";
 import { emitPageHead } from "./page-collaboration-signals";
 import { refreshMentionsOfChange } from "./mention-live";
 import { PROJECTS_KEY } from "./query-keys";
@@ -378,6 +380,10 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
             if (topic.startsWith("user:")) {
               next.on("broadcast", { event: CODE_LIVE_EVENT }, ({ payload }) => {
                 if (!cancelled && version === connectVersion) emitCodeLive(payload);
+              });
+              // The inbox was opened on another of their devices (MIN-1424).
+              next.on("broadcast", { event: INBOX_SEEN_BROADCAST }, ({ payload }) => {
+                if (!cancelled && version === connectVersion) receiveInboxSeen(payload);
               });
             }
             next.on("broadcast", { event: "rekey" }, () => {

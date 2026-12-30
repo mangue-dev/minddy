@@ -100,25 +100,59 @@ export function apnsProviderToken(now = Date.now()): string | null {
   }
 }
 
-/** An isolated HTTP/2 POST. The appellant's contract remains "never throw." */
-export async function sendApnsNotification(
+const DAY_SECONDS = 24 * 60 * 60;
+
+/** Shows a notification. */
+export function sendApnsNotification(
   endpoint: string,
   payload: PushPayload,
   target: ApnsTarget = LEGACY_APNS_TARGET,
+): Promise<ApnsResponse> {
+  return postApns(endpoint, target, {
+    "apns-push-type": "alert",
+    "apns-priority": "10",
+    ...(payload.tag ? { "apns-collapse-id": payload.tag.slice(0, 64) } : {}),
+  }, {
+    aps: {
+      alert: { title: payload.title, body: payload.body },
+      sound: "default",
+      // The apps remove the `inbox` thread from Notification Center when the
+      // inbox opens (MIN-1424). The system also groups banners by it.
+      "thread-id": payload.channel,
+    },
+    url: payload.url,
+    // Compared with the time the inbox was opened on another device.
+    sentAt: Date.now(),
+  });
+}
+
+/**
+ * Wakes the iOS app without showing anything: the inbox was opened on another
+ * device, and what was sent until then leaves Notification Center
+ * (`AppDelegate.swift`). Apple requires priority 5 and may deliver it late.
+ */
+export function sendApnsInboxSeen(endpoint: string, before: number, target: ApnsTarget): Promise<ApnsResponse> {
+  return postApns(endpoint, target, {
+    "apns-push-type": "background",
+    "apns-priority": "5",
+    "apns-collapse-id": "inbox-seen",
+  }, { aps: { "content-available": 1 }, inboxSeenBefore: before });
+}
+
+/** An isolated HTTP/2 POST. It never throws. */
+async function postApns(
+  endpoint: string,
+  target: ApnsTarget,
+  headers: Record<string, string>,
+  content: Record<string, unknown>,
 ): Promise<ApnsResponse> {
   const providerToken = apnsProviderToken();
   if (!providerToken) return { status: 0, reason: "NotConfigured" };
   const deviceToken = endpoint.startsWith("apns:") ? endpoint.slice(5) : endpoint;
   const topic = apnsBundleId(target.platform);
   if (!topic) return { status: 0, reason: "NotConfigured" };
-  const expiration = Math.floor(Date.now() / 1000) + 24 * 60 * 60;
-  const body = JSON.stringify({
-    aps: {
-      alert: { title: payload.title, body: payload.body },
-      sound: "default",
-    },
-    url: payload.url,
-  });
+  const expiration = Math.floor(Date.now() / 1000) + DAY_SECONDS;
+  const body = JSON.stringify(content);
 
   try {
     return await new Promise((resolve) => {
@@ -140,10 +174,8 @@ export async function sendApnsNotification(
         ":path": `/3/device/${deviceToken}`,
         authorization: `bearer ${providerToken}`,
         "apns-topic": topic,
-        "apns-push-type": "alert",
-        "apns-priority": "10",
         "apns-expiration": String(expiration),
-        ...(payload.tag ? { "apns-collapse-id": payload.tag.slice(0, 64) } : {}),
+        ...headers,
       });
       let status = 0;
       let responseBody = "";

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDesktopNotifications } from "./use-desktop-notifications";
 import type { DesktopBridge } from "./desktop/bridge";
+import { INBOX_SEEN_EVENT } from "./push/dismiss";
 import type { MyNotification } from "./types";
 
 const state = vi.hoisted(() => ({
@@ -163,6 +164,33 @@ describe("desktop notification lifecycle", () => {
     expect(shell.showLocalNotification).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ id: "new" }),
     );
+  });
+
+  it("takes its banners down once the inbox is on screen, and does not show them again (MIN-1424)", async () => {
+    state.initialized = true;
+    await render();
+    state.rows = [notification("new")];
+    await render();
+    act(() => void window.dispatchEvent(new Event(INBOX_SEEN_EVENT)));
+    expect(shell.dismissLocalNotification).toHaveBeenCalledExactlyOnceWith("new");
+
+    state.rows = [...state.rows];
+    await render();
+    expect(shell.showLocalNotification).toHaveBeenCalledTimes(1);
+    expect(shell.setBadgeCount).toHaveBeenLastCalledWith(1);
+  });
+
+  it("keeps a banner newer than an inbox opened on another device (MIN-1424)", async () => {
+    state.initialized = true;
+    await render();
+    const row = notification("new");
+    state.rows = [row];
+    await render();
+    const seenAt = (detail: number) => act(() => void window.dispatchEvent(new CustomEvent(INBOX_SEEN_EVENT, { detail })));
+    seenAt(Date.parse(row.created_at) - 1);
+    expect(shell.dismissLocalNotification).not.toHaveBeenCalled();
+    seenAt(Date.parse(row.created_at));
+    expect(shell.dismissLocalNotification).toHaveBeenCalledExactlyOnceWith("new");
   });
 
   it("dismisses unread native banners and clears the badge when signing out", async () => {

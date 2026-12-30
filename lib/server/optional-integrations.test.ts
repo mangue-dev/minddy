@@ -105,6 +105,7 @@ describe("missing integrations", () => {
       lang: "en-GB",
       url: "/",
       tag: "test",
+      channel: "inbox",
     }))
       .toEqual({ status: 0, reason: "NotConfigured" });
     expect(isGithubAppConfigured()).toBe(false);

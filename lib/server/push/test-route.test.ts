@@ -90,6 +90,7 @@ describe("POST /api/account/push-subscriptions/test", () => {
         lang: "fr-FR",
         url: "/inbox",
         tag: "minddy-test",
+        channel: "inbox",
       },
     );
   });

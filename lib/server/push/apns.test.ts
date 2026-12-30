@@ -3,17 +3,19 @@ import { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Records each HTTP/2 connection's origin and request headers, and answers 200.
-const H = vi.hoisted(() => ({ calls: [] as Array<{ origin: string; headers: Record<string, string> }> }));
+const H = vi.hoisted(() => ({ calls: [] as Array<{ origin: string; headers: Record<string, string>; body: string }> }));
 vi.mock("node:http2", () => ({
   connect: (origin: string) => {
     const client = Object.assign(new EventEmitter(), { destroy: () => {} });
     return Object.assign(client, {
       request: (headers: Record<string, string>) => {
-        H.calls.push({ origin, headers });
+        const call = { origin, headers, body: "" };
+        H.calls.push(call);
         const request = Object.assign(new EventEmitter(), {
           setEncoding: () => {},
           setTimeout: () => {},
-          end: () => {
+          end: (body: string) => {
+            call.body = body;
             queueMicrotask(() => {
               request.emit("response", { ":status": 200 });
               request.emit("end");
@@ -26,9 +28,9 @@ vi.mock("node:http2", () => ({
   },
 }));
 
-const { apnsProviderToken, isApnsConfigured, sendApnsNotification } = await import("./apns");
+const { apnsProviderToken, isApnsConfigured, sendApnsInboxSeen, sendApnsNotification } = await import("./apns");
 
-const PAYLOAD = { title: "minddy", body: "Hello", url: "/projects/min-3f2a9c81", tag: "t", lang: "en" };
+const PAYLOAD = { title: "minddy", body: "Hello", url: "/projects/min-3f2a9c81", tag: "t", lang: "en", channel: "inbox" as const };
 const TOKEN = `apns:${"ab".repeat(32)}`;
 
 function configure(bundle = "com.example.minddy") {
@@ -64,6 +66,22 @@ describe("configuration APNs", () => {
     });
     expect(Buffer.from(signature, "base64url")).toHaveLength(64);
   });
+});
+
+it("puts each channel in its own thread, which the apps clear when the inbox opens (MIN-1424)", async () => {
+  configure();
+  await sendApnsNotification(TOKEN, PAYLOAD);
+  await sendApnsNotification(TOKEN, { ...PAYLOAD, channel: "agents" });
+  expect(H.calls.map(({ body }) => JSON.parse(body).aps["thread-id"])).toEqual(["inbox", "agents"]);
+});
+
+it("wakes the iOS app without an alert, at the priority Apple requires for it (MIN-1424)", async () => {
+  configure();
+  await sendApnsInboxSeen(TOKEN, 1_800_000_000_000, { platform: "ios", environment: "production" });
+  expect(H.calls[0].headers).toMatchObject({
+    "apns-topic": "app.minddy.ios", "apns-push-type": "background", "apns-priority": "5",
+  });
+  expect(JSON.parse(H.calls[0].body)).toEqual({ aps: { "content-available": 1 }, inboxSeenBefore: 1_800_000_000_000 });
 });
 
 describe("APNs target (MIN-907)", () => {

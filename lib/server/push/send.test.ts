@@ -47,6 +47,7 @@ const PAYLOAD: PushPayload = {
   lang: "fr-FR",
   url: "/projects/p/?issue=i",
   tag: "/projects/p/?issue=i",
+  channel: "inbox",
 };
 
 type Op = { table: string; op: string; args: unknown };
@@ -122,7 +123,7 @@ describe("sendPushToDevices", () => {
     expect(tally).toEqual({ sent: 1, gone: 0, failed: 0 });
     expect(H.send).toHaveBeenCalledTimes(1);
     // The payload leaves as JSON — that's what `public/sw.js` parses.
-    expect(JSON.parse(H.send.mock.calls[0][1])).toEqual(PAYLOAD);
+    expect(JSON.parse(H.send.mock.calls[0][1])).toEqual({ ...PAYLOAD, sentAt: expect.any(Number) });
     expect(H.send.mock.calls[0][2]).toMatchObject({ urgency: "normal" });
     expect(ops).toEqual([
       {

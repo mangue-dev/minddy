@@ -68,6 +68,27 @@ final class PushNotifications: NSObject {
         callbacks.forEach { $0(result) }
     }
 
+    // MARK: - Delivered notifications
+
+    /// Removes the inbox's notifications from Notification Center: the thread
+    /// is the `thread-id` the server gives each push, `inbox` or `agents`
+    /// (`lib/server/push/apns.ts`). With `before`, in epoch milliseconds, the
+    /// ones sent later stay. `sentAt` and `before` both come from the server's
+    /// clock.
+    func removeInbox(before: Double?, _ completion: @escaping () -> Void) {
+        UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
+            let identifiers = delivered.map(\.request).filter { request in
+                guard request.content.threadIdentifier == "inbox" else { return false }
+                guard let before, let sentAt = request.content.userInfo["sentAt"] as? Double else { return true }
+                return sentAt <= before
+            }.map(\.identifier)
+            if !identifiers.isEmpty {
+                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: identifiers)
+            }
+            DispatchQueue.main.async { completion() }
+        }
+    }
+
     /// The APNs gateway this build's tokens belong to. A development profile
     /// says `development` (the sandbox); App Store and TestFlight builds carry
     /// no profile in the bundle, and use production.

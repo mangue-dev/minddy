@@ -7,6 +7,7 @@ import { getDesktopBridge } from "./desktop/bridge";
 import { notificationTargetPath } from "./notification-target";
 import { useNotificationPlainText } from "./use-notification-text";
 import { useNotifications } from "./use-notifications";
+import { INBOX_SEEN_EVENT } from "./push/dismiss";
 import { useNotificationDeviceId } from "./push/presence";
 import type { MyNotification } from "./types";
 
@@ -37,8 +38,8 @@ export function useDesktopNotifications(): void {
 
   /** `null` until the first list has arrived (see seeding). */
   const seen = useRef<Set<string> | null>(null);
-  /** Banner ids sent to the main process and still associated with unread rows. */
-  const shown = useRef(new Set<string>());
+  /** Banners sent to the main process and still associated with unread rows: when each row was written, by id. */
+  const shown = useRef(new Map<string, number>());
 
   // A different account starts with a silent inbox snapshot. Banners from the
   // previous account must not survive sign-out or a session change.
@@ -46,11 +47,26 @@ export function useDesktopNotifications(): void {
     seen.current = null;
     return () => {
       const bridge = getDesktopBridge();
-      for (const id of shown.current) bridge?.dismissLocalNotification?.(id);
+      for (const id of shown.current.keys()) bridge?.dismissLocalNotification?.(id);
       shown.current.clear();
       bridge?.setBadgeCount(0);
     };
   }, [userId]);
+
+  // The inbox, opened here or on another device, says what the banners said. Their rows stay unread and
+  // known, so none of them comes back.
+  useEffect(() => {
+    const clear = (event: Event) => {
+      const before = (event as CustomEvent<number | undefined>).detail;
+      for (const [id, writtenAt] of shown.current) {
+        if (typeof before === "number" && writtenAt > before) continue;
+        getDesktopBridge()?.dismissLocalNotification?.(id);
+        shown.current.delete(id);
+      }
+    };
+    window.addEventListener(INBOX_SEEN_EVENT, clear);
+    return () => window.removeEventListener(INBOX_SEEN_EVENT, clear);
+  }, []);
 
   // The dock counter: the exact number of unread numbers, the same one that
   // carries the sidebar. `0` removes the token.
@@ -71,7 +87,7 @@ export function useDesktopNotifications(): void {
     // Existing local banners must follow read/deleted rows even while this
     // device waits for its id.
     const byId = new Map(notifications.map((n) => [n.id, n]));
-    for (const id of shown.current) {
+    for (const id of shown.current.keys()) {
       const row = byId.get(id);
       if (row && !row.read_at) continue;
       bridge.dismissLocalNotification?.(id);
@@ -105,7 +121,7 @@ export function useDesktopNotifications(): void {
         body: text.context ? `${text.title}\n${text.context}` : text.title,
         target,
       });
-      shown.current.add(n.id);
+      shown.current.set(n.id, Date.parse(n.created_at));
     }
 
     // The register follows the list rather than growing indefinitely: one line

@@ -229,6 +229,11 @@ export interface DesktopBridge {
   showLocalNotification?(payload: DesktopLocalNotificationPayload): void;
   /** Close a native banner after its inbox row is read or removed. */
   dismissLocalNotification?(id: string): void;
+  /**
+   * Removes the inbox pushes macOS keeps in Notification Center (MIN-1424).
+   * No effect elsewhere. Absent in older shells.
+   */
+  clearInboxNotifications?(): void;
   /** Read the Linux resident-session and XDG autostart state. */
   getLinuxBackgroundNotifications?(): Promise<LinuxBackgroundNotificationState | null>;
   /** Persist Linux background consent and synchronize its XDG autostart entry. */

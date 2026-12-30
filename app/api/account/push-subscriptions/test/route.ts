@@ -90,6 +90,7 @@ export async function POST(request: NextRequest) {
       lang: intlLocaleByLocale[locale],
       url: "/inbox",
       tag: "minddy-test",
+      channel: "inbox",
     },
   );
 

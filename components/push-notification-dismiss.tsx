@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { closeNotificationsForView } from "@/lib/push/dismiss";
+import { useInboxSeenCatchUp } from "@/lib/push/inbox-seen";
 
 /**
  * Closes push notifications for the screen you are currently viewing.
@@ -37,6 +38,7 @@ import { closeNotificationsForView } from "@/lib/push/dismiss";
 export function PushNotificationDismiss() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
+  useInboxSeenCatchUp();
 
   useEffect(() => {
     const url = search ? `${pathname}?${search}` : pathname;
