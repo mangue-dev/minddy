@@ -10,11 +10,10 @@ import { pageExtensions } from "@/components/pages/page-extensions";
 import {
   escapeMathDelimiters,
   inlineMathActive,
-  matchInlineMath,
-  loadMath,
-  mathError,
   toggleInlineMath,
 } from "@/components/pages/blocks/math";
+import { loadMath, mathError } from "@/lib/math-render";
+import { matchInlineMath } from "@/lib/math-syntax";
 import { bodyFromMarkdown, bodyToMarkdown } from "@/lib/pages-markdown";
 
 function roundTrip(markdown: string, profile?: "page" | "document" | "notebook"): string {

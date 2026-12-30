@@ -26,6 +26,7 @@ import {
   type MentionScan,
 } from "@/lib/mention-scan";
 import { remarkInlineTags } from "@/components/markdown-inline-tags";
+import { MATH_COMPONENTS, rehypeMath, remarkMath } from "@/components/markdown-math";
 import { COLUMN_WIDTHS, MARKDOWN_TABLE_COMPONENTS, remarkBrTags, remarkColumnWidths } from "@/components/markdown-table";
 import { forgeImageSrc } from "@/lib/forge-image-assets";
 import { usePrEndpoint } from "@/lib/pr-endpoint-context";
@@ -353,6 +354,7 @@ function rehypeChain(
     chain.push(rehypeResolvedMentions(resolvedMentions));
   if (scan) chain.push(rehypeMentions(scan));
   if (skills?.length) chain.push(rehypeSkills(skills));
+  chain.push(rehypeMath);
   return chain;
 }
 
@@ -495,7 +497,7 @@ function MarkdownRenderer({
       <ReactMarkdown
         // Conversational surfaces treat a single newline as a visible break.
         // Markdown files opt out to preserve standard Markdown paragraph rules.
-        remarkPlugins={[remarkGfm, remarkColumnWidths, remarkBrTags, remarkInlineTags, ...(breaks ? [remarkBreaks] : [])]}
+        remarkPlugins={[remarkGfm, remarkMath, remarkColumnWidths, remarkBrTags, remarkInlineTags, ...(breaks ? [remarkBreaks] : [])]}
         // `mention:` links are references the app renders (MIN-734); every
         // other address keeps react-markdown's own safety rules.
         urlTransform={keepMentionUrls}
@@ -543,6 +545,7 @@ function MarkdownRenderer({
           details: styled("details", "my-3"),
           summary: styled("summary", "font-medium"),
           ...MARKDOWN_TABLE_COMPONENTS,
+          ...MATH_COMPONENTS,
           /* Six levels, and a ladder that IS SEEN — the three old ones fell
              all between 14 and 16 px, which made it read a plan or a summary of
              review as a flat block. The sizes are in `em` (and not in steps

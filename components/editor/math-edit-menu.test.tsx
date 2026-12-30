@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Editor } from "@tiptap/core";
 import { pageExtensions } from "@/components/pages/page-extensions";
-import { loadMath } from "@/components/pages/blocks/math";
+import { loadMath } from "@/lib/math-render";
 import { MathEditMenu } from "./math-edit-menu";
 
 const translate = vi.hoisted(() => (key: string) => key);

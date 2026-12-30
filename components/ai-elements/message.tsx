@@ -6,12 +6,14 @@ import type { ComponentProps, HTMLAttributes } from "react";
 import { memo } from "react";
 import { Streamdown } from "streamdown";
 import { MARKDOWN_LINK_COMPONENTS } from "@/components/markdown-link";
+import { splitKeepingMath, STREAMDOWN_MATH } from "@/components/ai-elements/message-math";
+import { MATH_COMPONENTS } from "@/components/markdown-math";
 import { SafeMarkdownImg } from "@/components/safe-markdown-image";
 import { endsInsideCodeFence } from "@/lib/markdown-code";
 
 // Numo answers and public board posts can carry an image whose address sends
 // data to a third party on display: only minddy's own images load (MIN-1106).
-const RESPONSE_COMPONENTS = { ...MARKDOWN_LINK_COMPONENTS, img: SafeMarkdownImg };
+const RESPONSE_COMPONENTS = { ...MARKDOWN_LINK_COMPONENTS, ...MATH_COMPONENTS, img: SafeMarkdownImg };
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: "user" | "assistant" | "system" | "tool";
@@ -52,7 +54,7 @@ export const MessageContent = ({
 
 export type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
-const streamdownPlugins = { code };
+const streamdownPlugins = { code, math: STREAMDOWN_MATH };
 
 export const MessageResponse = memo(
   ({ className, components, ...props }: MessageResponseProps) => (
@@ -66,6 +68,7 @@ export const MessageResponse = memo(
         className
       )}
       plugins={streamdownPlugins}
+      parseMarkdownIntoBlocksFn={splitKeepingMath}
       components={
         components
           ? { ...RESPONSE_COMPONENTS, ...components }
