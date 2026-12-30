@@ -407,8 +407,9 @@ export function documentForEditor(
   try {
     const projected = bodyToMarkdown(stored, profile).trim();
     if (projected === markdown.trim()) return stored;
-    // Saved before MIN-1426, a mark stuck to a letter could damage the
-    // Markdown while the document beside it stayed right: keep the document.
+    // Saved before MIN-1426 and MIN-1427, a mark stuck to a letter or a price
+    // before an equation could damage the Markdown while the document beside it
+    // stayed right: keep the document.
     if (savedBeforeTags(stored, profile) === markdown.trim()) return stored;
     // Saved before empty paragraphs had a Markdown form (MIN-745): the
     // document kept the blank lines the Markdown beside it could not say.

@@ -14,7 +14,12 @@ import {
 } from "@/components/pages/blocks/math";
 import { loadMath, mathError } from "@/lib/math-render";
 import { matchInlineMath } from "@/lib/math-syntax";
-import { bodyFromMarkdown, bodyToMarkdown } from "@/lib/pages-markdown";
+import {
+  bodyFromMarkdown,
+  bodyToMarkdown,
+  documentForEditor,
+  type DocumentProfile,
+} from "@/lib/pages-markdown";
 
 function roundTrip(markdown: string, profile?: "page" | "document" | "notebook"): string {
   return bodyToMarkdown(bodyFromMarkdown(markdown, profile), profile);
@@ -291,5 +296,90 @@ describe("the equation view and its editor hook", () => {
     } finally {
       editor.destroy();
     }
+  });
+});
+
+describe("a dollar whose pair is in another text (MIN-1427)", () => {
+  const text = (value: string, ...marks: (string | JSONContent)[]): JSONContent => ({
+    type: "text",
+    text: value,
+    marks: marks.map((mark) => (typeof mark === "string" ? { type: mark } : (mark as { type: string }))),
+  });
+  const math = (latex: string): JSONContent => ({ type: "inlineMath", attrs: { latex } });
+  const link = { type: "link", attrs: { href: "https://a.test/$y$z" } };
+  const MEMBER = "11111111-1111-4111-8111-111111111111";
+  const mention = (mentionLabel: string): JSONContent => ({
+    type: "mention",
+    attrs: { mentionType: "member", mentionId: MEMBER, mentionLabel },
+  });
+  const paragraph = (...content: JSONContent[]): JSONContent => ({ type: "paragraph", content });
+  const doc = (...content: JSONContent[]): JSONContent => ({ type: "doc", content });
+  /** The inline content of each paragraph, equations and mentions in braces. */
+  const read = (json: JSONContent) =>
+    nodesOf(json, "paragraph").map((node) =>
+      (node.content ?? [])
+        .map((child) => {
+          if (child.type === "hardBreak") return "\n";
+          return child.text ?? `{${child.attrs?.latex ?? child.attrs?.mentionLabel}}`;
+        })
+        .join("")
+    );
+
+  it.each<[string, JSONContent[], string]>([
+    ["a bold price", [text("$5", "bold"), text(" ("), math("x"), text(")")], "**\\$5** ($x$)"],
+    ["two marks", [text("$a", "bold"), text(" b"), text("c$", "italic"), text(" d")], "**\\$a** b*c$* d"],
+    ["a mark written as a tag", [text("a"), text("$5", "bold"), text(" ("), math("x"), text(")")], "a<strong>\\$5</strong> ($x$)"],
+    ["code", [text("$5 "), text("a$", "code")], "\\$5 `a$`"],
+    ["the address of a link", [text("$5 "), text("site", link)], "\\$5 [site](https://a.test/$y$z)"],
+    ["the text of a link", [text("$5", link), text(" ("), math("x"), text(")")], "[\\$5](https://a.test/$y$z) ($x$)"],
+    ["a mention", [mention("Cost $5"), text(" ("), math("x"), text(")")], `[@Cost \\$5](mention:member/${MEMBER}) ($x$)`],
+    ["the next line", [text("$5"), { type: "hardBreak" }, text("("), math("x"), text(")")], "\\$5\\\n($x$)"],
+    ["an equation it touches", [text("$"), math("x"), text(" each")], "\\$$x$ each"],
+  ])("stays a dollar before %s", (_, content, markdown) => {
+    const json = doc(paragraph(...content));
+    for (const profile of ["page", "document", "notebook"] as DocumentProfile[]) {
+      expect(bodyToMarkdown(json, profile)).toBe(markdown);
+      const back = bodyFromMarkdown(markdown, profile);
+      expect(read(back)).toEqual(read(json));
+      expect(bodyToMarkdown(back, profile)).toBe(markdown);
+    }
+  });
+
+  it("stays a dollar on another line of a table cell", () => {
+    const cell = (...content: JSONContent[]): JSONContent => ({
+      type: "table",
+      content: [{ type: "tableRow", content: [{ type: "tableHeader", content }] }],
+    });
+    const json = doc(cell(paragraph(text("$5 ")), paragraph(text("("), math("x"), text(")"))));
+    const markdown = bodyToMarkdown(json);
+    expect(markdown).toBe("| \\$5<br>($x$) |\n| --- |");
+    expect(latexOf(bodyFromMarkdown(markdown), "inlineMath")).toEqual(["x"]);
+  });
+
+  it("is not escaped when it opens nothing", () => {
+    for (const markdown of [
+      "**$5** and $x$",
+      "**$5** and *$10*",
+      "$x$ costs **$5**",
+      "| **$5** | $x$ |\n| --- | --- |",
+      "**$5**\n\n($x$)",
+    ]) expect(roundTrip(markdown)).toBe(markdown);
+  });
+
+  it("is not escaped in an address shown as it is", () => {
+    const markdown = "<https://a.test/$y$z> ($x$)";
+    expect(roundTrip(markdown)).toBe(markdown);
+  });
+
+  it("does not take in the equation block below", () => {
+    const json = doc(paragraph(text("$"), math("x"), text(" each")), { type: "blockMath", attrs: { latex: "y" } });
+    const back = bodyFromMarkdown(bodyToMarkdown(json));
+    expect(latexOf(back, "inlineMath")).toEqual(["x"]);
+    expect(latexOf(back, "blockMath")).toEqual(["y"]);
+  });
+
+  it("opens a document saved with the damaged Markdown as it was", () => {
+    const stored = doc(paragraph(text("$5", "bold"), text(" ("), math("x"), text(")")));
+    expect(documentForEditor("**$5** ($x$)", stored)).toBe(stored);
   });
 });
