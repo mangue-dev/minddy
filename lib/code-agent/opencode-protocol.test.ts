@@ -151,10 +151,11 @@ describe("OpenCodeClient", () => {
       [`POST /session/${SESSION}/prompt_async`]: { status: 400, body: { data: { message: "Unknown agent" } } },
     });
     await client.start(null);
-    await client.send("hello", { model: null, effort: null });
-    expect(events.slice(-2)).toEqual([
+    await client.send("hello", { model: null, effort: null }, [], "sent");
+    expect(events.slice(-3)).toEqual([
       { type: "error", message: "OpenCode did not take the message: Unknown agent" },
       { type: "turn_finished", turnId: "turn-1", reason: "error", error: "OpenCode did not take the message: Unknown agent" },
+      { type: "message_failed", messageId: "sent" },
     ]);
     expect(client.turnActive).toBe(false);
   });

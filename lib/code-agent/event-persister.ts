@@ -10,8 +10,8 @@ import { codeEventBatches } from "./session-state";
  * API ignores a `seq` it already has, so sending twice is harmless.
  *
  * An instance older than the runner refuses a whole batch for one event type
- * it does not know. `message_read` (MIN-1406) is then left out: losing it
- * costs a "Read" under a message, not the conversation.
+ * it does not know. What became of a message (`RECEIPTS`, MIN-1406) is then
+ * left out: losing it costs a word under a message, not the conversation.
  *
  * The desktop also keeps the events in memory and replays them to a page
  * that attaches again, which then saves what this one could not.
@@ -34,8 +34,8 @@ export class CodeEventPersister {
   private running: Promise<void> | null = null;
   private again = false;
   private disposed = false;
-  /** The instance does not know `message_read`. */
-  private withoutReads = false;
+  /** The instance does not know `RECEIPTS`. */
+  private withoutReceipts = false;
 
   constructor(private readonly options: CodeEventPersisterOptions) {
     this.persisted = options.persistedSeq;
@@ -56,7 +56,7 @@ export class CodeEventPersister {
    */
   add(events: readonly CodeEvent[]): void {
     for (const event of events) {
-      if (this.withoutReads && event.type === "message_read") continue;
+      if (this.withoutReceipts && RECEIPTS.has(event.type)) continue;
       if (event.seq > this.persisted && isPersistedCodeEvent(event) && codeEventSchema.safeParse(event).success) {
         this.pending.set(event.seq, event);
       }
@@ -90,9 +90,9 @@ export class CodeEventPersister {
         try {
           await this.options.append(batch);
         } catch (error) {
-          if (!this.withoutReads && isRefusal(error) && batch.some((event) => event.type === "message_read")) {
-            this.withoutReads = true;
-            for (const [seq, event] of this.pending) if (event.type === "message_read") this.pending.delete(seq);
+          if (!this.withoutReceipts && isRefusal(error) && batch.some((event) => RECEIPTS.has(event.type))) {
+            this.withoutReceipts = true;
+            for (const [seq, event] of this.pending) if (RECEIPTS.has(event.type)) this.pending.delete(seq);
             this.again = true;
             break;
           }
@@ -121,6 +121,8 @@ export class CodeEventPersister {
     this.timer = null;
   }
 }
+
+const RECEIPTS = new Set<CodeEvent["type"]>(["message_read", "message_failed"]);
 
 /** The API refused the batch itself: neither the network nor the person's access is at fault. */
 function isRefusal(error: unknown): boolean {

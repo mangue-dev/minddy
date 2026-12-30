@@ -210,6 +210,7 @@ function openerKey(event: CodeEvent): string | null {
   switch (event.type) {
     case "user_message":
     case "message_read":
+    case "message_failed":
       return event.messageId ? `sent:${event.messageId}` : null;
     case "tool_started":
     case "tool_finished":
@@ -446,6 +447,9 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         if (message) message.metadata.codeReceipt = "read";
         break;
       }
+      case "message_failed":
+        delete sentMessages.get(event.messageId)?.metadata.codeReceipt;
+        break;
       case "turn_started": {
         if (pendingUser) pendingUser.metadata.codeTurnId = event.turnId;
         pendingUser = null;

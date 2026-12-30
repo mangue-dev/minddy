@@ -44,10 +44,10 @@ describe("CodeEventPersister", () => {
     expect(append).toHaveBeenCalledWith([text(1)]);
   });
 
-  it("goes on without the messages read when an older instance refuses them (MIN-1406)", async () => {
-    const read = (seq: number): CodeEvent => ({ seq, at, type: "message_read", messageId: "m" });
+  it.each(["message_read", "message_failed"] as const)("goes on without `%s` when an older instance refuses it (MIN-1406)", async (type) => {
+    const read = (seq: number): CodeEvent => ({ seq, at, type, messageId: "m" });
     const append = vi.fn(async (events: CodeEvent[]) => {
-      if (events.some((event) => event.type === "message_read")) throw Object.assign(new Error("HTTP 400: invalid"), { status: 400 });
+      if (events.some((event) => event.type === type)) throw Object.assign(new Error("HTTP 400: invalid"), { status: 400 });
       return events.length;
     });
     const persister = new CodeEventPersister({ append, persistedSeq: -1 });

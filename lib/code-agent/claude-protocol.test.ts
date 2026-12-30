@@ -212,8 +212,8 @@ describe("ClaudeProtocol", () => {
     const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high") },
       { set_permission_mode: refusal });
     await cli.protocol.initialize();
-    await cli.protocol.send("go", { model: null, effort: null, permissionMode: "bypassPermissions" });
-    expect(cli.events).toEqual([{ type: "error", message: refusal }]);
+    await cli.protocol.send("go", { model: null, effort: null, permissionMode: "bypassPermissions" }, [], "sent");
+    expect(cli.events).toEqual([{ type: "error", message: refusal }, { type: "message_failed", messageId: "sent" }]);
     expect(cli.written.some((line) => line.type === "user")).toBe(false);
     await cli.protocol.send("go", { model: null, effort: null, permissionMode: "default" });
     expect(cli.written.at(-1)?.message.content).toBe("go");

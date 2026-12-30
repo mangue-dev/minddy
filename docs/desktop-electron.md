@@ -805,11 +805,13 @@ reload drops it.
 
 Each message says whether the agent has read it (MIN-1406). The `user_message`
 event carries a `messageId`, and a `message_read` event names it once the CLI
-gives the message to its model. In between, the chat shows **Delivered**. The
-session manager counts the message that starts a turn as read at the agent's
+gives the message to its model. In between, the chat shows **Delivered**. A
+`message_failed` event names one that will never get there, because the CLI
+refused it or stopped first: the chat then shows no state, and the error says
+why. The session manager counts the message that starts a turn as read at the agent's
 first step in it, for a CLI that says nothing of it (`/compact`). A
 conversation recorded before then shows no state. An instance older than its
-runner refuses the new event type: the runner then saves everything but these
+runner refuses the new event types: the runner then saves everything but these
 events ([event-persister.ts](../lib/code-agent/event-persister.ts)).
 
 A message cannot be read while a command or a sub-agent holds the agent. When

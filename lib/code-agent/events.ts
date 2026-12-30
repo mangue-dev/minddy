@@ -177,6 +177,8 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
     context: codePageContextSchema.optional() }),
   /** The CLI gave a message of the person to its model, which may be long after the message reached the CLI (MIN-1406). */
   z.object({ type: z.literal("message_read"), messageId: id }),
+  /** A message of the person never reached the model: its sending failed, which an `error` explains, or the CLI is gone (MIN-1406). */
+  z.object({ type: z.literal("message_failed"), messageId: id }),
   /**
    * The parameters a turn really ran with, as the CLI reports them. A turn the
    * CLI starts by itself (a background sub-agent finished) has no user message.

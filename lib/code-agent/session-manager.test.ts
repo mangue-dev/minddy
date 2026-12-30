@@ -97,10 +97,10 @@ describe("code session manager", () => {
       const harness = setup();
       const backgroundCalls = vi.fn(async (_toolIds: readonly string[]) => true);
       vi.mocked(harness.adapter.start).mockImplementation(async (startOptions) => {
-        Object.assign(harness, { emit: startOptions.emit });
+        Object.assign(harness, { emit: startOptions.emit, ended: startOptions.ended });
         return { ...harness.run, backgroundCalls };
       });
-      const held = harness as typeof harness & { emit: CodeAdapterStartOptions["emit"] };
+      const held = harness as typeof harness & Pick<CodeAdapterStartOptions, "emit" | "ended">;
       await held.start();
       const events = () => held.delivered.flatMap((message) => message.events);
       const say = async (text: string) => {
@@ -113,7 +113,7 @@ describe("code session manager", () => {
         held.emit({ type: "tool_started", toolId, name: "Bash", tool: { kind: "command", command: toolId }, ...(parent ? { parent } : {}) });
       const first = await say("Test");
       held.emit({ type: "turn_started", turnId: "t1", model: null, effort: null });
-      return { ...held, emit: held.emit, backgroundCalls, say, read, command, first };
+      return { ...held, emit: held.emit, ended: held.ended, backgroundCalls, say, read, command, first };
     }
 
     it("counts a message as read when the agent starts on it, or when its CLI says so, once", async () => {
@@ -138,6 +138,24 @@ describe("code session manager", () => {
       emit({ type: "turn_started", turnId: "t2", model: null, effort: null });
       emit({ type: "text", messageId: "n", text: "Sure" });
       expect(read()).toEqual([first, second]);
+    });
+
+    it("says once that a message failed: its CLI did not take it, or stopped before reading it", async () => {
+      const { emit, ended, run, say, read, first, delivered } = await working();
+      const failed = () => delivered.flatMap(({ events }) => events.flatMap((event) => (event.type === "message_failed" ? [event.messageId] : [])));
+      emit({ type: "text", messageId: "m", text: "On it" });
+      emit({ type: "message_failed", messageId: first });
+      expect(failed()).toEqual([]);
+      const refused = await say("Faster");
+      emit({ type: "message_failed", messageId: refused });
+      emit({ type: "message_read", messageId: refused });
+      run.send.mockRejectedValueOnce(new Error("no thread"));
+      await expect(say("Again")).rejects.toThrow("no thread");
+      expect(failed()).toEqual([refused, expect.any(String)]);
+      const unread = await say("Still there?");
+      ended();
+      expect(failed()).toEqual([refused, expect.any(String), unread]);
+      expect(read()).toEqual([first]);
     });
 
     it("moves a command that has held the agent for three seconds, and leaves a short one to finish", async () => {

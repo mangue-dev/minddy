@@ -216,7 +216,7 @@ export class CodexClient {
    * them through their own requests, each in a turn of its own. Returns
    * false for any other text.
    */
-  private async runCommand(threadId: string, text: string): Promise<boolean> {
+  private async runCommand(threadId: string, text: string, messageId?: string): Promise<boolean> {
     const command = codeCommandOf(text);
     if (command?.name !== "compact" && command?.name !== "review") return false;
     try {
@@ -228,6 +228,7 @@ export class CodexClient {
       }
     } catch (error) {
       if (!this.stopped) this.options.emit({ type: "error", message: messageOf(error) });
+      this.messagesFailed(messageId);
     }
     return true;
   }
@@ -310,7 +311,7 @@ export class CodexClient {
     await this.handingOver?.catch(() => {});
     const threadId = this.translator.threadId;
     if (isCodexPermissionPreset(turn.permissionMode)) this.fullAccess = turn.permissionMode === CODEX_FULL_ACCESS;
-    if (threadId && !this.translator.activeTurnId && await this.runCommand(threadId, text)) return;
+    if (threadId && !this.translator.activeTurnId && await this.runCommand(threadId, text, messageId)) return;
     // `/name` of a skill hands Codex the skill itself, as its own `$name` does.
     const command = codeCommandOf(text);
     const skill = command ? (await this.skills()).find((candidate) => candidate.name === command.name) : undefined;
@@ -339,6 +340,7 @@ export class CodexClient {
         const account = await this.request("account/read", { refreshToken: false });
         if (account.account == null && account.requiresOpenaiAuth === true) {
           this.options.emit({ type: "error", code: "not_signed_in", message: CODEX_NOT_SIGNED_IN });
+          this.messagesFailed(messageId);
           return;
         }
         this.signedIn = true;
@@ -365,7 +367,13 @@ export class CodexClient {
       this.translator.turnAccepted(str(obj(result.turn).id));
     } catch (error) {
       if (!this.stopped) this.options.emit({ type: "error", message: messageOf(error) });
+      this.messagesFailed(messageId);
     }
+  }
+
+  /** Codex did not take these messages. A note from a side chat has no id, and nothing to show. */
+  private messagesFailed(...messageIds: Array<string | undefined>): void {
+    for (const messageId of messageIds) if (messageId) this.options.emit({ type: "message_failed", messageId });
   }
 
   get permissionMode(): string | null {
@@ -451,6 +459,8 @@ export class CodexClient {
       this.translator.turnAccepted(str(obj(result.turn).id));
     } catch (error) {
       if (!this.stopped) this.emitAll(this.translator.relayFailed(messageOf(error)));
+      this.readWith = null;
+      this.messagesFailed(...waiting.map(([id]) => id));
       return true;
     }
     // Stopped between the two turns: there was nothing to interrupt then.

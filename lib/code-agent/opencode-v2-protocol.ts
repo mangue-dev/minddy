@@ -264,13 +264,16 @@ export class OpenCodeV2Client {
     const command = this.translator.turnActive ? null : await this.commandOf(text);
     if (!this.translator.turnActive) {
       // Never in another mode than the one chosen: it might ask for less (MIN-1275).
-      if (!(await this.setPermissionMode(turn.permissionMode ?? null))) return;
+      if (!(await this.setPermissionMode(turn.permissionMode ?? null))) {
+        if (messageId) this.options.emit({ type: "message_failed", messageId });
+        return;
+      }
       this.emitAll(this.translator.startTurn(this.newId(), model ? turn.model : null, turn.effort));
     }
     try {
       const problem = await this.applyModel(sessionId, model ? turn.model : null, turn.effort);
       if (problem) {
-        this.emitAll(this.translator.failTurn(problem));
+        this.notTaken(problem, messageId);
         return;
       }
       // OpenCode reads each file from its URL: an image becomes part of the message, a text file its content.
@@ -282,12 +285,18 @@ export class OpenCodeV2Client {
           : await this.call("POST", `/api/session/${sessionId}/prompt`, {
             text, ...attached, ...(command?.kind === "skill" ? { skills: [{ id: command.id }] } : {}),
           });
-      if (!ok(response)) this.emitAll(this.translator.failTurn(failure(response, "OpenCode did not take the message")));
+      if (!ok(response)) this.notTaken(failure(response, "OpenCode did not take the message"), messageId);
       const inboxId = messageId && ok(response) ? asString(asRecord(asRecord(response.body).data).id) : undefined;
       if (messageId && inboxId) this.emitAll(this.translator.messageTaken(inboxId, messageId));
     } catch (error) {
-      this.emitAll(this.translator.failTurn(`OpenCode did not take the message: ${errorText(error)}`));
+      this.notTaken(`OpenCode did not take the message: ${errorText(error)}`, messageId);
     }
+  }
+
+  /** OpenCode refused what the person sent: the turn ends on it. */
+  private notTaken(problem: string, messageId: string | undefined): void {
+    this.emitAll(this.translator.failTurn(problem));
+    if (messageId) this.options.emit({ type: "message_failed", messageId });
   }
 
   /**

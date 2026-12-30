@@ -661,8 +661,13 @@ export class CodeSessionManager {
     // What follows a command would be its arguments: the notes wait for the next message.
     const mail = codeCommandOf(input.text) ? undefined : this.mail.get(input.sessionId);
     if (mail) this.mail.delete(input.sessionId);
-    await session.run.send(codeCliText(input.text) + codeContextText(input.context, session.minddy) +
-      codeSideChatText({ opening, ...mail }) + codeFilesText(files), options, files, messageId);
+    try {
+      await session.run.send(codeCliText(input.text) + codeContextText(input.context, session.minddy) +
+        codeSideChatText({ opening, ...mail }) + codeFilesText(files), options, files, messageId);
+    } catch (error) {
+      this.emit(input.sessionId, session, { type: "message_failed", messageId });
+      throw error;
+    }
     this.watchUnread(session);
     return true;
   }
@@ -876,8 +881,8 @@ export class CodeSessionManager {
     const current = this.sessions.get(sessionId);
     if (current && current !== session) return;
     session.activeAt = Date.now();
-    // Read once, and only a message sent from here.
-    if (event.type === "message_read" && !session.unread.delete(event.messageId)) return;
+    // Read or failed, once, and only a message sent from here.
+    if ((event.type === "message_read" || event.type === "message_failed") && !session.unread.delete(event.messageId)) return;
     if (!event.parent && READ_BY.has(event.type)) this.readByWork(sessionId, session);
     if (event.type === "error" && event.code === "mcp_unavailable") {
       session.withoutMinddy.now = true;
@@ -1262,6 +1267,11 @@ export class CodeSessionManager {
     for (const toolId of session.commands) {
       this.stamp(sessionId, session, { type: "background_command", toolId, state: "interrupted" });
     }
+    // Nor will it read a message now, one that had yet to reach it included. One closed at rest shows nothing.
+    if (!session.retired) {
+      for (const messageId of session.unread.keys()) this.stamp(sessionId, session, { type: "message_failed", messageId });
+    }
+    session.unread.clear();
     session.running = false;
     if (session.unreadTimer) clearTimeout(session.unreadTimer);
     if (session.idleTimer) clearTimeout(session.idleTimer);

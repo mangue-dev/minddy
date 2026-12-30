@@ -190,7 +190,10 @@ export class ClaudeProtocol {
   async send(text: string, settings: ClaudeTurnSettings & { permissionMode?: string | null; fast?: boolean },
     files: readonly CodeCliFile[] = [], messageId?: string): Promise<void> {
     // Never in another mode than the one chosen: it might ask for less (MIN-1275).
-    if (settings.permissionMode && !(await this.setPermissionMode(settings.permissionMode))) return;
+    if (settings.permissionMode && !(await this.setPermissionMode(settings.permissionMode))) {
+      if (messageId) this.options.emit({ type: "message_failed", messageId });
+      return;
+    }
     if (settings.fast !== undefined && settings.fast !== this.fast) {
       this.fast = settings.fast;
       // Session settings, as `--settings` gives them: the person's own file is left alone.

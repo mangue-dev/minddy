@@ -79,7 +79,8 @@ export interface CodeAgentRun {
    * also hands them over in the form its CLI takes, when it takes one.
    *
    * `messageId`, a UUID, names the message in the `message_read` event the run
-   * emits once the CLI gives it to its model (MIN-1406), when the CLI says so.
+   * emits once the CLI gives it to its model (MIN-1406), when the CLI says so,
+   * and in the `message_failed` one it emits when the CLI did not take it.
    * The manager works it out for a message that starts a turn.
    */
   send(text: string, options: CodeTurnOptions, files: readonly CodeCliFile[], messageId?: string): Promise<void>;

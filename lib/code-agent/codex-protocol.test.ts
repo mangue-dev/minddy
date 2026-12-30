@@ -205,9 +205,19 @@ describe("codex protocol client", () => {
 
   it("does not start a turn when Codex is not signed in", async () => {
     const { client, sent, events } = await opened({ "account/read": { account: null, requiresOpenaiAuth: true } });
-    await client.send("Hello", { model: null, effort: null });
+    await client.send("Hello", { model: null, effort: null }, [], "sent");
     expect(sent("turn/start")).toHaveLength(0);
-    expect(events.at(-1)).toMatchObject({ type: "error", code: "not_signed_in" });
+    expect(events.slice(-2)).toMatchObject([{ type: "error", code: "not_signed_in" }, { type: "message_failed", messageId: "sent" }]);
+  });
+
+  it("says that Codex did not take a message or a command (MIN-1406)", async () => {
+    const { client, events } = await opened({ "turn/start": new Error("no capacity"), "review/start": new Error("not a repository") });
+    await client.send("Hello", { model: null, effort: null }, [], "sent");
+    await client.send("/review", { model: null, effort: null }, [], "command");
+    expect(events.slice(-4)).toMatchObject([
+      { type: "error", message: "no capacity" }, { type: "message_failed", messageId: "sent" },
+      { type: "error", message: "not a repository" }, { type: "message_failed", messageId: "command" },
+    ]);
   });
 
   it("interrupts the running turn, then the shell commands it left running", async () => {
@@ -618,7 +628,10 @@ describe("a message that waits behind a command (MIN-1406)", () => {
     turn("turn/completed", "turn-1", "interrupted");
     await moved;
     expect(sent("turn/start")).toHaveLength(2);
-    expect(events.at(-1)).toMatchObject({ type: "turn_finished", turnId: "turn-1", reason: "error", error: "no capacity" });
+    expect(events.slice(-2)).toMatchObject([
+      { type: "turn_finished", turnId: "turn-1", reason: "error", error: "no capacity" },
+      { type: "message_failed", messageId: "second" },
+    ]);
     expect(client.translator.activeTurnId).toBeNull();
   });
 });

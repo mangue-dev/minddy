@@ -183,7 +183,7 @@ export class OpenCodeClient {
   async send(text: string, turn: { model: string | null; effort: string | null },
     files: readonly CodeCliFile[] = [], messageId?: string): Promise<void> {
     const sessionId = this.requireSession();
-    if (!this.translator.turnActive && await this.runCommand(sessionId, text, turn, files)) return;
+    if (!this.translator.turnActive && await this.runCommand(sessionId, text, turn, files, messageId)) return;
     // OpenCode reads each file from its URL: an image becomes part of the message, a text file its content.
     const body: Record<string, unknown> = { parts: [
       { type: "text", text },
@@ -203,10 +203,16 @@ export class OpenCodeClient {
     try {
       response = await this.call("POST", `/session/${sessionId}/prompt_async`, body);
     } catch (error) {
-      this.emitAll(this.translator.failTurn(`OpenCode did not take the message: ${errorText(error)}`));
+      this.notTaken(`OpenCode did not take the message: ${errorText(error)}`, messageId);
       return;
     }
-    if (!ok(response)) this.emitAll(this.translator.failTurn(failure(response, "OpenCode did not take the message")));
+    if (!ok(response)) this.notTaken(failure(response, "OpenCode did not take the message"), messageId);
+  }
+
+  /** OpenCode refused what the person sent: the turn ends on it. */
+  private notTaken(problem: string, messageId: string | undefined): void {
+    this.emitAll(this.translator.failTurn(problem));
+    if (messageId) this.options.emit({ type: "message_failed", messageId });
   }
 
   /**
@@ -216,7 +222,7 @@ export class OpenCodeClient {
    * other text.
    */
   private async runCommand(sessionId: string, text: string, turn: { model: string | null; effort: string | null },
-    files: readonly CodeCliFile[]): Promise<boolean> {
+    files: readonly CodeCliFile[], messageId?: string): Promise<boolean> {
     const command = codeCommandOf(text);
     if (!command) return false;
     let call: { path: string; body: Record<string, unknown> };
@@ -224,7 +230,7 @@ export class OpenCodeClient {
       // Summarizing takes a model: the turn's, else the one the configuration names.
       const model = splitOpenCodeModel(turn.model) ?? splitOpenCodeModel(await this.configModel());
       if (!model) {
-        this.options.emit({ type: "error", message: "OpenCode needs a model to compact: pick one, then try again" });
+        this.notTaken("OpenCode needs a model to compact: pick one, then try again", messageId);
         return true;
       }
       call = { path: `/session/${sessionId}/summarize`, body: { ...model, auto: false } };
@@ -245,10 +251,10 @@ export class OpenCodeClient {
     // timeout: a timeout says nothing, the stream's events end the turn.
     void this.call("POST", call.path, call.body).then(
       (response) => {
-        if (!ok(response)) this.emitAll(this.translator.failTurn(failure(response, "OpenCode did not run the command")));
+        if (!ok(response)) this.notTaken(failure(response, "OpenCode did not run the command"), messageId);
       },
       (error) => {
-        if (!isTimeout(error)) this.emitAll(this.translator.failTurn(`OpenCode did not run the command: ${errorText(error)}`));
+        if (!isTimeout(error)) this.notTaken(`OpenCode did not run the command: ${errorText(error)}`, messageId);
       },
     );
     return true;

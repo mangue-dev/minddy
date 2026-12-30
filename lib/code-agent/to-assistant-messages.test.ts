@@ -545,6 +545,17 @@ describe("codeEventsToAssistantMessages", () => {
     expect(receipts(converter.convert(events))).toEqual([null, "read", "read"]);
   });
 
+  it("says nothing of a message whose sending failed (MIN-1406)", () => {
+    const events = session(
+      { type: "user_message", text: "Test", messageId: "a" }, { type: "error", message: "Not signed in" },
+      { type: "message_failed", messageId: "a" }, { type: "user_message", text: "Again", messageId: "b" },
+    );
+    const converter = new CodeMessageConverter("s1");
+    expect(codeReceiptOf(converter.convert(events.slice(0, 2))[0])).toBe("delivered");
+    const [failed, , again] = converter.convert(events);
+    expect([failed, again].map(codeReceiptOf)).toEqual([null, "delivered"]);
+  });
+
   it("gives distinct ids to two texts that share a CLI message id", () => {
     const messages = convert(session(
       { type: "text", messageId: "m1", text: "Let me look." },

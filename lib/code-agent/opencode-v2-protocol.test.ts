@@ -269,8 +269,10 @@ describe("OpenCodeV2Client", () => {
       [`PATCH /api/session/${SESSION}`]: { status: 400, body: { _tag: "BadRequest", message: "invalid ruleset" } },
     });
     await client.start(null);
-    await client.send("hello", { model: null, effort: null, permissionMode: "full-access" });
-    expect(events.at(-1)).toEqual({ type: "error", message: "OpenCode did not take the permission mode: invalid ruleset" });
+    await client.send("hello", { model: null, effort: null, permissionMode: "full-access" }, [], "sent");
+    expect(events.slice(-2)).toEqual([
+      { type: "error", message: "OpenCode did not take the permission mode: invalid ruleset" }, { type: "message_failed", messageId: "sent" },
+    ]);
     expect(sent.map(routeOf)).not.toContain(`POST /api/session/${SESSION}/prompt`);
   });
 
@@ -346,10 +348,11 @@ describe("OpenCodeV2Client", () => {
   it("ends the turn with the reason when OpenCode refuses the model or the message", async () => {
     const refused = setup({ [`POST /api/session/${SESSION}/model`]: { status: 400, body: { message: "Unknown model" } } });
     await refused.client.start(null);
-    await refused.client.send("hello", { model: "p/nope", effort: null });
-    expect(refused.events.slice(-2)).toEqual([
+    await refused.client.send("hello", { model: "p/nope", effort: null }, [], "sent");
+    expect(refused.events.slice(-3)).toEqual([
       { type: "error", message: "OpenCode did not take the model: Unknown model" },
       { type: "turn_finished", turnId: "turn-1", reason: "error", error: "OpenCode did not take the model: Unknown model" },
+      { type: "message_failed", messageId: "sent" },
     ]);
     expect(refused.sent.some((request) => request.path.endsWith("/prompt"))).toBe(false);
   });
