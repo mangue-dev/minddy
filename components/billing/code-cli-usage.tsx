@@ -61,15 +61,18 @@ function UsageWindow({ window }: { window: CodeUsageWindow }) {
   );
 }
 
-/** The CLI, with the account's name when it is one the person added. */
+/** The CLI in a label, with the account's name when it is one the person added. */
 const planName = ({ cli, name }: Pick<CodePlan, "cli" | "name">) =>
-  name ? `${CODE_AGENT_CLI_LABELS[cli]} · ${name}` : CODE_AGENT_CLI_LABELS[cli];
+  name ? `${CODE_AGENT_CLI_LABELS[cli]} (${name})` : CODE_AGENT_CLI_LABELS[cli];
 
 function AgentName({ plan }: { plan: CodePlan }) {
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
       <McpAgentLogo agent={plan.cli} size={16} />
-      <span className="truncate">{planName(plan)}</span>
+      <span className="min-w-0 truncate">
+        {CODE_AGENT_CLI_LABELS[plan.cli]}
+        {plan.name ? <>{" "}<span className="ml-2 font-normal text-muted-foreground">{plan.name}</span></> : null}
+      </span>
     </span>
   );
 }
