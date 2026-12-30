@@ -239,6 +239,10 @@ one; a variant with different behavior gets its own name.
 - Sizes: `size-4` by default (buttons size their icons for you), `size-3.5` in
   small buttons and dense rows, `size-3` inside chips. Keep the stroke width
   the set uses.
+- **Import and download: `Download01Icon`**, the arrow of the workflows'
+  Import button. It also marks the choice of a file to import in a form.
+  Upload is `Upload01Icon`. Never use `Download04Icon` or `Upload04Icon`: their
+  thick outlined arrow is heavier than every other icon. Lint refuses both.
 - An icon never carries meaning alone: it has a visible label or a tooltip.
 
 ## Labels, tooltips and shortcuts

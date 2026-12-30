@@ -124,6 +124,7 @@ export type MentionSectionId =
   | "routines"
   | "skills"
   | "mcp"
+  | "secrets"
   | "planning"
   | "semantic";
 
@@ -157,6 +158,8 @@ export function mentionSection(option: { type: string; semantic?: boolean; secti
       return "skills";
     case "mcp":
       return "mcp";
+    case "secret":
+      return "secrets";
     // The notebook and the cycles: where one plans one's own work.
     case "scratchpad":
     case "cycle":

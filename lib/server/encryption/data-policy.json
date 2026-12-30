@@ -5430,5 +5430,83 @@
         "encryption_version"
       ]
     }
+  },
+  "project_secrets": {
+    "scope": {
+      "kind": "project",
+      "column": "project_id"
+    },
+    "encrypted": [
+      "details"
+    ],
+    "clear": {
+      "routing_identity": [
+        "created_by",
+        "id",
+        "project_id"
+      ],
+      "timestamp": [
+        "created_at",
+        "updated_at"
+      ],
+      "bounded_metadata": [
+        "revision",
+        "value_bytes",
+        "value_is_text"
+      ]
+    }
+  },
+  "project_secret_values": {
+    "scope": {
+      "kind": "project",
+      "column": "project_id"
+    },
+    "encrypted": [
+      "value"
+    ],
+    "clear": {
+      "routing_identity": [
+        "project_id",
+        "secret_id"
+      ]
+    }
+  },
+  "project_secret_access": {
+    "scope": {
+      "kind": "project",
+      "column": "project_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "project_id",
+        "user_id"
+      ],
+      "timestamp": [
+        "created_at"
+      ]
+    }
+  },
+  "project_secret_events": {
+    "scope": {
+      "kind": "project",
+      "column": "project_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "actor_id",
+        "api_key_id",
+        "id",
+        "project_id",
+        "secret_id"
+      ],
+      "timestamp": [
+        "created_at"
+      ],
+      "bounded_metadata": [
+        "action"
+      ]
+    }
   }
 }

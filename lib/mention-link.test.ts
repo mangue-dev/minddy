@@ -27,7 +27,7 @@ describe("the mention link format", () => {
   it("builds and reads typed references, and refuses anything else", () => {
     expect(mentionHref("issue", ISSUE)).toBe(`mention:issue/${ISSUE}`);
     expect(parseMentionHref(`mention:page/${ISSUE}`)).toEqual({ type: "page", id: ISSUE });
-    expect(parseMentionHref("mention:secret/x")).toBeNull();
+    expect(parseMentionHref("mention:vault/x")).toBeNull();
     expect(parseMentionHref("mention:issue/a/b")).toBeNull();
     expect(parseMentionHref("https://example.com")).toBeNull();
     expect(parseMentionHref("mention:pull_request/abc")).toEqual({ type: "pull_request", id: "abc" });

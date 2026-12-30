@@ -267,6 +267,7 @@ import {
 import { createAgentUpload, discardAgentUpload, readAgentUpload } from "@/lib/server/agent-uploads";
 import { MCP_IMAGES_IN_MARKDOWN, MCP_MENTIONS_IN_MARKDOWN } from "./instructions";
 import { registerPageTools } from "@/lib/server/mcp/page-tools";
+import { registerSecretTools } from "@/lib/server/mcp/secret-tools";
 import { registerTrashTools } from "@/lib/server/mcp/trash-tools";
 import { registerAgentConversationTools } from "@/lib/server/mcp/agent-conversation-tools";
 import { registerCodeFolderTools } from "@/lib/server/mcp/code-folder-tools";
@@ -1362,6 +1363,7 @@ export function registerMinddyTools(
   registerCodeFolderTools(server);
   registerMcpConnectionTools(server);
   registerWorkflowTools(server);
+  registerSecretTools(server);
   registerProjectSetupTools(server);
 
   // ── Reads ─────────────────────────────────────────────────────────────

@@ -14,6 +14,7 @@ import {
   issueHref,
   objectiveHref,
   pagePath,
+  projectHref,
   projectPath,
   pullRequestHref,
   routineHref,
@@ -40,6 +41,7 @@ export type MentionTargetType =
   | "cycle"
   | "skill"
   | "mcp"
+  | "secret"
   /** A date opens its own editor in an editor, and leads nowhere else. */
   | "date";
 
@@ -78,6 +80,9 @@ export function mentionTargetPath(
       return objectiveHref(projectId, id);
     case "page":
       return pagePath(projectId, id);
+    case "secret":
+      // The list, not the secret: opening it stays a gesture of its own.
+      return projectHref(projectId, "settings", { tab: "secrets" });
     default:
       // member, numo, forge, skill: no one has a screen to open. A resource
       // opens from its surface (lib/use-resource-mentions.ts), the notebook

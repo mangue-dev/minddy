@@ -28,7 +28,8 @@ import type { ProjectCapability } from "@/lib/server/project-access";
  * routine through `move_to_trash`). `update_feedback` exists on both, and so do
  * creating a project and linking its repository or folder (MIN-1309), except
  * that an MCP client links a folder of the computer minddy started it on, and
- * Numo one of the computers the user names. Numo-only tools, such as project
+ * Numo one of the computers the user names. `minddy_create_secret` is MCP-only:
+ * Numo has no shell to send a value from. Numo-only tools, such as project
  * settings, members and reminders, stay inside the app.
  */
 export type McpToolCapability = ProjectCapability | "user";
@@ -135,6 +136,9 @@ export const MCP_TOOL_CAPABILITIES = {
   // Read-only, but integration summaries (webhook URLs, key prefixes) are
   // hidden from readers.
   minddy_list_integrations: "write",
+  // Whoever may write also needs access to the project's secrets, checked by
+  // the tool; a limited connection has none (MIN-1277).
+  minddy_create_secret: "write",
   minddy_create_workflow: "write",
   minddy_update_workflow: "write",
   minddy_create_page: "write",

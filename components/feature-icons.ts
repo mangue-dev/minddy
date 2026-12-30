@@ -5,6 +5,7 @@ import {
   BubbleChatDelayIcon,
   DateTimeIcon,
   GitPullRequestIcon,
+  KeyRoundIcon,
   Layout3ColumnIcon,
   PlugIcon,
   StickyNote02Icon,
@@ -30,6 +31,8 @@ export const CYCLE_ICON = AiAutoRotateIcon;
 export const SCRATCHPAD_ICON = StickyNote02Icon;
 /** A connected MCP server. */
 export const MCP_ICON = PlugIcon;
+/** A secret of a project. */
+export const SECRET_ICON = KeyRoundIcon;
 /** A date or deadline. Recurring dates keep `RepeatIcon`; created-at times keep their clock. */
 export const DATE_ICON = DateTimeIcon;
 /** Smart Fill: the properties and the assignee an issue receives on its own. */

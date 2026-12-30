@@ -93,6 +93,12 @@ vi.mock("@/lib/server/mcp-client", () => ({
     userId === "reader" && id === MCP_MINE ? { id, name: "Linear" } : null,
 }));
 
+const SECRET = "cccccccc-cccc-4ccc-8ccc-ccccccccccc1";
+vi.mock("@/lib/server/project-secrets", () => ({
+  secretsForMentions: async (ids: string[], userId: string) =>
+    ids.filter((id) => id === SECRET && userId === "reader").map((id) => ({ id, projectId: ALLOWED, name: "Stripe live key" })),
+}));
+
 const { markdownForReader, readResultForReader, resolveMentionTargets, resolvedMentionsForReader } = await import("./mention-access");
 
 beforeEach(() => {
@@ -127,6 +133,20 @@ beforeEach(() => {
       { id: CYCLE_OTHER, user_id: STRANGER, start_date: "2026-10-26", end_date: "2026-11-08" },
     ],
   };
+});
+
+describe("a mentioned secret", () => {
+  const ref = { type: "secret" as const, id: SECRET };
+
+  it("shows its name in the pills of a reader with access, and nothing to the others", async () => {
+    expect(await resolvedMentionsForReader("reader", [ref])).toMatchObject([{ id: SECRET, label: "Stripe live key" }]);
+    expect(await resolvedMentionsForReader(STRANGER, [ref])).toMatchObject([{ id: SECRET, label: null }]);
+  });
+
+  it("stays nameless in what agents read, even for someone with access", async () => {
+    const text = await markdownForReader("reader", `Use [@Stripe live key](mention:secret/${SECRET})`);
+    expect(text).toBe(`Use [@Secret](mention:secret/${SECRET})`);
+  });
 });
 
 describe("resolving mention targets", () => {

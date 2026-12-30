@@ -84,6 +84,7 @@ follows the same register as the UI.
 | AI | IA | KI | IA | IA | IA |
 | reasoning (model) | raisonnement | Reasoning | razonamiento | ragionamento | raciocínio |
 | merge (pull request) | fusionner | zusammenführen | fusionar | unire | mesclar |
+| secret (project) | secret | Secret | secreto | segreto | segredo |
 | Delete | Supprimer | Löschen | Eliminar | Elimina | Excluir |
 | Dismiss | Ignorer | Verwerfen | Descartar | Ignora | Dispensar |
 | Filter {items}… | Filtrer {items}… | {items} filtern… | Filtrar {items}… | Filtra {items}… | Filtrar {items}… |
@@ -171,6 +172,7 @@ the existing scripts rather than leaving the old image:
 | Instance administration | `captures/shots/documentation-admin/` |
 | Routine trigger editor | `captures/shots/routine-triggers/` |
 | Workflow collection and result card | `captures/shots/documentation-workflows/` |
+| Project secrets | `captures/shots/documentation-secrets/` |
 
 Lessons that keep captures correct:
 

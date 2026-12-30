@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, Download04Icon, MoreHorizontalIcon, PencilEdit02Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, Download01Icon, MoreHorizontalIcon, PencilEdit02Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import { CodeMachineAvatar, CodeMachineIconPicker, useCodeMachineName } from "@/components/code-agent/code-machine";
 import { AddMachineWizard } from "@/components/code-agent/add-machine-wizard";
 import { ShareMachineDialog } from "@/components/code-agent/code-machine-share";
@@ -131,7 +131,7 @@ export function AccountCodeMachinesSection() {
                     disabled={updating === device.id}
                     onClick={() => void update(device)}
                   >
-                    {updating === device.id ? <Spinner /> : <HugeiconsIcon icon={Download04Icon} className="size-4" />}
+                    {updating === device.id ? <Spinner /> : <HugeiconsIcon icon={Download01Icon} className="size-4" />}
                     {t("update")}
                   </Button>
                 ) : null}

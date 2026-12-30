@@ -9,6 +9,7 @@ import {
   mentionMarkdown,
   mentionMetaFromAttr,
   mentionMetaToAttr,
+  SECRET_MENTION_LABEL,
   splitMentionLinks,
 } from "@/lib/mention-link";
 import { useOptionalProjects } from "@/lib/projects-context";
@@ -1656,7 +1657,9 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           const option = known.get(`${piece.type}:${piece.id}`);
           if (option) insertPill(option);
           // A mention stores no name since MIN-872: the pasted text takes
-          // the one its pill showed, if any.
+          // the one its pill showed, if any. A secret's name stays out of the
+          // conversation, which other people and the model read.
+          else if (piece.type === "secret") insertPlainText(`@${SECRET_MENTION_LABEL}`);
           else insertPlainText(`@${piece.label || knownMentionLabel(piece.type, piece.id, piece.meta) || "…"}`);
         }
       },

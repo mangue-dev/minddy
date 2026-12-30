@@ -32,6 +32,12 @@ export default defineConfig({
   ],
   rules: {
     "minddy/no-native-title": "error",
+    // DESIGN.md, "Icons": these arrows are drawn heavier than the rest of the set.
+    "no-restricted-imports": ["error", { paths: [{
+      name: "@hugeicons/core-free-icons",
+      importNames: ["Download04Icon", "Upload04Icon"],
+      message: "Use Download01Icon to import or download, Upload01Icon to upload (DESIGN.md, Icons).",
+    }] }],
     // ── anti-slop: held at zero, therefore enforceable ──────────────────────────
     "anti-slop/no-chained-type-assertions": "off", // 199 — `as X as Y` invents evidence
     "anti-slop/no-object-parameters": "error",
@@ -94,4 +100,8 @@ export default defineConfig({
     // typography, so upgrading the linter must not turn those files into errors.
     "no-irregular-whitespace": "off",
   },
+  overrides: [
+    // Two suites read the whole icon set through a namespace import.
+    { files: ["**/*.test.ts", "**/*.test.tsx"], rules: { "no-restricted-imports": "off" } },
+  ],
 });

@@ -42,9 +42,12 @@ export interface CodeAgentContextInput {
  * (docs/mentions.md). Everywhere else the agent writes in the repository or
  * on the forge, the same text would stay a raw link.
  */
-const MENTIONS_INSTRUCTIONS = `In your messages, always name a minddy record by a typed mention: [@MIN-42](mention:issue/<id>), [@#12](mention:pull_request/<id>), likewise page, objective, project, routine, resource, member (user_id), or [@Task notebook](mention:scratchpad/notebook). Its pill shows the title: don't repeat it.
+const MENTIONS_INSTRUCTIONS = `In your messages, always name a minddy record by a typed mention: [@MIN-42](mention:issue/<id>), [@#12](mention:pull_request/<id>), likewise page, objective, project, routine, resource, secret, member (user_id), or [@Task notebook](mention:scratchpad/notebook). Its pill shows the title: don't repeat it.
 
 <id> is the id minddy's tools return (minddy_get_pull_request for a pull request), never a number. Never invent it: without one, write plain text or the pull request's link. No mention in code, files, commits, the forge, question options or suggested replies: write the identifier.`;
+
+/** Where a secret goes (MIN-1277): this conversation may have other readers. */
+const SECRETS_INSTRUCTIONS = "When the person asks you to keep a password, a token, a key or an .env file, use minddy_create_secret: your shell sends the value, and you never print it. Never write one in a message, an issue, a comment or a page.";
 
 /**
  * minddy's auto-merge and auto-fix, set for each pull request, win over what
@@ -142,7 +145,7 @@ export function codeAgentContext({ workspace, project, ownFolder, worktree, git,
       ? `This conversation is about minddy issue ${workspace.issueId}. Read its description, plan and comments with minddy's MCP tools (minddy_get_issue) when the request depends on them.`
       : `This conversation is about minddy issue ${workspace.issueId}.`);
   }
-  if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.", MCP_CONNECTIONS_INSTRUCTIONS, MENTIONS_INSTRUCTIONS);
+  if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.", MCP_CONNECTIONS_INSTRUCTIONS, MENTIONS_INSTRUCTIONS, SECRETS_INSTRUCTIONS);
   if (git && ownFolder === null) lines.push(
     "When you open a pull request, open it from the branch you committed its work on: minddy finds it by its head branch and shows it in the conversation, which can have several.",
     PULL_REQUEST_OPTIONS,

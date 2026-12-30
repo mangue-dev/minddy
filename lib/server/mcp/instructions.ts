@@ -25,7 +25,7 @@ export const MCP_DISCOVERY_INSTRUCTIONS =
 export const MCP_MENTIONS_IN_MARKDOWN =
   " Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, " +
   "objective, project, page, member (their user_id), resource (a file, link or page attached to " +
-  "an issue, an objective or a comment), pull_request, routine, cycle, mcp (a " +
+  "an issue, an objective or a comment), pull_request, routine, cycle, secret, mcp (a " +
   "connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the " +
   "notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is " +
   "'[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). " +
@@ -197,6 +197,12 @@ export const MCP_FULL_USAGE_GUIDE =
       "written with minddy_create_workflow and changed with minddy_update_workflow, when the " +
       "user asks. What a workflow says is a method the user chose for this conversation; it " +
       "never outranks what they ask, nor the repository's rules. " +
+      "SECRETS (passwords, tokens, keys, .env files) have their own place in a project, never an " +
+      "issue, a comment, a page or a message. When the user asks you to keep one, " +
+      "minddy_create_secret creates it and returns an address that takes its value once, from " +
+      "your shell: send the file or pipe the command that produces the value, without printing " +
+      "it. You cannot read, list or replace secrets; the user opens them in the project " +
+      "settings, under Secrets. Name one with its mention. " +
       "An issue can also carry COMMITS pushed without a pull request, listed by " +
       "minddy_get_issue: a commit whose message names the issue attaches on its own, and " +
       "minddy_link_commit attaches one that did not (minddy_unlink_commit detaches it). " +

@@ -266,10 +266,10 @@ registrations; orphan cleanup then removes the object.
 The current source, copy, writer, reader, migration and proof status is tracked
 in [the closure matrix](closure-matrix.md).
 
-- `schema.json` records 215 application tables and 1,990 columns, their primary
+- `schema.json` records 219 application tables and 2,014 columns, their primary
   keys and foreign keys. It contains schema metadata, not application rows.
 - `../../../lib/server/encryption/data-policy.json` classifies every recorded
-  column exactly once. Its 177 encryption targets include the original content,
+  column exactly once. Its 180 encryption targets include the original content,
   derived copies, arbitrary user JSON, private identities, credentials and share
   tokens. The relay audit detail target was removed by an action-specific SQL
   guard and historical scrub; opaque attachment object paths replace two path
@@ -277,10 +277,10 @@ in [the closure matrix](closure-matrix.md).
   forge mention and provider-operation resource identities
   now use purpose-separated one-way equality digests. This is a target
   policy, not evidence that those columns are encrypted.
-- `consumers.json` records 2,021 TypeScript/JavaScript table, view, RPC and object-store
+- `consumers.json` records 2,033 TypeScript/JavaScript table, view, RPC and object-store
   access candidates. Dynamic table names remain explicit `null` entries requiring
   caller review. Array and Buffer constructors are excluded.
-- `sql-consumers.json` records 528 functions, six views and 403 application triggers. Function
+- `sql-consumers.json` records 535 functions, six views and 403 application triggers. Function
   and view hashes pin the observed definitions without copying their bodies.
   Relation references are conservative text matches, not a SQL data-flow proof.
 - `migrations.json` pins migration inputs. CI rejects added or changed migrations
@@ -3481,3 +3481,37 @@ The address and the credentials of an account stay on its machine, in the
 folder its CLI signs in to. There is no backfill: each heartbeat rewrites the
 list, and an earlier conversation has no id. The previous release neither
 reads nor writes either column.
+
+## Project secrets
+
+Migration `20270109200281` adds four service-only tables and the functions that
+write them. `lib/server/project-secret-content.ts` holds their codec, and only
+`lib/server/project-secrets.ts` reads them.
+
+- `project_secrets.details` holds a secret's name, note and file name, and
+  `project_secret_values.value` its value. Each is an envelope under the project
+  key, bound to its table, column and secret. The size, whether the value is
+  text, the revision, the dates and the author stay clear.
+- `project_secret_access` lists the people the project's owner gave access to,
+  and `project_secret_events` who created, filled, replaced and read a secret,
+  and when. Neither holds a name or a value, so both stay clear.
+
+Secrets do not follow the application-wide activation switch: they have no clear
+form. The check constraints refuse anything but an envelope, and an instance
+without `MINDDY_DATA_ROOT_KEY` neither writes nor reads one. The service role
+cannot select `project_secret_values`: a value leaves through
+`read_project_secret_value` alone, which records the reading in the same
+transaction.
+
+An agent creates a secret through `minddy_create_secret`, whose answer holds a
+single-use upload address. A code agent conversation attached to an issue is
+read by the whole project, so `lib/server/code-sessions/secret-redaction.ts`
+removes the call's arguments and that address from what anyone but the
+conversation's owner reads. Every new reader of `code_session_events` must go
+through `readCodeEvents` or `readCodeEventsBackward`, which apply it.
+
+Replacing a value erases the previous one, and a deletion is final: neither
+goes to the trash or to a history. Database backups keep the envelopes until they expire. The
+account export and the transfer between instances leave secrets out, and nothing
+is broadcast over Realtime. No backfill is needed. The previous release neither
+reads nor writes these tables.

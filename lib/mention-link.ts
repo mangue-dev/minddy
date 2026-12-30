@@ -41,10 +41,15 @@ export const MENTION_TYPES = [
   "skill",
   /** A connected MCP server of the reader's account. */
   "mcp",
+  /** A secret of a project (MIN-1277): its name goes only to who may open it. */
+  "secret",
   /** A fixed calendar date, `YYYY-MM-DD`, with `?time=` and `?end=`. */
   "date",
 ] as const;
 export type MentionLinkType = (typeof MENTION_TYPES)[number];
+
+/** What agents, exports, notifications and plain text say of a secret, whoever they serve. */
+export const SECRET_MENTION_LABEL = "Secret";
 
 /** Metadata a mention carries besides its id, in written order. */
 export type MentionMeta = Record<string, string>;
