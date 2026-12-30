@@ -58,8 +58,8 @@ export function PullRequestsHome({
   const tSettings = useTranslations("Settings");
   const tNav = useTranslations("Nav");
   const { projects } = useProjects();
-  // Only a project's owner links its repository, and a project holds one.
-  const linkable = useLinkableProjects(linkedProjectIds);
+  // Only a project's owner links repositories to it.
+  const linkable = useLinkableProjects();
   const [linking, setLinking] = useState(false);
   // A queue with nothing open has nothing to show or to open.
   const openQueues = HOME_QUEUES.filter((queue) => queueCounts[queue] > 0);
@@ -106,7 +106,7 @@ export function PullRequestsHome({
         <GitConnectWizard
           open={linking}
           onOpenChange={setLinking}
-          target={{ kind: "pick", linkedProjectIds }}
+          target={{ kind: "pick" }}
         />
       ) : null}
     </div>

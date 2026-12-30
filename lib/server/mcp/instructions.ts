@@ -185,8 +185,9 @@ export const MCP_FULL_USAGE_GUIDE =
       "an image sent with minddy_upload_image, a website whose icon is taken, or null for the " +
       "generated one. " +
       "minddy_link_repository links a GitHub or GitLab repository to an existing project " +
-      "(owner only), minddy_list_repositories shows those the user's connected accounts give " +
-      "minddy access to, and minddy_unlink_repository detaches the one linked. Connecting a " +
+      "(owner only), next to those it already links, minddy_list_repositories shows those the " +
+      "user's connected accounts give minddy access to, and minddy_unlink_repository detaches " +
+      "one. Connecting a " +
       "GitHub or GitLab account stays the user's own gesture, in Settings → Git. " +
       "When minddy started you on one of the user's computers, " +
       "minddy_link_project_folder links a folder of that computer to a project, for its next " +

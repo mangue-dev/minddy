@@ -111,10 +111,25 @@ export async function decodeCodeSessionRow<T extends { id: string; project_id: s
   return result as T;
 }
 
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : [];
+}
+
 /** The branches a decoded session row says its agent wrote to (MIN-1307), latest last. */
 export function codeWorkedBranches(row: { worked_branches?: string | null }): string[] {
+  return strings(JSON.parse(row.worked_branches ?? "[]"));
+}
+
+/** The repositories the git remotes of the session's folder name (MIN-1337), kept next to its branches. */
+export function codeSessionRemotes(row: { worked_branches?: string | null }): string[] {
   const parsed: unknown = JSON.parse(row.worked_branches ?? "[]");
-  return Array.isArray(parsed) ? parsed.filter((name): name is string => typeof name === "string") : [];
+  const entry: unknown = Array.isArray(parsed) ? parsed.find((item) => typeof item === "object" && item !== null) : null;
+  return strings((entry as { remotes?: unknown } | null | undefined)?.remotes);
+}
+
+/** `worked_branches` before it is sealed: the branches, after an entry a reader of branches alone skips. */
+export function codeGitWork(branches: readonly string[], remotes: readonly string[]): string {
+  return JSON.stringify([...(remotes.length > 0 ? [{ remotes }] : []), ...branches]);
 }
 
 /** The stored form of an event payload: JSON, sealed when the instance has a key provider. */

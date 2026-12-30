@@ -12,8 +12,9 @@ import {
   currentPullRequest,
   findPullRequest,
   isLivePullRequest,
+  isPullRequestOf,
   listPullRequestsForIssues,
-  rowProvider,
+  reposForProject,
   upsertPullRequest,
   type PullRequestRow,
 } from "@/lib/server/agent/pull-requests";
@@ -23,6 +24,7 @@ import {
   withPrOperation,
 } from "@/lib/server/agent/pr-operation-lock";
 import { resolveLinkedRepository } from "@/lib/server/agent/repo-access";
+import { PR_RESOLVE_FAILURE_TEXTS } from "@/lib/server/agent/error-texts";
 import { resolveProjectPullRequest } from "@/lib/server/agent/pr-link";
 
 /**
@@ -73,11 +75,11 @@ export type PullRequestWriteToolName =
 
 type Resolved = {
   forge: Forge;
-  /** Fresh installation token + repository of the project's link. */
+  /** Fresh installation token + the pull request's repository. */
   target: { token: string; repoFullName: string; provider: RepoProviderId };
   number: number;
-  /** Row in `pull_requests`, when the PR is known to the table. */
-  row: PullRequestRow | null;
+  /** Row in `pull_requests`. */
+  row: PullRequestRow;
 };
 
 /**
@@ -85,8 +87,8 @@ type Resolved = {
  * (same contract as `read_pull_request`) or pull_request — the number or forge
  * URL the user said, which reaches a PR attached to no issue from any page
  * (MIN-1004). The row comes from `pull_requests` — source of truth since
- * MIN-143 — then the project's repo target, refusing a PR that does not
- * belong to it. `read_pull_request` reuses it so the two surfaces never drift
+ * MIN-143 — then the target of the repository it is in, refusing a PR of a
+ * repository the project does not link. `read_pull_request` reuses it so the two surfaces never drift
  * apart.
  *
  * An issue with several live PRs (MIN-1227) names none of them: the call is
@@ -108,7 +110,7 @@ export async function resolvePullRequest(
     return {
       error:
         "Pass exactly one of issue_id, pull_request_id or pull_request (its number or URL). " +
-        "list_pull_requests lists the repository's pull requests.",
+        "list_pull_requests lists the project's pull requests.",
     };
   }
   if (issueId) {
@@ -120,8 +122,8 @@ export async function resolvePullRequest(
     if (!scoped.ok) return { error: scoped.error };
   }
 
-  const target = await resolveLinkedRepository(ctx.projectId);
-  if (!target) {
+  const repos = await reposForProject(ctx.projectId);
+  if (repos.length === 0) {
     return { error: "This project has no linked repository." };
   }
 
@@ -133,53 +135,42 @@ export async function resolvePullRequest(
       userId: ctx.userId,
     });
     if ("error" in found) {
-      return {
-        error:
-          found.error === "invalid_ref"
-            ? "pull_request must be a pull request number (42, '#42', '!42') or its URL on the forge."
-            : found.error === "no_repository"
-              ? "This project has no linked repository."
-              : found.error === "outside_repo"
-                ? "This pull request belongs to another repository than the one linked to this project."
-                : "No pull request with that number in the repository linked to this project. list_pull_requests lists them.",
-      };
+      const listed = found.error === "not_found" ? " list_pull_requests lists them." : "";
+      return { error: PR_RESOLVE_FAILURE_TEXTS[found.error] + listed };
     }
     row = found.pr;
   } else if (pullRequestId) {
     row = await findPullRequest(pullRequestId);
   } else {
     const linked = (await listPullRequestsForIssues([issueId])).get(issueId) ?? [];
-    // A project that changed repository keeps its older links: those cannot be
-    // what the call means, nor make it ambiguous.
-    const current = linked.filter((pr) =>
-      rowProvider(pr) === target.provider && pr.repo_full_name === target.repoFullName);
+    // An issue keeps the pull requests of a repository its project unlinked:
+    // those cannot be what the call means, nor make it ambiguous.
+    const current = linked.filter((pr) => repos.some((repo) => isPullRequestOf(pr, repo)));
     const live = current.filter(isLivePullRequest);
     if (live.length > 1) {
+      const named = (pr: PullRequestRow) => repos.length > 1
+        ? pr.url ?? `${pr.repo_full_name}#${pr.number}`
+        : `#${pr.number}`;
       return {
         error:
           "This issue has several pull requests under way: " +
-          live.map((pr) => `#${pr.number} (${pr.state}) ${pr.title ?? ""}`.trim()).join("; ") +
-          ". Call again with pull_request set to the number of the one you mean.",
+          live.map((pr) => `${named(pr)} (${pr.state}) ${pr.title ?? ""}`.trim()).join("; ") +
+          `. Call again with pull_request set to the ${repos.length > 1 ? "URL" : "number"} of the one you mean.`,
       };
     }
     row = currentPullRequest(current.length > 0 ? current : linked);
   }
-  if (
-    row &&
-    (target.provider !== rowProvider(row) ||
-      target.repoFullName !== row.repo_full_name)
-  ) {
-    return { error: "The selected pull request is not available in this project." };
-  }
-  const number = row?.number ?? null;
-  if (number == null) {
+  if (!row) {
     return {
       error: pullRequestId
         ? "The selected pull request is unavailable."
         : "This issue has no pull request attached yet. If the user means a pull request attached to no issue, find it with list_pull_requests.",
     };
   }
-  return { forge: forgeFor(target), target, number, row };
+  const repo = repos.find((linked) => isPullRequestOf(row, linked));
+  const target = repo ? await resolveLinkedRepository(ctx.projectId, repo) : null;
+  if (!target) return { error: "The selected pull request is not available in this project." };
+  return { forge: forgeFor(target), target, number: row.number, row };
 }
 
 // ── Plumbing ────────────────────────────────────────────────────────────────

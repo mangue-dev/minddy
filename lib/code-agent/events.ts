@@ -9,7 +9,7 @@ import { CODE_NOTE_MAX_CHARS, CODE_NOTE_PEERS, CODE_NOTES_MAX } from "./side-cha
 import { TEST_FAILURE_NAME_MAX, TEST_FAILURES_MAX, type TestReport } from "./test-runs";
 import { CODE_TODO_STATUSES, CODE_TODO_TEXT_MAX, CODE_TODOS_MAX } from "./todos";
 import { CODE_DIFF_PATCH_MAX_CHARS } from "./turn-diff";
-import { CODE_WORKED_BRANCHES_MAX } from "./worked-branches";
+import { CODE_REMOTE_MAX_CHARS, CODE_REMOTES_MAX, CODE_WORKED_BRANCHES_MAX } from "./worked-branches";
 
 /**
  * The internal event format of the code agent (MIN-1132): what every CLI
@@ -278,10 +278,13 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
   /**
    * The conversation's branch, read again at the end of a turn. `worked`: the
    * branches that turn wrote to and none before it reported, that one or
-   * others (MIN-1307); the server looks for the pull request of each.
+   * others (MIN-1307); the server looks for the pull request of each, among
+   * those of the repositories `remotes` names when the project links several
+   * (`gitRemotes`, MIN-1337).
    */
   z.object({ type: z.literal("branch"), branch: z.string().min(1).max(500),
-    worked: z.array(z.string().min(1).max(500)).max(CODE_WORKED_BRANCHES_MAX).optional() }),
+    worked: z.array(z.string().min(1).max(500)).max(CODE_WORKED_BRANCHES_MAX).optional(),
+    remotes: z.array(z.string().min(1).max(CODE_REMOTE_MAX_CHARS)).max(CODE_REMOTES_MAX).optional() }),
   z.object({ type: z.literal("error"), message: z.string().max(20_000), code: optionalLabel }),
 ]);
 

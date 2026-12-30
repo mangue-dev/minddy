@@ -21,7 +21,12 @@ import { toast } from "sonner";
 import { Github, Gitlab } from "@/components/git/provider-icons";
 import { GitConnectWizard } from "@/components/git/git-connect-wizard";
 import { GitUnavailableAction } from "@/components/git/git-availability";
-import { addDemoPullRequestApi, setGitIssueSyncApi, unlinkGitRepoApi } from "@/lib/git-integration-api";
+import {
+  addDemoPullRequestApi,
+  setGitIssueSyncApi,
+  unlinkGitRepoApi,
+  type ProjectGitWarnings,
+} from "@/lib/git-integration-api";
 import {
   GIT_LINKED_PROJECTS_KEY,
   projectGitLinkQueryKey,
@@ -38,7 +43,7 @@ import {
 import { EmptyScene } from "@/components/empty-scene";
 import { PrSecuritySetting } from "@/components/settings/pr-security-setting";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
-import type { Project } from "@/lib/types";
+import type { Project, ProjectGitLink } from "@/lib/types";
 import { MetaList } from "@/components/ui/meta-list";
 
 const GitBranchSceneIcon = ({
@@ -59,56 +64,30 @@ const GitBranchSceneIcon = ({
 const PROVIDER_ICON = { github: Github, gitlab: Gitlab } as const;
 
 /**
- * “Git” section of project settings (MIN-47): connect a account
- * GitHub/GitLab (at account level, reusable) and link a repository to the project.
- * The link powers the code agent (MIN-46/MIN-69) and, when the toggle is
- * activated, the unidirectional synchronization of depot exits (MIN-97). Owner
- * only to mutate; members see read-only status.
+ * “Git” section of project settings (MIN-47): the GitHub and GitLab
+ * repositories the project links (MIN-1337), each with its own issue sync,
+ * and the wizard that adds one through an account connected at account level.
+ * Only the owner changes them; members see the status.
  */
 export function ProjectGitSection({ project }: { project: Project }) {
   const projectId = project.id;
   const t = useTranslations("Settings");
-  const tc = useTranslations("Common");
-  const format = useFormatter();
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const {
-    link,
-    isOwner,
-    providers,
-    loading,
-  } = useProjectGitLinkQuery(projectId);
-  // Asked of GitHub, apart from the link: the section shows without waiting.
-  const { writeMissingUrl: fetchedWriteMissingUrl, pushMissingUrl } =
-    useProjectGitWarningsQuery(projectId, isOwner && link?.provider === "github");
+  const { links, isOwner, providers, loading } = useProjectGitLinkQuery(projectId);
+  // Asked of GitHub, apart from the links: the section shows without waiting.
+  const warningsOf = useProjectGitWarningsQuery(
+    projectId, isOwner && links.some((link) => link.provider === "github"));
 
   // The one wizard that links a repository; `resumeConnectionId` is the
   // connection the forge just created, when the user comes back from it.
   const [wizardOpen, setWizardOpen] = useState(false);
   const [resumeConnectionId, setResumeConnectionId] = useState<string | null>(null);
-  const [confirmUnlink, setConfirmUnlink] = useState(false);
 
-  // Local mirror of the sync toggle: it switches immediately, then
-  // reconcile on the refetched link (pattern smart-assign-section).
-  const [issueSync, setIssueSync] = useState(false);
-  const [savingIssueSync, setSavingIssueSync] = useState(false);
-  /** GitHub install only granted `Issues (Read)`: returning
- status to the forge needs `write`. Null = nothing to report.
- Same mirror as the toggle — the activation response immediately sets it to
-, the following reading takes effect (and makes it DISAPPEAR as soon as the
- permission is granted on GitHub). */
-  const [writeMissingUrl, setWriteMissingUrl] = useState<string | null>(null);
-  useEffect(() => {
-    setIssueSync(link?.issue_sync_enabled === true);
-  }, [link?.issue_sync_enabled]);
-  useEffect(() => {
-    setWriteMissingUrl(fetchedWriteMissingUrl);
-  }, [fetchedWriteMissingUrl]);
-
-  // Retour de callback OAuth : ?git=connected&connection=<id> (ou git=error).
+  // Back from the OAuth callback: ?git=connected&connection=<id>, or git=error.
   const handledCallback = useRef(false);
   useEffect(() => {
     if (handledCallback.current) return;
@@ -137,54 +116,23 @@ export function ProjectGitSection({ project }: { project: Project }) {
     void queryClient.invalidateQueries({
       queryKey: projectGitLinkQueryKey(projectId),
     });
-    // The list of projects where the agent can work changes with this link: the
+    // The list of projects where the agent can work changes with these links: the
     // Agents page only offers these, and without this invalidation the project that we
     // just linked would only appear after the cache expires.
     void queryClient.invalidateQueries({ queryKey: GIT_LINKED_PROJECTS_KEY });
   }, [queryClient, projectId]);
 
-  const handleIssueSync = async (next: boolean) => {
-    if (!link || !isOwner || savingIssueSync) return;
-    setIssueSync(next); // optimistic — canceled on failure
-    setSavingIssueSync(true);
-    try {
-      const response = await setGitIssueSyncApi(projectId, next, link.provider);
-      toast.success(
-        t(next ? "gitIssueSyncEnabledToast" : "gitIssueSyncDisabledToast"),
-      );
-      // The installation only granted READING of the outputs: the import works,
-      // but closing an issue from minddy requests `write`. Asked everything
-      // continuation so as not to wait for the refetch — which will confirm it.
-      setWriteMissingUrl(response.writeMissingUrl ?? null);
-      // The backfill runs on the server side after the response: we read a little more
-      // late to display its date, in addition to immediate refetch.
-      invalidate();
-      if (next) setTimeout(invalidate, 4000);
-    } catch (err) {
-      setIssueSync(!next);
-      toast.error((err as Error).message);
-    } finally {
-      setSavingIssueSync(false);
-    }
-  };
+  // A forge can be reached when it is configured, or through its demo
+  // connection (local development and preview only).
+  const canLink = isOwner && providers.some((provider) => provider.configured || provider.demo);
 
-  const handleUnlink = async () => {
-    try {
-      await unlinkGitRepoApi(projectId);
-      toast.success(t("gitRepoUnlinkedToast"));
-      invalidate();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  };
-
-  /** A single frame for the six states: the group is always the same, only
- its body changes. Before, each branch rendered its own layout. */
-  const group = (variant: "rows" | "block", children: ReactNode) => (
+  /** One frame for every state: only the body changes. */
+  const group = (variant: "rows" | "block", children: ReactNode, action?: ReactNode) => (
     <SettingsGroup
       anchor={SETTINGS_SECTIONS.projectGit}
       title={t("gitTab")}
       variant={variant}
+      action={action}
     >
       {children}
     </SettingsGroup>
@@ -194,141 +142,48 @@ export function ProjectGitSection({ project }: { project: Project }) {
     return group("block", <SettingsEmpty className="py-0">{t("gitLoading")}</SettingsEmpty>);
   }
 
-  // ── Repository already linked ──────────────────────────── ────────────────────────────
-  if (link) {
-    const Icon = PROVIDER_ICON[link.provider];
-    const providerName = getRepoProvider(link.provider).displayName;
+  const wizard = canLink ? (
+    <GitConnectWizard
+      open={wizardOpen}
+      onOpenChange={(open) => {
+        setWizardOpen(open);
+        if (!open) setResumeConnectionId(null);
+      }}
+      target={{ kind: "project", projectId }}
+      resumeConnectionId={resumeConnectionId}
+    />
+  ) : null;
+
+  if (links.length > 0) {
     return (
       <>
         {group(
           "rows",
           <>
-            <SettingsListRow
-              avatar={
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <Icon className="size-4" />
-                </span>
-              }
-              title={link.repo_full_name ?? link.external_repo_id}
-              subtitle={
-                <>
-                <MetaList
-                  items={[
-                    providerName,
-                    // A demo repository (MIN-1094): its pull requests are samples.
-                    link.demo && t("gitDemoLabel"),
-                    link.account_login,
-                    link.default_branch,
-                    // Under what account Numo acts on the forge (MIN-146). GitHub has a
-                    // bot identity (the App installation token): nothing to say.
-                    // GitLab doesn't have one — the agent starts from the LINK's OAuth connection,
-                    // therefore from the account of who linked the deposit. As long as an identity of
-                    // service does not exist, we SAY it rather than leaving it
-                    // discover in the repository history.
-                    link.provider === "gitlab" &&
-                      !link.demo &&
-                      (link.account_login
-                        ? t("gitAgentActsAs", { login: link.account_login })
-                        : t("gitAgentActsAsUnknown")),
-                  ]}
-                />
-                {/* The installation does not send `push` (MIN-1067): commits
-                    pushed without a pull request wait for the scheduled
-                    catch-up, and branch pushes are not seen at all. */}
-                {pushMissingUrl && (
-                  <a
-                    href={pushMissingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1 block text-warning-strong underline underline-offset-2"
-                  >
-                    {t("gitPushEventMissing")}
-                  </a>
-                )}
-                </>
-              }
-              truncateSubtitle={false}
-              action={
-                isOwner && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setConfirmUnlink(true)}
-                  >
-                    <AppIcon icon={Link2Off} className="size-4" />
-                    {t("gitUnlink")}
-                  </Button>
-                )
-              }
-            />
-
-            {/* Synchronization of repository issues ↔ minddy (MIN-97). The row says what
- the switch does in one line; the detail — what is taken, what goes back, what does not go back — lives in the ⓘ,
- so that the page remains readable at a glance. */}
-            {link.demo && isOwner ? (
-              <SettingsRow
-                label={t("gitDemoPullsLabel")}
-                hint={t("gitDemoPullsHint")}
-                control={<AddDemoPullMenu projectId={projectId} />}
+            {links.map((link) => (
+              <LinkedRepository
+                key={link.id}
+                projectId={projectId}
+                link={link}
+                isOwner={isOwner}
+                warnings={warningsOf(link.id)}
+                onChanged={invalidate}
               />
-            ) : null}
-            {/* A demo repository has no issues to sync. */}
-            {link.demo ? null : <SettingsRow
-              htmlFor="git-issue-sync"
-              label={t("gitIssueSyncLabel", { provider: providerName })}
-              hint={isOwner ? t("gitIssueSyncHint") : t("gitIssueSyncOwnerOnlyHint")}
-              help={t("gitIssueSyncHelp")}
-              control={
-                <Switch
-                  id="git-issue-sync"
-                  checked={issueSync}
-                  onCheckedChange={(v) => void handleIssueSync(v)}
-                  disabled={savingIssueSync || !isOwner}
-                />
-              }
-            >
-              {issueSync && writeMissingUrl && (
-                <p className="text-xs text-warning-strong">
-                  <a
-                    href={writeMissingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline underline-offset-2"
-                  >
-                    {t("gitIssueSyncWriteMissing")}
-                  </a>
-                </p>
-              )}
-              {issueSync && link.issue_sync_backfilled_at && (
-                <p className="text-xs text-muted-foreground">
-                  {t("gitIssueSyncBackfilled", {
-                    date: format.dateTime(new Date(link.issue_sync_backfilled_at), {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }),
-                  })}
-                </p>
-              )}
-            </SettingsRow>}
+            ))}
             <PrSecuritySetting project={project} isOwner={isOwner} />
           </>,
+          canLink ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => setWizardOpen(true)}>
+              {t("gitLinkRepository")}
+            </Button>
+          ) : null,
         )}
-
-        <ConfirmDeleteDialog icon={Unlink04Icon}
-          open={confirmUnlink}
-          onOpenChange={setConfirmUnlink}
-          title={t("gitUnlinkTitle")}
-          description={link.demo ? t("gitUnlinkDemoDescription") : t("gitUnlinkDescription")}
-          confirmLabel={t("gitUnlink")}
-          cancelLabel={tc("cancel")}
-          onConfirm={handleUnlink}
-        />
+        {wizard}
       </>
     );
   }
 
-  // ── No linked repository ─────────────────────────── ────────────────────────────
+  // ── No linked repository ────────────────────────────────────────────────
   if (!isOwner) {
     return group(
       "block",
@@ -336,11 +191,7 @@ export function ProjectGitSection({ project }: { project: Project }) {
     );
   }
 
-  const configuredIds = providers
-    .filter((p) => p.configured)
-    .map((p) => p.id);
-
-  if (configuredIds.length === 0) {
+  if (!canLink) {
     return group(
       "block",
       <div className="flex flex-col items-start gap-3">
@@ -360,14 +211,207 @@ export function ProjectGitSection({ project }: { project: Project }) {
           </Button>
         </EmptyScene>,
       )}
-      <GitConnectWizard
-        open={wizardOpen}
-        onOpenChange={(open) => {
-          setWizardOpen(open);
-          if (!open) setResumeConnectionId(null);
-        }}
-        target={{ kind: "project", projectId }}
-        resumeConnectionId={resumeConnectionId}
+      {wizard}
+    </>
+  );
+}
+
+/**
+ * One linked repository: what it is, unlinking it, and its issue sync. Every
+ * control says which repository it acts on, since a project can list several.
+ */
+function LinkedRepository({
+  projectId,
+  link,
+  isOwner,
+  warnings,
+  onChanged,
+}: {
+  projectId: string;
+  link: ProjectGitLink;
+  isOwner: boolean;
+  warnings: ProjectGitWarnings;
+  onChanged: () => void;
+}) {
+  const t = useTranslations("Settings");
+  const tc = useTranslations("Common");
+  const format = useFormatter();
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
+
+  // Local mirror of the sync toggle: it switches immediately, then
+  // reconcile on the refetched link (pattern smart-assign-section).
+  const [issueSync, setIssueSync] = useState(link.issue_sync_enabled);
+  const [savingIssueSync, setSavingIssueSync] = useState(false);
+  /** GitHub install only granted `Issues (Read)`: returning status to the
+   *  forge needs `write`. Null = nothing to report. The activation response
+   *  sets it at once, and the next reading settles it. */
+  const [writeMissingUrl, setWriteMissingUrl] = useState<string | null>(null);
+  useEffect(() => {
+    setIssueSync(link.issue_sync_enabled);
+  }, [link.issue_sync_enabled]);
+  useEffect(() => {
+    setWriteMissingUrl(warnings.writeMissingUrl);
+  }, [warnings.writeMissingUrl]);
+
+  const handleIssueSync = async (next: boolean) => {
+    if (!isOwner || savingIssueSync) return;
+    setIssueSync(next); // optimistic — canceled on failure
+    setSavingIssueSync(true);
+    try {
+      const response = await setGitIssueSyncApi(projectId, link, next);
+      toast.success(
+        t(next ? "gitIssueSyncEnabledToast" : "gitIssueSyncDisabledToast"),
+      );
+      setWriteMissingUrl(response.writeMissingUrl ?? null);
+      // The backfill runs on the server side after the response: we read a little more
+      // late to display its date, in addition to immediate refetch.
+      onChanged();
+      if (next) setTimeout(onChanged, 4000);
+    } catch (err) {
+      setIssueSync(!next);
+      toast.error((err as Error).message);
+    } finally {
+      setSavingIssueSync(false);
+    }
+  };
+
+  const handleUnlink = async () => {
+    try {
+      await unlinkGitRepoApi(projectId, link);
+      toast.success(t("gitRepoUnlinkedToast"));
+      onChanged();
+    } catch (err) {
+      toast.error((err as Error).message);
+    }
+  };
+
+  const Icon = PROVIDER_ICON[link.provider];
+  const providerName = getRepoProvider(link.provider).displayName;
+  const name = link.repo_full_name ?? link.external_repo_id;
+  const syncLabel = t("gitIssueSyncLabel", { provider: providerName });
+  const syncId = `git-issue-sync-${link.id}`;
+
+  return (
+    <>
+      <SettingsListRow
+        avatar={
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Icon className="size-4" />
+          </span>
+        }
+        title={name}
+        subtitle={
+          <>
+            <MetaList
+              items={[
+                providerName,
+                // A demo repository (MIN-1094): its pull requests are samples.
+                link.demo && t("gitDemoLabel"),
+                link.account_login,
+                link.default_branch,
+                // Under what account Numo acts on the forge (MIN-146). GitHub has a
+                // bot identity (the App installation token): nothing to say.
+                // GitLab has none: the agent acts through the link's OAuth
+                // connection, so as the account that linked the repository.
+                link.provider === "gitlab" &&
+                  !link.demo &&
+                  (link.account_login
+                    ? t("gitAgentActsAs", { login: link.account_login })
+                    : t("gitAgentActsAsUnknown")),
+              ]}
+            />
+            {/* The installation does not send `push` (MIN-1067): commits
+                pushed without a pull request wait for the scheduled
+                catch-up, and branch pushes are not seen at all. */}
+            {warnings.pushMissingUrl && (
+              <a
+                href={warnings.pushMissingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 block text-warning-strong underline underline-offset-2"
+              >
+                {t("gitPushEventMissing")}
+              </a>
+            )}
+          </>
+        }
+        truncateSubtitle={false}
+        action={
+          isOwner && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={`${t("gitUnlink")}: ${name}`}
+              onClick={() => setConfirmUnlink(true)}
+            >
+              <AppIcon icon={Link2Off} className="size-4" />
+              {t("gitUnlink")}
+            </Button>
+          )
+        }
+      />
+
+      {link.demo && isOwner ? (
+        <SettingsRow
+          label={t("gitDemoPullsLabel")}
+          hint={t("gitDemoPullsHint")}
+          control={<AddDemoPullMenu projectId={projectId} link={link} />}
+        />
+      ) : null}
+      {/* Synchronization of repository issues ↔ minddy (MIN-97). The row says
+          what the switch does in one line; what is taken and what goes back
+          lives in the ⓘ. A demo repository has no issues to sync. */}
+      {link.demo ? null : (
+        <SettingsRow
+          htmlFor={syncId}
+          label={syncLabel}
+          hint={isOwner ? t("gitIssueSyncHint") : t("gitIssueSyncOwnerOnlyHint")}
+          help={t("gitIssueSyncHelp")}
+          control={
+            <Switch
+              id={syncId}
+              aria-label={`${syncLabel}: ${name}`}
+              checked={issueSync}
+              onCheckedChange={(v) => void handleIssueSync(v)}
+              disabled={savingIssueSync || !isOwner}
+            />
+          }
+        >
+          {issueSync && writeMissingUrl && (
+            <p className="text-xs text-warning-strong">
+              <a
+                href={writeMissingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2"
+              >
+                {t("gitIssueSyncWriteMissing")}
+              </a>
+            </p>
+          )}
+          {issueSync && link.issue_sync_backfilled_at && (
+            <p className="text-xs text-muted-foreground">
+              {t("gitIssueSyncBackfilled", {
+                date: format.dateTime(new Date(link.issue_sync_backfilled_at), {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                }),
+              })}
+            </p>
+          )}
+        </SettingsRow>
+      )}
+
+      <ConfirmDeleteDialog
+        icon={Unlink04Icon}
+        open={confirmUnlink}
+        onOpenChange={setConfirmUnlink}
+        title={t("gitUnlinkTitle", { repository: name })}
+        description={link.demo ? t("gitUnlinkDemoDescription") : t("gitUnlinkDescription")}
+        confirmLabel={t("gitUnlink")}
+        cancelLabel={tc("cancel")}
+        onConfirm={handleUnlink}
       />
     </>
   );
@@ -385,10 +429,10 @@ const DEMO_TEMPLATE_LABEL = {
 } as const satisfies Record<DemoTemplateId, string>;
 
 /**
- * Adds a sample pull request to the project's demo repository (MIN-1094),
+ * Adds a sample pull request to a linked demo repository (MIN-1094),
  * in the state picked from the menu.
  */
-function AddDemoPullMenu({ projectId }: { projectId: string }) {
+function AddDemoPullMenu({ projectId, link }: { projectId: string; link: ProjectGitLink }) {
   const t = useTranslations("Settings");
   const queryClient = useQueryClient();
   const [adding, setAdding] = useState(false);
@@ -396,7 +440,7 @@ function AddDemoPullMenu({ projectId }: { projectId: string }) {
   const add = async (template: DemoTemplateId) => {
     setAdding(true);
     try {
-      const { number } = await addDemoPullRequestApi(projectId, template);
+      const { number } = await addDemoPullRequestApi(projectId, link.id, template);
       toast.success(t("gitDemoPullAddedToast", { number }));
       void queryClient.invalidateQueries({ queryKey: ["pull-requests"] });
     } catch (err) {
@@ -409,7 +453,13 @@ function AddDemoPullMenu({ projectId }: { projectId: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" size="sm" disabled={adding}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={adding}
+          aria-label={`${t("gitDemoPullAdd")}: ${link.repo_full_name ?? link.external_repo_id}`}
+        >
           {t("gitDemoPullAdd")}
         </Button>
       </DropdownMenuTrigger>

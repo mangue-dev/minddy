@@ -3,7 +3,7 @@ import "server-only";
 import type { DeleteCommentResult } from "@/lib/server/delete-comment";
 import type { RoutineErrorKey } from "@/lib/server/routines";
 import type { TrashResult } from "@/lib/server/trash";
-import type { PrLinkRefusal } from "@/lib/server/agent/pr-link";
+import type { PrLinkRefusal, PrResolveFailure } from "@/lib/server/agent/pr-link";
 
 /**
  * The sentence an agent reads for each error key of a shared core, one per
@@ -69,6 +69,16 @@ export const PR_LINK_REFUSAL_TEXTS: Record<PrLinkRefusal, string> = {
   pr_already_linked: "The pull request could not be linked. Refresh it and try again.",
   issue_outside_repo:
     "This issue belongs to a project that does not link the repository of that pull request.",
+};
+
+/** Why a number or a URL names no pull request of the project (MIN-1337). */
+export const PR_RESOLVE_FAILURE_TEXTS: Record<PrResolveFailure, string> = {
+  invalid_ref: "pull_request must be a pull request number (42, '#42', '!42') or its URL on the forge.",
+  no_repository: "This project has no linked repository.",
+  not_found: "No pull request with that number in the repositories linked to this project.",
+  ambiguous:
+    "Several repositories linked to this project have a pull request with that number: pass its URL.",
+  outside_repo: "This pull request belongs to a repository this project does not link.",
 };
 
 export const TRASH_ERROR_TEXTS: Record<Extract<TrashResult, { ok: false }>["errorKey"], string> = {

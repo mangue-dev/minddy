@@ -6,14 +6,14 @@ import {
   listPullRequestsForUser,
   needsRepoSync,
   readRepoSyncStates,
-  repoForProject,
+  reposForProject,
   repoSyncKey,
 } from "@/lib/server/agent/pull-requests";
 import { sweepRepo } from "@/lib/server/agent/pull-requests-sweep";
 
 /**
- * `list_pull_requests` (MIN-1004): the pull requests of the project's linked
- * repository, so Numo finds one the user names from any page, including a PR
+ * `list_pull_requests` (MIN-1004): the pull requests of the repositories the
+ * project links, so Numo finds one the user names from any page, including a PR
  * attached to no issue. The other PR tools then take its number.
  *
  * The rows come from `pull_requests` through the user's RLS client, like the
@@ -50,16 +50,18 @@ export async function listProjectPullRequests(
   const requested = typeof args.limit === "number" ? Math.floor(args.limit) : DEFAULT_LIMIT;
   const limit = Math.min(Math.max(requested || DEFAULT_LIMIT, 1), MAX_LIMIT);
 
-  const repo = await repoForProject(ctx.projectId);
-  if (!repo) {
+  const repos = await reposForProject(ctx.projectId);
+  if (repos.length === 0) {
     return { result: { error: "This project has no linked repository." }, success: false };
   }
 
-  const syncs = await readRepoSyncStates([repo]);
-  const previous = syncs.get(repoSyncKey(repo.provider, repo.repoFullName));
-  if (needsRepoSync(previous)) await sweepRepo(ctx.userId, repo, previous);
+  const syncs = await readRepoSyncStates(repos);
+  await Promise.all(repos.map(async (repo) => {
+    const previous = syncs.get(repoSyncKey(repo.provider, repo.repoFullName));
+    if (needsRepoSync(previous)) await sweepRepo(ctx.userId, repo, previous);
+  }));
 
-  const rows = await listPullRequestsForUser(ctx.supabase, [repo], {
+  const rows = await listPullRequestsForUser(ctx.supabase, repos, {
     limit: (query ? SEARCH_WINDOW : limit) + 1,
     states: STATES[filter],
   });
@@ -73,7 +75,7 @@ export async function listProjectPullRequests(
 
   return {
     result: {
-      repository: repo.repoFullName,
+      repositories: repos.map((repo) => repo.repoFullName),
       state: filter,
       count: page.length,
       has_more: matching.length > limit,
@@ -81,6 +83,7 @@ export async function listProjectPullRequests(
         // minddy's id: what pull_request_id and the mention carry.
         id: row.id,
         number: row.number,
+        repository: row.repo_full_name,
         title: row.title,
         state: row.state,
         url: row.url,

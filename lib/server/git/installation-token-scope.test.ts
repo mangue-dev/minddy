@@ -25,7 +25,7 @@ vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
     from: () => ({
       select: () => ({
-        eq: () => ({ maybeSingle: async () => ({ data: h.link }) }),
+        eq: () => ({ order: () => ({ order: async () => ({ data: h.link ? [h.link] : [] }) }) }),
       }),
     }),
   }),
@@ -129,7 +129,7 @@ describe("installation token mint", () => {
 
 describe("project forge target", () => {
   it("always scopes the token to the linked stable repository id", async () => {
-    await resolveLinkedRepository("proj-1");
+    await resolveLinkedRepository("proj-1", { provider: "github", repoFullName: "mangue-dev/minddy" });
     expect(h.minted[0]).toMatchObject({ repository_ids: [1288848861] });
   });
 
@@ -137,7 +137,7 @@ describe("project forge target", () => {
     // Narrowing them would protect nothing more (the repository is already
     // the only one) and would break installations that did not accept a
     // recent permission.
-    await resolveLinkedRepository("proj-1");
+    await resolveLinkedRepository("proj-1", { provider: "github", repoFullName: "mangue-dev/minddy" });
     expect(h.minted[0]).not.toHaveProperty("permissions");
   });
 });

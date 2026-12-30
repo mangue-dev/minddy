@@ -682,6 +682,53 @@ describe("code session routes", () => {
       expect(await session(id)).toMatchObject({ pullRequestId: NEXT });
     });
 
+    describe("in a project that links several repositories (MIN-1337)", () => {
+      const API = { provider: "github" as const, repoFullName: "acme/api" };
+      let seq = 0;
+      const branch = (id: string, name: string, extra: Record<string, unknown> = {}) => as(OWNER, () => eventsRoute.POST(
+        request(`/api/code-sessions/${id}/events`, "POST", { events: [event(seq++, { type: "branch", branch: name, ...extra })] }), context(id)));
+      const linkApi = (over: Record<string, unknown> = {}) => state.db.tables.project_git_links.push({ project_id: PROJECT, provider: API.provider,
+        repo_full_name: API.repoFullName, project: { id: PROJECT, key: "MIN", deleted_at: null }, ...over });
+
+      it("goes to the repository the folder's remotes name, whichever is stored first", async () => {
+        linkApi();
+        const [app, api] = [store(PULL_REQUEST, 1, "fix-login"), Object.assign(store(NEXT, 2, "fix-login"), { repo_full_name: API.repoFullName })];
+        const early = await start();
+        await branch(early, "fix-login", { worked: ["fix-login"], remotes: ["github.com/Acme/Api"] });
+        expect(((await session(early)).pullRequests as CodeSessionPullRequest[]).map((item) => item.ref)).toEqual(["#2"]);
+
+        // The folder's branch is saved before its remotes are known.
+        const late = await start();
+        expect(await onBranch(late, "fix-login")).toMatchObject({ pullRequestId: null });
+        await branch(late, "fix-login", { remotes: ["github.com-work/acme/app"] });
+        expect(await session(late)).toMatchObject({ pullRequestId: PULL_REQUEST });
+        expect(await onBranch(await start(), "fix-login")).toMatchObject({ pullRequestId: null });
+
+        state.db.tables.pull_requests.length = 0;
+        const next = await start();
+        await branch(next, "fix-login", { worked: ["fix-login"], remotes: ["github.com/acme/api"] });
+        await branch(next, "docs", { worked: ["docs"] });
+        state.db.tables.pull_requests.push(app, api);
+        await followPullRequests(REPO, [app]);
+        expect((await session(next)).pullRequests).toEqual([]);
+        await followPullRequests(API, [api]);
+        expect(await session(next)).toMatchObject({ pullRequestId: NEXT });
+      });
+
+      it("guesses nothing from a branch name alone, and knows a repository by its former name", async () => {
+        linkApi({ repo_previous_names: ["acme/server"] });
+        const row = Object.assign(store(PULL_REQUEST, 1, "fix-login"), { repo_full_name: API.repoFullName });
+        const older = await start();
+        await branch(older, "fix-login", { worked: ["fix-login"] });
+        await followPullRequests(API, [row]);
+        expect((await session(older)).pullRequests).toEqual([]);
+
+        const renamed = await start();
+        await branch(renamed, "fix-login", { worked: ["fix-login"], remotes: ["github.com/acme/server"] });
+        expect(await session(renamed)).toMatchObject({ pullRequestId: PULL_REQUEST });
+      });
+    });
+
     describe("on several branches (MIN-1307)", () => {
       const THIRD = "cccccccc-0000-4000-8000-000000000003";
       const EVER = "2999-01-01T00:00:00.000Z";

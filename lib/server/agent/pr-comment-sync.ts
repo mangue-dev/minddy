@@ -137,8 +137,9 @@ async function backfillPrCommentsToIssue(pr: PullRequestRow, issueId: string): P
   if (error) throw new Error("pr_comment_backfill_issue_unreadable");
   const projectId = (issue as { project_id?: string } | null)?.project_id;
   if (!projectId) return;
-  const target = await resolveLinkedRepository(projectId);
-  if (!target || target.provider !== rowProvider(pr)) return;
+  const target = await resolveLinkedRepository(projectId,
+    { provider: rowProvider(pr), repoFullName: pr.repo_full_name });
+  if (!target) return;
   const authorId = await writeActorFor(pr, issueId);
   if (!authorId) return;
   let failed = 0;

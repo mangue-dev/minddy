@@ -23,10 +23,11 @@ const ctx = {
   supabase: {} as never,
 };
 
-const { findPullRequest, listPullRequestsForIssues, upsertPullRequest, pullRequestIssueIds } =
+const { findPullRequest, listPullRequestsForIssues, reposForProject, upsertPullRequest, pullRequestIssueIds } =
   vi.hoisted(() => ({
     findPullRequest: vi.fn(),
     listPullRequestsForIssues: vi.fn(),
+    reposForProject: vi.fn(),
     upsertPullRequest: vi.fn(),
     pullRequestIssueIds: vi.fn(),
   }));
@@ -60,6 +61,7 @@ vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
   ...await original<typeof import("@/lib/server/agent/pull-requests")>(),
   findPullRequest,
   listPullRequestsForIssues,
+  reposForProject,
   rowProvider: (row: { provider: string }) => row.provider,
   upsertPullRequest,
   pullRequestIssueIds,
@@ -122,6 +124,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   findPullRequest.mockResolvedValue(ROW);
   listPullRequestsForIssues.mockResolvedValue(new Map([[ISSUE_OK, [ROW]]]));
+  reposForProject.mockResolvedValue([{ provider: "github", repoFullName: "acme/app" }]);
   resolveLinkedRepository.mockResolvedValue(TARGET);
   upsertPullRequest.mockResolvedValue(ROW);
   pullRequestIssueIds.mockResolvedValue([ISSUE_OK]);
@@ -212,6 +215,7 @@ describe("merge_pull_request", () => {
   it.each(["github", "gitlab"])("settles every current issue association after a %s merge", async (provider) => {
     const ids = ["issue-b", "issue-c", "issue-d"];
     pullRequestIssueIds.mockResolvedValue(ids);
+    reposForProject.mockResolvedValue([{ provider, repoFullName: TARGET.repoFullName }]);
     resolveLinkedRepository.mockResolvedValue({ ...TARGET, provider });
     findPullRequest.mockResolvedValue({ ...ROW, provider });
     listPullRequestsForIssues.mockResolvedValue(new Map([[ISSUE_OK, [{ ...ROW, provider }]]]));
@@ -414,6 +418,7 @@ describe("edit_own_pull_request_comment", () => {
   });
 
   it("accepts a GitLab comment recognized by the Numo signature", async () => {
+    reposForProject.mockResolvedValue([{ provider: "gitlab", repoFullName: TARGET.repoFullName }]);
     resolveLinkedRepository.mockResolvedValue({ ...TARGET, provider: "gitlab" });
     listPullRequestsForIssues.mockResolvedValue(new Map([[ISSUE_OK, [{ ...ROW, provider: "gitlab" }]]]));
     const { success } = await run(
@@ -706,6 +711,28 @@ describe("resolution", () => {
     expect(error).toContain("#43 (draft) Second step");
     expect(error).not.toContain("#40");
     expect(forgeFor).not.toHaveBeenCalled();
+  });
+
+  it("acts in the repository the pull request is in, among several (MIN-1337)", async () => {
+    const mobile = { provider: "gitlab" as const, repoFullName: "acme/mobile" };
+    reposForProject.mockResolvedValue([{ provider: "github", repoFullName: "acme/app" }, mobile]);
+    findPullRequest.mockResolvedValue({ ...ROW, provider: "gitlab", repo_full_name: "acme/mobile" });
+    resolveLinkedRepository.mockResolvedValue({ ...TARGET, ...mobile });
+    const createPullRequestComment = vi.fn().mockResolvedValue({ id: 1, url: "https://gitlab.com/c/1" });
+    forgeFor.mockReturnValue(forgeWith({ createPullRequestComment }));
+    await executePullRequestWriteTool(ctx, "post_pull_request_comment", { pull_request_id: PR_ROW_ID, body: "Hello" });
+    expect(resolveLinkedRepository).toHaveBeenCalledWith("proj-1", mobile);
+    expect(createPullRequestComment).toHaveBeenCalledWith(expect.objectContaining({ repoFullName: "acme/mobile", number: 42 }));
+
+    // Two live pull requests can share a number: only their URLs name them.
+    listPullRequestsForIssues.mockResolvedValue(new Map([[ISSUE_OK, [
+      ROW, { ...ROW, id: "mr-42", provider: "gitlab", repo_full_name: "acme/mobile", url: "https://gitlab.com/acme/mobile/-/merge_requests/42" },
+    ]]]));
+    const { result } = await executePullRequestWriteTool(ctx, "merge_pull_request", { issue_id: ISSUE_OK });
+    const { error } = result as { error: string };
+    expect(error).toContain("https://github.com/acme/app/pull/42 (open)");
+    expect(error).toContain("https://gitlab.com/acme/mobile/-/merge_requests/42 (open)");
+    expect(error).toContain("set to the URL");
   });
 
   it("points to list_pull_requests when no pull request carries that number", async () => {

@@ -90,11 +90,11 @@ describe("PullRequestsHome queues", () => {
 });
 
 describe("PullRequestsHome repository link", () => {
-  it("opens the wizard on the projects that have no repository", async () => {
+  it("opens the wizard on the owned projects", async () => {
     await render({ linkedProjectIds: ["linked"] });
     expect(h.wizard?.open).toBe(false);
     await click(en.Settings.gitLinkRepository);
-    expect(h.wizard).toMatchObject({ open: true, target: { kind: "pick", linkedProjectIds: ["linked"] } });
+    expect(h.wizard).toMatchObject({ open: true, target: { kind: "pick" } });
   });
 
   it("puts the link in the scene while no repository is linked, in the header after", async () => {
@@ -112,11 +112,10 @@ describe("PullRequestsHome repository link", () => {
     expect(button(en.Settings.gitLinkRepository)).toBeUndefined();
   });
 
-  it("offers nothing once every owned project has its repository", async () => {
+  it("still offers one more once every owned project has a repository (MIN-1337)", async () => {
     await render({ title: en.PullRequests.emptyNone, linkedProjectIds: ["mine", "linked"] });
-    expect(button(en.Settings.gitLinkRepository)).toBeUndefined();
-    expect(container.textContent).not.toContain(en.PullRequests.homeLinkOwnerOnly);
-    expect(h.wizard).toBeNull();
+    await click(en.Settings.gitLinkRepository);
+    expect(h.wizard).toMatchObject({ open: true });
   });
 });
 

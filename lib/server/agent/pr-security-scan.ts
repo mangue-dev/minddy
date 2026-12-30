@@ -27,7 +27,7 @@ import {
   type FlaggedBatch, type PrSecurityLimits, type SecurityBatch,
 } from "./pr-security-spec";
 import { claimSecurityScan, finishSecurityScan, readSecurityScan, type SecurityScanResult } from "./pr-security-store";
-import { findPullRequest, type PullRequestRow } from "./pull-requests";
+import { findPullRequest, rowProvider, type PullRequestRow } from "./pull-requests";
 import { resolveLinkedRepository, type LinkedRepository } from "./repo-access";
 
 /**
@@ -86,9 +86,10 @@ export function patchDigest(patch: string): string {
 }
 
 /** A forge credential of the repository, from the first of these projects whose link still works. */
-async function linkedTarget(projects: readonly SecurityProject[]): Promise<LinkedRepository | null> {
+async function linkedTarget(pr: PullRequestRow, projects: readonly SecurityProject[]): Promise<LinkedRepository | null> {
   for (const project of projects) {
-    const target = await resolveLinkedRepository(project.id).catch(() => null);
+    const target = await resolveLinkedRepository(project.id,
+      { provider: rowProvider(pr), repoFullName: pr.repo_full_name }).catch(() => null);
     if (target) return target;
   }
   return null;
@@ -299,7 +300,7 @@ async function claimScan(pr: PullRequestRow): Promise<(() => Promise<void>) | nu
   if (pr.state !== "open") return null;
   const projects = await securityProjects(pr);
   if (projects.length === 0) return null;
-  const target = await linkedTarget(projects);
+  const target = await linkedTarget(pr, projects);
   if (!target) return null;
   // The forge's own word, just before: the event may be late, or the pull
   // request closed or turned back to a draft since.

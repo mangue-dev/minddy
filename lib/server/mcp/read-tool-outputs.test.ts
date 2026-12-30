@@ -7,8 +7,9 @@ import type { ToolExtra, ToolResult } from "./tool-helpers";
 // Pins the exact wire text of the MCP objective and pull request reads: field
 // names, their order and their values are part of the public contract.
 
-const { listPullRequestsForIssues, resolveLinkedRepository, forge, readIssueEvents } = vi.hoisted(() => ({
+const { listPullRequestsForIssues, reposForProject, resolveLinkedRepository, forge, readIssueEvents } = vi.hoisted(() => ({
   listPullRequestsForIssues: vi.fn(),
+  reposForProject: vi.fn(),
   resolveLinkedRepository: vi.fn(),
   forge: {
     getPullRequest: vi.fn(),
@@ -45,7 +46,7 @@ vi.mock("@/lib/server/feedback/team-queries", async (original) => ({
   listFeedbackForObjective: async () => [{ id: "fb-1", title: "Faster exports", votes: 3 }],
 }));
 vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
-  ...await original<typeof import("@/lib/server/agent/pull-requests")>(), listPullRequestsForIssues,
+  ...await original<typeof import("@/lib/server/agent/pull-requests")>(), listPullRequestsForIssues, reposForProject,
 }));
 vi.mock("@/lib/server/agent/repo-access", async (original) => ({
   ...await original<typeof import("@/lib/server/agent/repo-access")>(), resolveLinkedRepository,
@@ -158,6 +159,7 @@ beforeEach(() => {
   });
 
   listPullRequestsForIssues.mockResolvedValue(new Map([["issue-1", [{ id: "pr-row-1", number: 12, provider: "github", repo_full_name: "acme/app" }]]]));
+  reposForProject.mockResolvedValue([{ provider: "github", repoFullName: "acme/app" }]);
   resolveLinkedRepository.mockResolvedValue({ provider: "github", repoFullName: "acme/app", defaultBranch: "main",
     token: "token", linkId: "link-1", connectionId: "connection-1", externalRepoId: "1" });
   forge.getPullRequest.mockResolvedValue({ number: 12, url: "https://github.com/acme/app/pull/12", state: "open",
@@ -252,8 +254,8 @@ describe("MCP read tool outputs", () => {
     const byDefault = JSON.parse((await read()).content[0].text);
     expect(forge.getPullRequest).toHaveBeenLastCalledWith(expect.objectContaining({ number: 12 }));
     expect(byDefault.other_pull_requests).toEqual([
-      { id: "pr-row-14", number: 14, url: "https://github.com/acme/app/pull/14", state: "merged", title: "PR 14" },
-      { id: "pr-row-13", number: 13, url: "https://github.com/acme/app/pull/13", state: "draft", title: "PR 13" },
+      { id: "pr-row-14", number: 14, url: "https://github.com/acme/app/pull/14", state: "merged", title: "PR 14", repository: "acme/app" },
+      { id: "pr-row-13", number: 13, url: "https://github.com/acme/app/pull/13", state: "draft", title: "PR 13", repository: "acme/app" },
     ]);
 
     await read("https://github.com/acme/app/pull/14");
@@ -267,6 +269,27 @@ describe("MCP read tool outputs", () => {
     });
     expect((await read("https://github.com/acme/other/pull/12")).isError).toBe(true);
     expect((await read("nope")).isError).toBe(true);
+  });
+
+  it("reads each pull request in its own repository, and asks for the URL of a shared number (MIN-1337)", async () => {
+    const mobile = { provider: "gitlab", repoFullName: "acme/mobile" };
+    reposForProject.mockResolvedValue([{ provider: "github", repoFullName: "acme/app" }, mobile]);
+    const urls = ["https://github.com/acme/app/pull/12", "https://gitlab.com/acme/mobile/-/merge_requests/12"];
+    listPullRequestsForIssues.mockResolvedValue(new Map([["issue-1", [
+      { id: "pr-row-1", number: 12, state: "open", title: "Web", provider: "github", repo_full_name: "acme/app", url: urls[0] },
+      { id: "mr-row-1", number: 12, state: "open", title: "Mobile", provider: "gitlab", repo_full_name: "acme/mobile", url: urls[1] },
+    ]]]));
+    const read = async (pull_request: string | number) =>
+      await handlers.get("minddy_get_pull_request")!({ project_id: "project-1", issue: "MIN-7", pull_request }, {});
+
+    const { error } = JSON.parse((await read(12)).content[0].text);
+    expect(error.code).toBe("pull_request_ambiguous");
+    for (const url of urls) expect(error.message).toContain(url);
+
+    const named = JSON.parse((await read(urls[1])).content[0].text);
+    expect(resolveLinkedRepository).toHaveBeenLastCalledWith("project-1", mobile);
+    expect(named.pull_request.id).toBe("mr-row-1");
+    expect(named.other_pull_requests).toEqual([expect.objectContaining({ id: "pr-row-1", repository: "acme/app" })]);
   });
 
   it("leaves out the pull requests of a repository the project no longer links", async () => {
@@ -291,10 +314,10 @@ describe("MCP read tool outputs", () => {
   it.each([
     ["no linked pull request", () => listPullRequestsForIssues.mockResolvedValue(new Map()),
       "pull_request_not_found", "Issue 'MIN-7' has no pull request linked yet."],
-    ["no repository", () => resolveLinkedRepository.mockResolvedValue(null),
+    ["no repository", () => reposForProject.mockResolvedValue([]),
       "no_repository", "This project has no linked repository."],
     ["another repository", () => listPullRequestsForIssues.mockResolvedValue(new Map([["issue-1", [{ id: "pr-row-1", number: 12, provider: "github", repo_full_name: "acme/other" }]]])),
-      "pull_request_not_found", "The pull request of 'MIN-7' is not in this project's repository."],
+      "pull_request_not_found", "The pull request of 'MIN-7' is not in a repository this project links."],
     ["a forge failure", () => forge.getPullRequest.mockRejectedValue(new Error("Bad credentials")),
       "github_error", "Bad credentials"],
   ])("keeps the minddy_get_pull_request error for %s", async (_label, arrange, code, message) => {

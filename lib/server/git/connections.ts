@@ -87,6 +87,8 @@ export async function listUserConnections(
   }>) {
     if (!link.projects) continue;
     const list = byConnection.get(link.connection_id) ?? [];
+    // A project that links several repositories through this account counts once.
+    if (list.some((project) => project.id === link.projects?.id)) continue;
     list.push({ id: link.projects.id,
       name: await decodeProjectName(link.projects, userId) });
     byConnection.set(link.connection_id, list);

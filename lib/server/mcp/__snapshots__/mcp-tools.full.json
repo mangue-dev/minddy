@@ -2068,7 +2068,7 @@
   {
     "name": "minddy_link_repository",
     "title": "Link repository",
-    "description": "Link a GitHub or GitLab repository to an existing project, once the user named or confirmed it. Owner only. Its pull requests and commits then attach to the issues they name. The repository is found through the accounts the user connected to minddy (minddy_list_repositories). Fails with 'git_not_connected' when there is none: give the user the settings_url; with 'repository_not_found' when minddy has no access to it; with 'already_linked' when the project has another repository. It links the repository on GitHub or GitLab, not a folder of this computer, which is minddy_link_project_folder.",
+    "description": "Link a GitHub or GitLab repository to an existing project, next to those it already links, once the user named or confirmed it. Owner only. Its pull requests and commits then attach to the issues they name. The repository is found through the accounts the user connected to minddy (minddy_list_repositories). Fails with 'git_not_connected' when there is none: give the user the settings_url; with 'repository_not_found' when minddy has no access to it. `repositories` lists all those the project links. It links the repository on GitHub or GitLab, not a folder of this computer, which is minddy_link_project_folder.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2084,10 +2084,6 @@
           "minLength": 1,
           "maxLength": 500,
           "description": "The repository's address (https://github.com/owner/name) or full name (owner/name)."
-        },
-        "replace": {
-          "description": "true: replaces the repository already linked. Only once the user agreed.",
-          "type": "boolean"
         }
       },
       "required": [
@@ -2105,7 +2101,7 @@
   {
     "name": "minddy_unlink_repository",
     "title": "Unlink repository",
-    "description": "Unlink the GitHub or GitLab repository of a project, only at the user's request. Owner only. The repository itself is untouched, and so are the project's issues; minddy stops following its pull requests, commits and issues until it is linked again. To change repository, call minddy_link_repository with replace: true instead. Fails with 'not_linked' when there is none.",
+    "description": "Unlink a GitHub or GitLab repository from a project, only at the user's request. Owner only. The repository itself is untouched, and so are the project's issues; minddy stops following its pull requests, commits and issues until it is linked again. Fails with 'not_linked' when it is not linked, and with 'repository_required' when the project links several and none is named.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2115,6 +2111,12 @@
           "format": "uuid",
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "description": "Project UUID. Use minddy_list_projects to discover ids."
+        },
+        "repository": {
+          "description": "The repository to unlink: its address or its full name (owner/name). Optional when the project links only one.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
         }
       },
       "required": [
@@ -2397,7 +2399,7 @@
   {
     "name": "minddy_link_pull_request",
     "title": "Link pull request to issue",
-    "description": "Attach an existing pull request of the project's linked repository to a minddy issue, when it was not attached on its own. A PR normally finds its issue by CONVENTION at ingestion — the issue identifier in the branch name, the title, or a closing line ('Fixes MIND-42') of the description — so use this tool only for a PR that followed none of them and shows up with no issue. Identify the PR by number ('42', '#42', '!42' for a GitLab merge request) or by pasting its forge URL; the repository is the one the project links. Attaching also ALIGNS the issue's status: in_review while any linked PR is open, otherwise in_progress while one is a draft, otherwise the state of this PR (merged → done, closed → todo); `issue_status` in the response says which. A PR may carry multiple issues, and an issue multiple PRs, live ones included. Re-linking the same PR to the same issue is not an error, it just reports 'already: true'.",
+    "description": "Attach an existing pull request of a repository the project links to a minddy issue, when it was not attached on its own. A PR normally finds its issue by CONVENTION at ingestion — the issue identifier in the branch name, the title, or a closing line ('Fixes MIND-42') of the description — so use this tool only for a PR that followed none of them and shows up with no issue. Identify the PR by number ('42', '#42', '!42' for a GitLab merge request) or by pasting its forge URL. A number found in several linked repositories fails with 'pull_request_ambiguous': pass the URL. Attaching also ALIGNS the issue's status: in_review while any linked PR is open, otherwise in_progress while one is a draft, otherwise the state of this PR (merged → done, closed → todo); `issue_status` in the response says which. A PR may carry multiple issues, and an issue multiple PRs, live ones included. Re-linking the same PR to the same issue is not an error, it just reports 'already: true'.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2435,7 +2437,7 @@
   {
     "name": "minddy_link_commit",
     "title": "Link commit to issue",
-    "description": "Attach a commit of the project's linked repository to an issue when its message did not name it (a commit naming 'MIND-42' attaches on its own). Work that goes through a pull request (branch, review, merge) is linked as the PULL REQUEST: its commits belong to it and are never linked on their own. Work pushed straight to a branch without a pull request (often the default branch: solo projects, pushing to main) is linked as the COMMIT. A commit that belongs to a pull request linked to the issue is refused, and the refusal names that pull request. Give its SHA (7+ characters) or forge URL. Like a pushed commit, the link starts the issue, and a closing commit on the default branch completes it. Re-linking reports 'already: true'.",
+    "description": "Attach a commit of a repository the project links to an issue when its message did not name it (a commit naming 'MIND-42' attaches on its own). Work that goes through a pull request (branch, review, merge) is linked as the PULL REQUEST: its commits belong to it and are never linked on their own. Work pushed straight to a branch without a pull request (often the default branch: solo projects, pushing to main) is linked as the COMMIT. A commit that belongs to a pull request linked to the issue is refused, and the refusal names that pull request. Give its SHA (7+ characters) or forge URL. Like a pushed commit, the link starts the issue, and a closing commit on the default branch completes it. Re-linking reports 'already: true'.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",

@@ -17,9 +17,9 @@ import { assertDemoForgeEnabled, isDemoConnectionSource } from "./demo-forge-fla
 import { listDemoCandidateRepos, purgeDemoRepository } from "./demo-connections";
 
 /**
- * Access to project link ↔ repository (project_git_links) — MIN-47. Customer service;
- * the gate owner is done at the route level (getProjectAccess). A project can only
- * link one repository (UNIQUE constraint on project_id).
+ * Access to the project ↔ repository links (project_git_links), MIN-47. Service
+ * client: the owner gate is at the route level (getProjectAccess). A project
+ * links any number of repositories, once each (MIN-1337).
  */
 
 interface LinkRow {
@@ -37,21 +37,12 @@ interface LinkRow {
   created_at: string;
 }
 
-/** Current link of the project (with the login of the connected account), or null. */
-export async function getProjectLink(
-  projectId: string,
-): Promise<ProjectGitLink | null> {
-  const supabase = getServiceClient();
-  const { data } = await supabase
-    .from("project_git_links")
-    .select(
-      "id, provider, connection_id, external_repo_id, repo_owner, repo_name, repo_full_name, repo_previous_names, default_branch, issue_sync_enabled, issue_sync_backfilled_at, created_at, git_connections(account_login, source)",
-    )
-    .eq("project_id", projectId)
-    .maybeSingle();
-  if (!data) return null;
+const LINK_COLUMNS =
+  "id, provider, connection_id, external_repo_id, repo_owner, repo_name, repo_full_name, repo_previous_names, default_branch, issue_sync_enabled, issue_sync_backfilled_at, created_at, git_connections(account_login, source)";
+
+async function toProjectLink(projectId: string, data: unknown): Promise<ProjectGitLink> {
   // Embedded to-one relationship: object at runtime, cast via unknown (see Supabase).
-  const row = data as unknown as LinkRow & {
+  const row = data as LinkRow & {
     git_connections: { account_login: string | null; source: string | null } | null;
   };
   const repoFullName = await decodeRepositoryName(row.provider,
@@ -78,6 +69,18 @@ export async function getProjectLink(
     issue_sync_backfilled_at: row.issue_sync_backfilled_at,
     created_at: row.created_at,
   };
+}
+
+/** The project's repositories, first linked first, with the login of the connected account. */
+export async function getProjectLinks(projectId: string): Promise<ProjectGitLink[]> {
+  const { data, error } = await getServiceClient()
+    .from("project_git_links")
+    .select(LINK_COLUMNS)
+    .eq("project_id", projectId)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) throw new Error("Unable to read the project's repositories");
+  return Promise.all(((data ?? []) as unknown[]).map((row) => toProjectLink(projectId, row)));
 }
 
 /**
@@ -167,7 +170,9 @@ export type BindResult =
 
 /**
  * Links a repository to a project. Verifies that the connection belongs to the user,
- * re-lists the candidates to find the SERVER METADATA of the repository (never trusting the client values) and upserts the binding (unique per project).
+ * re-lists the candidates to find the SERVER METADATA of the repository (never trusting the client
+ * values) and adds the link next to the project's others. A repository already linked is linked
+ * again through this connection.
  */
 export async function bindRepo(params: {
   projectId: string;
@@ -189,31 +194,30 @@ export async function bindRepo(params: {
   }
 
   const supabase = getServiceClient();
-  const previousLink = await getProjectLink(params.projectId);
+  const isThisRepository = (link: ProjectGitLink) =>
+    link.provider === connection.provider && link.external_repo_id === repo.external_repo_id;
+  const previousLink = (await getProjectLinks(params.projectId)).find(isThisRepository);
   const nowIso = new Date().toISOString();
   const protectNames = await shouldProtectRepositoryNames(supabase);
   const storedName = protectNames
     ? await registerRepositoryName(connection.provider,repo.full_name)
     : repo.full_name;
   // Pull requests and their policies find a repository by its name. A name
-  // still held by another project's link to a different repository (a
-  // recycled or renamed namespace) would let this link read that project's
-  // pull requests (MIN-1106).
+  // still held by a link to a different repository (a recycled or renamed
+  // namespace) would let this link read that repository's pull requests
+  // (MIN-1106), whether the other link is in another project or in this one.
   const { data: homonyms, error: homonymError } = await supabase
     .from("project_git_links")
     .select("project_id")
     .eq("provider", connection.provider)
     .eq("repo_full_name", storedName)
     .neq("external_repo_id", repo.external_repo_id)
-    .neq("project_id", params.projectId)
     .limit(1);
   if (homonymError) throw new Error(homonymError.message);
   if ((homonyms ?? []).length > 0) {
     return { ok: false, errorKey: "repoNameConflict", status: 409 };
   }
-  const previousNames = previousLink?.provider === connection.provider &&
-    previousLink.external_repo_id === repo.external_repo_id
-    ? previousLink.repo_previous_names ?? [] : [];
+  const previousNames = previousLink?.repo_previous_names ?? [];
   const storedPreviousNames = protectNames
     ? await Promise.all(previousNames.map((name) =>
         registerRepositoryName(connection.provider,name)))
@@ -238,12 +242,12 @@ export async function bindRepo(params: {
 
   const { error } = await supabase
     .from("project_git_links")
-    .upsert(values, { onConflict: "project_id" });
+    .upsert(values, { onConflict: "project_id,provider,external_repo_id" });
   if (error) {
     throw new Error(error.message || "Failed to bind repository");
   }
 
-  const link = await getProjectLink(params.projectId);
+  const link = (await getProjectLinks(params.projectId)).find(isThisRepository);
   if (!link) throw new Error("Failed to read bound repository");
 
   // Link lifecycle sync (docs/managed-forge-relay-plan.md): a RELAYED link is
@@ -266,17 +270,19 @@ export async function bindRepo(params: {
   return { ok: true, link };
 }
 
-/** Unbinds a project repository. Returns false if no binding existed. */
-export async function unlinkProject(projectId: string): Promise<boolean> {
+/** Unlinks one repository of a project. Returns false when the project has no such link. */
+export async function unlinkRepository(projectId: string, linkId: string): Promise<boolean> {
   const supabase = getServiceClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("project_git_links")
     .delete()
     .eq("project_id", projectId)
+    .eq("id", linkId)
     .select(
       "id, provider, external_repo_id, repo_full_name, connection_id, git_connections(source)",
     )
     .maybeSingle();
+  if (error) throw new Error("Failed to unlink repository");
   if (!data) return false;
   // Embedded to-one relationship: object at runtime, cast via unknown.
   const removed = data as unknown as {

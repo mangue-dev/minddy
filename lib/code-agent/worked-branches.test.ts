@@ -5,7 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { workedBranches } from "./engine/git-state";
+import { gitRemotes, workedBranches } from "./engine/git-state";
 import { branchesOfReflog, CodeWorktreeTraces, type CodeTurnClaims } from "./worked-branches";
 
 const run = promisify(execFile);
@@ -180,7 +180,29 @@ describe("workedBranches", () => {
     expect(await workedBranches(repo, since, shared)).toEqual(["fix"]);
   });
 
+  it("names the repositories of its remotes, never their address or what signs in to them (MIN-1337)", async () => {
+    // A clone of a local folder: its path stays on the computer.
+    expect(await gitRemotes(repo)).toBeUndefined();
+    const remotes = {
+      origin: "https://github.com/acme/web.git", upstream: "https://github.com/Acme/Web-Base.git",
+      lab: "ssh://gitlab.com:22/acme/team/api", work: "github.com-work:acme/mobile.git",
+      self: "https://robot:s3cret@git.acme.test:8443/acme/ops",
+      again: "https://github.com/acme/web",
+    };
+    for (const [name, url] of Object.entries(remotes)) {
+      await git(repo, "remote", ...(name === "origin" ? ["set-url"] : ["add"]), name, url);
+    }
+    // Signed in with a token, or a password no address should hold: neither ever leaves with the name.
+    await git(repo, "remote", "add", "odd", "https://robot:s3/cr@t@git.acme.test/acme/odd.git");
+    await git(repo, "remote", "add", "windows", "C:/Users/me/app");
+    expect((await gitRemotes(repo))?.toSorted()).toEqual([
+      "git.acme.test/acme/odd", "git.acme.test/acme/ops", "github.com-work/acme/mobile", "github.com/Acme/Web-Base", "github.com/acme/web",
+      "gitlab.com/acme/team/api",
+    ]);
+  });
+
   it("answers nothing outside git", async () => {
+    expect(await gitRemotes(root)).toBeUndefined();
     expect(await workedBranches(root, new Date(0), claims({ worktree: () => true, branch: () => true }))).toEqual([]);
   });
 });

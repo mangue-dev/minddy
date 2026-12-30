@@ -17,8 +17,6 @@ interface RepositorySkillResponse {
   skill?: RepositorySkill;
 }
 
-const NO_REPOSITORY_ALIASES: string[] = [];
-
 export async function fetchRepositorySkills(
   projectId: string,
   ref?: string | null,
@@ -50,7 +48,7 @@ export async function fetchRepositorySkill(
 }
 
 /**
- * The skills of the project's linked repository, as the next Numo turn will
+ * The skills of the repositories the project links, as the next Numo turn will
  * see them. A fresh mount and every project, conversation or ref re-read the
  * repository instead of treating a previous conversation's inventory as
  * durable; so does a re-linked or renamed repository.
@@ -60,17 +58,14 @@ export function useRepositorySkills(
   conversationKey: string | null = null,
   ref: string | null = null,
 ) {
-  const { link, loading: linkLoading } = useProjectGitLinkQuery(projectId);
-  const fullName = link?.repo_full_name ?? null;
-  const aliases = link?.repo_previous_names ?? NO_REPOSITORY_ALIASES;
+  const { links, loading: linkLoading } = useProjectGitLinkQuery(projectId);
   const { data, isFetching, refetch } = useQuery({
     queryKey: [
       "repository-skills",
       projectId ?? "",
       conversationKey ?? "new",
       ref,
-      fullName ?? "",
-      aliases.join("\n"),
+      links.map((link) => [link.repo_full_name, ...(link.repo_previous_names ?? [])].join("\n")).join("\n\n"),
     ],
     queryFn: () => (projectId ? fetchRepositorySkills(projectId, ref) : Promise.resolve([])),
     enabled: !!projectId && !linkLoading,

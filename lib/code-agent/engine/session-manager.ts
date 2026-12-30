@@ -121,6 +121,8 @@ export interface CodeSessionManagerDeps {
     /** Its branch, commit and whether that commit is pushed (git-state.ts). */
     head(cwd: string): Promise<CodeGitHead>;
     uncommitted(cwd: string): Promise<GitFileStat[]>;
+    /** The repositories its remotes name (git-state.ts). */
+    remotes?(cwd: string): Promise<string[] | undefined>;
     /** The branches written to since then that `claims` accepts (git-state.ts). */
     worked?(cwd: string, since: Date, claims: CodeTurnClaims): Promise<string[]>;
     /** The working folder as a git tree, or null (git-state.ts). */
@@ -391,12 +393,13 @@ export class CodeSessionManager {
       resumable: resumeId !== null, activeAt: Date.now(), idleTimer: null, retired: null, waking: false,
       withoutMinddy: { now: false, before: before?.retired ? before.withoutMinddy.now : false },
     };
-    const [mcp, mcpAlone, head, files, filesDir] = await Promise.all([
+    const [mcp, mcpAlone, head, files, filesDir, remotes] = await Promise.all([
       this.deps.mcp(input),
       this.deps.mcpAlone?.(input) ?? false,
       git?.head(cwd).catch(() => null) ?? null,
       git?.uncommitted(cwd).catch(() => []) ?? [],
       this.deps.files?.prepare(input.sessionId).catch(() => null) ?? null,
+      git?.remotes?.(cwd).catch(() => undefined),
     ]);
     const branch = head?.branch ?? null;
     // The repository's branch may be the work of another conversation, whose
@@ -448,7 +451,7 @@ export class CodeSessionManager {
     // The CLI's session may have moved on outside minddy since; it is resumed as it is.
     if (resumeId) this.emit(input.sessionId, session, { type: "resumed", external: false });
     // The branch it starts on, which another conversation of the worktree may have changed.
-    if (session.branch) this.emit(input.sessionId, session, { type: "branch", branch: session.branch });
+    if (session.branch) this.emit(input.sessionId, session, { type: "branch", branch: session.branch, remotes });
     if (copies) this.mailOf(sideChat.sessionId).sideChatOpen = true;
     this.handMail(input.sessionId);
     this.watchRest(input.sessionId, session);
@@ -1115,11 +1118,12 @@ export class CodeSessionManager {
         : this.ownsWorktree(session, traces, alongside, worktree),
       branch: (branch) => traces.claimsBranch(branch, alongside),
     };
-    const [before, head, files, worked] = await Promise.all([
+    const [before, head, files, worked, remotes] = await Promise.all([
       turnHead,
       git.head(session.cwd).catch(() => null),
       git.uncommitted(session.cwd).catch(() => null),
       turnSince && git.worked ? git.worked(session.cwd, turnSince, claims).catch((): string[] => []) : [] as string[],
+      git.remotes?.(session.cwd).catch(() => undefined),
     ]);
     if (this.sessions.get(sessionId) !== session) return;
     if (files) {
@@ -1140,7 +1144,7 @@ export class CodeSessionManager {
     if (branch === session.branch && fresh.length === 0) return;
     session.branch = branch;
     for (const name of fresh) session.worked.add(name);
-    this.emit(sessionId, session, { type: "branch", branch, ...(fresh.length ? { worked: fresh } : {}) });
+    this.emit(sessionId, session, { type: "branch", branch, ...(fresh.length ? { worked: fresh } : {}), remotes });
   }
 
   /** Whether the agent of a session worked in another worktree of the repository, where no other conversation runs. */

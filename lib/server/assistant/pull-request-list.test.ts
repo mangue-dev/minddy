@@ -11,13 +11,13 @@ const {
   listPullRequestsForUser,
   needsRepoSync,
   readRepoSyncStates,
-  repoForProject,
+  reposForProject,
   sweepRepo,
 } = vi.hoisted(() => ({
   listPullRequestsForUser: vi.fn(),
   needsRepoSync: vi.fn(),
   readRepoSyncStates: vi.fn(),
-  repoForProject: vi.fn(),
+  reposForProject: vi.fn(),
   sweepRepo: vi.fn(),
 }));
 
@@ -25,7 +25,7 @@ vi.mock("@/lib/server/agent/pull-requests", () => ({
   listPullRequestsForUser,
   needsRepoSync,
   readRepoSyncStates,
-  repoForProject,
+  reposForProject,
   repoSyncKey: (provider: string, name: string) => `${provider}:${name}`,
 }));
 vi.mock("@/lib/server/agent/pull-requests-sweep", () => ({ sweepRepo }));
@@ -56,7 +56,7 @@ function row(number: number, overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  repoForProject.mockResolvedValue(REPO);
+  reposForProject.mockResolvedValue([REPO]);
   readRepoSyncStates.mockResolvedValue(new Map());
   needsRepoSync.mockReturnValue(false);
   sweepRepo.mockResolvedValue(false);
@@ -81,7 +81,7 @@ describe("list_pull_requests", () => {
       states: ["open", "draft"],
     });
     expect(result).toMatchObject({
-      repository: "acme/app",
+      repositories: ["acme/app"],
       state: "open",
       count: 2,
       has_more: false,
@@ -103,6 +103,22 @@ describe("list_pull_requests", () => {
     expect(sweepRepo.mock.invocationCallOrder[0]).toBeLessThan(
       listPullRequestsForUser.mock.invocationCallOrder[0],
     );
+  });
+
+  it("reads every repository the project links, and says which one each is in (MIN-1337)", async () => {
+    const mobile = { provider: "gitlab" as const, repoFullName: "acme/mobile" };
+    reposForProject.mockResolvedValue([REPO, mobile]);
+    needsRepoSync.mockReturnValue(true);
+    listPullRequestsForUser.mockResolvedValue([row(42), row(42, { id: "mr-42", provider: "gitlab", repo_full_name: "acme/mobile" })]);
+
+    const { result } = await listProjectPullRequests(ctx, {});
+
+    expect(sweepRepo).toHaveBeenCalledTimes(2);
+    expect(listPullRequestsForUser).toHaveBeenCalledWith(ctx.supabase, [REPO, mobile], expect.anything());
+    expect(result).toMatchObject({
+      repositories: ["acme/app", "acme/mobile"],
+      pull_requests: [{ id: "pr-42", repository: "acme/app" }, { id: "mr-42", repository: "acme/mobile" }],
+    });
   });
 
   it("skips the forge while the last sweep is fresh", async () => {
@@ -135,7 +151,7 @@ describe("list_pull_requests", () => {
   });
 
   it("says so when the project links no repository", async () => {
-    repoForProject.mockResolvedValue(null);
+    reposForProject.mockResolvedValue([]);
 
     const { result, success } = await listProjectPullRequests(ctx, {});
 

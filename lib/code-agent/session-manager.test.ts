@@ -1123,6 +1123,19 @@ describe("code session manager", () => {
     expect(delivered.flatMap((message) => message.events).at(-1)).toMatchObject({ type: "branch", branch: "fix-logout" });
   });
 
+  it("tells with each branch which repositories the folder's remotes name (MIN-1337)", async () => {
+    const git = { head: vi.fn(async () => at("fix-login")), uncommitted: vi.fn(async () => []), remotes: vi.fn(async () => ["github.com/acme/web"]) };
+    const { start, delivered, options } = setup({ git, workspace: async () => WORKTREE });
+    await start();
+    git.head.mockResolvedValue(at("fix-logout"));
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await vi.waitFor(() => expect(delivered.flatMap((message) => message.events).filter((event) => event.type === "branch")).toEqual([
+      expect.objectContaining({ branch: "fix-login", remotes: ["github.com/acme/web"] }),
+      expect.objectContaining({ branch: "fix-logout", remotes: ["github.com/acme/web"] }),
+    ]));
+  });
+
   describe("in the repository folder (MIN-1233)", () => {
     const branches = (delivered: CodeEventMessage[]) => delivered.flatMap((message) => message.events)
       .flatMap((event) => (event.type === "branch" ? [event.branch] : []));

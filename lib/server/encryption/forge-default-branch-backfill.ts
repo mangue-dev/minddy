@@ -22,18 +22,18 @@ export async function backfillForgeDefaultBranchesBatch(limit=30,
   const result={ scanned:0,migrated:0,unchanged:0,conflicted:0,
     failed:0,interrupted:false };
   const { data,error } = await service.from("project_git_links")
-    .select("project_id,default_branch")
+    .select("id,project_id,default_branch")
     .not("default_branch","is",null)
     .or(dueForBackfill("default_branch_attempted_at"))
     .order("default_branch_attempted_at",{ ascending:true,nullsFirst:true })
-    .order("project_id",{ ascending:true }).limit(limit);
+    .order("id",{ ascending:true }).limit(limit);
   if (error) throw new Error("Unable to scan forge default branches");
   for (const row of data ?? []) {
     if (signal?.aborted) { result.interrupted=true;break; }
     result.scanned++;
     try {
       if (!await recordBackfillAttempt(service, "project_git_links",
-        "default_branch_attempted_at", { project_id: row.project_id, default_branch: row.default_branch })) {
+        "default_branch_attempted_at", { id: row.id, default_branch: row.default_branch })) {
         result.conflicted++;
         continue;
       }

@@ -372,6 +372,8 @@ export interface PullRequestListItem {
     icon_url: string | null;
     orb_seed: string | null;
   } | null;
+  /** Its repository's name, when the project links several (MIN-1337). */
+  repository?: string;
 }
 
 // ── Actions of POST /api/pull-requests/[prId] ───────────────────────────────

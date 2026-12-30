@@ -9,12 +9,14 @@ import { backfillPendingPrComments } from "./pr-comment-sync";
 import { readIssueStatus, syncIssueStatusFromPr } from "./issue-status-sync";
 import {
   findPullRequestByNumber,
+  isPullRequestOf,
   projectsForRepo,
-  repoForProject,
+  reposForProject,
   rowProvider,
   setPullRequestIssue,
   syncRepoPullRequests,
   type PullRequestRow,
+  type RepoRef,
 } from "./pull-requests";
 
 /** Shared manual linking rules for the app, MCP, and Numo. Callers authorize the issue. */
@@ -89,9 +91,11 @@ export type PrResolveFailure =
   | "invalid_ref"
   /** The project has no linked repository — there are no PRs to designate. */
   | "no_repository"
-  /** The repository is linked, but it does not have a PR with this number. */
+  /** None of the linked repositories has a PR with this number. */
   | "not_found"
-  /** The URL names a pull request of another repository. */
+  /** Several linked repositories have a PR with this number: only a URL names one. */
+  | "ambiguous"
+  /** The URL names a pull request of a repository the project does not link. */
   | "outside_repo";
 
 const PROVIDER_HOSTS: Record<string, string> = {
@@ -102,10 +106,10 @@ const PROVIDER_HOSTS: Record<string, string> = {
 };
 
 /**
- * Whether a pull request URL belongs to the project's repository: the path
+ * Whether a pull request URL belongs to this repository: the path
  * before `/pull/N` (GitHub) or `/-/merge_requests/N` (GitLab) must be its
  * full name, and a known forge host must be its provider. A bare number
- * names the project's repository by definition (MIN-1106).
+ * can be of any repository the project links (MIN-1106).
  */
 export function pullRequestUrlMatchesRepo(
   ref: string | number | null | undefined,
@@ -143,8 +147,10 @@ export function pullRequestUrlMatchesRepo(
  * on a repository without a deployed webhook is simply not there yet, and responding
  * "not found" on a PR that the user has in front of them would pass
  * the tool for broken. We therefore scan the deposit ONE time on a shortage, then we
- * read again. The scan remains best-effort: forge down = “not found”, not
- * an error that comes up.
+ * read again. A number found in one of several repositories (MIN-1337) is not
+ * taken before the others are scanned too: theirs may be the one meant, opened
+ * a moment ago, and the caller may merge it. The scan remains best-effort:
+ * forge down = “not found”, not an error that comes up.
  */
 export async function resolveProjectPullRequest(opts: {
   projectId: string;
@@ -156,16 +162,34 @@ export async function resolveProjectPullRequest(opts: {
   const number = parsePullRequestRef(opts.ref);
   if (number == null) return { error: "invalid_ref" };
 
-  const repo = await repoForProject(opts.projectId);
-  if (!repo) return { error: "no_repository" };
-  if (!pullRequestUrlMatchesRepo(opts.ref, repo)) return { error: "outside_repo" };
+  const linked = await reposForProject(opts.projectId);
+  if (linked.length === 0) return { error: "no_repository" };
+  const repos = linked.filter((repo) => pullRequestUrlMatchesRepo(opts.ref, repo));
+  if (repos.length === 0) return { error: "outside_repo" };
 
-  const existing = await findPullRequestByNumber({ ...repo, number });
-  if (existing) return { pr: existing };
+  const existing = await pullRequestsNumbered(repos, number);
+  const missing = repos.filter((repo) => !existing.some((pr) => isPullRequestOf(pr, repo)));
+  if (existing.length > 1 || missing.length === 0) return onlyOne(existing);
 
+  await Promise.all(missing.map((repo) => sweepRepository(repo, opts.userId)));
+  return onlyOne(await pullRequestsNumbered(repos, number));
+}
+
+async function pullRequestsNumbered(repos: readonly RepoRef[], number: number): Promise<PullRequestRow[]> {
+  const found = await Promise.all(repos.map((repo) => findPullRequestByNumber({ ...repo, number })));
+  return found.filter((pr) => pr !== null);
+}
+
+function onlyOne(found: PullRequestRow[]): { pr: PullRequestRow } | { error: PrResolveFailure } {
+  const [pr, another] = found;
+  if (!pr) return { error: "not_found" };
+  return another ? { error: "ambiguous" } : { pr };
+}
+
+async function sweepRepository(repo: RepoRef, userId: string): Promise<void> {
   try {
     const target = await resolveLinkedRepositoryForRepo({
-      userId: opts.userId,
+      userId,
       provider: repo.provider,
       repoFullName: repo.repoFullName,
     });
@@ -176,7 +200,4 @@ export async function resolveProjectPullRequest(opts: {
   } catch {
     console.error("[pr-link] sweep_failed");
   }
-
-  const swept = await findPullRequestByNumber({ ...repo, number });
-  return swept ? { pr: swept } : { error: "not_found" };
 }

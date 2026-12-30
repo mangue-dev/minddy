@@ -12,7 +12,15 @@ const h = vi.hoisted(() => ({
   issuesPermission: vi.fn(),
   receivesPush: vi.fn(),
   refreshNames: vi.fn(),
+  unlink: vi.fn(async () => true),
+  setSync: vi.fn(async (_params: unknown) => {}),
+  importIssues: vi.fn(async (_link: unknown) => {}),
+  reserve: vi.fn(async (_operation: unknown): Promise<unknown> => ({ state: "reserved", retryAfter: 0 })),
+  release: vi.fn(async (_lease: unknown) => true),
+  syncLink: vi.fn(async (_projectId: string, _linkId: string): Promise<unknown> => ({ installationId: 42 })),
 }));
+const LINK = "11111111-1111-4111-8111-111111111111";
+const OTHER_LINK = "22222222-2222-4222-8222-222222222222";
 const never = () => new Promise<never>(() => {});
 
 vi.mock("@/lib/server/api-auth", () => ({
@@ -23,9 +31,12 @@ vi.mock("@/lib/server/project-access", () => ({
   getProjectAccess: async () => ({ isOwner: h.isOwner }),
 }));
 vi.mock("@/lib/server/git/repo-links", () => ({
-  getProjectLink: async () => ({ id: "link-1", provider: "github", issue_sync_enabled: true }),
+  getProjectLinks: async () => [
+    { id: LINK, provider: "github", external_repo_id: "1", issue_sync_enabled: true },
+    { id: OTHER_LINK, provider: "gitlab", external_repo_id: "2", issue_sync_enabled: false },
+  ],
   listCandidateRepos: vi.fn(),
-  unlinkProject: vi.fn(),
+  unlinkRepository: h.unlink,
 }));
 vi.mock("@/lib/server/git/connections", () => ({
   findReusableConnection: async () => null,
@@ -36,8 +47,12 @@ vi.mock("@/lib/server/git/user-identities", () => ({
   listUserIdentities: async () => [{ id: "identity-1" }],
 }));
 vi.mock("@/lib/server/git/issue-sync", () => ({
-  getIssueSyncLink: async () => ({ installationId: 42 }),
+  getIssueSyncLink: h.syncLink, setIssueSyncEnabled: h.setSync, backfillRemoteIssues: h.importIssues,
 }));
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()), after: (task: () => unknown) => task(),
+}));
+vi.mock("@/lib/server/provider-operation-guard", () => ({ reserveProviderOperation: h.reserve, releaseProviderOperation: h.release }));
 vi.mock("@/lib/server/git/github-app", async (original) => ({
   ...(await original<typeof import("@/lib/server/git/github-app")>()),
   getIssuesPermission: h.issuesPermission,
@@ -45,7 +60,7 @@ vi.mock("@/lib/server/git/github-app", async (original) => ({
 }));
 vi.mock("@/lib/server/git/account-refresh", () => ({ refreshForgeAccountNames: h.refreshNames }));
 
-import { GET as getGitLink } from "@/app/api/projects/[id]/git-link/route";
+import { DELETE as deleteGitLink, GET as getGitLink, POST as postGitLink } from "@/app/api/projects/[id]/git-link/route";
 import { GET as getConnections, POST as postConnections } from "@/app/api/account/git-connections/route";
 import { GET as getIdentities } from "@/app/api/account/git-identities/route";
 
@@ -56,13 +71,15 @@ const gitLink = (query = "") => getGitLink(
 
 beforeEach(() => {
   h.isOwner = true;
+  h.unlink.mockClear();
+  h.syncLink.mockClear();
   for (const forge of [h.issuesPermission, h.receivesPush, h.refreshNames]) forge.mockReset().mockImplementation(never);
 });
 
 describe("project Git settings", () => {
-  it("returns the link while GitHub stays silent", async () => {
+  it("returns the links while GitHub stays silent", async () => {
     const body = await (await gitLink()).json();
-    expect(body).toMatchObject({ link: { id: "link-1" }, isOwner: true });
+    expect(body).toMatchObject({ links: [{ id: LINK }, { id: OTHER_LINK }], isOwner: true });
     expect(h.issuesPermission).not.toHaveBeenCalled();
     expect(h.receivesPush).not.toHaveBeenCalled();
   });
@@ -71,18 +88,81 @@ describe("project Git settings", () => {
     h.issuesPermission.mockResolvedValue("read");
     h.receivesPush.mockResolvedValue(false);
     const url = "https://github.com/settings/installations/42/permissions/update";
-    expect(await (await gitLink("?warnings=1")).json()).toEqual({ writeMissingUrl: url, pushMissingUrl: url });
+    expect(await (await gitLink("?warnings=1")).json()).toEqual({ warnings: {
+      [LINK]: { writeMissingUrl: url, pushMissingUrl: url },
+      [OTHER_LINK]: { writeMissingUrl: null, pushMissingUrl: null },
+    } });
 
     h.issuesPermission.mockResolvedValue("write");
     h.receivesPush.mockResolvedValue(true);
-    expect(await (await gitLink("?warnings=1")).json()).toEqual({ writeMissingUrl: null, pushMissingUrl: null });
+    expect((await (await gitLink("?warnings=1")).json()).warnings[LINK]).toEqual({ writeMissingUrl: null, pushMissingUrl: null });
   });
 
   it("asks GitHub nothing for a member", async () => {
     h.isOwner = false;
-    expect(await (await gitLink("?warnings=1")).json()).toEqual({ writeMissingUrl: null, pushMissingUrl: null });
+    expect(await (await gitLink("?warnings=1")).json()).toEqual({ warnings: {} });
     expect(h.issuesPermission).not.toHaveBeenCalled();
     expect(h.receivesPush).not.toHaveBeenCalled();
+  });
+});
+
+describe("one repository of several (MIN-1337)", () => {
+  const params = { params: Promise.resolve({ id: "p1" }) };
+  const unlink = (query: string) => deleteGitLink(
+    new NextRequest(`https://minddy.test/api/projects/p1/git-link${query}`, { method: "DELETE" }), params);
+  const sync = (body: Record<string, unknown>) => postGitLink(
+    new NextRequest("https://minddy.test/api/projects/p1/git-link", {
+      method: "POST", body: JSON.stringify({ action: "issue_sync", enabled: true, ...body }),
+    }), params);
+
+  it("unlinks the one named, within the project, and nothing when none is", async () => {
+    expect((await unlink("")).status).toBe(400);
+    expect((await unlink("?link=not-an-id")).status).toBe(400);
+    expect(h.unlink).not.toHaveBeenCalled();
+    expect((await unlink(`?link=${OTHER_LINK}`)).status).toBe(200);
+    expect(h.unlink).toHaveBeenCalledExactlyOnceWith("p1", OTHER_LINK);
+  });
+
+  it("leaves both to the owner", async () => {
+    h.isOwner = false;
+    expect((await unlink(`?link=${LINK}`)).status).toBe(403);
+    expect((await sync({ link_id: LINK })).status).toBe(403);
+    expect(h.unlink).not.toHaveBeenCalled();
+  });
+
+  it("turns the issue sync on for a repository of this project only", async () => {
+    expect((await sync({})).status).toBe(400);
+    h.syncLink.mockResolvedValueOnce(null);
+    expect((await sync({ link_id: OTHER_LINK })).status).toBe(404);
+    expect(h.syncLink).toHaveBeenLastCalledWith("p1", OTHER_LINK);
+  });
+
+  it("never turns the issue sync on without the import it announces", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.syncLink.mockResolvedValue({ linkId: LINK, provider: "github", externalRepoId: "1", installationId: 42 });
+    h.issuesPermission.mockResolvedValue("write");
+    h.reserve.mockResolvedValueOnce({ state: "quota_exceeded", retryAfter: 90 });
+    const refused = await sync({ link_id: LINK });
+    expect([refused.status, refused.headers.get("Retry-After")]).toEqual([429, "90"]);
+    h.reserve.mockResolvedValueOnce({ state: "unavailable", retryAfter: 0 });
+    expect((await sync({ link_id: LINK })).status).toBe(503);
+    expect(h.setSync).not.toHaveBeenCalled();
+
+    // Already running: the switch turns on, and no second import starts.
+    h.reserve.mockResolvedValueOnce({ state: "deduplicated", retryAfter: 90 });
+    expect((await sync({ link_id: LINK })).status).toBe(200);
+    expect(h.setSync).toHaveBeenCalledOnce();
+    expect(h.importIssues).not.toHaveBeenCalled();
+
+    expect((await sync({ link_id: LINK })).status).toBe(200);
+    expect(h.importIssues).toHaveBeenCalledOnce();
+
+    // A switch that could not be saved leaves the next try free to import.
+    expect(h.release).not.toHaveBeenCalled();
+    h.setSync.mockRejectedValueOnce(new Error("down"));
+    expect((await sync({ link_id: LINK })).status).toBe(500);
+    expect(h.release).toHaveBeenCalledOnce();
+    expect(h.importIssues).toHaveBeenCalledOnce();
   });
 });
 

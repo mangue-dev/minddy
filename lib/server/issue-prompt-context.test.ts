@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   visible: [] as Array<{ id: string; project_id: string }>,
   listPullRequestsForIssues: vi.fn(),
-  getProjectLink: vi.fn(),
+  getProjectLinks: vi.fn(),
   inIds: [] as string[],
 }));
 
@@ -25,7 +25,7 @@ vi.mock("@/lib/server/issue-store", () => ({
 vi.mock("@/lib/server/agent/pull-requests", () => ({
   listPullRequestsForIssues: mocks.listPullRequestsForIssues,
 }));
-vi.mock("@/lib/server/git/repo-links", () => ({ getProjectLink: mocks.getProjectLink }));
+vi.mock("@/lib/server/git/repo-links", () => ({ getProjectLinks: mocks.getProjectLinks }));
 
 import { readIssuePromptContext } from "./issue-prompt-context";
 
@@ -39,7 +39,7 @@ describe("readIssuePromptContext", () => {
       { id: "c", project_id: "p2" },
     ];
     mocks.listPullRequestsForIssues.mockReset();
-    mocks.getProjectLink.mockReset();
+    mocks.getProjectLinks.mockReset();
   });
 
   it("serves only the issues the caller can see, with every linked pull request", async () => {
@@ -48,7 +48,10 @@ describe("readIssuePromptContext", () => {
       { number: 12, state: "open", url: "https://forge/12", head_branch: "feat", base_branch: "main", title: "secret" },
       { number: 9, state: "merged", url: null, head_branch: null, base_branch: null },
     ]]]));
-    mocks.getProjectLink.mockResolvedValue({ provider: "github", repo_full_name: "acme/app", default_branch: "main" });
+    mocks.getProjectLinks.mockResolvedValue([
+      { provider: "github", repo_full_name: "acme/app", default_branch: "main" },
+      { provider: "gitlab", repo_full_name: "acme/mobile", default_branch: null },
+    ]);
 
     const context = await readIssuePromptContext(client, ["a", "b", "c", "a"]);
 
@@ -61,19 +64,22 @@ describe("readIssuePromptContext", () => {
     ]);
     // No linked pull request is an explicit empty list, not "unknown".
     expect(context.b.pullRequests).toEqual([]);
-    expect(context.a.repository).toEqual({ provider: "github", fullName: "acme/app", defaultBranch: "main" });
+    expect(context.a.repositories).toEqual([
+      { provider: "github", fullName: "acme/app", defaultBranch: "main" },
+      { provider: "gitlab", fullName: "acme/mobile", defaultBranch: null },
+    ]);
   });
 
-  it("reads each project's repository once, and none when it links no repository", async () => {
+  it("reads each project's repositories once, and none when it links no repository", async () => {
     mocks.listPullRequestsForIssues.mockResolvedValue(new Map());
-    mocks.getProjectLink.mockImplementation(async (projectId: string) =>
-      projectId === "p1" ? { provider: "gitlab", repo_full_name: null, default_branch: null } : null);
+    mocks.getProjectLinks.mockImplementation(async (projectId: string) =>
+      projectId === "p1" ? [{ provider: "gitlab", repo_full_name: null, default_branch: null }] : []);
 
     const context = await readIssuePromptContext(client, ["a", "b", "c"]);
 
-    expect(mocks.getProjectLink).toHaveBeenCalledTimes(2);
-    expect(context.a.repository).toBeNull();
-    expect(context.c.repository).toBeNull();
+    expect(mocks.getProjectLinks).toHaveBeenCalledTimes(2);
+    expect(context.a.repositories).toEqual([]);
+    expect(context.c.repositories).toEqual([]);
   });
 
   it("returns nothing without reading the forge rows when no issue is visible", async () => {

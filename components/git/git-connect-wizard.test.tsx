@@ -11,6 +11,7 @@ import type { WizardStep } from "@/components/wizard/wizard-dialog";
 const h = vi.hoisted(() => ({
   projects: [] as Array<{ id: string; name: string; key: string; owner_id: string }>,
   connections: [] as Array<{ id: string; provider: string; account_login: string | null }>,
+  links: [] as Array<{ provider: string; external_repo_id: string }>,
   start: vi.fn(),
   accountStart: vi.fn(),
   candidates: vi.fn(),
@@ -33,6 +34,10 @@ vi.mock("@/lib/git-integration-api", () => ({
   fetchGitCandidatesApi: h.candidates,
   fetchAccountGitCandidatesApi: h.accountCandidates,
   bindGitRepoApi: h.bind,
+}));
+vi.mock("@/lib/use-project-git-link-query", async (original) => ({
+  ...await original<typeof import("@/lib/use-project-git-link-query")>(),
+  useProjectGitLinkQuery: () => ({ links: h.links }),
 }));
 vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -104,6 +109,7 @@ beforeEach(() => {
     { id: "second", name: "Second", key: "SEC", owner_id: "me" },
   ];
   h.connections = [];
+  h.links = [];
   h.start.mockResolvedValue({ mode: "reuse", connectionId: "connection" });
   h.accountStart.mockResolvedValue({ mode: "reuse", connectionId: "connection" });
   const candidates = { candidates: [{ external_repo_id: "42", full_name: "acme/app" }] };
@@ -119,11 +125,11 @@ afterEach(async () => {
 });
 
 describe("GitConnectWizard", () => {
-  it("asks for the project among the owned ones without a repository, then links", async () => {
-    await render({ kind: "pick", linkedProjectIds: ["linked"] });
+  it("asks for the project among the owned ones, then links", async () => {
+    await render({ kind: "pick" });
     expect(title()).toBe(en.Settings.gitWizardProjectTitle);
     const offered = [...container.querySelectorAll('[role="radio"]')].map((each) => each.textContent);
-    expect(offered).toEqual(["MineMIN", "SecondSEC"]);
+    expect(offered).toEqual(["MineMIN", "LinkedLNK", "SecondSEC"]);
 
     await click(option("Second")!);
     expect(title()).toBe(en.Settings.gitWizardProviderTitle);
@@ -143,10 +149,25 @@ describe("GitConnectWizard", () => {
   });
 
   it("skips the project step when a single project can be linked", async () => {
-    await render({ kind: "pick", linkedProjectIds: ["linked", "second"] });
+    h.projects = h.projects.filter((project) => project.id === "mine" || project.id === "other");
+    await render({ kind: "pick" });
     expect(container.firstElementChild?.getAttribute("data-steps")).toBe("provider,repository");
     await click(option("GitHub")!);
     expect(h.start).toHaveBeenCalledWith("mine", "github");
+  });
+
+  it("shows a repository the project already links without offering it (MIN-1337)", async () => {
+    h.connections = [{ id: "fresh", provider: "github", account_login: "acme" }];
+    h.links = [{ provider: "github", external_repo_id: "42" }, { provider: "gitlab", external_repo_id: "43" }];
+    h.candidates.mockResolvedValue({ candidates: [
+      { external_repo_id: "42", full_name: "acme/app" }, { external_repo_id: "43", full_name: "acme/mobile" },
+    ] });
+    await render({ kind: "project", projectId: "mine" }, "fresh");
+    await until(() => expect(option("acme/app")).toBeDefined());
+    expect(option("acme/app")!.getAttribute("aria-disabled")).toBe("true");
+    expect(option("acme/app")!.textContent).toContain(en.Settings.gitRepoAlreadyLinked);
+    // The same id at the other forge is another repository.
+    expect(option("acme/mobile")!.getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("opens on the repositories of the connection the forge just created", async () => {

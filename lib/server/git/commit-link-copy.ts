@@ -9,10 +9,12 @@ export type CommitLinkRefusal =
   | "invalid_commit_ref"
   /** The project links no repository: there is no forge to read the commit from. */
   | "no_repository"
-  /** The URL points to another repository than the one the project links. */
+  /** The URL points to a repository the project does not link. */
   | "commit_outside_repo"
-  /** The linked repository has no such commit. */
+  /** No linked repository has such a commit. */
   | "commit_not_found"
+  /** Several linked repositories have the commit: only a URL names one. */
+  | "commit_in_several_repositories"
   /** A pull request linked to the issue carries the commit. */
   | "commit_in_pull_request";
 
@@ -22,6 +24,8 @@ export type CommitUnlinkRefusal =
   | "commit_not_linked"
   /** The short SHA matches several linked commits. */
   | "commit_ambiguous"
+  /** The commit is linked from several repositories: only its URL names one. */
+  | "commit_in_several_repositories"
   /** The commit is shown under its pull request: unlink the pull request. */
   | "commit_in_pull_request";
 
@@ -44,8 +48,11 @@ export const COMMIT_REFUSAL_MESSAGES: Record<CommitLinkRefusal | CommitUnlinkRef
     "the commit's page on the forge.",
   no_repository: "This project has no linked repository.",
   commit_outside_repo:
-    "That commit URL points to another repository than the one this project links.",
-  commit_not_found: "The repository linked to this project has no commit with that SHA.",
+    "That commit URL points to a repository this project does not link.",
+  commit_not_found: "No repository linked to this project has a commit with that SHA.",
+  commit_in_several_repositories:
+    "Several repositories linked to this project have a commit with that SHA: give the " +
+    "commit's URL.",
   commit_in_pull_request:
     "This commit belongs to a pull request linked to the issue: the pull request carries it. " +
     "Link or unlink the pull request instead.",

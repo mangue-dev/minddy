@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   homonyms: [] as { project_id: string }[],
+  links: [] as Record<string, unknown>[],
   upsert: vi.fn(),
   filters: [] as [string, string, unknown][],
 }));
@@ -17,11 +18,13 @@ vi.mock("@/lib/supabase-service", () => ({
         };
       }
       chain.limit = async () => ({ data: state.homonyms, error: null });
-      chain.maybeSingle = async () => ({ data: null, error: null });
-      chain.upsert = async (values: unknown) => {
-        state.upsert(values);
+      chain.upsert = async (values: Record<string, unknown>, options: unknown) => {
+        state.upsert(values, options);
+        state.links = [...state.links, { ...values, id: "new", git_connections: null }];
         return { error: null };
       };
+      chain.order = () => chain;
+      chain.then = (resolve: (result: unknown) => unknown) => resolve({ data: state.links, error: null });
       return chain;
     },
   }),
@@ -56,12 +59,13 @@ const { bindRepo } = await import("./repo-links");
 
 beforeEach(() => {
   state.homonyms = [];
+  state.links = [];
   state.upsert.mockReset();
   state.filters = [];
 });
 
 // Pull requests find a repository by its name (MIN-1106).
-describe("bindRepo refuses a name another project holds for a different repository", () => {
+describe("bindRepo refuses a name another link holds for a different repository", () => {
   it("refuses without writing when another link uses the name with another repository id", async () => {
     state.homonyms = [{ project_id: "other" }];
     const result = await bindRepo({ projectId: "p1", userId: "u1", connectionId: "conn-1", externalRepoId: "200" });
@@ -70,12 +74,21 @@ describe("bindRepo refuses a name another project holds for a different reposito
     expect(state.filters).toEqual(expect.arrayContaining([
       ["eq", "repo_full_name", "acme/app"],
       ["neq", "external_repo_id", "200"],
-      ["neq", "project_id", "p1"],
     ]));
+    // This project's own other repositories count too (MIN-1337).
+    expect(state.filters).not.toContainEqual(["neq", "project_id", "p1"]);
   });
 
   it("binds when no other repository holds the name", async () => {
-    await bindRepo({ projectId: "p1", userId: "u1", connectionId: "conn-1", externalRepoId: "200" }).catch(() => null);
-    expect(state.upsert).toHaveBeenCalledWith(expect.objectContaining({ external_repo_id: "200", repo_full_name: "acme/app" }));
+    await bindRepo({ projectId: "p1", userId: "u1", connectionId: "conn-1", externalRepoId: "200" });
+    expect(state.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ external_repo_id: "200", repo_full_name: "acme/app" }), expect.anything());
+  });
+
+  it("adds the repository next to the one the project already links (MIN-1337)", async () => {
+    state.links = [{ id: "first", provider: "github", external_repo_id: "100", repo_full_name: "acme/site", git_connections: null }];
+    const result = await bindRepo({ projectId: "p1", userId: "u1", connectionId: "conn-1", externalRepoId: "200" });
+    expect(state.upsert).toHaveBeenCalledWith(expect.anything(), { onConflict: "project_id,provider,external_repo_id" });
+    expect(result).toMatchObject({ ok: true, link: { external_repo_id: "200" } });
   });
 });

@@ -1,7 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { fetchProjectGitLinkApi, fetchProjectGitWarningsApi } from "./git-integration-api";
+import {
+  fetchProjectGitLinkApi,
+  fetchProjectGitWarningsApi,
+  type ProjectGitLinkResponse,
+  type ProjectGitWarnings,
+} from "./git-integration-api";
+import type { ProjectGitLink } from "./types";
 
 export const projectGitLinkQueryKey = (projectId: string) =>
   ["project-git-link", projectId] as const;
@@ -18,7 +24,15 @@ export const projectGitLinkQueryOptions = (projectId: string) => ({
  */
 export const GIT_LINKED_PROJECTS_KEY = ["git-linked-projects"] as const;
 
-/** Git link status of a project (current link, owner, providers available). */
+const NO_LINKS: ProjectGitLink[] = [];
+const NO_WARNINGS: ProjectGitWarnings = { writeMissingUrl: null, pushMissingUrl: null };
+
+/** An answer kept on this device from before MIN-1337 holds one `link`. */
+function linksOf(data: (Partial<ProjectGitLinkResponse> & { link?: ProjectGitLink | null }) | undefined): ProjectGitLink[] {
+  return data?.links ?? (data?.link ? [data.link] : NO_LINKS);
+}
+
+/** Git link status of a project (repositories linked, owner, providers available). */
 export function useProjectGitLinkQuery(projectId: string | null) {
   const enabled = !!projectId;
   const { data, isPending } = useQuery({
@@ -26,7 +40,7 @@ export function useProjectGitLinkQuery(projectId: string | null) {
     enabled,
   });
   return {
-    link: data?.link ?? null,
+    links: linksOf(data),
     isOwner: !!data?.isOwner,
     providers: data?.providers ?? [],
     loading: enabled && isPending,
@@ -34,9 +48,9 @@ export function useProjectGitLinkQuery(projectId: string | null) {
 }
 
 /**
- * What the linked repository's GitHub installation has not granted; null when
- * there is nothing to report, or not yet known. Under the link's key, so
- * invalidating the link reads these again too.
+ * What the GitHub installation of a linked repository has not granted, per
+ * link id; nothing when there is nothing to report, or not yet known. Under
+ * the link's key, so invalidating the link reads these again too.
  */
 export function useProjectGitWarningsQuery(projectId: string, enabled: boolean) {
   const { data } = useQuery({
@@ -44,8 +58,6 @@ export function useProjectGitWarningsQuery(projectId: string, enabled: boolean) 
     queryFn: () => fetchProjectGitWarningsApi(projectId),
     enabled,
   });
-  return {
-    writeMissingUrl: (enabled && data?.writeMissingUrl) || null,
-    pushMissingUrl: (enabled && data?.pushMissingUrl) || null,
-  };
+  return (linkId: string): ProjectGitWarnings =>
+    (enabled && data?.warnings?.[linkId]) || NO_WARNINGS;
 }

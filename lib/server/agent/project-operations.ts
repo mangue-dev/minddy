@@ -6,6 +6,7 @@ import { mapCsvToIssues } from "@/lib/import/parse";
 import { MAX_IMPORT_CSV_BYTES, MAX_IMPORT_ISSUES } from "@/lib/import/types";
 import { isValidKey, PROJECT_KEY_MAX, PROJECT_KEY_MIN, suggestKeyFromName } from "@/lib/project-key";
 import { getRepoProvider, type RepoProviderId } from "@/lib/repo-providers";
+import { parseRepositoryReference } from "@/lib/repository-reference";
 import { hasAi } from "@/lib/server/ai-availability";
 import type { WriteSource } from "@/lib/server/analytics-source";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
@@ -22,7 +23,7 @@ import {
   type AccessibleRepository,
   type LinkRepositoryResult,
 } from "@/lib/server/git/project-repository";
-import { getProjectLink, unlinkProject } from "@/lib/server/git/repo-links";
+import { getProjectLinks, unlinkRepository } from "@/lib/server/git/repo-links";
 import { readIconImage } from "@/lib/server/icon-image";
 import { importCsvIntoProject, type ImportCsvResult } from "@/lib/server/import-csv";
 import { isPlanLimitError, type PlanLimitError } from "@/lib/server/plan-limit-error";
@@ -41,7 +42,7 @@ export interface AgentProjectFailure {
   ok: false;
   code: string;
   message: string;
-  /** What the agent acts on, such as the repository already linked. */
+  /** What the agent acts on, such as the repositories linked. */
   details?: Record<string, unknown>;
 }
 
@@ -86,15 +87,11 @@ function repositoryFailure(result: Exclude<LinkRepositoryResult, { ok: true }>):
         { settings_url: gitSettingsUrl() });
     case "ambiguous":
       return refused("ambiguous_repository", "GitHub and GitLab both have a repository with this name. Pass its address.");
-    case "already_linked":
-      return refused("already_linked",
-        "Another repository is linked to this project. Ask the user before replacing it, then pass replace: true.",
-        { linked_repository: result.repository });
     case "connectionNotFound":
       return refused("git_not_connected", "The connected account is gone. The user has to connect it again (settings_url).",
         { settings_url: gitSettingsUrl() });
     case "repoNameConflict":
-      return refused("repository_name_conflict", "A different repository with this name is already linked to another project.");
+      return refused("repository_name_conflict", "A different repository with this name is already linked, to this project or another.");
     case "forge":
       return refused("git_provider_error", "GitHub or GitLab did not answer as expected. Try again later.");
     case "database":
@@ -142,20 +139,42 @@ export async function linkRepositoryForAgent(params: {
   projectId: string;
   userId: string;
   repository: string;
-  replace?: boolean;
-}): Promise<{ ok: true; repository: AgentRepository } | AgentProjectFailure> {
+}): Promise<{ ok: true; repository: AgentRepository; repositories: AgentRepository[] } | AgentProjectFailure> {
   const result = await linkRepositoryByReference(params);
-  return result.ok ? { ok: true, repository: linkView(result.link) } : repositoryFailure(result);
+  if (!result.ok) return repositoryFailure(result);
+  return {
+    ok: true, repository: linkView(result.link),
+    repositories: (await getProjectLinks(params.projectId)).map(linkView),
+  };
 }
 
-/** The caller has checked that the person owns the project. */
-export async function unlinkRepositoryForAgent(projectId: string): Promise<
-  { ok: true; repository: AgentRepository } | AgentProjectFailure> {
-  const link = await getProjectLink(projectId);
-  if (!link || !(await unlinkProject(projectId))) {
-    return refused("not_linked", "No repository is linked to this project.");
+/**
+ * Unlinks the repository named, or the project's only one. With several and
+ * none named, nothing is unlinked. The caller has checked that the person
+ * owns the project.
+ */
+export async function unlinkRepositoryForAgent(projectId: string, repository?: string | null): Promise<
+  { ok: true; repository: AgentRepository; repositories: AgentRepository[] } | AgentProjectFailure> {
+  const links = await getProjectLinks(projectId);
+  if (links.length === 0) return refused("not_linked", "No repository is linked to this project.");
+  const linked = { linked_repositories: links.map(linkView) };
+  let candidates = links;
+  if (repository?.trim()) {
+    const reference = parseRepositoryReference(repository);
+    if (!reference) return repositoryFailure({ ok: false, reason: "invalid_reference" });
+    candidates = links.filter((link) => (!reference.provider || link.provider === reference.provider) &&
+      link.repo_full_name?.toLowerCase() === reference.fullName.toLowerCase());
+    if (candidates.length === 0) return refused("not_linked", "This repository is not linked to this project.", linked);
+    if (candidates.length > 1) return repositoryFailure({ ok: false, reason: "ambiguous" });
   }
-  return { ok: true, repository: linkView(link) };
+  const [link, another] = candidates;
+  if (another) {
+    return refused("repository_required", "Several repositories are linked to this project. Pass the one to unlink.", linked);
+  }
+  if (!(await unlinkRepository(projectId, link.id))) {
+    return refused("not_linked", "This repository is not linked to this project.");
+  }
+  return { ok: true, repository: linkView(link), repositories: links.filter((other) => other.id !== link.id).map(linkView) };
 }
 
 /* ── Folders ──────────────────────────────────────────────────────────── */

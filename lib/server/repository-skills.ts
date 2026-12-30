@@ -12,7 +12,7 @@ import {
   type RepositorySkillSummary,
 } from "@/lib/repository-skills";
 import {
-  resolveLinkedRepository,
+  listProjectRepositories,
   type LinkedRepository,
 } from "@/lib/server/agent/repo-access";
 import { isValidGitBranchName } from "@/lib/server/agent/branch-name";
@@ -41,19 +41,51 @@ async function readRepositoryFile(
   });
 }
 
+/**
+ * The repositories a project's skills come from, each with the branch it is
+ * read at. A requested branch names one of the first linked repository: the
+ * others are read at their default branch, whether that one answers or not.
+ * An unavailable repository is left out; when none is usable, its error raises.
+ */
+async function skillSources(projectId: string, requestedRef: string | null | undefined):
+  Promise<Array<{ target: LinkedRepository; ref: string }>> {
+  const requested = requestedRef?.trim();
+  const settled = await Promise.allSettled((await listProjectRepositories(projectId)).map(
+    async (repository, index) => {
+      const target = await repository.resolve();
+      return target && { target, ref: (index === 0 && requested) || target.defaultBranch };
+    }));
+  const sources = settled.flatMap((result) =>
+    result.status === "fulfilled" && result.value ? [result.value] : []);
+  const failed = settled.find((result) => result.status === "rejected");
+  if (failed && sources.length === 0) throw failed.reason;
+  if (failed) console.error("[repository-skills] repository_unavailable");
+  return sources;
+}
+
+/**
+ * The skills of every repository the project links (MIN-1337). A skill is
+ * named by its path, so the first linked repository wins when two hold the
+ * same one. A repository that cannot be read does not hide the others.
+ */
 export async function listProjectRepositorySkills(
   projectId: string,
   requestedRef?: string | null,
 ): Promise<RepositorySkillSummary[]> {
-  const target = await resolveLinkedRepository(projectId);
-  if (!target) return [];
-  const ref = requestedRef?.trim() || target.defaultBranch;
-  if (!isValidGitBranchName(ref)) throw new Error("Invalid repository ref");
-  const paths = await repositorySkillPaths(target, ref);
-  const skills = await discoverRepositorySkills(paths, (path) =>
-    readRepositoryFile(target, path, ref),
-  );
-  return skills.map(summarizeRepositorySkill);
+  const sources = await skillSources(projectId, requestedRef);
+  if (sources.some(({ ref }) => !isValidGitBranchName(ref))) throw new Error("Invalid repository ref");
+  const reads = await Promise.allSettled(sources.map(async ({ target, ref }) =>
+    (await discoverRepositorySkills(await repositorySkillPaths(target, ref), (path) =>
+      readRepositoryFile(target, path, ref))).map(summarizeRepositorySkill)));
+  const failed = reads.find((read) => read.status === "rejected");
+  if (failed && reads.every((read) => read.status === "rejected")) throw failed.reason;
+  if (failed) console.error("[repository-skills] repository_unreadable");
+  const skills = new Map<string, RepositorySkillSummary>();
+  for (const read of reads) {
+    if (read.status === "rejected") continue;
+    for (const skill of read.value) if (!skills.has(skill.path)) skills.set(skill.path, skill);
+  }
+  return [...skills.values()];
 }
 
 /** Re-read selected entrypoints instead of trusting repository instructions from the client. */
@@ -70,14 +102,23 @@ export async function loadProjectRepositorySkills(
   ) {
     return null;
   }
-  const target = await resolveLinkedRepository(projectId);
-  if (!target) return null;
-  const ref = requestedRef?.trim() || target.defaultBranch;
-  if (!isValidGitBranchName(ref)) return null;
+  const sources = await skillSources(projectId, requestedRef);
+  if (sources.length === 0 || sources.some(({ ref }) => !isValidGitBranchName(ref))) return null;
   const skills = await Promise.all(
     paths.map(async (path) => {
-      const raw = await readRepositoryFile(target, path, ref);
-      return raw === null ? null : parseRepositorySkill(path, raw);
+      // The same order as the list, and the same tolerance: the first
+      // repository that holds the path, past one that cannot be read.
+      let failure: { reason: unknown } | null = null;
+      for (const { target, ref } of sources) {
+        try {
+          const raw = await readRepositoryFile(target, path, ref);
+          if (raw !== null) return parseRepositorySkill(path, raw);
+        } catch (reason) {
+          failure ??= { reason };
+        }
+      }
+      if (failure) throw failure.reason;
+      return null;
     }),
   );
   if (skills.some((skill) => skill === null)) return null;
