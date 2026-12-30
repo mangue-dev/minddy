@@ -1,8 +1,10 @@
 type MdastNode = { type: string; value?: string; children?: MdastNode[]; data?: Record<string, unknown> };
 
-/** The formatting an editor writes as HTML, since Markdown has no syntax for
-    it: superscript, subscript (components/pages/script-marks.ts), underline. */
-const OPEN = /^<(sup|sub|u)>$/;
+/** The formatting an editor writes as HTML: what Markdown has no syntax for
+    (superscript, subscript, see components/pages/script-marks.ts, underline),
+    and bold, italic and strikethrough where their delimiters would not be read
+    (components/pages/markdown-writer.ts). */
+const OPEN = /^<(sup|sub|u|strong|em|s)>$/;
 
 /**
  * Remark plugin: `x<sup>2</sup>` reads as the editor shows it. Raw HTML is

@@ -14,6 +14,10 @@ describe("plainMarkdown", () => {
     );
   });
 
+  it("removes formatting written as HTML, but not tags in code", () => {
+    expect(plainMarkdown("a<strong><u>b</u></strong>c x<sup>2</sup> `<u>`")).toBe("abc x2 <u");
+  });
+
   it("removes the column widths written above a table", () => {
     expect(plainMarkdown("Sizes\n\n<!-- column widths: 120, auto -->\n| A |\n| --- |")).not.toMatch(/widths|<!--/);
   });
