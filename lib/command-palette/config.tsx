@@ -38,6 +38,8 @@ export interface ResolvedPaletteConfig {
   registry: ActionRegistry;
   /** Keyboard shortcuts. */
   shortcuts: PaletteShortcuts;
+  /** localStorage key prefix of what was used in this palette. */
+  storagePrefix: string;
 }
 
 // =============================================================================

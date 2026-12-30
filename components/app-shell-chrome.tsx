@@ -38,7 +38,7 @@ import {
 import { InboxPopover } from "@/components/inbox-popover";
 import { MobileOpenPathListener } from "@/components/mobile/open-path-listener";
 import { openInbox, openInboxAtNotification } from "@/lib/inbox-launcher";
-import { buildWorkspaceGroups } from "@/lib/palette-workspace-groups";
+import type { WorkspaceGroupInput } from "@/lib/palette-workspace-groups";
 import { useRoutinesQuery } from "@/lib/use-routines-query";
 import { allPullRequestsQueryOptions } from "@/lib/use-pull-request-queries";
 import { fetchViewsApi } from "@/lib/views-api";
@@ -257,6 +257,7 @@ import { countBadge, countBadges } from "@/components/nav-badge";
 import { NotificationBadge, UnreadCountAnnouncer } from "@/components/notification-badge";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { GLOBAL_VIEWS_KEY, issuesKey, viewsKey } from "@/lib/query-keys";
+import { paletteRecordKey } from "@/lib/palette-visits";
 
 /**
  * The mark of a draft project, in the exact place of the “to sort” counter
@@ -670,7 +671,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       const project = paletteProjectById.get(page.project_id);
       if (!project) return null;
       return {
-        key: `wiki-${page.id}`,
+        key: paletteRecordKey("wiki", page.id),
         label: page.title || tPages("untitled"),
         icon: pageIconValue(page.icon) ? emojiIcon(page.icon!) : File02Icon,
         keywords: [project.name, project.key],
@@ -715,7 +716,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
             const id = issueIdentifier(project.key, i.number);
             return [
               {
-                key: `issue-${i.id}`,
+                key: paletteRecordKey("issue", i.id),
                 label: i.title,
                 keywords: [id, String(i.number), project.name, project.key],
                 meta: identifierBadge(id),
@@ -743,7 +744,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
             if (!project) return [];
             return [
               {
-                key: `objective-${o.id}`,
+                key: paletteRecordKey("objective", o.id),
                 label: o.name,
                 // The palette shows its status and colors its name (MIN-785).
                 keywords: [project.name, project.key],
@@ -819,31 +820,30 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       fetchViewsApi({ kind: "project", projectId: currentProjectId as string }, signal),
     enabled: workspaceReads && !!currentProjectId,
   });
-  const workspaceGroups = useMemo<PaletteGroup[]>(() => {
-    if (!paletteMounted) return [];
-    return buildWorkspaceGroups({
-      routines: agentsAllowed ? paletteRoutines : [],
-      pullRequests: agentsAllowed ? (palettePullRequests?.pullRequests ?? []) : [],
-      views: [...(globalViews ?? []), ...(currentProjectId ? (projectViews ?? []) : [])],
-      notifications,
-      projectById: paletteProjectById,
-      labels: {
-        routines: t("routines"),
-        pullRequests: t("pullRequests"),
-        views: t("boardViews"),
-        notifications: t("inbox"),
-        globalBoard: t("myIssues"),
-        notificationTitle: (notification) => notificationPlainText(notification).title,
-        notificationLine: (notification) => {
-          const text = notificationPlainText(notification);
-          return text.context ? t("notificationPaletteLine", { actor: text.actor, context: text.context }) : text.actor;
-        },
+  // Only the input is prepared here: the rows are built in the palette's own
+  // chunk, which no page loads up front.
+  const paletteWorkspace = useMemo<WorkspaceGroupInput>(() => ({
+    routines: agentsAllowed ? paletteRoutines : [],
+    pullRequests: agentsAllowed ? (palettePullRequests?.pullRequests ?? []) : [],
+    views: [...(globalViews ?? []), ...(currentProjectId ? (projectViews ?? []) : [])],
+    notifications,
+    projectById: paletteProjectById,
+    labels: {
+      routines: t("routines"),
+      pullRequests: t("pullRequests"),
+      views: t("boardViews"),
+      notifications: t("inbox"),
+      globalBoard: t("myIssues"),
+      notificationTitle: (notification) => notificationPlainText(notification).title,
+      notificationLine: (notification) => {
+        const text = notificationPlainText(notification);
+        return text.context ? t("notificationPaletteLine", { actor: text.actor, context: text.context }) : text.actor;
       },
-      navigate: (href) => router.push(href),
-      openPullRequest,
-      openNotification: openInboxAtNotification,
-    });
-  }, [paletteMounted, agentsAllowed, paletteRoutines, palettePullRequests, globalViews, projectViews, currentProjectId, notifications, paletteProjectById, router, openPullRequest, t, notificationPlainText]);
+    },
+    navigate: (href) => router.push(href),
+    openPullRequest,
+    openNotification: openInboxAtNotification,
+  }), [agentsAllowed, paletteRoutines, palettePullRequests, globalViews, projectViews, currentProjectId, notifications, paletteProjectById, router, openPullRequest, t, notificationPlainText]);
 
   const inboxItem = useMemo<AppNavItem>(() => ({
     key: "inbox",
@@ -1085,10 +1085,8 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     () => [
       ...shellCommandGroups,
       ...desktopDataGroups,
-      ...workspaceGroups,
-      accountCommandGroup,
     ],
-    [shellCommandGroups, desktopDataGroups, workspaceGroups, accountCommandGroup]
+    [shellCommandGroups, desktopDataGroups]
   );
 
   const mobileNavigation = useMemo(() => {
@@ -1258,6 +1256,8 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         <CommandPalette
           key={paletteMode}
           groups={paletteGroups}
+          workspace={paletteWorkspace}
+          accountGroup={accountCommandGroup}
           open={paletteOpen}
           onOpenChange={handlePaletteContentOpenChange}
           searchIndex={searchIndex}

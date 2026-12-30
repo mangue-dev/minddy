@@ -79,6 +79,7 @@ import {
 } from "@/lib/sidebar-deep-link";
 import { isTerminalPrState } from "@/lib/pull-request-contract";
 import { commentTarget } from "@/lib/comment-focus";
+import { usePaletteVisit } from "@/lib/palette-visits";
 import { PageScroll } from "@/components/page-scroll";
 import { HOME_QUEUES, PullRequestsHome, type PullRequestQueue } from "@/components/pull-requests/pull-requests-home";
 
@@ -441,6 +442,8 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   const [query, setQuery] = useMobileCollectionState("/pull-requests", "query", "");
   const [limit, setLimit] = useMobileCollectionState("/pull-requests", "limit", PULL_REQUESTS_PAGE);
   const [selectedPrId, setSelectedPrId] = useState<string | null>(prParam);
+  // The one someone picked or followed a link to, unlike a default selection.
+  const [openedPrId, setOpenedPrId] = useState<string | null>(prParam);
   // Related issue open in side panel (on top of page, no navigation).
   const [panel, setPanel] = useState<{ projectId: string; issueId: string } | null>(null);
   // Stays mounted, closed, while the panel slides out (MIN-774).
@@ -517,6 +520,7 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   const selectPr = useCallback((prId: string) => {
     if (prId !== prParam) consumeDeepLink();
     setSelectedPrId(prId);
+    setOpenedPrId(prId);
   }, [consumeDeepLink, prParam]);
   /** A section change is the reader redrawing the lens: the held PR yields. */
   const changeSections = useCallback((next: (previous: ReadonlySet<string>) => ReadonlySet<string>) => {
@@ -531,7 +535,9 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   // Tracks param changes (client navigation to another PR).
   useEffect(() => {
     if (!deepLink) return;
-    if (prParam) setSelectedPrId(prParam);
+    if (!prParam) return;
+    setSelectedPrId(prParam);
+    setOpenedPrId(prParam);
   }, [deepLink, prParam]);
 
   // The PR the deep link resolved to, kept in a ref: the confirmed-state
@@ -731,6 +737,7 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     : filtered.find((p) => p.prId === selectedId) ?? heldOutsideLens;
   selectedIdRef.current = selectedId;
   if (selected) selectedRowRef.current = selected;
+  usePaletteVisit("pull-request", browse ? null : selected?.prId, openedPrId === selected?.prId);
 
   // A held PR that left the lens with nothing else to show yields for good:
   // the next PR to enter the filter is picked normally, not the merged one.

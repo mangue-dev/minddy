@@ -44,6 +44,7 @@ import type { MessageKey } from "@/lib/i18n-keys";
 import { usePurchasesHidden } from "@/lib/native-app";
 import { formatRoutineRunDuration } from "@/lib/routine-run-metrics";
 import { cn } from "@/lib/utils";
+import { usePaletteVisit } from "@/lib/palette-visits";
 import { TruncatedText } from "@/components/ui/truncated-text";
 
 /**
@@ -116,6 +117,7 @@ export function RoutineDetail({
   onIntentConsumed?: () => void;
 }) {
   const t = useTranslations("Routines");
+  usePaletteVisit("routine", routine.id);
   // The mobile app sells nothing and has no billing page (MIN-907).
   const purchasesHidden = usePurchasesHidden();
   // The billing page only exists with minddy Cloud's plan AI (MIN-1151).

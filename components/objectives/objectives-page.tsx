@@ -84,6 +84,7 @@ import { useDocumentEditorForFirstContent } from "@/components/editor/document-e
 import { PageScroll } from "@/components/page-scroll";
 import { loadObjectiveDialog } from "@/lib/lazy-app-surfaces";
 import { lazySurface } from "@/lib/lazy-surface";
+import { usePaletteVisit } from "@/lib/palette-visits";
 
 const ObjectiveDialog = lazySurface(loadObjectiveDialog, (m) => m.ObjectiveDialog);
 
@@ -449,6 +450,8 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogMounted, setDialogMounted] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The one someone picked or followed a link to, unlike a default selection.
+  const [openedId, setOpenedId] = useState<string | null>(null);
   const [query, setQuery] = useMobileCollectionState(projectPath(projectId, "objectives"), "query", "");
   /**
    * The state shown by the column. Default “Assets”: an objectives page
@@ -478,6 +481,7 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
   const filtered = searching ? objectives : stateFiltered;
 
   const selected = filtered.find((o) => o.id === selectedId) ?? null;
+  usePaletteVisit("objective", listOnly ? null : selected?.id, openedId === selected?.id);
 
   /**
    * What the column DISPLAYS. One notch BELOW `filtered`, which carries the
@@ -540,6 +544,7 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
         return;
       }
       setSelectedId(id);
+      setOpenedId(id);
     },
     [dictationBusy, selectedId, t]
   );
@@ -596,6 +601,7 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
       setState("all");
     }
     setSelectedId(openParam);
+    setOpenedId(openParam);
     consumeSelection();
   }, [active, openParam, objectives, consumeSelection, state]);
 

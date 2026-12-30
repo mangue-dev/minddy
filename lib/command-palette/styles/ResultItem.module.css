@@ -197,10 +197,6 @@
 :global(html[data-app-layout="mobile"]) .title {
   font-size: 1rem;
 }
-/* Hide type indicator on mobile to save space */
-:global(html[data-app-layout="mobile"]) .typeIndicator {
-  display: none;
-}
 /* Hide shortcuts on mobile */
 :global(html[data-app-layout="mobile"]) .shortcut {
   display: none;

@@ -24,9 +24,9 @@ const LOADING_ROW_WIDTHS = ["58%", "42%", "66%", "36%"];
 // TYPES
 // =============================================================================
 
-/** Group of items with a category header. */
+/** Group of items under a category header, or without one (null). */
 export interface ItemGroup {
-  category: string;
+  category: string | null;
   items: PaletteItem[];
 }
 
@@ -41,6 +41,8 @@ export interface ResultsListProps {
   onOpenActions: (item: PaletteItem) => void;
   /** Check if an item has actions available. */
   hasActions: (item: PaletteItem) => boolean;
+  /** Type shown at the right of a row. */
+  typeLabelOf?: (item: PaletteItem) => string | undefined;
   /** Called when the mouse hovers a row (host-side destination prefetch). */
   onHoverPrefetch?: (item: PaletteItem) => void;
   /** Whether the list is loading. */
@@ -106,7 +108,7 @@ export function calculateListHeight(groups: ItemGroup[]): number {
 
   for (const group of groups) {
     if (group.items.length === 0) continue;
-    totalHeight += HEADER_HEIGHT;
+    if (group.category !== null) totalHeight += HEADER_HEIGHT;
     totalHeight += group.items.length * ITEM_HEIGHT;
   }
 
@@ -131,35 +133,27 @@ type FlatRow =
  * Flatten groups into renderable rows with padding in a single pass.
  */
 function flattenGroupsWithPadding(groups: ItemGroup[]): FlatRow[] {
-  let capacity = 2; // top + bottom padding
-  for (const group of groups) {
-    if (group.items.length > 0) {
-      capacity += 1 + group.items.length; // header + items
-    }
-  }
+  if (groups.every((group) => group.items.length === 0)) return [];
 
-  if (capacity === 2) return []; // No groups with items
-
-  const rows: FlatRow[] = new Array(capacity);
-  let index = 0;
+  const rows: FlatRow[] = [{ type: "padding", position: "top" }];
   let globalIndex = 0;
-
-  rows[index++] = { type: "padding", position: "top" };
 
   for (const group of groups) {
     if (group.items.length === 0) continue;
 
     // The FIRST eyebrow of the results keeps its default top padding; the
     // others get extra air above to separate the sections (CSS-side).
-    rows[index++] = { type: "header", category: group.category, first: index === 1 };
+    if (group.category !== null) {
+      rows.push({ type: "header", category: group.category, first: rows.length === 1 });
+    }
 
     for (const item of group.items) {
-      rows[index++] = { type: "item", item, globalIndex };
+      rows.push({ type: "item", item, globalIndex });
       globalIndex++;
     }
   }
 
-  rows[index++] = { type: "padding", position: "bottom" };
+  rows.push({ type: "padding", position: "bottom" });
 
   return rows;
 }
@@ -206,6 +200,7 @@ interface RowData {
   onSelect: (item: PaletteItem) => void;
   onOpenActions: (item: PaletteItem) => void;
   hasActions: (item: PaletteItem) => boolean;
+  typeLabelOf?: (item: PaletteItem) => string | undefined;
   onHoverPrefetch?: (item: PaletteItem) => void;
   isMobile: boolean;
   highlightActive: boolean;
@@ -220,6 +215,7 @@ function Row({
   onSelect,
   onOpenActions,
   hasActions,
+  typeLabelOf,
   onHoverPrefetch,
   isMobile,
   highlightActive,
@@ -256,6 +252,7 @@ function Row({
         onSelect={() => onSelect(row.item)}
         onOpenActions={() => onOpenActions(row.item)}
         hasActions={hasActions(row.item)}
+        typeLabel={typeLabelOf?.(row.item)}
         onHoverPrefetch={onHoverPrefetch}
         isMobile={isMobile}
         touchHandlers={getTouchHandlers?.(row.item)}
@@ -324,6 +321,7 @@ export function ResultsList({
   onSelect,
   onOpenActions,
   hasActions,
+  typeLabelOf,
   onHoverPrefetch,
   isLoading = false,
   emptyState,
@@ -436,6 +434,7 @@ export function ResultsList({
           onSelect,
           onOpenActions,
           hasActions,
+          typeLabelOf,
           onHoverPrefetch,
           isMobile,
           highlightActive,

@@ -27,10 +27,6 @@ import { createTranslate, type PaletteStrings } from "./i18n";
 import { CheckIcon } from "./icons";
 import { createActionRegistry } from "./registry/ActionRegistry";
 import { ItemActionsProvider } from "./registry/providers/ItemActionsProvider";
-import {
-  configureSearchStorage,
-  recordUsage,
-} from "./search/engine";
 import { usePaletteStore } from "./store";
 import { useQueryHistory } from "./hooks/useQueryHistory";
 import { listenToNewKeydowns } from "./hooks/new-keydowns";
@@ -82,6 +78,8 @@ export interface CommandPaletteProps {
   onSelectItem?: (item: PaletteItem) => void;
   /** Called for the highlighted/hovered item (host-side destination prefetch). */
   onHoverPrefetch?: (item: PaletteItem) => void;
+  /** Whether the item is what the user is looking at: it is no recent row. */
+  isOnScreen?: (itemId: string) => boolean;
 
   // === Configuration ===
   /** Locale ("en", "fr", "fr-FR"…). Default "en". */
@@ -158,6 +156,7 @@ export function CommandPalette({
   onToast,
   onSelectItem,
   onHoverPrefetch,
+  isOnScreen,
   locale = "en",
   strings,
   categories = [],
@@ -183,11 +182,6 @@ export function CommandPalette({
   // Query captured when entering the tab view (via Tab)
   const [tabViewQuery, setTabViewQuery] = useState("");
 
-  // Configure the storage prefix once per change
-  useEffect(() => {
-    configureSearchStorage(storagePrefix);
-  }, [storagePrefix]);
-
   // === Translate function ===
   const t = useMemo(() => createTranslate(locale, strings), [locale, strings]);
 
@@ -210,8 +204,9 @@ export function CommandPalette({
       categoryOrder: buildCategoryOrder(categories),
       registry,
       shortcuts: { actionsKey: actionsShortcutKey.toLowerCase() },
+      storagePrefix,
     }),
-    [t, locale, categories, registry, actionsShortcutKey]
+    [t, locale, categories, registry, actionsShortcutKey, storagePrefix]
   );
 
   // === Query history ===
@@ -310,15 +305,6 @@ export function CommandPalette({
     [tabView, setQuery, setView]
   );
 
-  // Record usage on selection for relevance boosting, then delegate
-  const handleSelectWithUsage = useMemo(() => {
-    if (!onSelectItem) return undefined;
-    return (item: PaletteItem) => {
-      recordUsage(item.id);
-      onSelectItem(item);
-    };
-  }, [onSelectItem]);
-
   // Don't render if not open, past the exit animation
   if (!isOpen && !closing) return null;
 
@@ -355,7 +341,7 @@ export function CommandPalette({
         supplemental={supplemental}
         actionContext={execContext}
         onClose={handleClose}
-        onSelectItem={handleSelectWithUsage}
+        onSelectItem={onSelectItem}
         onEnterTabView={tabView ? handleEnterTabView : undefined}
         tabHint={tabView?.hint}
         quickAi={quickAi}
@@ -365,6 +351,7 @@ export function CommandPalette({
         onHistoryReset={history ? queryHistory.reset : undefined}
         onQuerySubmit={history ? queryHistory.submit : undefined}
         onHoverPrefetch={onHoverPrefetch}
+        isOnScreen={isOnScreen}
       />
     );
   };

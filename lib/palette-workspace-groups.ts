@@ -3,6 +3,7 @@ import { InboxIcon } from "@hugeicons/core-free-icons";
 import { PR_STATE_ICONS } from "@/components/pull-requests/pr-state-styles";
 import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
 import type { PaletteGroup, PaletteItem } from "@/components/header-search-pill";
+import { paletteRecordKey } from "./palette-visits";
 import type { PullRequestListItem } from "./agent-api";
 import type { Routine } from "./routines-api";
 import type { MyNotification, Project, View } from "./types";
@@ -77,7 +78,7 @@ export function buildWorkspaceGroups(input: WorkspaceGroupInput): PaletteGroup[]
     if (!project) return [];
     const href = routineHref(routine.id, project);
     return [{
-      key: `routine-${routine.id}`,
+      key: paletteRecordKey("routine", routine.id),
       label: routine.title,
       icon: ROUTINE_ICON,
       keywords: projectKeywords(project),
@@ -101,7 +102,7 @@ export function buildWorkspaceGroups(input: WorkspaceGroupInput): PaletteGroup[]
     const number = `#${pr.pr_number}`;
     const href = pullRequestHref(pr.prId);
     return [{
-      key: `pull-request-${pr.prId}`,
+      key: paletteRecordKey("pull-request", pr.prId),
       label: pr.title || number,
       icon: PR_STATE_ICONS[pr.pr_state],
       keywords: [
@@ -111,6 +112,7 @@ export function buildWorkspaceGroups(input: WorkspaceGroupInput): PaletteGroup[]
         ...(pr.author ? [pr.author.login] : []),
         ...projectKeywords(project),
       ],
+      exactKeywords: [number, String(pr.pr_number)],
       metaText: number,
       contextId: project?.id,
       entityType: "navigation",

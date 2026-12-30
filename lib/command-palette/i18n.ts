@@ -17,6 +17,7 @@ export const STRINGS_EN: PaletteStrings = {
 
   // Groups / categories
   "categories.other": "Other",
+  "categories.recent": "Recent",
 
   // Results
   "results.loading": "Loading…",
@@ -54,6 +55,7 @@ export const STRINGS_FR: PaletteStrings = {
 
   // Groups / categories
   "categories.other": "Autre",
+  "categories.recent": "Récents",
 
   // Results
   "results.loading": "Chargement…",
@@ -88,6 +90,7 @@ export const STRINGS_DE: PaletteStrings = {
   "search.tabHint": "{name} fragen",
   "search.quickAiAria": "Schnelle KI",
   "categories.other": "Sonstiges",
+  "categories.recent": "Zuletzt geöffnet",
   "results.loading": "Wird geladen…",
   "results.empty.title": "Keine Ergebnisse",
   "results.empty.hint": "Versuche eine andere Suche",
@@ -112,6 +115,7 @@ export const STRINGS_ES: PaletteStrings = {
   "search.tabHint": "Preguntar a {name}",
   "search.quickAiAria": "IA rápida",
   "categories.other": "Otros",
+  "categories.recent": "Recientes",
   "results.loading": "Cargando…",
   "results.empty.title": "Sin resultados",
   "results.empty.hint": "Prueba con otra búsqueda",
@@ -136,6 +140,7 @@ export const STRINGS_IT: PaletteStrings = {
   "search.tabHint": "Chiedi a {name}",
   "search.quickAiAria": "IA rapida",
   "categories.other": "Altro",
+  "categories.recent": "Recenti",
   "results.loading": "Caricamento…",
   "results.empty.title": "Nessun risultato",
   "results.empty.hint": "Prova con un'altra ricerca",
@@ -160,6 +165,7 @@ export const STRINGS_PT: PaletteStrings = {
   "search.tabHint": "Perguntar ao {name}",
   "search.quickAiAria": "IA rápida",
   "categories.other": "Outros",
+  "categories.recent": "Recentes",
   "results.loading": "Carregando…",
   "results.empty.title": "Nenhum resultado",
   "results.empty.hint": "Tente outra pesquisa",

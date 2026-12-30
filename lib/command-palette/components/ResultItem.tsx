@@ -33,10 +33,12 @@ export interface ResultItemProps {
   onOpenActions?: () => void;
   /** Whether this item has contextual actions. */
   hasActions: boolean;
+  /** Type shown at the right of the row. */
+  typeLabel?: string;
   /** Called when the pointer (mouse) hovers the row — the host may prefetch
    *  the destination behind it. */
   onHoverPrefetch?: (item: PaletteItem) => void;
-  /** Whether we're on mobile (hides shortcuts/type labels). */
+  /** Whether we're on mobile (hides shortcuts and context). */
   isMobile?: boolean;
   /** Touch event handlers for mobile gestures. */
   touchHandlers?: {
@@ -80,6 +82,7 @@ export const ResultItem = memo(function ResultItem({
   onSelect,
   onOpenActions,
   hasActions,
+  typeLabel,
   onHoverPrefetch,
   isMobile = false,
   touchHandlers,
@@ -185,8 +188,8 @@ export const ResultItem = memo(function ResultItem({
       )}
 
       {/* Type indicator */}
-      {item.typeLabel && (
-        <span className={styles.typeIndicator}>{item.typeLabel}</span>
+      {typeLabel && (
+        <span className={styles.typeIndicator}>{typeLabel}</span>
       )}
     </div>
   );

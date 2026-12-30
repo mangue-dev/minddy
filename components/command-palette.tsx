@@ -54,7 +54,7 @@ import {
   usePaletteStore,
 } from "@/lib/command-palette";
 import { semanticExtras } from "@/lib/issue-semantic-query";
-import { issueSearchTier } from "@/lib/issue-search-order";
+import { issueSearchBoost, issueSearchTier } from "@/lib/issue-search-order";
 import { useSemanticIssueSearch } from "@/lib/use-semantic-issue-search";
 import { SemanticSearchingHint } from "@/components/semantic-searching-hint";
 
@@ -140,43 +140,52 @@ import { withPageContentHits } from "@/lib/palette-page-hits";
 import { orderObjectives } from "@/lib/objective-order";
 import "./command-palette.css";
 import { issuesKey } from "@/lib/query-keys";
+import { buildWorkspaceGroups, type WorkspaceGroupInput } from "@/lib/palette-workspace-groups";
+import { isPaletteRecordOnScreen, PALETTE_STORAGE_PREFIX } from "@/lib/palette-visits";
 
-/** Search boosts by group — same philosophy as minddy v1:
- * the commands remain on top of the data with equal relevance. */
+/**
+ * What a group adds to the relevance of its rows, as a share of their text
+ * score: with matches of about the same quality, a command or a project comes
+ * before a screen, a screen before a setting, and all of them before data.
+ * Data groups are left out: an issue, an objective, a wiki page or a routine
+ * goes neither ahead of nor behind the others.
+ */
 const GROUP_BOOSTS: Record<string, number> = {
-  create: 300,
-  goto: 250,
-  projects: 200,
-  pages: 150,
-  // The settings are navigation, like the pages, but we look for them
-  // less often than a board: just below. The project goes ahead of
-  // counts because these lines ONLY exist when we are in a project —
-  // having asked them is already having said which ones.
-  "settings-project": 135,
-  "settings-account": 130,
-  // The admin dashboard (MIN-829): navigation an administrator looks for
-  // less often than their own settings.
-  admin: 120,
-  account: 100,
-  issues: 80,
-  objectives: 80,
-  // The wiki is DATA, like tickets and goals — not data.
-  // navigation, despite the word “pages” which it shares with the group above
-  // (MIN-276). Same level as them: with equal relevance, what we have written does not
-  // go neither ahead nor behind what we have to do. The title ranking >
-  // content itself is not decided here: it comes from the engine, which puts a
-  // title match above a description match (the excerpt).
-  "wiki-pages": 80,
-  // Notebook tasks are data too, written by the user for themselves.
-  [SCRATCHPAD_CATEGORY]: 80,
-  // The workspace's other objects (MIN-846): data again, and search-only.
-  // A notification only points at something else, so the object itself
-  // ranks first when both answer the same words.
-  routines: 80,
-  "pull-requests": 80,
-  "board-views": 80,
-  notifications: 70,
+  create: 0.1,
+  goto: 0.1,
+  projects: 0.1,
+  account: 0.08,
+  pages: 0.05,
+  // These rows only exist inside a project: being there already says which
+  // settings are meant, so they come just before the account's.
+  "settings-project": 0.035,
+  "settings-account": 0.03,
+  admin: 0.02,
+  // A notification only points at something else: the object itself comes first.
+  notifications: -0.1,
 };
+
+/**
+ * Groups whose name is shown on each row of the search results. The others
+ * say what they are: a command by its words, an issue by its status icon and
+ * identifier, a screen by its icon and project.
+ */
+const LABELED_GROUPS = new Set([
+  "projects",
+  "settings-project",
+  "settings-account",
+  "admin",
+  "objectives",
+  "wiki-pages",
+  "routines",
+  "pull-requests",
+  "board-views",
+  "notifications",
+  SCRATCHPAD_CATEGORY,
+]);
+
+/** Content someone comes back to: listed under "Recent" before typing. */
+const RECENT_GROUPS = new Set(["issues", "objectives", "wiki-pages", "routines", "pull-requests"]);
 
 /** Ticket status icon: the SAME indicator as board cards and
  * the side panel (dotted ring, progression pie, solid disk
@@ -245,7 +254,12 @@ const NumoActionIcon = (props: Omit<React.ComponentProps<typeof HugeiconsIcon>, 
 NumoActionIcon.displayName = "NumoActionIcon";
 
 export interface CommandPaletteProps {
+  /** Commands, screens and the search index's rows. */
   groups: PaletteGroup[];
+  /** Routines, pull requests, views and notifications, listed after them. */
+  workspace: WorkspaceGroupInput;
+  /** The account's commands, listed last. */
+  accountGroup: PaletteGroup;
   /** Controlled open state (owned by AppShellChrome). */
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -262,7 +276,9 @@ export interface CommandPaletteProps {
 }
 
 export function CommandPalette({
-  groups,
+  groups: shellGroups,
+  workspace,
+  accountGroup,
   open,
   onOpenChange,
   searchIndex,
@@ -369,11 +385,16 @@ export function CommandPalette({
     [currentProjectId, members, searchIndex]
   );
 
+  const groups = useMemo(
+    () => [...shellGroups, ...buildWorkspaceGroups(workspace), accountGroup],
+    [shellGroups, workspace, accountGroup]
+  );
+
   // The cmdk groups become the categories of the palette (order preserved).
-  // With an empty query the list follows this order, not `searchBoost`.
-  // Tickets are the one exception: they always come after every command,
-  // navigation target, setting, objective, and page so a large ticket index
-  // cannot bury a more specific result.
+  // Only the list shown before typing follows this order; a query ranks every
+  // row by relevance, whatever its group. Tickets are moved after every
+  // command, navigation target, setting, objective, and page so a large ticket
+  // index does not push them out of reach while browsing.
   //
   // The task notebook's category has no group of its own: its rows are built
   // here, from the note (see `taskItems`).
@@ -384,10 +405,13 @@ export function CommandPalette({
         return {
           id,
           label: g.heading ?? id,
-          searchBoost: GROUP_BOOSTS[id] ?? 0,
+          searchBoost: GROUP_BOOSTS[id],
+          resultLabel: LABELED_GROUPS.has(id) ? g.heading : undefined,
+          // The new tab launcher only knows what was chosen in it.
+          recent: !destinationOnly && RECENT_GROUPS.has(id),
         };
       }),
-    [groups, tScratch]
+    [groups, tScratch, destinationOnly]
   );
 
   const themeLabel = tNav("changeTheme");
@@ -404,6 +428,8 @@ export function CommandPalette({
     [projects]
   );
 
+  const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
+
   const toPaletteItem = useCallback(
     (it: GroupItem, cat: string): CpPaletteItem => {
       const Icon = it.icon;
@@ -411,10 +437,21 @@ export function CommandPalette({
       // An objective: its status as the icon, its name in its color — no dot
       // (MIN-785).
       const objective = it.entityType === "objective" ? (it.data as SearchIndexObjective) : null;
+      const page = it.entityType === "page" ? (it.data as SearchIndexPage) : null;
+      const updatedAt = Date.parse(issue?.updated_at ?? page?.updated_at ?? "");
+      // The project a row belongs to narrows a query without naming the row:
+      // otherwise a project's name would match each of its tickets.
+      const project = it.contextId && it.entityType !== "project" ? projectById.get(it.contextId) : undefined;
+      const contextKeywords = project ? [project.name, project.key] : undefined;
       return {
         id: it.key,
         title: it.label,
-        keywords: it.keywords,
+        keywords: contextKeywords
+          ? it.keywords?.filter((keyword) => !contextKeywords.includes(keyword))
+          : it.keywords,
+        contextKeywords,
+        exactKeywords: it.exactKeywords,
+        updatedAt: Number.isNaN(updatedAt) ? undefined : updatedAt,
         description: it.description,
         shortcut: it.keys,
         icon: issue
@@ -435,11 +472,13 @@ export function CommandPalette({
         })(),
         filterCategory: cat,
         searchOnly: it.searchOnly,
-        // Issue search order (MIN-726): work under way first, closed and
-        // triage issues last, the typed identifier before all.
+        // Work under way first, closed and triage issues last (MIN-726): the
+        // order of the untyped list, and a nudge in a search. The typed
+        // identifier comes before all.
         ...(issue
           ? {
               searchTier: issueSearchTier(issue.status),
+              searchBoost: issueSearchBoost(issue.status),
               exactKeywords: [it.metaText, String((issue as { number?: number }).number ?? "")].filter(
                 (keyword): keyword is string => Boolean(keyword),
               ),
@@ -467,7 +506,7 @@ export function CommandPalette({
         },
       };
     },
-    [projectIconById, track, destinationOnly, onDestinationSelect, onOpenChange]
+    [projectIconById, projectById, track, destinationOnly, onDestinationSelect, onOpenChange]
   );
 
   const items = useMemo<CpPaletteItem[]>(() => {
@@ -539,6 +578,8 @@ export function CommandPalette({
       filterCategory: SCRATCHPAD_CATEGORY,
       entityType: "scratchpad-task",
       searchOnly: true,
+      // The id is a position in the note, not a task.
+      trackUsage: false,
       execute: () => {
         track("command_executed", { command_id: "scratchpad-task", category: SCRATCHPAD_CATEGORY });
         openScratchpad("palette", { taskIndex: task.index });
@@ -1598,7 +1639,8 @@ export function CommandPalette({
       actionContext={currentProjectId ? { contextId: currentProjectId } : undefined}
       // A picker keeps its own usage ranks and no query history: what was
       // linked before says nothing about the next link.
-      storagePrefix={picker ? "minddy-cp-picker" : destinationOnly ? "minddy-cp-destinations" : "minddy-cp"}
+      storagePrefix={picker ? "minddy-cp-picker" : destinationOnly ? "minddy-cp-destinations" : PALETTE_STORAGE_PREFIX}
+      isOnScreen={isPaletteRecordOnScreen}
       history={!picker}
       actionsShortcutKey=";"
       onToast={(message, type) => {
