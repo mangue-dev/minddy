@@ -1,7 +1,7 @@
 import { isUuid } from "@/lib/app-urls";
 import { codeToolOf } from "@/lib/code-agent/tool-labels";
 import type { ToolCallItem } from "@/lib/tool-call-view";
-import { readWorkflowResult, resultRecordSchema, type WorkflowResult } from "@/lib/workflows/result";
+import { checkedRecordSchema, readWorkflowResult, type WorkflowResult } from "@/lib/workflows/result";
 import { minddyToolCall } from "@/components/code-agent/minddy-tool-call";
 
 /**
@@ -21,6 +21,6 @@ export function publishedResult(item: ToolCallItem): WorkflowResult | null {
   if (call?.name !== "publish_result" || tool?.kind !== "mcp") return null;
   const result = readWorkflowResult(tool.arguments);
   if (!result) return null;
-  const answered = resultRecordSchema.array().safeParse((call.result as { records?: unknown } | undefined)?.records);
+  const answered = checkedRecordSchema.array().safeParse((call.result as { records?: unknown } | undefined)?.records);
   return { ...result, records: answered.success ? answered.data : result.records?.filter(({ id }) => isUuid(id)) ?? [] };
 }

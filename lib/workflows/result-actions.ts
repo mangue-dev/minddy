@@ -10,7 +10,7 @@ export type ResultAction =
 
 /** What the card cannot know from its own words. */
 export interface ResultSituation {
-  /** The conversation is on a project, which the reader may write in. */
+  /** The reader may write in the conversation's project, or in the one of the workflow the card saved. */
   canWrite: boolean;
   /** The issue or the page this very card created, and still there. */
   created: { issue: boolean; page: boolean };
@@ -35,10 +35,12 @@ export function resultActions(result: WorkflowResult, situation: ResultSituation
   const has = (type: ResultRecordType) => records.some((record) => record.type === type);
   const actions: ResultAction[] = [];
   if (has("workflow")) {
-    const saved = records.find((record) => record.type === "workflow");
+    const [saved, ...others] = records.filter((record) => record.type === "workflow");
+    // A button would act on one of them without saying which: each row opens its own window.
+    if (others.length > 0) return [];
     if (situation.workflow) actions.push("try_workflow");
     // Changed again since, the last change is no longer this card's.
-    if (situation.canWrite && situation.workflow?.undoable && situation.workflow.version === saved?.version) {
+    if (situation.canWrite && situation.workflow?.undoable && situation.workflow.version === saved.version) {
       actions.push("undo_workflow");
     }
     return actions;

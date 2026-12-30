@@ -46,6 +46,11 @@ describe("resultActions", () => {
     expect(resultActions(saved, at(3, false))).toEqual(["try_workflow"]);
     expect(resultActions(saved, situation())).toEqual([]);
   });
+
+  it("offers no button that would act on one of several workflows", () => {
+    const saved = result({ blocks: proposal, records: [{ type: "workflow", id: "w", version: 3 }, { type: "workflow", id: "x", version: 1 }] });
+    expect(resultActions(saved, situation({ workflow: { version: 3, undoable: true }, canRepeat: true }))).toEqual([]);
+  });
 });
 
 describe("resultRecordId", () => {

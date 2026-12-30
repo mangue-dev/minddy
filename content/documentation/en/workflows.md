@@ -14,10 +14,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 2,
-  "sourceRevision": 2,
+  "revision": 3,
+  "sourceRevision": 3,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2026-12-30",
   "compatibility": {
     "version": "0.60.2 (release review)",
     "editions": [
@@ -37,6 +37,7 @@
       "components/workflows/import-workflow-dialog.tsx",
       "components/workflows/routine-workflow.tsx",
       "lib/workflows/result-actions.ts",
+      "lib/workflows/instructions.ts",
       "lib/server/project-workflows.ts",
       "lib/server/workflow-import.ts",
       "lib/server/workflow-shares.ts",
@@ -44,10 +45,10 @@
     ]
   },
   "review": {
-    "revision": 2,
-    "fact": "agent:claude-code (MIN-1377: workflows offered on the Routines page, checked against components/routines/routines-home.tsx; covered by tests, not walked through in a browser; figures unaffected, not recaptured; agent review, not human acceptance); agent:claude-code (MIN-1284: new article, checked against the listed evidence and walked through on a local build against the preview database: use, result cards, creation by Claude Code, undo, share, import, revocation, routine and its new version; both figures captured from that build with example data; agent review, not human acceptance)",
-    "language": "agent:claude-code (en MIN-1377 sentence self-written with catalog UI labels in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1284 article self-written in English; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-27"
+    "revision": 3,
+    "fact": "agent:claude-code (MIN-1423: the Convert skills workflow, checked against lib/workflows/instructions.ts, lib/workflows/catalog.ts and lib/server/project-workflows.ts; covered by tests, a full conversion with a code agent not walked through; collection figure recaptured on 2026-12-30 from a local build against the preview demo account and inspected, result card kept; agent review, not human acceptance); agent:claude-code (MIN-1377: workflows offered on the Routines page, checked against components/routines/routines-home.tsx; covered by tests, not walked through in a browser; figures unaffected, not recaptured; agent review, not human acceptance); agent:claude-code (MIN-1284: new article, checked against the listed evidence and walked through on a local build against the preview database: use, result cards, creation by Claude Code, undo, share, import, revocation, routine and its new version; both figures captured from that build with example data; agent review, not human acceptance)",
+    "language": "agent:claude-code (en MIN-1423 row and section self-written with catalog UI labels in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1377 sentence self-written with catalog UI labels in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1284 article self-written in English; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-30"
   },
   "related": [
     "code-agent",
@@ -63,14 +64,14 @@
       "id": "workflows-collection",
       "kind": "screenshot",
       "src": "/documentation/en/workflows-collection.webp",
-      "alt": "Workflow collection of the Aurora project: its own workflow first, then the nine provided by minddy.",
+      "alt": "Workflow collection of the Aurora project: its own workflow first, then the ten provided by minddy.",
       "caption": "The collection, with example data.",
-      "revision": 2,
+      "revision": 3,
       "reviewed": true,
-      "capturedAt": "2026-12-27",
+      "capturedAt": "2026-12-30",
       "viewport": [
         948,
-        799
+        937
       ],
       "theme": "light",
       "padding": 24,
@@ -82,7 +83,7 @@
       "src": "/documentation/en/workflows-result.webp",
       "alt": "Result card of a workflow: an opinion, two arguments for, one against, a proposal, and the buttons to create an issue or save a page.",
       "caption": "A result card, with example data.",
-      "revision": 2,
+      "revision": 3,
       "reviewed": true,
       "capturedAt": "2026-12-27",
       "viewport": [
@@ -101,7 +102,7 @@
 }
 ---
 
-A workflow is a method the [code agent](/docs/code-agent) follows with you, step by step, up to a result: an opinion on an idea, a security report, a pull request. minddy provides nine of them, and each project can have its own. The agent runs as in any other conversation, on your computer and with your own subscription.
+A workflow is a method the [code agent](/docs/code-agent) follows with you, step by step, up to a result: an opinion on an idea, a security report, a pull request. minddy provides ten of them, and each project can have its own. The agent runs as in any other conversation, on your computer and with your own subscription.
 
 ## Use a workflow {#workflows}
 
@@ -122,10 +123,11 @@ minddy provides these workflows:
 | **Find what is slow** | Measures first, then fixes what costs the most and measures again. | Yes |
 | **Test what matters** | Adds tests for the riskiest parts and checks that each one catches a fault. | Yes |
 | **Review the wording** | Makes the interface’s texts clearer and shorter, in every language of the project. | Yes |
+| **Convert skills** | Turns the skills of your repositories into workflows, among those you choose. | No |
 
 A workflow that changes the code delivers its work in a pull request.
 
-![Workflow collection of the Aurora project: its own workflow first, then the nine provided by minddy.](/documentation/en/workflows-collection.webp)
+![Workflow collection of the Aurora project: its own workflow first, then the ten provided by minddy.](/documentation/en/workflows-collection.webp)
 
 ## Read the result {#workflow-result}
 
@@ -142,6 +144,12 @@ The project's owner and members can write its workflows; readers can only use th
 To change one, open its window, choose **Edit** in the **…** menu and say what should be different. The result card lists what the agent added, changed or removed. **Undo the changes** brings back the previous version, as long as nobody has changed the workflow since. **Try it** starts a conversation with it. Workflows provided by minddy cannot be changed.
 
 A workflow can name the project's files and commands. Don't put secrets in it: every member can read it, and it can be shared.
+
+## Convert your repositories’ skills {#convert-skills}
+
+If your repositories already hold [skills](/docs/repository-skills), use **Convert skills**. The agent asks which projects to cover, reads their skills and recommends the ones worth converting. Once you have chosen, it rewrites each one as a workflow in the project of its repository. This needs the owner or member role in that project.
+
+Rules an agent must apply during other work, such as code conventions, are better left as skills. The skills stay unchanged in the repository, and later changes to them don’t reach the workflow. Use **Convert skills** again to update it.
 
 ## Share and import a workflow {#share-workflow}
 

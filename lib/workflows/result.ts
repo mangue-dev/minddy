@@ -22,7 +22,7 @@ export const RESULT_LIMITS = {
   rows: 20,
   rowTitle: 160,
   detail: 600,
-  records: 6,
+  records: 20,
   text: 8_000,
 } as const;
 
@@ -114,7 +114,10 @@ export const resultRecordSchema = z.object({
   /** A workflow's version once saved: its undo goes no further than this change. */
   version: z.number().int().positive().optional(),
 }).strict();
-export type ResultRecord = z.infer<typeof resultRecordSchema>;
+
+/** A record as minddy answers with it, once checked: a workflow says which project holds it. */
+export const checkedRecordSchema = resultRecordSchema.extend({ project_id: z.string().uuid().optional() }).strict();
+export type ResultRecord = z.infer<typeof checkedRecordSchema>;
 
 export const workflowResultSchema = z.object({
   /** What this is, in the person's language: "Avis", "Security review". */
@@ -126,7 +129,7 @@ export const workflowResultSchema = z.object({
   /** The workflow followed, as `minddy_get_workflow` names it. */
   workflow: z.string().refine(isWorkflowId, "Not a workflow id").optional(),
 }).strict();
-export type WorkflowResult = z.infer<typeof workflowResultSchema>;
+export type WorkflowResult = Omit<z.infer<typeof workflowResultSchema>, "records"> & { records?: ResultRecord[] };
 
 /**
  * The result in a call's arguments, or null when they were cut or do not hold

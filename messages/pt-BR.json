@@ -9682,6 +9682,29 @@
           "detail": "Ele reescreve sem mudar o sentido, em todos os idiomas do projeto."
         }
       }
+    },
+    "convert-skills": {
+      "title": "Converter skills",
+      "summary": "Transforma as skills dos seus repositórios em workflows.",
+      "result": "Workflows nos seus projetos",
+      "steps": {
+        "1": {
+          "title": "Delimitar",
+          "detail": "Você escolhe os projetos."
+        },
+        "2": {
+          "title": "Ler",
+          "detail": "O agente lê as skills dos repositórios e os arquivos que elas citam."
+        },
+        "3": {
+          "title": "Escolher",
+          "detail": "Ele recomenda as que vale a pena converter, e você decide."
+        },
+        "4": {
+          "title": "Converter",
+          "detail": "Ele reescreve cada uma como workflow. As skills continuam no repositório."
+        }
+      }
     }
   },
   "Workflows": {
