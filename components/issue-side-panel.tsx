@@ -122,6 +122,7 @@ import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 import { useIssuePanelActions } from "@/lib/issue-panel-context";
 import { useShare } from "@/lib/share-context";
 import { commentTarget, useCommentSurface } from "@/lib/comment-focus";
+import { usePaletteVisit } from "@/lib/palette-visits";
 import type {
   Issue,
   IssueDraftPatch,
@@ -163,6 +164,7 @@ export function IssueSidePanel({
   // panel slides out, closed (MIN-774).
   const issue = useRetainedWhileClosing(liveIssue);
   const open = requestedOpen && liveIssue != null;
+  usePaletteVisit("issue", open ? issue?.id : null);
   const { siteName } = useRuntimeConfig();
   const { user } = useAuth();
   const router = useAppRouter();

@@ -129,6 +129,11 @@ export interface CategoryDefinition {
    * headings. Leave it out when the row already says what it is.
    */
   resultLabel?: string;
+  /**
+   * Rows of this category used lately are listed first, under "Recent", while
+   * browsing. For content; commands and screens keep their place.
+   */
+  recent?: boolean;
   /** Search input placeholder when this tab is active. */
   placeholder?: string;
 }

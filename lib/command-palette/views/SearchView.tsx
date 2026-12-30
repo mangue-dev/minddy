@@ -4,8 +4,8 @@
  * Displays search results with filtering and keyboard navigation.
  * Uses a virtualized list for performance.
  *
- * With an empty field the rows are browsed: grouped by category, in the
- * categories' order. A query turns them into one list ranked by relevance
+ * With an empty field the rows are browsed: what was used last, then every
+ * row grouped by category, in the categories' order. A query turns them into one list ranked by relevance
  * (search/engine.ts), so the best answer comes first whatever its category.
  * ArrowUp in the empty field recalls previous queries.
  */
@@ -22,13 +22,8 @@ import { ActionsPopover } from "../components/ActionsPopover";
 import { Footer } from "../components/Footer";
 import { ResultsList, type ItemGroup } from "../components/ResultsList";
 import { SearchBar } from "../components/SearchBar";
-import {
-  loadUsageStats,
-  rankItems,
-  recordUsage,
-  type SearchContext,
-  type UsageStats,
-} from "../search/engine";
+import { rankItems, type SearchContext } from "../search/engine";
+import { loadUsageStats, recordUsage } from "../search/usage";
 import { useKeyboardNavigation } from "../hooks/useKeyboardNavigation";
 import { useMobileGestures, useIsTouchDevice } from "../hooks/useMobileGestures";
 import { eventKey } from "../hooks/usePalette";
@@ -96,11 +91,18 @@ export interface SearchViewProps {
   /** Called for the highlighted item and on mouse hover — the host may
    *  prefetch the destination behind the item. */
   onHoverPrefetch?: (item: PaletteItem) => void;
+  /** Whether the item is what the user is looking at (see CommandPaletteProps). */
+  isOnScreen?: (itemId: string) => boolean;
 }
 
 // =============================================================================
 // COMPONENT
 // =============================================================================
+
+/** Few enough for the commands below to stay in sight. */
+const MAX_RECENT_ITEMS = 5;
+
+const NO_ITEMS: PaletteItem[] = [];
 
 /** Stable reorder by `searchTier`, lowest first, for the browsed list. */
 function orderByTier(items: PaletteItem[]): PaletteItem[] {
@@ -126,8 +128,9 @@ export function SearchView({
   onHistoryReset,
   onQuerySubmit,
   onHoverPrefetch,
+  isOnScreen,
 }: SearchViewProps) {
-  const { t, registry, categories, categoryOrder, shortcuts } =
+  const { t, registry, categories, categoryOrder, shortcuts, storagePrefix } =
     usePaletteConfig();
 
   // Zustand selectors (prevent re-renders on unrelated state changes)
@@ -181,12 +184,8 @@ export function SearchView({
     }, 50);
   }, [closeActionsPopover]);
 
-  // Usage stats for relevance boosting
-  const [usageStats, setUsageStats] = useState<Map<string, UsageStats>>(() => new Map());
-
-  useEffect(() => {
-    setUsageStats(loadUsageStats());
-  }, []);
+  // What was used, as of this opening: the recent rows and a relevance boost
+  const usageStats = useMemo(() => loadUsageStats(storagePrefix), [storagePrefix]);
 
   // Search context for relevance boosting
   const currentContextId = actionContext.meta.contextId as string | undefined;
@@ -202,6 +201,18 @@ export function SearchView({
   );
 
   const searching = debouncedQuery.trim().length > 0;
+
+  // What was used last, above the browsed groups. A search-only row is welcome
+  // here: having been opened is what keeps it from crowding the list.
+  const recentItems = useMemo(() => {
+    if (searching || categoryFilter !== "all") return NO_ITEMS;
+    const lastUsed = (item: PaletteItem) => usageStats.get(item.id)?.lastUsed ?? 0;
+    return items
+      .filter((item) => usageStats.has(item.id) &&
+        categoryById.get(item.filterCategory)?.recent && !isOnScreen?.(item.id))
+      .sort((a, b) => lastUsed(b) - lastUsed(a))
+      .slice(0, MAX_RECENT_ITEMS);
+  }, [items, searching, categoryFilter, usageStats, categoryById, isOnScreen]);
 
   // The browsed or ranked rows, before the supplemental ones.
   const mainItems = useMemo(() => {
@@ -220,12 +231,14 @@ export function SearchView({
       });
     }
 
-    // Search-only rows stay out unless their own tab asked for them.
+    // Search-only rows stay out unless their own tab asked for them, and a
+    // recent row is not repeated in its category.
+    const recent = new Set(recentItems.map((item) => item.id));
     const browsed = categoryFilter === "all"
-      ? inCategory.filter((item) => !item.searchOnly)
+      ? inCategory.filter((item) => !item.searchOnly && !recent.has(item.id))
       : inCategory;
     return orderByCategoryRank(orderByTier(browsed), categoryOrder);
-  }, [items, searching, debouncedQuery, categoryFilter, searchContext, usageStats, categoryById, categoryOrder]);
+  }, [items, searching, debouncedQuery, categoryFilter, searchContext, usageStats, categoryById, categoryOrder, recentItems]);
 
   // Supplemental results go LAST, never between ranked rows: when they
   // arrive, every row already shown keeps its index.
@@ -239,8 +252,10 @@ export function SearchView({
 
   // Flat order of the groups below: activeIndex is an index in this list.
   const orderedItems = useMemo(
-    () => extraItems.length === 0 ? mainItems : [...mainItems, ...extraItems],
-    [mainItems, extraItems]
+    () => extraItems.length === 0 && recentItems.length === 0
+      ? mainItems
+      : [...recentItems, ...mainItems, ...extraItems],
+    [recentItems, mainItems, extraItems]
   );
 
   // Groups of the virtualized list. Ranked results are one group without a
@@ -258,17 +273,21 @@ export function SearchView({
         items: groupItems,
       }));
     };
-    if (!searching) return byCategory(mainItems);
+    if (!searching) return [
+      ...(recentItems.length > 0 ? [{ category: t("categories.recent"), items: recentItems }] : []),
+      ...byCategory(mainItems),
+    ];
     return [
       ...(mainItems.length > 0 ? [{ category: null, items: mainItems }] : []),
       ...byCategory(extraItems),
     ];
-  }, [mainItems, extraItems, searching, categoryById, t]);
+  }, [recentItems, mainItems, extraItems, searching, categoryById, t]);
 
+  // Rows mixed with other types say theirs; a category heading says it already.
   const typeLabelOf = useCallback(
     (item: PaletteItem) => item.typeLabel ??
-      (searching ? categoryById.get(item.filterCategory)?.resultLabel : undefined),
-    [searching, categoryById]
+      (searching || recentItems.includes(item) ? categoryById.get(item.filterCategory)?.resultLabel : undefined),
+    [searching, recentItems, categoryById]
   );
 
   // Starting indices of each group for Cmd+Arrow navigation
@@ -285,13 +304,16 @@ export function SearchView({
   // The highlight follows its ROW, not its index: rows that load late (pages,
   // async groups, search by meaning) are inserted above or between the shown
   // ones, and an index kept as is would land on another row under the
-  // keyboard. A new query or category starts from the top, as the store sets.
+  // keyboard. A new query or category starts from the top, as the store sets,
+  // and the browsed list stays there until the user moves: a recent row that
+  // loads late is then the first one.
   const setActiveIndex = usePaletteStore((state) => state.setActiveIndex);
   const highlightRef = useRef<{ id: string | null; items: PaletteItem[]; query: string; category: string } | null>(null);
   useLayoutEffect(() => {
     const previous = highlightRef.current;
     const listMoved = previous !== null && previous.items !== orderedItems &&
-      previous.query === debouncedQuery && previous.category === categoryFilter;
+      previous.query === debouncedQuery && previous.category === categoryFilter &&
+      (searching || activeIndex > 0 || hasNavigatedResults);
     if (listMoved && previous.id !== null) {
       const index = orderedItems.findIndex((item) => item.id === previous.id);
       if (index >= 0 && index !== activeIndex) {
@@ -306,7 +328,7 @@ export function SearchView({
       query: debouncedQuery,
       category: categoryFilter,
     };
-  }, [orderedItems, activeIndex, debouncedQuery, categoryFilter, setActiveIndex]);
+  }, [orderedItems, activeIndex, debouncedQuery, categoryFilter, setActiveIndex, searching, hasNavigatedResults]);
 
   // The highlighted row is the row Enter will open: give the host a chance
   // to prefetch its destination while the user keeps navigating (the same
@@ -324,7 +346,7 @@ export function SearchView({
     async (item: PaletteItem) => {
       // A chosen row ticks in the mobile app (MIN-959).
       haptic("selection");
-      if (item.trackUsage !== false) recordUsage(item.id);
+      if (item.trackUsage !== false) recordUsage(storagePrefix, item.id);
       const trimmedQuery = query.trim();
       if (trimmedQuery && onQuerySubmit) {
         onQuerySubmit(trimmedQuery);
@@ -345,7 +367,7 @@ export function SearchView({
         }
       }
     },
-    [registry, actionContext, onClose, onQuerySubmit, onSelectItem, query, openFormForAction]
+    [registry, actionContext, onClose, onQuerySubmit, onSelectItem, query, openFormForAction, storagePrefix]
   );
 
   // Keyboard navigation.

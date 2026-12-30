@@ -14,7 +14,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -28,7 +27,6 @@ import { createTranslate, type PaletteStrings } from "./i18n";
 import { CheckIcon } from "./icons";
 import { createActionRegistry } from "./registry/ActionRegistry";
 import { ItemActionsProvider } from "./registry/providers/ItemActionsProvider";
-import { configureSearchStorage } from "./search/engine";
 import { usePaletteStore } from "./store";
 import { useQueryHistory } from "./hooks/useQueryHistory";
 import { listenToNewKeydowns } from "./hooks/new-keydowns";
@@ -80,6 +78,8 @@ export interface CommandPaletteProps {
   onSelectItem?: (item: PaletteItem) => void;
   /** Called for the highlighted/hovered item (host-side destination prefetch). */
   onHoverPrefetch?: (item: PaletteItem) => void;
+  /** Whether the item is what the user is looking at: it is no recent row. */
+  isOnScreen?: (itemId: string) => boolean;
 
   // === Configuration ===
   /** Locale ("en", "fr", "fr-FR"…). Default "en". */
@@ -156,6 +156,7 @@ export function CommandPalette({
   onToast,
   onSelectItem,
   onHoverPrefetch,
+  isOnScreen,
   locale = "en",
   strings,
   categories = [],
@@ -181,11 +182,6 @@ export function CommandPalette({
   // Query captured when entering the tab view (via Tab)
   const [tabViewQuery, setTabViewQuery] = useState("");
 
-  // Before the search view's own effects, which read the usage of this prefix
-  useLayoutEffect(() => {
-    configureSearchStorage(storagePrefix);
-  }, [storagePrefix]);
-
   // === Translate function ===
   const t = useMemo(() => createTranslate(locale, strings), [locale, strings]);
 
@@ -208,8 +204,9 @@ export function CommandPalette({
       categoryOrder: buildCategoryOrder(categories),
       registry,
       shortcuts: { actionsKey: actionsShortcutKey.toLowerCase() },
+      storagePrefix,
     }),
-    [t, locale, categories, registry, actionsShortcutKey]
+    [t, locale, categories, registry, actionsShortcutKey, storagePrefix]
   );
 
   // === Query history ===
@@ -354,6 +351,7 @@ export function CommandPalette({
         onHistoryReset={history ? queryHistory.reset : undefined}
         onQuerySubmit={history ? queryHistory.submit : undefined}
         onHoverPrefetch={onHoverPrefetch}
+        isOnScreen={isOnScreen}
       />
     );
   };

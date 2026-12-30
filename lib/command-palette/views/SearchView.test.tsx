@@ -8,7 +8,6 @@ import { createTranslate } from "../i18n";
 import { createActionRegistry } from "../registry/ActionRegistry";
 import { ItemActionsProvider } from "../registry/providers/ItemActionsProvider";
 import type { ActionExecutionContext } from "../registry/types";
-import { configureSearchStorage } from "../search/engine";
 import { usePaletteStore } from "../store";
 import type { PaletteItem } from "../types";
 import type { ResultsListProps } from "../components/ResultsList";
@@ -50,7 +49,6 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   usePaletteStore.getState().reset();
   localStorage.clear();
-  configureSearchStorage("minddy-cp");
   localStorage.setItem("minddy-cp:favorites", JSON.stringify(["issue-1"]));
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -61,7 +59,6 @@ afterEach(async () => {
   await act(() => root.unmount());
   container.remove();
   localStorage.clear();
-  configureSearchStorage("command-palette");
   vi.unstubAllGlobals();
 });
 
@@ -70,7 +67,7 @@ async function render(supplemental?: { items: PaletteItem[]; categories?: string
   registry.register(ItemActionsProvider);
   const allCategories = [...categories, { id: "semantic-issues", label: "Related by meaning" }];
   await act(() => root.render(
-    <PaletteConfigProvider value={{ t: translate, locale: "en", categories: allCategories, categoryOrder: buildCategoryOrder(allCategories), registry, shortcuts: { actionsKey: ";" } }}>
+    <PaletteConfigProvider value={{ t: translate, locale: "en", categories: allCategories, categoryOrder: buildCategoryOrder(allCategories), registry, shortcuts: { actionsKey: ";" }, storagePrefix: "minddy-cp" }}>
       <SearchView items={items} supplemental={supplemental} actionContext={context} onClose={vi.fn()} />
     </PaletteConfigProvider>
   ));
@@ -154,7 +151,7 @@ describe("issue order in the palette (MIN-726)", () => {
       { id: "cmd", title: "Login settings", filterCategory: "commands" },
     ];
     await act(() => root.render(
-      <PaletteConfigProvider value={{ t: translate, locale: "en", categories, categoryOrder: buildCategoryOrder(categories), registry, shortcuts: { actionsKey: ";" } }}>
+      <PaletteConfigProvider value={{ t: translate, locale: "en", categories, categoryOrder: buildCategoryOrder(categories), registry, shortcuts: { actionsKey: ";" }, storagePrefix: "minddy-cp" }}>
         <SearchView items={tiered} actionContext={context} onClose={vi.fn()} />
       </PaletteConfigProvider>
     ));
@@ -186,7 +183,7 @@ describe("ranked results (MIN-1417)", () => {
     const registry = createActionRegistry();
     registry.register(ItemActionsProvider);
     await act(() => root.render(
-      <PaletteConfigProvider value={{ t: translate, locale: "en", categories: typed, categoryOrder: buildCategoryOrder(typed), registry, shortcuts: { actionsKey: ";" } }}>
+      <PaletteConfigProvider value={{ t: translate, locale: "en", categories: typed, categoryOrder: buildCategoryOrder(typed), registry, shortcuts: { actionsKey: ";" }, storagePrefix: "minddy-cp" }}>
         <SearchView key={++opening} items={list} actionContext={context} onClose={vi.fn()} />
       </PaletteConfigProvider>
     ));
@@ -227,6 +224,68 @@ describe("ranked results (MIN-1417)", () => {
   });
 });
 
+describe("recent rows (MIN-1417)", () => {
+  const typed = [
+    { id: "commands", label: "Commands" },
+    { id: "issues", label: "Issues", recent: true },
+    { id: "pull-requests", label: "Pull requests", resultLabel: "Pull requests", recent: true },
+  ];
+  const command: PaletteItem = { id: "cmd-new", title: "New issue", filterCategory: "commands" };
+  const issues: PaletteItem[] = ["a", "b", "c"].map((name) => ({ id: `issue-${name}`, title: `Issue ${name}`, filterCategory: "issues" }));
+  const pullRequest: PaletteItem = { id: "pull-request-1", title: "Rank results", filterCategory: "pull-requests", searchOnly: true };
+
+  function used(...ids: string[]) {
+    localStorage.setItem("minddy-cp:usage", JSON.stringify(Object.fromEntries(
+      ids.map((id, index) => [id, { count: 1, lastUsed: 1_000 - index }]),
+    )));
+  }
+
+  async function open(list: PaletteItem[], isOnScreen?: (id: string) => boolean) {
+    const registry = createActionRegistry();
+    await act(() => root.render(
+      <PaletteConfigProvider value={{ t: translate, locale: "en", categories: typed, categoryOrder: buildCategoryOrder(typed), registry, shortcuts: { actionsKey: ";" }, storagePrefix: "minddy-cp" }}>
+        <SearchView items={list} actionContext={context} onClose={vi.fn()} isOnScreen={isOnScreen} />
+      </PaletteConfigProvider>
+    ));
+  }
+
+  const headings = () => [...container.querySelectorAll("section")].map((group) => group.getAttribute("aria-label"));
+
+  it("come first, latest first, once each, and leave commands in their group", async () => {
+    used("cmd-new", "pull-request-1", "issue-c", "issue-a", "issue-deleted");
+    await open([command, ...issues, pullRequest]);
+    expect(headings()).toEqual(["Recent", "Commands", "Issues"]);
+    expect(resultIds()).toEqual(["pull-request-1", "issue-c", "issue-a", "cmd-new", "issue-b"]);
+    expect(container.querySelector("[data-item-id=pull-request-1]")?.getAttribute("data-type-label")).toBe("Pull requests");
+  });
+
+  it("give way to a query and to a category tab", async () => {
+    used("issue-c");
+    await open([command, ...issues]);
+    await act(() => usePaletteStore.getState().setCategoryFilter("issues"));
+    expect(resultIds()).toEqual(["issue-a", "issue-b", "issue-c"]);
+    await act(() => usePaletteStore.getState().setCategoryFilter("all"));
+    await act(() => usePaletteStore.getState().setQuery("issue"));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 80)); });
+    expect(headings()).toEqual(["(no heading)"]);
+  });
+
+  it("are at most five, without the record already on screen", async () => {
+    const many: PaletteItem[] = Array.from({ length: 8 }, (_, index) => ({ id: `issue-${index}`, title: `Issue ${index}`, filterCategory: "issues" }));
+    used(...many.map((item) => item.id));
+    await open(many, (id) => id === "issue-0");
+    expect(resultIds()).toEqual(["issue-1", "issue-2", "issue-3", "issue-4", "issue-5", "issue-0", "issue-6", "issue-7"]);
+  });
+
+  it("keep the highlight on the first row when a more recent one loads late", async () => {
+    used("pull-request-1", "issue-b");
+    await open([command, ...issues]);
+    expect(resultIds()[0]).toBe("issue-b");
+    await open([command, ...issues, pullRequest]);
+    expect(resultIds()[usePaletteStore.getState().activeIndex]).toBe("pull-request-1");
+  });
+});
+
 describe("search-only rows (MIN-725)", () => {
   it("leave the default list alone but answer a query and their own tab", async () => {
     const registry = createActionRegistry();
@@ -237,7 +296,7 @@ describe("search-only rows (MIN-725)", () => {
       { id: "task-1", title: "Send the invoice", filterCategory: "tasks", searchOnly: true },
     ];
     await act(() => root.render(
-      <PaletteConfigProvider value={{ t: translate, locale: "en", categories: withTasks, categoryOrder: buildCategoryOrder(withTasks), registry, shortcuts: { actionsKey: ";" } }}>
+      <PaletteConfigProvider value={{ t: translate, locale: "en", categories: withTasks, categoryOrder: buildCategoryOrder(withTasks), registry, shortcuts: { actionsKey: ";" }, storagePrefix: "minddy-cp" }}>
         <SearchView items={rows} actionContext={context} onClose={vi.fn()} />
       </PaletteConfigProvider>
     ));
@@ -256,7 +315,7 @@ describe("highlight across late rows", () => {
   async function renderItems(list: PaletteItem[]) {
     const registry = createActionRegistry();
     await act(() => root.render(
-      <PaletteConfigProvider value={{ t: translate, locale: "en", categories, categoryOrder: buildCategoryOrder(categories), registry, shortcuts: { actionsKey: ";" } }}>
+      <PaletteConfigProvider value={{ t: translate, locale: "en", categories, categoryOrder: buildCategoryOrder(categories), registry, shortcuts: { actionsKey: ";" }, storagePrefix: "minddy-cp" }}>
         <SearchView items={list} actionContext={context} onClose={vi.fn()} />
       </PaletteConfigProvider>
     ));
@@ -281,7 +340,7 @@ describe("the key that opens the palette", () => {
     const onSelectItem = vi.fn();
     const registry = createActionRegistry();
     const palette = (
-      <PaletteConfigProvider value={{ t: translate, locale: "en", categories, categoryOrder: buildCategoryOrder(categories), registry, shortcuts: { actionsKey: ";" } }}>
+      <PaletteConfigProvider value={{ t: translate, locale: "en", categories, categoryOrder: buildCategoryOrder(categories), registry, shortcuts: { actionsKey: ";" }, storagePrefix: "minddy-cp" }}>
         <SearchView items={items} actionContext={context} onClose={vi.fn()} onSelectItem={onSelectItem} />
       </PaletteConfigProvider>
     );

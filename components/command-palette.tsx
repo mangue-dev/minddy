@@ -140,6 +140,7 @@ import { withPageContentHits } from "@/lib/palette-page-hits";
 import { orderObjectives } from "@/lib/objective-order";
 import "./command-palette.css";
 import { issuesKey } from "@/lib/query-keys";
+import { isPaletteRecordOnScreen, PALETTE_STORAGE_PREFIX } from "@/lib/palette-visits";
 
 /**
  * What a group adds to the relevance of its rows, as a share of their text
@@ -181,6 +182,9 @@ const LABELED_GROUPS = new Set([
   "notifications",
   SCRATCHPAD_CATEGORY,
 ]);
+
+/** Content someone comes back to: listed under "Recent" before typing. */
+const RECENT_GROUPS = new Set(["issues", "objectives", "wiki-pages", "routines", "pull-requests"]);
 
 /** Ticket status icon: the SAME indicator as board cards and
  * the side panel (dotted ring, progression pie, solid disk
@@ -390,9 +394,11 @@ export function CommandPalette({
           label: g.heading ?? id,
           searchBoost: GROUP_BOOSTS[id],
           resultLabel: LABELED_GROUPS.has(id) ? g.heading : undefined,
+          // The new tab launcher only knows what was chosen in it.
+          recent: !destinationOnly && RECENT_GROUPS.has(id),
         };
       }),
-    [groups, tScratch]
+    [groups, tScratch, destinationOnly]
   );
 
   const themeLabel = tNav("changeTheme");
@@ -1620,7 +1626,8 @@ export function CommandPalette({
       actionContext={currentProjectId ? { contextId: currentProjectId } : undefined}
       // A picker keeps its own usage ranks and no query history: what was
       // linked before says nothing about the next link.
-      storagePrefix={picker ? "minddy-cp-picker" : destinationOnly ? "minddy-cp-destinations" : "minddy-cp"}
+      storagePrefix={picker ? "minddy-cp-picker" : destinationOnly ? "minddy-cp-destinations" : PALETTE_STORAGE_PREFIX}
+      isOnScreen={isPaletteRecordOnScreen}
       history={!picker}
       actionsShortcutKey=";"
       onToast={(message, type) => {

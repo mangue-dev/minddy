@@ -22,6 +22,7 @@ import { patchCachedPullRequestState, updateCachedPullRequestState } from "@/lib
 import { prIdentifier } from "@/lib/repo-providers";
 import { useAppRouter } from "@/lib/use-app-router";
 import { usePullRequestItemQuery } from "@/lib/use-pull-request-queries";
+import { usePaletteVisit } from "@/lib/palette-visits";
 
 /** What shows a pull request's state or its readiness outside its detail. */
 const PULL_REQUEST_SURFACES = [
@@ -47,6 +48,7 @@ export function GlobalPullRequestPanel({
   const queryClient = useQueryClient();
   const href = pullRequestHref(prId);
   const { item, loading, error, refetch } = usePullRequestItemQuery(prId);
+  usePaletteVisit("pull-request", open ? item?.prId : null);
   const [header, setHeader] = useState<HTMLElement | null>(null);
 
   // The detail reads the forge, the slow part: it starts with the row's own

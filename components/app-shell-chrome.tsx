@@ -257,6 +257,7 @@ import { countBadge, countBadges } from "@/components/nav-badge";
 import { NotificationBadge, UnreadCountAnnouncer } from "@/components/notification-badge";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { GLOBAL_VIEWS_KEY, issuesKey, viewsKey } from "@/lib/query-keys";
+import { paletteRecordKey } from "@/lib/palette-visits";
 
 /**
  * The mark of a draft project, in the exact place of the “to sort” counter
@@ -670,7 +671,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       const project = paletteProjectById.get(page.project_id);
       if (!project) return null;
       return {
-        key: `wiki-${page.id}`,
+        key: paletteRecordKey("wiki", page.id),
         label: page.title || tPages("untitled"),
         icon: pageIconValue(page.icon) ? emojiIcon(page.icon!) : File02Icon,
         keywords: [project.name, project.key],
@@ -715,7 +716,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
             const id = issueIdentifier(project.key, i.number);
             return [
               {
-                key: `issue-${i.id}`,
+                key: paletteRecordKey("issue", i.id),
                 label: i.title,
                 keywords: [id, String(i.number), project.name, project.key],
                 meta: identifierBadge(id),
@@ -743,7 +744,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
             if (!project) return [];
             return [
               {
-                key: `objective-${o.id}`,
+                key: paletteRecordKey("objective", o.id),
                 label: o.name,
                 // The palette shows its status and colors its name (MIN-785).
                 keywords: [project.name, project.key],

@@ -14,6 +14,8 @@
  * An identifier typed in full (`exactKeywords`) comes before everything.
  */
 
+import type { UsageStats } from "./usage";
+
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -44,12 +46,6 @@ export interface SearchableItem {
 export interface SearchContext {
   currentContextId?: string;
   currentSubContextId?: string;
-}
-
-/** Usage statistics for an item */
-export interface UsageStats {
-  count: number;
-  lastUsed: number;
 }
 
 export interface SearchOptions<T> {
@@ -454,72 +450,4 @@ export function rankItems<T extends SearchableItem>(
 
   // Array sort is stable: equal scores keep the caller's order.
   return scored.sort((a, b) => b.score - a.score).map(({ item }) => item);
-}
-
-// =============================================================================
-// SEARCH STORAGE
-// =============================================================================
-
-/**
- * Storage key prefix for usage persistence.
- * Configurable so multiple apps don't collide on the same localStorage keys.
- */
-let storagePrefix = "command-palette";
-
-/** Configure the localStorage key prefix (call once at app startup). */
-export function configureSearchStorage(prefix: string): void {
-  storagePrefix = prefix;
-}
-
-// =============================================================================
-// USAGE TRACKING
-// =============================================================================
-
-const USAGE_STORAGE_KEY = () => `${storagePrefix}:usage`;
-const MAX_TRACKED_ITEMS = 300;
-
-/**
- * Load usage statistics from localStorage.
- */
-export function loadUsageStats(): Map<string, UsageStats> {
-  try {
-    const stored = localStorage.getItem(USAGE_STORAGE_KEY());
-    if (!stored) return new Map();
-
-    const parsed = JSON.parse(stored) as Record<string, UsageStats>;
-    return new Map(Object.entries(parsed));
-  } catch {
-    return new Map();
-  }
-}
-
-/**
- * Save usage statistics to localStorage.
- */
-function saveUsageStats(stats: Map<string, UsageStats>): void {
-  try {
-    const entries = Array.from(stats.entries())
-      .sort((a, b) => b[1].lastUsed - a[1].lastUsed)
-      .slice(0, MAX_TRACKED_ITEMS);
-
-    const obj = Object.fromEntries(entries);
-    localStorage.setItem(USAGE_STORAGE_KEY(), JSON.stringify(obj));
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-/**
- * Record usage of a menu item.
- */
-export function recordUsage(itemId: string): void {
-  const stats = loadUsageStats();
-  const existing = stats.get(itemId) || { count: 0, lastUsed: 0 };
-
-  stats.set(itemId, {
-    count: existing.count + 1,
-    lastUsed: Date.now(),
-  });
-
-  saveUsageStats(stats);
 }
