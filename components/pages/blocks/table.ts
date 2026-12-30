@@ -104,6 +104,8 @@ interface TableMarkdownState extends MarkdownState {
   closed: unknown;
   /** Read by tiptap-markdown's line break: `<br>` rather than a new line. */
   inTable: boolean;
+  /** Read by the paragraph's dollars (components/pages/markdown-writer.ts). */
+  following: string;
   /** Offsets in `out` of the marks still to trim (tiptap-markdown). */
   inlines: unknown[];
   render(node: MarkdownNode, parent: MarkdownNode, index: number): void;
@@ -152,8 +154,11 @@ function cellToMarkdown(state: TableMarkdownState, cell: MarkdownNode): string {
   const { out, inlines } = state;
   state.inlines = [];
   const lines: string[] = [];
-  for (let index = 0; index < cell.childCount; index += 1) {
+  // Last line first: a cell is read as one text, so a dollar of one line can
+  // open an equation that closes in the next.
+  for (let index = cell.childCount - 1; index >= 0; index -= 1) {
     const start = state.out.length;
+    state.following = lines.map((line) => `<br>${line}`).join("");
     state.render(writableInCell(cell.child(index)), cell, index);
     // Closing a block asks for a blank line before the next one: not here.
     state.closed = null;
@@ -166,8 +171,9 @@ function cellToMarkdown(state: TableMarkdownState, cell: MarkdownNode): string {
         .replace(/^(\d+)\\\. /, "$1. ")
         .trim()
     );
-    if (line) lines.push(line);
+    if (line) lines.unshift(line);
   }
+  state.following = "";
   state.out = out;
   state.inlines = inlines;
   return lines.join("<br>");

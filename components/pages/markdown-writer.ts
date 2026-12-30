@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import type { Mark, Node } from "@tiptap/pm/model";
 import { MarkdownSerializerState } from "prosemirror-markdown";
+import { matchInlineMath } from "@/lib/math-syntax";
 
 /** The marks CommonMark says with delimiters, and the tag that says the same. */
 const TAGS: Record<string, string> = { bold: "strong", italic: "em", strike: "s" };
@@ -35,12 +36,42 @@ const State = MarkdownSerializerState as unknown as new (
  * Here a delimiter never moves. A mark that delimiters cannot say where it
  * stands is written as its tag, which every reader of ours and every forge
  * understands: `a<strong><u>b</u></strong>c`. All others are written as before.
+ *
+ * It also escapes the dollars of text that would open an equation (MIN-1427).
+ * Only the whole paragraph tells: in `**$5** ($x$)`, the dollar that closes the
+ * equation the price would open belongs to another text.
  */
 class TaggingState extends State {
   declare out: string;
+  declare inAutolink?: boolean;
   /** Set by a table while it writes its cells; read by the line break. */
   inTable = false;
+  /** Read by the text serializer (blocks/math.ts), which leaves dollars to us. */
+  readonly escapesDollars = true;
+  /** What the reader finds right after this paragraph, in the same text: the
+      next lines of a table cell. Set by the table. */
+  following = "";
   private runs: DelimitedRun[] = [];
+  /** Offsets in the output of the dollars that text wrote, in order. */
+  private dollars: number[] = [];
+
+  override render(node: Node, parent: Node, index: number): void {
+    const isText = node.isText;
+    if (!isText && node.type.name !== "mention") {
+      super.render(node, parent, index);
+      return;
+    }
+    // The line break and prefix owed by the previous block come first.
+    this.write("");
+    const start = this.out.length;
+    super.render(node, parent, index);
+    // Nothing is escaped in `<https://…>`, nor in a mention without a link,
+    // which is found again by its exact name.
+    if (isText ? this.inAutolink : this.out[start] !== "[") return;
+    for (let at = this.out.indexOf("$", start); at >= 0; at = this.out.indexOf("$", at + 1)) {
+      this.dollars.push(at);
+    }
+  }
 
   override markString(mark: Mark, open: boolean, parent: Node, index: number): string {
     const written = super.markString(mark, open, parent, index);
@@ -58,12 +89,34 @@ class TaggingState extends State {
   }
 
   override renderInline(parent: Node, fromBlockStart?: boolean): void {
-    const outer = this.runs;
+    const { runs, dollars } = this;
     this.runs = [];
+    this.dollars = [];
     super.renderInline(parent, fromBlockStart);
     this.trimRuns();
     this.tagUnreadableRuns();
-    this.runs = outer;
+    this.escapeDollars();
+    this.runs = runs;
+    this.dollars = dollars;
+  }
+
+  /**
+   * Escapes each dollar of text that would open an equation, wherever the
+   * dollar that closes it comes from: another text, an equation, code, an
+   * address. Last one first: whether a dollar opens an equation depends only on
+   * what follows it, which is then final.
+   */
+  private escapeDollars(): void {
+    const ofText = new Set(this.dollars);
+    for (const at of this.dollars.reverse()) {
+      // Right before an equation, it would make the `$$` that opens a block.
+      const beforeEquation = this.out[at + 1] === "$" && !ofText.has(at + 1);
+      // The table drops the spaces at the end of a line before it joins the next.
+      const text = this.following ? this.out.trimEnd() + this.following : this.out;
+      if (beforeEquation || matchInlineMath(text, at)) {
+        this.out = `${this.out.slice(0, at)}\\${this.out.slice(at)}`;
+      }
+    }
   }
 
   /**
@@ -131,6 +184,7 @@ class TaggingState extends State {
       run.open = moved(run.open);
       run.close = moved(run.close);
     }
+    this.dollars = this.dollars.map(moved);
   }
 }
 
@@ -155,8 +209,9 @@ export function installMarkdownWriter(editor: Editor): void {
 }
 
 /**
- * The document as it was written before MIN-1426, by tiptap-markdown itself:
- * what tells a Markdown saved then from one somebody rewrote since.
+ * The document as it was written before MIN-1426 and MIN-1427, by
+ * tiptap-markdown itself, each text escaping its own dollars: what tells a
+ * Markdown saved then from one somebody rewrote since.
  */
 export function markdownBeforeTags(editor: Editor): string {
   const serializer = serializerOf(editor);

@@ -191,9 +191,17 @@ export function escapeMathDelimiters(markdown: string): string {
  * it wrote (see `escapeMathDelimiters`). It runs on the Markdown the text
  * produced, after the serializer's own escaping, so the backslashes it reads
  * are the ones a parser will see.
+ *
+ * One text node does not show the dollar that closes an equation in the next
+ * one (`**$5** ($x$)`), so the writer of components/pages/markdown-writer.ts
+ * escapes dollars itself, once the paragraph is whole (MIN-1427).
  */
 export function writeTextEscapingMath(state: MarkdownState, write: () => void): void {
-  const writer = state as MarkdownState & { out: string };
+  const writer = state as MarkdownState & { out: string; escapesDollars?: boolean };
+  if (writer.escapesDollars) {
+    write();
+    return;
+  }
   // Flush what is pending (a closed block, a container prefix) first, so the
   // slice below holds this text alone.
   writer.write("");
