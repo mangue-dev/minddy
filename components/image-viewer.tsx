@@ -18,13 +18,19 @@ export const IMAGE_HERO_TRANSITION = {
 };
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
-/** When the flight back has come close enough to hand over to the thumbnail. */
-const HERO_LANDING = 0.85;
+/**
+ * The end of the flight back, as shares of its duration. The thumbnail returns
+ * under the copy while the copy is still opaque, and only then does the copy
+ * dissolve. The gap between the two absorbs a late frame: with neither of them
+ * opaque, the page's background flashes through, black in the dark theme.
+ */
+const HERO_THUMBNAIL_BACK = 0.7;
+const HERO_COPY_FADE = 0.85;
 
 /**
  * The motion of a hero image's thumbnail. Both flights are the reader's own
  * copy, in the top layer where no side panel or sheet crops it: the thumbnail
- * hides the moment its image opens, and comes back as the copy lands on it.
+ * hides the moment its image opens, and comes back under the landing copy.
  * Crossfading the two, Framer Motion's default, showed the thumbnail for much
  * of the flight, cut off at the edge of its panel (a desktop side panel, from
  * which the image flies to the middle of the screen). `data-hero-thumbnail`
@@ -39,7 +45,7 @@ export function heroThumbnailMotion(open: boolean, reducedMotion: boolean | null
       ...IMAGE_HERO_TRANSITION,
       opacity: {
         duration: 0,
-        delay: open || reducedMotion ? 0 : IMAGE_HERO_TRANSITION.layout.duration * HERO_LANDING,
+        delay: open || reducedMotion ? 0 : IMAGE_HERO_TRANSITION.layout.duration * HERO_THUMBNAIL_BACK,
       },
     },
   } as const;
@@ -232,10 +238,12 @@ export function PreviewViewer({ label, open, onOpenChange, children, action, clo
         <motion.div className="relative flex min-h-0 flex-1 items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] sm:pt-[max(2rem,env(safe-area-inset-top))] sm:pr-[max(2rem,env(safe-area-inset-right))] sm:pl-[max(2rem,env(safe-area-inset-left))]"
           variants={hero
             // The copy stays on screen for its flight back (ImageViewer), then
-            // dissolves into the thumbnail that reappears under it.
+            // dissolves into the thumbnail, already back under it. The browser
+            // eases the whole timeline, not each step: without a linear one,
+            // the fade starts well before its mark.
             ? { initial: { opacity: 1 }, visible: { opacity: 1 }, exit: {
                 opacity: [1, 1, 0],
-                transition: { duration: IMAGE_HERO_TRANSITION.layout.duration, times: [0, HERO_LANDING, 1] },
+                transition: { duration: IMAGE_HERO_TRANSITION.layout.duration, times: [0, HERO_COPY_FADE, 1], ease: "linear" },
               } }
             : { initial: { opacity: 0, scale: 0.98, y: 8 }, visible: { opacity: 1, scale: 1, y: 0 }, exit: { opacity: 0, scale: 0.98, y: 0 } }}
           transition={timing(ENTER_DURATION, EXIT_DURATION)}>
