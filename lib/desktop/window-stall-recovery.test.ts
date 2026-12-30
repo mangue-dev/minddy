@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createWindowStallRecovery, DESKTOP_DEV_HANG_GRACE_MS, DESKTOP_HANG_GRACE_MS, DESKTOP_LOAD_DEADLINE_MS } from "./window-stall-recovery";
+import { createWindowStallRecovery, DESKTOP_DEV_HANG_GRACE_MS, DESKTOP_HANG_GRACE_MS, DESKTOP_HANG_REPEAT_MS, DESKTOP_LOAD_DEADLINE_MS } from "./window-stall-recovery";
 
 afterEach(() => vi.useRealTimers());
 function setup() {
@@ -69,7 +69,7 @@ it("ignores transient hangs and cancels recovery when the renderer becomes respo
   controller.stop();
 });
 
-it("never stacks prompts or repeats them after Wait while a hang continues", async () => {
+it("never stacks prompts or repeats them on its own after Wait", async () => {
   const { controller, prompt, recover } = setup();
   let resolve!: (recover: boolean) => void;
   prompt.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
@@ -80,10 +80,61 @@ it("never stacks prompts or repeats them after Wait while a hang continues", asy
   expect(prompt).toHaveBeenCalledTimes(1);
   resolve(false); await vi.advanceTimersByTimeAsync(DESKTOP_HANG_GRACE_MS);
   expect(prompt.mock.calls.map(([reason]) => reason)).toEqual(["loading", "unresponsive"]);
-  controller.unresponsive();
-  await vi.advanceTimersByTimeAsync(90_000);
+  await vi.advanceTimersByTimeAsync(600_000);
   expect(prompt).toHaveBeenCalledTimes(2);
   expect(recover).not.toHaveBeenCalled();
+  controller.stop();
+});
+
+it("still offers to recover a hang that began under a load dialog closed by the end of the load", async () => {
+  const { controller, prompt } = setup();
+  prompt.mockImplementationOnce((_reason, signal) => new Promise(done => {
+    signal.addEventListener("abort", () => done(false));
+  }));
+  controller.navigationStarted("https://minddy.example/home", false);
+  await vi.advanceTimersByTimeAsync(DESKTOP_LOAD_DEADLINE_MS);
+  controller.unresponsive();
+  await vi.advanceTimersByTimeAsync(DESKTOP_HANG_GRACE_MS);
+  controller.loadingStopped();
+  await vi.advanceTimersByTimeAsync(DESKTOP_HANG_GRACE_MS);
+  expect(prompt.mock.calls.map(([reason]) => reason)).toEqual(["loading", "unresponsive"]);
+  controller.stop();
+});
+
+it("offers to reload again after Wait when the window still ignores new input (MIN-1428)", async () => {
+  const { controller, prompt, recover } = setup();
+  controller.unresponsive();
+  await vi.advanceTimersByTimeAsync(DESKTOP_HANG_GRACE_MS);
+  expect(prompt).toHaveBeenCalledTimes(1);
+  // Clicks within the quiet delay bring one dialog, at its end.
+  controller.unresponsive();
+  await vi.advanceTimersByTimeAsync(20_000);
+  controller.unresponsive();
+  await vi.advanceTimersByTimeAsync(DESKTOP_HANG_REPEAT_MS - 20_000 - 1);
+  expect(prompt).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(prompt).toHaveBeenCalledTimes(2);
+  // Long after another Wait, the usual grace applies.
+  await vi.advanceTimersByTimeAsync(DESKTOP_HANG_REPEAT_MS * 10);
+  expect(prompt).toHaveBeenCalledTimes(2);
+  prompt.mockResolvedValueOnce(true);
+  controller.unresponsive();
+  await vi.advanceTimersByTimeAsync(DESKTOP_HANG_GRACE_MS);
+  expect(recover).toHaveBeenCalledExactlyOnceWith("unresponsive");
+  controller.stop();
+});
+
+it("drops the repeated offer once the window answers, and treats the next hang as new", async () => {
+  const { controller, prompt } = setup();
+  controller.unresponsive();
+  await vi.advanceTimersByTimeAsync(DESKTOP_HANG_GRACE_MS);
+  controller.unresponsive();
+  controller.responsive();
+  await vi.advanceTimersByTimeAsync(DESKTOP_HANG_REPEAT_MS);
+  expect(prompt).toHaveBeenCalledTimes(1);
+  controller.unresponsive();
+  await vi.advanceTimersByTimeAsync(DESKTOP_HANG_GRACE_MS);
+  expect(prompt).toHaveBeenCalledTimes(2);
   controller.stop();
 });
 
