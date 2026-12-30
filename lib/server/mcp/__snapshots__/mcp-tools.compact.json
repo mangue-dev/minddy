@@ -2007,6 +2007,45 @@
     }
   },
   {
+    "name": "minddy_set_project_icon",
+    "title": "Set project icon",
+    "description": "Change the icon of an existing project, only at the user's request. Owner only. Pass an image's src, a website whose icon is taken, or null for the icon minddy generates. For a file on your disk, send it with minddy_upload_image to the same project, then pass the src it returns. The previous image is not kept. Changes Minddy data and may revoke or remove the target. Returns JSON text; failures use { error: { code, message } }. Important errors: image_not_found, icon_not_found.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "Project UUID. Use minddy_list_projects to discover ids."
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The src of an image of this project (from minddy_upload_image, or read in a text), a website's https address, or null for the generated icon."
+        }
+      },
+      "required": [
+        "project_id",
+        "icon"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "minddy_list_repositories",
     "title": "List repositories",
     "description": "List the GitHub and GitLab repositories the user's connected accounts let minddy link to a project. An empty `connected` means no account is connected: only the user can connect one, at `settings_url`. A repository missing from the list is one minddy was not given access to. Read-only in Minddy; may read a connected service. Returns JSON text; failures use { error: { code, message } }.",

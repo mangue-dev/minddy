@@ -6,7 +6,7 @@ import type { Locale } from "@/i18n/config";
 import { MAX_IMPORT_CSV_BYTES, MAX_IMPORT_ISSUES } from "@/lib/import/types";
 import { resolveApplicationLocale } from "@/lib/locale-language";
 import {
-  createProjectForAgent, linkRepositoryForAgent, listRepositoriesForAgent, unlinkRepositoryForAgent,
+  createProjectForAgent, linkRepositoryForAgent, listRepositoriesForAgent, setProjectIconForAgent, unlinkRepositoryForAgent,
   type AgentProjectFailure,
 } from "@/lib/server/agent/project-operations";
 import {
@@ -15,8 +15,8 @@ import {
 import { getServiceClient } from "@/lib/supabase-service";
 
 /**
- * Creating a project and linking its repository (MIN-1309), on the core Numo
- * uses (lib/server/agent/project-operations.ts). A repository is reached
+ * Creating a project, changing its icon (MIN-1382) and linking its repository
+ * (MIN-1309), on the core Numo uses (lib/server/agent/project-operations.ts). A repository is reached
  * through a GitHub or GitLab account the person connected in minddy: no tool
  * connects one, nor takes a credential.
  */
@@ -84,6 +84,37 @@ export function registerProjectSetupTools(server: McpServer): void {
           : refusal(result);
       } catch {
         return fail("database_error", "The project could not be created. Check minddy_list_projects before trying again.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "minddy_set_project_icon",
+    {
+      title: "Set project icon",
+      description:
+        "Change the icon of an existing project, only at the user's request. Owner only. Pass an image's src, a " +
+        "website whose icon is taken, or null for the icon minddy generates. For a file on your disk, send it with " +
+        "minddy_upload_image to the same project, then pass the src it returns. The previous image is not kept. A refusal leaves the current icon in place: 'image_not_found' for " +
+        "an image of another project, 'invalid_image' for a file that is not a readable image, 'icon_not_found' for a " +
+        "website without an icon. It changes neither the name, the key nor the color.",
+      inputSchema: z.object({
+        project_id: PROJECT_ID,
+        icon: z.string().trim().min(1).max(2048).nullable().describe(
+          "The src of an image of this project (from minddy_upload_image, or read in a text), a website's https " +
+          "address, or null for the generated icon."),
+      }),
+      annotations: { ...WRITE, destructiveHint: true },
+    },
+    async (args, extra) => {
+      const scope = await requireProject(extra, args.project_id);
+      if ("error" in scope) return scope.error;
+      const projectId = scope.access.project.id;
+      try {
+        const result = await setProjectIconForAgent({ projectId, userId: scope.userId, icon: args.icon });
+        return result.ok ? ok({ updated: true, project_id: projectId, icon: result.icon }) : refusal(result);
+      } catch {
+        return fail("database_error", "Could not change the project's icon.");
       }
     },
   );

@@ -1044,6 +1044,11 @@ set_issue_categories — icon TagsIcon — summary "1 update"
   success: Categories updated
   failure: Couldn't update the categories
 
+set_project_icon — icon Image01Icon — summary "1 update"
+  running: Changing the project icon…
+  success: Project icon changed
+  failure: Couldn't change the project icon
+
 set_scratchpad — icon Notebook01Icon — summary "1 update"
   running: Updating task notebook…
   success: Task notebook updated

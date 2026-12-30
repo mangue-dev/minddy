@@ -3513,7 +3513,8 @@ export function registerMinddyTools(
         "stored sha256. A file already shown in a text needs no upload: reuse " +
         "its src as read. This does not attach a resource; " +
         "minddy_add_resource does that, for a file of any kind. An image's " +
-        "src can also be a page's icon (minddy_create_page, minddy_update_page). " +
+        "src can also be a page's icon (minddy_create_page, minddy_update_page) or " +
+        "the project's (minddy_set_project_icon). " +
         "A file left out of every text is removed after a few days.",
       inputSchema: z.object({
         project_id: PROJECT_ID,

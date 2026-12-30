@@ -80,6 +80,7 @@ describe("minddyCallLabel", () => {
       .toBe("Folder linked in Website: “site”");
     expect(said("minddy_link_repository", { repository: "https://github.com/acme/site" }, { linked: true, repository: { name: "acme/site" } }))
       .toBe("Repository linked in Website: acme/site");
+    expect(said("minddy_set_project_icon", { icon: null }, { updated: true, icon: "generated" })).toBe("Project icon changed in Website");
     expect(said("minddy_create_project", { name: "Shop" }, { created: true, project: { id: PAGE, name: "Shop", key: "SHOP" } }))
       .toBe("Project created: “Shop”");
   });

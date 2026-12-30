@@ -185,8 +185,8 @@ export const ACCOUNT_TAB_COVERAGE: Readonly<Record<string, TabCoverage>> = {
 /** Project settings tabs (`components/settings/project-settings-page.tsx`). */
 export const PROJECT_TAB_COVERAGE: Readonly<Record<string, TabCoverage>> = {
   general: {
-    tools: ["update_project", "update_account_settings"],
-    humanOnly: "The icon is an upload; leaving the project and moving it to the trash stay the person's own.",
+    tools: ["update_project", "set_project_icon", "update_account_settings"],
+    humanOnly: "Leaving the project and moving it to the trash stay the person's own.",
   },
   categories: {
     tools: ["create_category", "update_category", "reorder_categories"],

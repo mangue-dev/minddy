@@ -4,7 +4,7 @@ import type { ToolExtra, ToolResult } from "./tool-helpers";
 
 /** What the MCP adds to the shared project operations (MIN-1309): who may call them, and in which language. */
 
-const h = vi.hoisted(() => ({ access: vi.fn(), account: vi.fn(), create: vi.fn(), link: vi.fn(), list: vi.fn(), unlink: vi.fn() }));
+const h = vi.hoisted(() => ({ access: vi.fn(), account: vi.fn(), create: vi.fn(), link: vi.fn(), list: vi.fn(), unlink: vi.fn(), icon: vi.fn() }));
 
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({ auth: { admin: { getUserById: h.account } } }) }));
 vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn(), captureServerEventAfter: vi.fn() }));
@@ -13,7 +13,7 @@ vi.mock("@/lib/server/project-access", async (original) => ({
 }));
 vi.mock("@/lib/server/agent/project-operations", () => ({
   createProjectForAgent: h.create, linkRepositoryForAgent: h.link, listRepositoriesForAgent: h.list,
-  unlinkRepositoryForAgent: h.unlink, linkFolderForAgent: vi.fn(),
+  unlinkRepositoryForAgent: h.unlink, linkFolderForAgent: vi.fn(), setProjectIconForAgent: h.icon,
 }));
 
 const { registerMinddyTools } = await import("./tools");
@@ -75,4 +75,29 @@ it("only the owner links or unlinks a repository", async () => {
   expect(await call("minddy_link_repository", { project_id: PROJECT, repository: "acme/site", replace: true }))
     .toEqual({ linked: true, project_id: PROJECT, repository: { name: "acme/site" } });
   expect(h.link).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT, userId: "user-1", repository: "acme/site", replace: true });
+});
+
+describe("minddy_set_project_icon", () => {
+  const SRC = `/api/attachments/file?path=projects/${PROJECT}/inline/logo.png`;
+
+  it("is the owner's", async () => {
+    h.access.mockResolvedValue(access(false));
+    expect((await call("minddy_set_project_icon", { project_id: PROJECT, icon: SRC })).error.code).toBe("forbidden");
+    h.access.mockResolvedValue(null);
+    expect((await call("minddy_set_project_icon", { project_id: PROJECT, icon: null })).error.code).toBe("project_not_found");
+    expect(h.icon).not.toHaveBeenCalled();
+  });
+
+  it.each([[SRC, "image"], ["https://acme.example", "website"], [null, "generated"]])("sets %s and says what the icon now is", async (icon, kind) => {
+    h.icon.mockResolvedValue({ ok: true, icon: kind });
+    expect(await call("minddy_set_project_icon", { project_id: PROJECT, icon })).toEqual({ updated: true, project_id: PROJECT, icon: kind });
+    expect(h.icon).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT, userId: "user-1", icon });
+  });
+
+  it("relays a refusal with its code, and a failure without its details", async () => {
+    h.icon.mockResolvedValueOnce({ ok: false, code: "image_not_found", message: "No image." });
+    expect(await call("minddy_set_project_icon", { project_id: PROJECT, icon: SRC })).toEqual({ error: { code: "image_not_found", message: "No image." } });
+    h.icon.mockRejectedValueOnce(new Error("Project icon changed concurrently"));
+    expect((await call("minddy_set_project_icon", { project_id: PROJECT, icon: SRC })).error).toEqual({ code: "database_error", message: "Could not change the project's icon." });
+  });
 });
