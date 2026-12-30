@@ -1006,7 +1006,11 @@ async function namedRepositories(projectId: string): Promise<NamedRepository[]> 
  */
 function repositoriesOfFolder(repos: readonly NamedRepository[], remotes: readonly string[]): readonly NamedRepository[] {
   if (repos.length < 2) return repos;
-  const named = remotes.flatMap((remote) => parseRepositoryReference(remote) ?? []);
+  const named = remotes.map((remote) => {
+    const known = parseRepositoryReference(remote);
+    // Behind a host that is neither forge's, such as an SSH alias of one, the name alone counts.
+    return known?.provider ? known : { provider: null, fullName: remote.slice(remote.indexOf("/") + 1) };
+  });
   return repos.filter((repo) => named.some(({ provider, fullName }) =>
     (provider === null || provider === repo.provider) && repo.names.has(fullName.toLowerCase())));
 }

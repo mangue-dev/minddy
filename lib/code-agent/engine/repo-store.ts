@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { record as plainRecord, type CodeRepoChoice, type CodeRepoState } from "@/lib/code-agent/desktop";
+import { record as plainRecord, UUID, type CodeRepoChoice, type CodeRepoState } from "@/lib/code-agent/desktop";
 import { writeFileAtomic } from "./atomic-file";
 import { isGitFolder } from "./git-state";
 import { runTool } from "./tools";
@@ -23,7 +23,6 @@ import type { SessionWorktree, WorktreeRecord, WorktreeStore } from "./worktree"
  */
 
 const FILE = "code-repos.json";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface RepoFile {
   version: 1;

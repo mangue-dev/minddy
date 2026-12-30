@@ -9,12 +9,12 @@ import {
   renameSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { app, safeStorage } from "electron";
 
+import { writeFileAtomic } from "@/lib/code-agent/engine/atomic-file";
 import {
   DEFAULT_PORTS,
   LEGACY_PROJECT_ID,
@@ -75,14 +75,6 @@ export function instanceBackupsDir(state: Pick<LocalInstanceState, "id">): strin
 
 function stateFile(id: string): string {
   return path.join(instanceDir(id), "instance.json");
-}
-
-/** Writes a file through a temporary name, so a crash never leaves half of it. */
-export function writeFileAtomic(file: string, text: string, mode = 0o600): void {
-  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  const temporary = `${file}.${process.pid}.tmp`;
-  writeFileSync(temporary, text, { encoding: "utf8", mode });
-  renameSync(temporary, file);
 }
 
 export function readInstance(id: string): LocalInstanceState | null {

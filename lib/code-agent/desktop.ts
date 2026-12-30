@@ -313,7 +313,7 @@ export const CODE_SEND_ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024;
 // oxlint-disable-next-line no-control-regex -- a storage path never holds control characters, which this refuses
 const CHAT_STORAGE_PATH = /^chat\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[^\\\u0000-\u001f]{1,900}$/i;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function parseCodeUuid(value: unknown): string | null {
   return typeof value === "string" && UUID.test(value) ? value.toLowerCase() : null;

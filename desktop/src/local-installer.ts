@@ -17,6 +17,7 @@ import {
   type LocalPrerequisiteId,
   type LocalPrerequisiteResult,
 } from "@/lib/desktop/local-installer";
+import { writeFileAtomic } from "@/lib/code-agent/engine/atomic-file";
 import { LOCAL_ACCOUNT_EMAIL } from "@/lib/desktop/local-account";
 import { databaseContainer, databaseVolume, type LocalInstanceState } from "@/lib/desktop/local-instance";
 import { DOCKER_ENGINE_MINIMUM } from "@/lib/desktop/local-docker";
@@ -35,7 +36,6 @@ import {
   rememberedProjects,
   restoreKeys,
   verifiedKit,
-  writeFileAtomic,
 } from "./local-instance-store";
 import { localRuntimeOpened, markManaged, startLocalRuntime, stopLocalRuntime, writeLocalRuntimeInstance } from "./local-runtime";
 import { prepareLocalStackSecrets } from "./local-stack-secrets";

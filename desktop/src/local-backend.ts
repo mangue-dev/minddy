@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { utilityProcess } from "electron";
 
+import { writeFileAtomic } from "@/lib/code-agent/engine/atomic-file";
 import { parseEnvFile } from "@/lib/desktop/local-account";
 import { classifyDockerFailure, problemFix } from "@/lib/desktop/local-docker";
 import {
@@ -38,7 +39,6 @@ import {
   restoreKeys,
   syncInstanceFiles,
   verifiedKit,
-  writeFileAtomic,
 } from "./local-instance-store";
 import { runTool, toolEnvironment, type RunResult } from "./local-toolchain";
 

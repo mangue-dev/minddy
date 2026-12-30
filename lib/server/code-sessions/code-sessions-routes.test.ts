@@ -700,7 +700,7 @@ describe("code session routes", () => {
         // The folder's branch is saved before its remotes are known.
         const late = await start();
         expect(await onBranch(late, "fix-login")).toMatchObject({ pullRequestId: null });
-        await branch(late, "fix-login", { remotes: ["acme/app"] });
+        await branch(late, "fix-login", { remotes: ["github.com-work/acme/app"] });
         expect(await session(late)).toMatchObject({ pullRequestId: PULL_REQUEST });
         expect(await onBranch(await start(), "fix-login")).toMatchObject({ pullRequestId: null });
 

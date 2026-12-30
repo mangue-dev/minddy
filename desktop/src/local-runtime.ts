@@ -9,6 +9,7 @@ import {
   localRuntimeStopSpec,
 } from "@/lib/desktop/local-runtime-platform";
 import { createLocalRuntimeLifecycle } from "@/lib/desktop/local-runtime-lifecycle";
+import { writeFileAtomic } from "@/lib/code-agent/engine/atomic-file";
 import { LOCAL_INSTANCE_ORIGIN } from "@/lib/desktop/local-account";
 import { DOCKER_ENGINE_MINIMUM, dockerAction, dockerStateProblem } from "@/lib/desktop/local-docker";
 import {
@@ -46,7 +47,6 @@ import {
   removeInstanceFolder,
   RUNTIME_LOG,
   readLog,
-  writeFileAtomic,
   writeInstance,
 } from "./local-instance-store";
 import { forgetLocalAccount, moveLocalAccount } from "./local-account";

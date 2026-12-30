@@ -10,7 +10,6 @@ import {
   type CodeTurnClaims,
 } from "@/lib/code-agent/worked-branches";
 import { parseWorktreeList } from "@/lib/code-agent/worktree-git";
-import { parseRepositoryReference } from "@/lib/repository-reference";
 import { runTool } from "./tools";
 
 /**
@@ -53,41 +52,38 @@ export interface CodeGitHead {
   pushed: boolean;
 }
 
+/** What a git command prints, trimmed; nothing when it fails. */
+async function gitOutput(cwd: string, ...args: string[]): Promise<string> {
+  const result = await runTool(["git", ...args], { cwd, timeoutMs: GIT_TIMEOUT_MS });
+  return result.ok ? result.stdout.trim() : "";
+}
+
 export async function gitHead(cwd: string): Promise<CodeGitHead> {
-  const git = async (...args: string[]) => {
-    const result = await runTool(["git", ...args], { cwd, timeoutMs: GIT_TIMEOUT_MS });
-    return result.ok ? result.stdout.trim() : "";
-  };
   const [name, commit, remote] = await Promise.all([
-    git("rev-parse", "--abbrev-ref", "HEAD"),
-    git("rev-parse", "--verify", "HEAD"),
+    gitOutput(cwd, "rev-parse", "--abbrev-ref", "HEAD"),
+    gitOutput(cwd, "rev-parse", "--verify", "HEAD"),
     // `refs/remotes/origin/feature/x` read as `feature/x`.
-    git("for-each-ref", "--points-at", "HEAD", "--format=%(refname:lstrip=3)", "refs/remotes"),
+    gitOutput(cwd, "for-each-ref", "--points-at", "HEAD", "--format=%(refname:lstrip=3)", "refs/remotes"),
   ]);
   const branch = name && name !== "HEAD" ? name : null;
   return { branch, commit: commit || null, pushed: branch !== null && remote.split("\n").includes(branch) };
 }
 
-/** A remote on a host other than github.com and gitlab.com, such as an SSH alias of one of them. */
-const OTHER_HOST_REMOTE = /^(?:(?!file:)[a-z][a-z0-9+.-]*:\/\/(?:[^@/\s]+@)?[^/:\s]+(?::\d+)?\/|(?:[^@/\s]+@)?[^/:\s]+:)([\w./-]+)$/i;
+/** A remote's host and the path of its repository, after the scheme and what signs in to it; no local path. */
+const REMOTE = /^(?:[a-z][\w+.-]*:\/\/)?(?:.*@)?(\w[\w.-]+)(?::\d+)?[:/]\/?(\w[\w.-]*\/[\w./-]+?)(?:\.git)?\/*$/i;
 
 /**
- * The repositories the folder's git remotes name (MIN-1337): a project can
- * link several, and only they tell which one a branch belongs to. Never the
- * remote's address, which can hold a password: `github.com/owner/name`, or
- * `owner/name` alone behind a host that is neither forge's.
+ * The repositories the folder's git remotes name (MIN-1337), as
+ * `github.com/owner/name`: a project can link several, and only they tell
+ * which one a branch belongs to. Never the remote's address, which can hold a
+ * password. Undefined when they name none.
  */
-export async function gitRemotes(cwd: string): Promise<string[]> {
-  const listed = await runTool(["git", "remote", "-v"], { cwd, timeoutMs: GIT_TIMEOUT_MS });
-  if (!listed.ok) return [];
-  const names = listed.stdout.split(/\r?\n/).flatMap((line) => {
-    const url = line.split(/\s+/)[1] ?? "";
-    const known = parseRepositoryReference(url);
-    if (known?.provider) return [`${known.provider}.com/${known.fullName}`];
-    const path = OTHER_HOST_REMOTE.exec(url)?.[1].replace(/^\/+|\/+$/g, "").replace(/\.git$/i, "") ?? "";
-    return path.includes("/") ? [path] : [];
-  });
-  return [...new Set(names)].filter((name) => name.length <= CODE_REMOTE_MAX_CHARS).slice(0, CODE_REMOTES_MAX);
+export async function gitRemotes(cwd: string): Promise<string[] | undefined> {
+  const names = (await gitOutput(cwd, "remote", "-v")).split("\n").flatMap((line) => {
+    const [, host, path] = REMOTE.exec(line.split(/\s+/)[1] ?? "") ?? [];
+    return host ? `${host}/${path}` : [];
+  }).filter((name) => name.length <= CODE_REMOTE_MAX_CHARS);
+  return names.length ? [...new Set(names)].slice(0, CODE_REMOTES_MAX) : undefined;
 }
 
 /** Reflog entries read per ref: far more than one turn writes. */
@@ -103,20 +99,16 @@ const REFLOG_MAX = 1_000;
  * never the work of one conversation.
  */
 export async function workedBranches(cwd: string, since: Date, claims: CodeTurnClaims): Promise<string[]> {
-  const git = async (folder: string, ...args: string[]) => {
-    const result = await runTool(["git", ...args], { cwd: folder, timeoutMs: GIT_TIMEOUT_MS });
-    return result.ok ? result.stdout.trim() : "";
-  };
   const start = Math.floor(since.getTime() / 1_000);
-  const reflog = async (folder: string, ref: string) => parseReflog(await git(folder,
+  const reflog = async (folder: string, ref: string) => parseReflog(await gitOutput(folder,
     "reflog", "show", `--max-count=${REFLOG_MAX}`, "--date=unix", "--format=%gd%x09%gs", ref, "--"))
     .filter((entry) => entry.at >= start);
 
   const [top, listing, remoteHead, refs] = await Promise.all([
-    git(cwd, "rev-parse", "--show-toplevel"),
-    git(cwd, "worktree", "list", "--porcelain"),
-    git(cwd, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"),
-    git(cwd, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"),
+    gitOutput(cwd, "rev-parse", "--show-toplevel"),
+    gitOutput(cwd, "worktree", "list", "--porcelain"),
+    gitOutput(cwd, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"),
+    gitOutput(cwd, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"),
   ]);
   const defaults = remoteHead ? [remoteHead.replace(/^origin\//, "")] : ["main", "master"];
   const worktrees = parseWorktreeList(listing)

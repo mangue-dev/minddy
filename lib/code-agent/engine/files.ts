@@ -2,7 +2,7 @@ import { constants } from "node:fs";
 import { access, mkdir, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import type { CodeSendAttachment } from "@/lib/code-agent/desktop";
+import { UUID, type CodeSendAttachment } from "@/lib/code-agent/desktop";
 import type { CodeCliFile } from "@/lib/code-agent/images";
 
 /**
@@ -15,8 +15,6 @@ import type { CodeCliFile } from "@/lib/code-agent/images";
 
 /** How long a session's files stay after their last message. */
 export const CODE_FILES_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
-
-const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A name the file system takes on every platform: one segment, no reserved character. */
 export function safeCodeFileName(name: string): string {
@@ -51,7 +49,7 @@ async function freePath(dir: string, name: string): Promise<string> {
  */
 export function codeFilesStore(root: () => string) {
   const folderOf = (sessionId: string) => {
-    if (!SESSION_ID.test(sessionId)) throw new Error("Invalid session id");
+    if (!UUID.test(sessionId)) throw new Error("Invalid session id");
     return path.join(root(), sessionId.toLowerCase());
   };
 
@@ -80,7 +78,7 @@ export function codeFilesStore(root: () => string) {
       const base = root();
       const entries = await readdir(base, { withFileTypes: true }).catch(() => []);
       await Promise.all(entries.map(async (entry) => {
-        if (!entry.isDirectory() || !SESSION_ID.test(entry.name)) return;
+        if (!entry.isDirectory() || !UUID.test(entry.name)) return;
         const folder = path.join(base, entry.name);
         const info = await stat(folder).catch(() => null);
         if (info && now - info.mtimeMs > maxAgeMs) await rm(folder, { recursive: true, force: true }).catch(() => {});
