@@ -79,7 +79,7 @@ import { useAppTabChange } from "@/lib/use-app-tab-change";
 import { HeaderWindowButtonsSlot } from "@/components/desktop-window-buttons";
 import { projectOrbIcon } from "@/components/project-orb";
 import { ProjectContextActionsProvider, useCreateProjectPage, useProjectContextActions } from "@/components/project-context-actions";
-import { ProjectSharePanel } from "@/components/project-share-panel";
+import { ProjectSharePanelHost } from "@/components/project-share-panel-host";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import {
   AppSidebar,
@@ -135,6 +135,7 @@ import {
   loadGlobalPagePanel,
   loadGlobalPullRequestPanel,
   loadIssueSidePanel,
+  loadProjectSharePanel,
   loadScratchpadModal,
 } from "@/lib/lazy-app-surfaces";
 import { lazySurface, preloadSurface } from "@/lib/lazy-surface";
@@ -396,6 +397,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
   useEffect(() => afterFirstContentIdle(() => {
     void preloadSurface(loadGlobalIssuePanel);
     void preloadSurface(loadIssueSidePanel);
+    void preloadSurface(loadProjectSharePanel);
     void preloadSurface(loadScratchpadModal);
   }, 5_000, 2_500), []);
 
@@ -1285,7 +1287,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         />
       )}
       {projectContext.dialog}
-      <ProjectSharePanel />
+      <ProjectSharePanelHost />
       <ConfirmDeleteDialog
         open={draftToDelete !== null}
         onOpenChange={(open) => {

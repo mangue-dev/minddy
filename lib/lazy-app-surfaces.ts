@@ -10,6 +10,9 @@ export const loadGlobalPagePanel = () =>
 export const loadGlobalPullRequestPanel = () =>
   import("@/components/global-pull-request-panel");
 
+export const loadProjectSharePanel = () =>
+  import("@/components/project-share-panel");
+
 export const loadIssueSidePanel = () => import("@/components/issue-side-panel");
 
 export const loadScratchpadModal = () =>

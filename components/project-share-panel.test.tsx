@@ -38,7 +38,9 @@ vi.mock("@/components/ui/side-panel", () => {
 });
 
 import { openProjectSharePanel, projectLinkQuery } from "@/lib/project-share-panel";
-import { ProjectSharePanel } from "./project-share-panel";
+import { loadProjectSharePanel } from "@/lib/lazy-app-surfaces";
+import { preloadSurface } from "@/lib/lazy-surface";
+import { ProjectSharePanelHost } from "./project-share-panel-host";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -56,7 +58,8 @@ beforeEach(async () => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await act(() => root.render(<ProjectSharePanel />));
+  await preloadSurface(loadProjectSharePanel);
+  await act(() => root.render(<ProjectSharePanelHost />));
 });
 
 afterEach(async () => {
@@ -71,7 +74,7 @@ describe("ProjectSharePanel", () => {
     expect(isOpen()).toBe("true");
 
     mocks.pathname = "/projects/bcn-2";
-    await act(() => root.render(<ProjectSharePanel />));
+    await act(() => root.render(<ProjectSharePanelHost />));
 
     expect(isOpen()).toBe("false");
     // The closing panel still shows the project it was opened for.
