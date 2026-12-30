@@ -36,7 +36,9 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
 /**
  * The vertical scroller of a page. Its top and bottom edges fade only on the
  * side that has more to scroll, over `--page-scroll-fade`, so every page tells
- * "there is more" the same way. Padding stays with the caller.
+ * "there is more" the same way. Padding stays with the caller. The scrollbar's
+ * room is kept even when nothing scrolls: the content has the same width from
+ * one tab of a page to the next, whatever its height.
  */
 export function PageScroll({
   ref,
@@ -78,7 +80,7 @@ export function PageScroll({
       style={fade && !beside && scrollProps.style ? { ...style, ...scrollProps.style } : style}
       // Isolated like a masked scroller: what floats inside it stays under the
       // fade, and under what floats over the page.
-      className={cn("scrollbar-pane-inset min-h-0 flex-1 overflow-y-auto", beside && "isolate", className)}
+      className={cn("scrollbar-pane-inset min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]", beside && "isolate", className)}
     />
   );
   if (!beside) return scroller;

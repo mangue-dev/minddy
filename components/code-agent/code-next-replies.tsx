@@ -11,11 +11,13 @@ import { cn } from "@/lib/utils";
  * composer: in the thread, a long answer would leave them out of view. They
  * hold on one line that scrolls sideways, faded on the side that hides some,
  * so the composer never moves with their number. A click sends the text as it
- * reads: nothing in it is cut, so the person knows what they say.
+ * reads: nothing in it is cut, so the person knows what they say. With Shift
+ * held, it goes into the composer instead, to be changed before it is sent.
  */
-export function CodeNextReplies({ replies, onPick }: {
+export function CodeNextReplies({ replies, onPick, onEdit }: {
   replies: readonly string[];
   onPick: (reply: string) => void;
+  onEdit: (reply: string) => void;
 }) {
   const t = useTranslations("CodeAgent");
   const { ref, scrollProps } = useScrollFade<HTMLUListElement>("x");
@@ -55,7 +57,7 @@ export function CodeNextReplies({ replies, onPick }: {
             className="rounded-full font-normal"
             // A reply reached with the keyboard comes fully into view.
             onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
-            onClick={() => onPick(reply)}
+            onClick={(event) => (event.shiftKey ? onEdit : onPick)(reply)}
           >
             {reply}
           </Button>

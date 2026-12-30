@@ -714,7 +714,12 @@ export function CodeChat({
                 ) : null}
                 {waitingNotes.length > 0 ? <WaitingCodeNotes notes={waitingNotes} /> : null}
                 {nextReplies.length > 0 && !working && queued.length === 0 ? (
-                  <CodeNextReplies replies={nextReplies} onPick={(text) => send(text, [], { offered: true })} />
+                  <CodeNextReplies
+                    replies={nextReplies}
+                    onPick={(text) => send(text, [], { offered: true })}
+                    // After what is already being written, which stays.
+                    onEdit={(text) => chatInputRef.current?.append(text)}
+                  />
                 ) : null}
                 <ChatInput
                   ref={chatInputRef}

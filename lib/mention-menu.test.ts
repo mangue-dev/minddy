@@ -103,6 +103,27 @@ describe("issue order in mention menus (MIN-726)", () => {
   });
 });
 
+describe("a mention in brackets", () => {
+  it("opens right after the bracket, whether or not it is already closed after the caret", () => {
+    expect(findActiveMentionQuery("(@")).toEqual({ start: 1, end: 2, query: "" });
+    expect(findActiveMentionQuery("See (@login bug")).toEqual({ start: 5, end: 15, query: "login bug" });
+    expect(findActiveMentionQuery("[@cam")?.query).toBe("cam");
+  });
+
+  it("ends with its bracket, a pair inside the query left alone", () => {
+    expect(findActiveMentionQuery("(@)")).toBeNull();
+    expect(findActiveMentionQuery("(@login) and then")).toBeNull();
+    expect(findActiveMentionQuery("(@Billing (beta)")?.query).toBe("Billing (beta)");
+    // Without a bracket before it, a parenthesis is a character like another.
+    expect(findActiveMentionQuery("Ask @Billing (beta)")?.query).toBe("Billing (beta)");
+  });
+
+  it("leaves addresses and paths alone", () => {
+    expect(findActiveMentionQuery("(cam@example")).toBeNull();
+    expect(findActiveTriggerQuery("(/usr", "/")).toBeNull();
+  });
+});
+
 describe("findActiveTriggerQuery", () => {
   it("reads “/” like “@”: one space stays, two end the query", () => {
     expect(findActiveTriggerQuery("text /bullet li", "/")?.query).toBe("bullet li");

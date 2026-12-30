@@ -14,7 +14,12 @@ import { locales } from "@/i18n/config";
  * These checks catch the two ways a sample slips back in: an untranslated
  * string literal on a component, and catalog copy that starts with an
  * example marker or shows an address.
+ *
+ * DESIGN.md names the one exception: a field that only takes a link whose shape
+ * is not obvious may show an example of it.
  */
+const EXAMPLE_LINKS: ReadonlySet<string> = new Set(["Workflows.importUrlPlaceholder"]);
+
 const COMPONENT_SOURCE = /^(?:app|components|desktop\/src)\/.*\.tsx$/;
 
 const LITERAL_PLACEHOLDER = /placeholder(?:=\{?\s*["'`]|:\s*["'`])/;
@@ -52,7 +57,7 @@ describe("placeholder copy", () => {
   it.each(locales)("keeps sample values out of %s placeholders", (locale) => {
     const catalog = JSON.parse(readFileSync(`messages/${locale}.json`, "utf8")) as unknown;
     const offenders = placeholderMessages(catalog)
-      .filter(([, text]) => EXAMPLE_MARKER.test(text.trim()) || SAMPLE_VALUE.test(text))
+      .filter(([key, text]) => !EXAMPLE_LINKS.has(key) && (EXAMPLE_MARKER.test(text.trim()) || SAMPLE_VALUE.test(text)))
       .map(([key, text]) => `${key}: ${text}`);
     expect(offenders).toEqual([]);
   });

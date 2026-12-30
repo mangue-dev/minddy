@@ -94,6 +94,13 @@ export type MentionChipType =
   | "unavailable";
 
 /**
+ * The span an overlay anchors to. In a sentence it is inline and these limits
+ * do nothing; as an item of a flex row it holds the pill to the row's width, so
+ * a long label ends in an ellipsis there too.
+ */
+const OVERLAY_ANCHOR = "min-w-0 max-w-full";
+
+/**
  * A mention pill. With `hoverCard`, a target that has one shows its hover
  * card (MIN-879): the ticket's board card, a page's first lines, a person's
  * account. Otherwise a `tooltip` (a short text the label does not say) shows
@@ -122,14 +129,14 @@ export function MentionChip({
         // A click on the card does what a click on the pill does.
         onOpen={props.href ? props.onNavigate : props.onClick}
       >
-        <span>{chip}</span>
+        <span className={OVERLAY_ANCHOR}>{chip}</span>
       </MentionHover>
     );
   }
   if (!tooltip) return chip;
   return (
     <AppTooltip label={tooltip}>
-      <span>{chip}</span>
+      <span className={OVERLAY_ANCHOR}>{chip}</span>
     </AppTooltip>
   );
 }

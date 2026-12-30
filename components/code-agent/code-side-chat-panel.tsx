@@ -21,6 +21,7 @@ import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { startCodeSession, startCodeSessionOn } from "@/lib/code-agent/start-session";
 import { useCodeBridge, useCodeDeviceId } from "@/lib/code-agent/use-code-desktop";
+import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
 import { useCodeSideChats } from "@/lib/code-agent/use-code-side-chats";
 import { sideChatsQueryKey } from "@/lib/query-keys";
 import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
@@ -58,7 +59,7 @@ export function CodeSideChatPanel({ mainId, shown, onShow, onClose }: {
   }).data?.session;
   return (
     <SidePanel open={shown !== null && main !== undefined} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <SidePanelContent className="w-[min(640px,calc(100vw-2rem))]" aria-describedby={undefined}>
+      <SidePanelContent className="w-(--assistant-panel-width) max-w-[calc(100vw-2rem)]" aria-describedby={undefined}>
         {shown && main ? (
           // The header's pull request and the page's typing belong to the main conversation.
           <CodePullRequestSlotContext.Provider value={null}>
@@ -160,6 +161,10 @@ function SideChatStart({ main, sideChats, failed, onOpen, onStarted }: {
   const client = useQueryClient();
   const bridge = useCodeBridge();
   const remote = useCodeDeviceId() !== main.deviceId;
+  // As in the main conversation: nothing starts on a computer that is not there.
+  const machines = useCodeMachines({ enabled: remote, precise: true });
+  const checking = remote && !machines.loaded;
+  const offline = remote && machines.loaded && machines.online(main.deviceId) === null;
   const attachProps = useCodeAttachProps();
   const input = useRef<ChatInputHandle>(null);
   const keptDraft = useKeptCodeDraft(`side-chat:${main.id}`);
@@ -217,8 +222,14 @@ function SideChatStart({ main, sideChats, failed, onOpen, onStarted }: {
               cli={main.cli} projectId={main.projectId} remote={remote} onFixed={() => setProblem(null)} />
           </div>
         ) : null}
-        <ChatInput ref={input} className="px-0 py-0 pb-0" {...keptDraft} disabled={pending !== null}
-          placeholder={t("newSideChat")} onSend={(text, resources) => void start(text, resources)} {...attachProps} />
+        {/* A message on its way keeps its composer, which takes its text back if it fails. */}
+        {pending === null && checking ? null : pending === null && offline ? (
+          <ChatInput key="offline" className="px-0 py-0 pb-0" placeholder={t("readOnlyDeviceOffline")} disabled autoFocus={false}
+            onSend={() => false} {...attachProps} />
+        ) : (
+          <ChatInput key="start" ref={input} className="px-0 py-0 pb-0" {...keptDraft} disabled={pending !== null}
+            placeholder={t("newSideChat")} onSend={(text, resources) => void start(text, resources)} {...attachProps} />
+        )}
       </div>
     </>
   );

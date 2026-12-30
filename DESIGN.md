@@ -480,7 +480,11 @@ Exceptions, which need no dialog:
   `sk-…`, `#xxxxxx`). A sample reads like a value already typed and vanishes
   on the first keystroke. When a format, a default or an example really
   helps, put it in the hint under the field or in the validation message.
-  Placeholders come from the catalogs, like every other visible string.
+  Placeholders come from the catalogs, like every other visible string. One
+  exception: a field that only takes a link whose shape is not obvious may show
+  an example link, as the workflow import does
+  (`https://github.com/acme/workflows`). List it in
+  `lib/placeholder-copy.test.ts`.
 - **No glyph between words.** Never separate words or facts with `·`, `•`,
   `∙` or `|`, in markup or in a catalog string. A
   row of short facts ("Jul 12", "3 projects", "main") is a `MetaList`: the

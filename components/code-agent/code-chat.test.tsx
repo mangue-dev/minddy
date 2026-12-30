@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, forwardRef, type ComponentProps, type ReactNode } from "react";
+import { act, forwardRef, useImperativeHandle, type ComponentProps, type ReactNode, type Ref } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
+import type { ChatInputHandle } from "@/components/assistant/chat-input";
 import type { MentionOption } from "@/components/mention-suggest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { AssistantMessage } from "@/lib/assistant-types";
@@ -24,6 +25,7 @@ const h = vi.hoisted(() => ({
   controller: null as unknown as CodeSessionController,
   respond: vi.fn(async () => true),
   send: vi.fn(async () => true),
+  append: vi.fn((_text: string) => {}),
   markTurn: vi.fn(),
   stopCommand: vi.fn(async (_toolId: string) => true), interrupt: vi.fn(async () => {}),
   changePermissionMode: vi.fn(async (_mode: string) => {}),
@@ -72,8 +74,9 @@ vi.mock("@/components/assistant/chat-input", () => ({
       alternateSends?: { key: string; label: string; onSend: (text: string) => void }[]; commands?: unknown;
       mentionables?: MentionOption[];
     },
-    _ref,
+    ref: Ref<Pick<ChatInputHandle, "append" | "fill" | "focus">>,
   ) {
+    useImperativeHandle(ref, () => ({ append: h.append, fill: () => {}, focus: () => {} }), []);
     h.commands = commands;
     h.mentionables = mentionables;
     return (
@@ -558,6 +561,18 @@ describe("CodeChat", () => {
       expect(h.send).toHaveBeenCalledExactlyOnceWith("Open a pull request", [], expect.anything());
       expect(offered()).toEqual([]);
       await act(async () => settle(false));
+      expect(offered()).toEqual(["Open a pull request", "Explain the fix"]);
+    });
+
+    it("puts one in the composer instead of sending it when Shift is held", async () => {
+      h.controller = controller(finished);
+      await render();
+      await act(async () => {
+        button("Explain the fix").dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+      });
+      expect(h.append).toHaveBeenCalledExactlyOnceWith("Explain the fix");
+      expect(h.send).not.toHaveBeenCalled();
+      // Nothing left yet: the replies stay on offer.
       expect(offered()).toEqual(["Open a pull request", "Explain the fix"]);
     });
 

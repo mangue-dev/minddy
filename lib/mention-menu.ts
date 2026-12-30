@@ -29,13 +29,32 @@ export interface ActiveMentionQuery {
  */
 const QUERY_EXIT = /^[ \u00a0]|[ \u00a0]{2}|\.[ \u00a0]$/;
 
+/** The brackets a mention may follow, as in “(@Camille)”, and what closes them. */
+const CLOSERS: Readonly<Record<string, string>> = { "(": ")", "[": "]" };
+
 /** The open query of `trigger` (“@”, “/”) right before the caret, at the
-    start of the text or after a space. */
-function activeTrigger(trigger: string): RegExp {
-  const char = trigger.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-  return new RegExp(`(^|[\\t \\u00a0\\r\\n])${char}([^${char}\\r\\n]*)$`);
+    start of the text, after a space or after one of `openers`. */
+function activeTrigger(trigger: string, openers = ""): RegExp {
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  const char = escape(trigger);
+  return new RegExp(`(^|[\\t \\u00a0\\r\\n${escape(openers)}])${char}([^${char}\\r\\n]*)$`);
 }
-const ACTIVE_MENTION = activeTrigger("@");
+// “/” does not follow a bracket: “(/usr/bin)” is a path.
+const ACTIVE_MENTION = activeTrigger("@", Object.keys(CLOSERS).join(""));
+
+/** Whether the query closes the bracket its “@” stands in, as “(@login)” does.
+    A pair opened inside the query is part of it: “(@Billing (beta”. */
+function leavesBracket(opener: string, query: string): boolean {
+  const closer = CLOSERS[opener];
+  if (!closer) return false;
+  let depth = 0;
+  for (const char of query) {
+    if (char === closer && depth === 0) return true;
+    if (char === opener) depth += 1;
+    else if (char === closer) depth -= 1;
+  }
+  return false;
+}
 
 /**
  * Reads the active mention immediately before the caret.
@@ -43,7 +62,9 @@ const ACTIVE_MENTION = activeTrigger("@");
  * Once something is typed after the `@`, a single regular or non-breaking
  * space remains part of the query so full names and multi-word titles can be
  * searched, and two consecutive spaces end the mention mode. A space right
- * after a bare `@` ends it at once. Either way the text stays untouched.
+ * after a bare `@` ends it at once. Either way the text stays untouched. An
+ * `@` right after an opening bracket is a mention too, until that
+ * bracket closes.
  */
 export function findActiveMentionQuery(
   textBeforeCaret: string,
@@ -57,7 +78,7 @@ export function findActiveTriggerQuery(
   trigger: string,
 ): ActiveMentionQuery | null {
   const match = (trigger === "@" ? ACTIVE_MENTION : activeTrigger(trigger)).exec(textBeforeCaret);
-  if (!match || QUERY_EXIT.test(match[2])) return null;
+  if (!match || QUERY_EXIT.test(match[2]) || leavesBracket(match[1], match[2])) return null;
 
   const start = (match.index ?? 0) + match[1].length;
   return {

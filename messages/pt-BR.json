@@ -6328,7 +6328,9 @@
           "heuristic": "regras de reserva {share}"
         },
         "classified": "{count, plural, =0 {Nenhum pedido ao Numo classificado} one {# pedido ao Numo classificado} other {# pedidos ao Numo classificados}}",
-        "requestCount": "{count, plural, =0 {Nenhum pedido} one {# pedido} other {# pedidos}}",
+        "calls": "Chamadas",
+        "spend": "Gasto",
+        "requests": "Pedidos",
         "classifierCost": "Chamadas de classificação"
       },
       "facetProvider": "Provedor",
@@ -9769,7 +9771,7 @@
     "importTitle": "Importar um workflow",
     "importHint": "De um link do minddy, um repositório público do GitHub ou um arquivo SKILL.md.",
     "importUrl": "Link",
-    "importUrlPlaceholder": "Onde está o workflow?",
+    "importUrlPlaceholder": "https://github.com/acme/workflows",
     "dropFile": "Ou solte um arquivo aqui",
     "chooseFile": "Escolher um arquivo",
     "viewWorkflow": "Ver o workflow",

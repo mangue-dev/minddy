@@ -12,6 +12,7 @@ import { CodeSideChatPanel } from "./code-side-chat-panel";
 
 const h = vi.hoisted(() => ({
   sideChats: [] as unknown[],
+  online: true,
   start: vi.fn(async (_deviceId: string, _request: unknown): Promise<unknown> => ({ ok: false, reason: "unsupported" })),
 }));
 vi.mock("@/lib/code-sessions-api", async (original) => ({
@@ -19,6 +20,9 @@ vi.mock("@/lib/code-sessions-api", async (original) => ({
 }));
 vi.mock("@/lib/code-agent/start-session", () => ({ startCodeSessionOn: h.start, startCodeSession: vi.fn() }));
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({ useCodeBridge: () => null, useCodeDeviceId: () => null, useCodeRepo: () => ({}) }));
+vi.mock("@/lib/code-agent/use-code-machines", () => ({
+  useCodeMachines: () => ({ loaded: true, online: (id: string) => (h.online ? { id } : null) }),
+}));
 vi.mock("@/lib/auth-context", () => ({ useAuthOptional: () => null }));
 vi.mock("@/lib/issue-panel-context", () => ({ useIssuePanelActions: () => ({ openIssue: vi.fn() }) }));
 vi.mock("./code-chat", () => ({
@@ -26,8 +30,10 @@ vi.mock("./code-chat", () => ({
 }));
 vi.mock("./code-composer", () => ({ CodePendingThread: () => <p>sending</p>, useCodeAttachProps: () => ({}) }));
 vi.mock("@/components/assistant/chat-input", () => ({
-  ChatInput: forwardRef(function ChatInput({ onSend }: { onSend: (text: string, files: never[]) => void }, _ref) {
-    return <button type="button" onClick={() => onSend("Why?", [])}>Send</button>;
+  ChatInput: forwardRef(function ChatInput({ onSend, disabled, placeholder }: {
+    onSend: (text: string, files: never[]) => void; disabled?: boolean; placeholder?: string;
+  }, _ref) {
+    return <button type="button" disabled={disabled} aria-description={placeholder} onClick={() => onSend("Why?", [])}>Send</button>;
   }),
 }));
 
@@ -61,6 +67,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   h.sideChats = [];
+  h.online = true;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -97,4 +104,15 @@ it("says when that computer is too old for side chats", async () => {
   await click("Send");
   expect(document.body.textContent).toContain("Update minddy on this conversation's computer to open a side chat.");
   expect(onShow).not.toHaveBeenCalled();
+});
+
+it("blocks the composer while that computer is offline, and frees it once it is back", async () => {
+  h.online = false;
+  await render(null);
+  const composer = () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Send")!;
+  expect(composer().disabled).toBe(true);
+  expect(composer().getAttribute("aria-description")).toBe(messages.CodeAgent.readOnlyDeviceOffline);
+  h.online = true;
+  await render(null);
+  expect(composer().disabled).toBe(false);
 });

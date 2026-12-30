@@ -8,7 +8,7 @@ import { useDesktopWindowMaterial } from "@/lib/desktop/use-window-material";
 import { useCanShareLinks } from "@/lib/use-public-reachability";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
-import { SMART_FILL_ICON } from "@/components/feature-icons";
+import { SECRET_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 
 /**
  * The catalog of settings sections — the table that the ⌘K palette reads and
@@ -1138,7 +1138,7 @@ export function useSettingsSections(): SettingsSection[] {
       project({
         id: SETTINGS_SECTIONS.projectSecrets,
         tab: "secrets",
-        icon: LockIcon,
+        icon: SECRET_ICON,
         title: tSettings("secretsTab"),
         keywords: [
           "secret", "secrets", "mot de passe", "mots de passe", "password", "passwords", "jeton", "token",

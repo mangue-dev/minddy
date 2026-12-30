@@ -667,10 +667,21 @@ function RankCard({
 // ── the Auto router ──────────────────────────────────────────────────────
 
 /**
- * Where the Auto router sent the text calls of the period (MIN-1097): the
- * share of calls and the spend of each task tier, the models each tier ran,
- * and how the tier was chosen. How the tier was chosen counts requests, not
- * calls (MIN-1131): a Numo turn decides once for all its loop steps.
+ * The tiers are ordered, so they share one hue whose steps go from the lightest
+ * task to the hardest; dark mode runs the ramp the other way, away from the card.
+ */
+const TIER_COLOR: Record<AiTaskTier, string> = {
+  light: "bg-blue-400 dark:bg-blue-700",
+  standard: "bg-blue-600 dark:bg-blue-400",
+  complex: "bg-blue-900 dark:bg-blue-200",
+};
+
+/**
+ * Where the Auto router sent the text calls of the period (MIN-1097). Two bars
+ * set each tier's share of the calls against its share of the spend, which is
+ * what the routing is for; the columns below give the figures and the models
+ * each tier ran, then how the tier was chosen. That last part counts requests,
+ * not calls (MIN-1131): a Numo turn decides once for all its loop steps.
  * Unfiltered: it reads the whole period.
  */
 function RoutingCard({
@@ -684,8 +695,36 @@ function RoutingCard({
 }) {
   const format = useFormatter();
   const percent = (value: number) => format.number(value, { style: "percent", maximumFractionDigits: 0 });
-  const totalCalls = routing.by_tier.reduce((sum, row) => sum + Number(row.calls), 0);
-  // A database before MIN-1131's migration counts calls only.
+  const tiers = AI_TASK_TIERS.map((tier) => {
+    const row = routing.by_tier.find((entry) => entry.tier === tier);
+    return {
+      tier,
+      label: t(`costs.routing.tiers.${tier}`),
+      calls: Number(row?.calls ?? 0),
+      // Absent before MIN-1131's migration, which counts calls only.
+      requests: row?.requests === undefined ? null : Number(row.requests),
+      cost: Number(row?.cost ?? 0),
+      models: routing.by_model.filter((entry) => entry.tier === tier).slice(0, 4),
+    };
+  });
+  const totalCalls = tiers.reduce((sum, tier) => sum + tier.calls, 0);
+  const totalCost = tiers.reduce((sum, tier) => sum + tier.cost, 0);
+  const shareOf = (value: number, total: number) => (total > 0 ? value / total : 0);
+  const splits = [
+    {
+      key: "calls",
+      label: t("costs.routing.calls"),
+      total: format.number(totalCalls),
+      shares: tiers.map((tier) => shareOf(tier.calls, totalCalls)),
+    },
+    {
+      key: "spend",
+      label: t("costs.routing.spend"),
+      total: fmtCost(totalCost),
+      shares: tiers.map((tier) => shareOf(tier.cost, totalCost)),
+    },
+  ];
+
   const requestsOf = (row: { calls: number; requests?: number }) => Number(row.requests ?? row.calls);
   const methodRequests = (method: AiRoutingMethod) =>
     routing.by_method.filter((row) => row.routed_by === method).reduce((sum, row) => sum + requestsOf(row), 0);
@@ -700,7 +739,7 @@ function RoutingCard({
     <section
       id={adminSectionAnchor(ADMIN_SECTIONS.costsRouting)}
       {...GROUP_SURFACE}
-      className="flex scroll-mt-20 flex-col gap-4 rounded-xl bg-control p-4 sm:p-5"
+      className="flex scroll-mt-20 flex-col gap-5 rounded-xl bg-control p-4 sm:p-5"
     >
       <div className="flex flex-col gap-0.5">
         <h3 className="text-sm font-semibold">{t("costs.routing.title")}</h3>
@@ -710,67 +749,86 @@ function RoutingCard({
         <p className="py-6 text-center text-sm text-muted-foreground">{t("costs.noData")}</p>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {AI_TASK_TIERS.map((tier) => {
-              const row = routing.by_tier.find((entry) => entry.tier === tier);
-              const calls = Number(row?.calls ?? 0);
-              const models = routing.by_model.filter((entry) => entry.tier === tier).slice(0, 4);
-              return (
-                <div key={tier} className="flex min-w-0 flex-col gap-3">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-sm text-muted-foreground">{t(`costs.routing.tiers.${tier}`)}</span>
-                    <span className="text-2xl font-semibold tabular-nums tracking-tight">
-                      {percent(calls / totalCalls)}
-                    </span>
-                    <MetaList
-                      className="text-xs text-muted-foreground"
-                      items={[
-                        row?.requests !== undefined &&
-                          t("costs.routing.requestCount", { count: Number(row.requests) }),
-                        t("costs.callCount", { count: calls }),
-                        fmtCost(Number(row?.cost ?? 0)),
-                      ]}
-                    />
-                  </div>
-                  {models.length > 0 ? (
-                    <ul className="flex flex-col gap-1.5">
-                      {models.map((entry) => (
-                        <li key={entry.model || "none"} className="flex items-center gap-2 text-sm">
-                          {entry.model ? <ModelLogo model={entry.model} size={14} /> : <span className={cn("size-2 rounded-full", OTHER_COLOR)} />}
-                          <span className="min-w-0 flex-1 truncate">{modelLabel(entry.model)}</span>
-                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                            {percent(calls > 0 ? Number(entry.calls) / calls : 0)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
+          {/* The columns below print every share, so the bars stay out of the accessibility tree. */}
+          <div aria-hidden className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 text-sm">
+            {splits.map((split) => (
+              <div key={split.key} className="col-span-full grid grid-cols-subgrid items-center">
+                <span className="text-muted-foreground">{split.label}</span>
+                <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
+                  {split.shares.every((share) => share === 0) ? <span className="flex-1 bg-muted" /> : null}
+                  {tiers.map(({ tier, label }, index) => split.shares[index] > 0 ? (
+                    <AppTooltip key={tier} label={`${label} ${percent(split.shares[index])}`}>
+                      <span className={cn("min-w-1 basis-0", TIER_COLOR[tier])} style={{ flexGrow: split.shares[index] }} />
+                    </AppTooltip>
+                  ) : null)}
                 </div>
-              );
-            })}
+                <span className="text-right tabular-nums">{split.total}</span>
+              </div>
+            ))}
           </div>
-          <dl className="grid grid-cols-1 gap-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs text-muted-foreground">{t("costs.routing.chosenBy")}</dt>
-              <dd className="tabular-nums">
-                <MetaList
-                  items={AI_ROUTING_METHODS.map((method) => t(`costs.routing.methods.${method}`, {
-                    share: percent(totalRequests > 0 ? methodRequests(method) / totalRequests : 0),
-                  }))}
-                />
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs text-muted-foreground">{t("costs.routing.classified", { count: classified })}</dt>
-              <dd className="tabular-nums">
-                {classified === 0
-                  ? "—"
-                  : <MetaList items={AI_TASK_TIERS.map((tier) => `${t(`costs.routing.tiers.${tier}`)} ${percent(classifiedTier(tier) / classified)}`)} />}
-              </dd>
-            </div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {tiers.map(({ tier, label, calls, requests, cost, models }) => (
+              <div key={tier} className="flex min-w-0 flex-col gap-3">
+                <h4 className="flex items-center gap-2 text-sm font-medium">
+                  <span aria-hidden className={cn("size-2 shrink-0 rounded-full", TIER_COLOR[tier])} />
+                  {label}
+                </h4>
+                <dl className="grid grid-cols-[minmax(0,1fr)_auto_2.5rem] gap-x-2 gap-y-1 text-sm tabular-nums">
+                  <dt className="text-muted-foreground">{t("costs.routing.calls")}</dt>
+                  <dd className="text-right">{format.number(calls)}</dd>
+                  <dd className="text-right text-muted-foreground">{percent(shareOf(calls, totalCalls))}</dd>
+                  <dt className="text-muted-foreground">{t("costs.routing.spend")}</dt>
+                  <dd className="text-right">{fmtCost(cost)}</dd>
+                  <dd className="text-right text-muted-foreground">{percent(shareOf(cost, totalCost))}</dd>
+                  {requests !== null ? (
+                    <>
+                      <dt className="text-muted-foreground">{t("costs.routing.requests")}</dt>
+                      <dd className="text-right">{format.number(requests)}</dd>
+                    </>
+                  ) : null}
+                </dl>
+                {models.length > 0 ? (
+                  <ul className="flex flex-col gap-2.5 border-t border-border pt-3">
+                    {models.map((entry) => {
+                      const share = shareOf(Number(entry.calls), calls);
+                      return (
+                        <li key={entry.model || "none"} className="flex flex-col gap-1">
+                          <div className="flex items-center gap-2 text-sm">
+                            {entry.model ? <ModelLogo model={entry.model} size={14} /> : <span className={cn("size-2 rounded-full", OTHER_COLOR)} />}
+                            <span className="min-w-0 flex-1 truncate">{modelLabel(entry.model)}</span>
+                            <span className="shrink-0 tabular-nums text-muted-foreground">{percent(share)}</span>
+                          </div>
+                          <div aria-hidden className="h-1 overflow-hidden rounded-full bg-muted">
+                            <div className={cn("h-full rounded-full", TIER_COLOR[tier])} style={{ width: `${Math.max(share * 100, 2)}%` }} />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+              </div>
+            ))}
+          </div>
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-1 border-t border-border pt-4 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-2">
+            <dt className="text-muted-foreground">{t("costs.routing.chosenBy")}</dt>
+            <dd className="mb-2 tabular-nums sm:mb-0">
+              <MetaList
+                items={AI_ROUTING_METHODS.map((method) => t(`costs.routing.methods.${method}`, {
+                  share: percent(shareOf(methodRequests(method), totalRequests)),
+                }))}
+              />
+            </dd>
+            {classified > 0 ? (
+              <>
+                <dt className="text-muted-foreground">{t("costs.routing.classified", { count: classified })}</dt>
+                <dd className="mb-2 tabular-nums sm:mb-0">
+                  <MetaList items={tiers.map(({ tier, label }) => `${label} ${percent(classifiedTier(tier) / classified)}`)} />
+                </dd>
+              </>
+            ) : null}
             {routing.classifier && Number(routing.classifier.calls) > 0 ? (
-              <div className="flex flex-col gap-1 sm:col-span-2">
-                <dt className="text-xs text-muted-foreground">{t("costs.routing.classifierCost")}</dt>
+              <>
+                <dt className="text-muted-foreground">{t("costs.routing.classifierCost")}</dt>
                 <dd className="tabular-nums">
                   <MetaList
                     items={[
@@ -779,7 +837,7 @@ function RoutingCard({
                     ]}
                   />
                 </dd>
-              </div>
+              </>
             ) : null}
           </dl>
         </>

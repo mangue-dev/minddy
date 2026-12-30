@@ -6328,7 +6328,9 @@
           "heuristic": "Ersatzregeln {share}"
         },
         "classified": "{count, plural, one {# Numo-Anfrage eingeordnet} other {# Numo-Anfragen eingeordnet}}",
-        "requestCount": "{count, plural, one {# Anfrage} other {# Anfragen}}",
+        "calls": "Aufrufe",
+        "spend": "Ausgaben",
+        "requests": "Anfragen",
         "classifierCost": "Einordnungsaufrufe"
       },
       "facetProvider": "Anbieter",
@@ -9769,7 +9771,7 @@
     "importTitle": "Workflow importieren",
     "importHint": "Aus einem minddy-Link, einem öffentlichen GitHub-Repository oder einer SKILL.md-Datei.",
     "importUrl": "Link",
-    "importUrlPlaceholder": "Wo liegt der Workflow?",
+    "importUrlPlaceholder": "https://github.com/acme/workflows",
     "dropFile": "Oder lege eine Datei hier ab",
     "chooseFile": "Datei auswählen",
     "viewWorkflow": "Workflow ansehen",
