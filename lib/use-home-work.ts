@@ -100,10 +100,12 @@ export function useHomeWork(): HomeWorkState {
   const visited = useVisitedPlaces(now);
   const toName = useMemo(() => appTabMetadataLocations(placesToName(visited, listed)), [visited, listed]);
   // The places known so far stay while the name of a new one is read.
-  const { data: names = NO_NAMES, isLoading: namesLoading } = useQuery({
+  const { data: names = NO_NAMES, isPending: namesPending } = useQuery({
     ...appTabMetadataQuery(user?.id, toName),
     placeholderData: keepPreviousData,
   });
+  // Without a name to read, the query stays pending: it is not loading.
+  const namesLoading = toName.length > 0 && namesPending;
   const places = useMemo(
     () => homePlaces({ visited, names, recentPages, projects: listed }),
     [visited, names, recentPages, listed],

@@ -140,7 +140,7 @@ import type { PagesLookup } from "@/components/pages/pages-lookup";
 import { usePageCollaboration } from "@/lib/use-page-collaboration";
 import { pagePath } from "@/lib/app-urls";
 import { usePaletteVisit } from "@/lib/palette-visits";
-import { useRecordVisitedPlace } from "@/lib/visited-places";
+import { useRecordVisitedPlace } from "@/lib/record-visited-place";
 import { PageScroll } from "@/components/page-scroll";
 import {
   Tooltip,

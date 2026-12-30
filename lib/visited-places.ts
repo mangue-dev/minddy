@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { rawAppTabRoute } from "./app-tab-location";
 import { isShortCode, isUuid, projectSegmentCode, shortCode } from "./app-urls";
 
@@ -121,20 +121,22 @@ function read(): string | null {
   try { return localStorage.getItem(KEY); } catch { return null; }
 }
 
-/** Notes the place at `href` for as long as it is on screen. Null, and any other address, notes nothing. */
-export function useRecordVisitedPlace(href: string | null): void {
-  const key = href === null ? null : placeOf(href)?.key ?? null;
-  useEffect(() => {
-    if (!key) return;
-    const note = () => {
-      if (document.visibilityState !== "visible") return;
-      try { localStorage.setItem(KEY, withVisit(read(), key, Date.now())); } catch { /* Private mode: nothing to go back to. */ }
-      for (const listener of listeners) listener();
-    };
-    note();
-    const timer = setInterval(note, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [key]);
+/**
+ * Notes the place at `href` until the returned function is called. Any other
+ * address notes nothing. Screens go through `useRecordVisitedPlace`
+ * (lib/record-visited-place.ts), which loads this module after the page.
+ */
+export function recordVisitedPlace(href: string): () => void {
+  const key = placeOf(href)?.key;
+  if (!key) return () => {};
+  const note = () => {
+    if (document.visibilityState !== "visible") return;
+    try { localStorage.setItem(KEY, withVisit(read(), key, Date.now())); } catch { /* Private mode: nothing to go back to. */ }
+    for (const listener of listeners) listener();
+  };
+  note();
+  const timer = setInterval(note, REFRESH_MS);
+  return () => clearInterval(timer);
 }
 
 function subscribe(listener: () => void) {

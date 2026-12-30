@@ -2,7 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FORGET_MS, placeOf, rankedPlaces, useRecordVisitedPlace, useVisitedPlaces, withVisit } from "./visited-places";
+import { FORGET_MS, placeOf, rankedPlaces, useVisitedPlaces, withVisit } from "./visited-places";
+import { useRecordVisitedPlace } from "./record-visited-place";
 
 const NOW = Date.parse("2026-12-30T12:00:00Z");
 const MINUTE = 60_000;
@@ -73,7 +74,11 @@ describe("recording", () => {
     seen = useVisitedPlaces(NOW).map((place) => place.key);
     return null;
   }
-  const show = (href: string | null) => act(() => root.render(<Screen href={href} />));
+  const show = (href: string | null) => act(async () => {
+    root.render(<Screen href={href} />);
+    // The recorder is loaded after the screen.
+    await vi.dynamicImportSettled();
+  });
 
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -95,6 +100,16 @@ describe("recording", () => {
     expect(seen).toEqual([BOARD]);
     await show(null);
     expect(seen).toEqual([BOARD]);
+  });
+
+  it("notes nothing for a screen left before the recorder is loaded", async () => {
+    await act(async () => {
+      root.render(<Screen href="/all" />);
+      await Promise.resolve();
+      root.render(<Screen href={null} />);
+    });
+    await act(() => vi.dynamicImportSettled());
+    expect(seen).toEqual([]);
   });
 
   it("keeps a long stay a single visit", async () => {

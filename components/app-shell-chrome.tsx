@@ -1,6 +1,6 @@
 "use client";
 
-import { placeOf, useRecordVisitedPlace } from "@/lib/visited-places";
+import { useRecordVisitedPlace } from "@/lib/record-visited-place";
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { expandParam } from "@/lib/ref-registry";
 import { useCanonicalProjectUrl } from "@/lib/use-canonical-project-url";
@@ -343,8 +343,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     deleteProjectDraft,
   } = useProjects();
   // A page records itself, wherever it is read (components/pages/page-view.tsx).
-  const routeHref = `${routePathname}?${routeSearchParams}`;
-  useRecordVisitedPlace(placeOf(routeHref)?.kind === "page" ? null : routeHref);
+  useRecordVisitedPlace(routePathname.includes("/pages/") ? null : `${routePathname}?${routeSearchParams}`);
   const { openCreateIssue } = useCreate();
   const { notifications, unreadCount, markAllRead } = useNotifications();
   const {
