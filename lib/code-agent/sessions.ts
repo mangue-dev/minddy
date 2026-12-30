@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { CODE_ACCOUNT_ID, hasCodeAccounts } from "./accounts";
 import { CODE_AGENT_CLIS, type CodeAgentCli } from "./capabilities";
 import type { CodeEvent } from "./events";
 import { isTerminalPrState, type PullRequestState } from "../pull-request-contract";
@@ -138,6 +139,8 @@ export interface CodeSession {
   /** Runs in the CLI's fast mode, where the model offers it. */
   fastMode: boolean;
   permissionMode: string | null;
+  /** The account of its CLI it runs with (MIN-1280): null for the CLI's own, and for anyone but its owner. */
+  accountId: string | null;
   /** What its current turn was asked to do; null when it never said. */
   turnKind: CodeTurnKind | null;
   status: CodeSessionStatus;
@@ -208,11 +211,13 @@ export const createCodeSessionSchema = z.object({
   effort: label(50).nullish(),
   fastMode: z.boolean().optional(),
   permissionMode: label(50).nullish(),
+  /** One of the accounts added to the CLI on that machine; absent: the CLI's own. */
+  accountId: z.string().regex(CODE_ACCOUNT_ID).nullish(),
   turnKind: z.enum(CODE_TURN_KINDS).nullish(),
   /**
    * Opens a side chat of this conversation (MIN-1279). It takes the project,
-   * the issue, the pull request, the CLI, the machine and the folder of that
-   * one, whatever the other fields say.
+   * the issue, the pull request, the CLI, its account, the machine and the folder of
+   * that one, whatever the other fields say.
    */
   sideChatOf: z.uuid().nullish(),
 }).strict().superRefine((input, ctx) => {
@@ -224,6 +229,9 @@ export const createCodeSessionSchema = z.object({
   }
   if (input.origin === "free" && (input.issueId || input.pullRequestId)) {
     ctx.addIssue({ code: "custom", path: ["origin"], message: "A free session has no issue or pull request" });
+  }
+  if (input.accountId && !hasCodeAccounts(input.cli)) {
+    ctx.addIssue({ code: "custom", path: ["accountId"], message: "This CLI has one account" });
   }
   if (input.projectId === null && (input.origin !== "free" || input.withoutFolder !== true)) {
     ctx.addIssue({ code: "custom", path: ["projectId"], message: "A session without a project is free and has no folder" });
@@ -241,6 +249,8 @@ export const updateCodeSessionSchema = z.object({
   effort: label(50).nullish(),
   fastMode: z.boolean().optional(),
   permissionMode: label(50).nullish(),
+  /** Set by its owner between two turns, for a CLI that continues a conversation with another account. */
+  accountId: z.string().regex(CODE_ACCOUNT_ID).nullable().optional(),
   /** Set by the device that sends a message, for the turn it starts. */
   turnKind: z.enum(CODE_TURN_KINDS).optional(),
   /** Stamp `heartbeatAt` now; the device sends it while a turn runs. */

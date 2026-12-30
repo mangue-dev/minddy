@@ -4,7 +4,7 @@ import { CODE_RECORDED_FIELDS, updateCodeSessionSchema } from "@/lib/code-agent/
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { actsOnDevice, getCodeActor, recordingAccess, recordsOnMachine } from "@/lib/server/code-sessions/runner-auth";
 import {
-  archiveCodeSession, authorizeCodeSession, codeSessionView, readCodeEvents, updateCodeSession,
+  archiveCodeSession, authorizeCodeSession, codeSessionView, mayChangeCodeAccount, readCodeEvents, updateCodeSession,
 } from "@/lib/server/code-sessions/repository";
 import { notifyCodeSessionHandedBack } from "@/lib/server/code-sessions/notices";
 import { mayCodeSessionRun } from "@/lib/server/code-sessions/sharing";
@@ -62,8 +62,8 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
   const parsed = updateCodeSessionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
-  // A pin is the person's own arrangement, never something their machine records.
-  if (actor.kind === "runner" && parsed.data.pinned !== undefined) return denied(403);
+  // A pin and the account that pays are the person's own choices, never something their machine records.
+  if (actor.kind === "runner" && (parsed.data.pinned !== undefined || parsed.data.accountId !== undefined)) return denied(403);
 
   const access = await authorizeCodeSession(actor.userId, id, recordingAccess(actor));
   if (!access.ok) return denied(access.status);
@@ -72,6 +72,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   if (!recordsOnMachine(actor, access.row) && CODE_RECORDED_FIELDS.some((field) => parsed.data[field] !== undefined)) {
     return denied(403);
   }
+  if (parsed.data.accountId !== undefined && !mayChangeCodeAccount(access.row, actor.userId, parsed.data.accountId)) return denied(403);
   const row = await updateCodeSession(access.row, parsed.data);
   notifyCodeSessionHandedBack(access.row, row);
   if (row.routine_id && row.status === "error") {

@@ -91,6 +91,26 @@ describe("runner loop (MIN-1212)", () => {
     await loop.stop();
   });
 
+  it("declares the accounts ready on the machine, and a CLI that only an added one is signed in to (MIN-1280)", async () => {
+    const { loop, api } = setup({ ids: [] });
+    const work = { id: "aaaaaaaaaaaa", name: "Work", signedIn: true };
+    const capabilities = vi.fn(async () => null);
+    Object.assign((loop as unknown as { deps: { machine: RunnerMachine } }).deps.machine.bridge, {
+      capabilities,
+      clis: async () => [{ cli: "claude", installed: true, signedIn: true, accounts: [work] },
+        { cli: "codex", installed: true, signedIn: false, accounts: [work] }],
+    });
+    const heartbeat = vi.fn(async () => ({ latest: null }));
+    Object.assign(api, { claim: vi.fn(() => new Promise(() => {})), heartbeat, workingSessions: vi.fn(async () => []) });
+    loop.start();
+    await vi.waitFor(() => expect(heartbeat).toHaveBeenCalled());
+    expect(heartbeat).toHaveBeenCalledWith(expect.objectContaining({ clis: ["claude", "codex"], accounts: {
+      claude: [{ id: null, name: null }, { id: work.id, name: "Work" }], codex: [{ id: work.id, name: "Work" }],
+    } }));
+    expect(capabilities.mock.calls).toEqual([["claude", null, null], ["codex", null, work.id]]);
+    await loop.stop();
+  });
+
   it("stops for good once its token is refused, so that its service leaves it stopped (MIN-1275)", async () => {
     const { loop, exit, api } = setup({ ids: [] });
     api.claim = vi.fn(async () => { throw new RunnerRevokedError(); });

@@ -1,6 +1,7 @@
 import {
   CODE_AGENT_CLIS, isCodeAgentCli, isCodePermissionKind, type CodeAgentCli, type CodePermissionKind,
 } from "./capabilities";
+import { codeAccountsOf } from "./accounts";
 import type { CodeCliStatus } from "./desktop";
 
 /**
@@ -211,6 +212,7 @@ export function applyCodePreferences(value: CodePreferences): void {
 export function defaultCodeCli(statuses: readonly CodeCliStatus[], preferred: CodeAgentCli | null): CodeAgentCli | null {
   const installed = statuses.filter((status) => status.installed);
   if (preferred && installed.some((status) => status.cli === preferred)) return preferred;
-  const signedIn = CODE_AGENT_CLIS.find((cli) => installed.some((status) => status.cli === cli && status.signedIn !== false));
+  const signedIn = CODE_AGENT_CLIS.find((cli) => installed.some((status) => status.cli === cli
+    && codeAccountsOf(status).some((account) => account.signedIn !== false)));
   return signedIn ?? installed[0]?.cli ?? null;
 }

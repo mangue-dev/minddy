@@ -8,6 +8,7 @@
  */
 
 import type { AssistantPageContext } from "@/lib/assistant-types";
+import { parseCodeAccountId, parseCodeAccountName } from "./accounts";
 import { CODE_AGENT_CLIS, type CodeAgentCapabilities, type CodeAgentCli } from "./capabilities";
 import type { CodeEvent } from "./events";
 import { CODE_ATTACHMENTS_MAX } from "./images";
@@ -23,6 +24,24 @@ export interface CodeCliStatus {
   version: string | null;
   /** `null` when the CLI's own check could not say. */
   signedIn: boolean | null;
+  /** The address it is signed in with, where the CLI says it (Claude Code). It stays on this computer. */
+  email?: string;
+  /** The accounts added to it (MIN-1280), beside the one above; absent when there are none. */
+  accounts?: CodeCliAccount[];
+}
+
+/** An account added to a CLI on this computer (accounts.ts). */
+export interface CodeCliAccount {
+  id: string;
+  name: string;
+  signedIn: boolean | null;
+  email?: string;
+}
+
+/** Names an account added to a CLI, to rename it with `name` or to remove it. */
+export interface CodeAccountRef {
+  cli: CodeAgentCli;
+  accountId: string;
 }
 
 /** The folder linked to a project on this computer: a git repository, or any other folder (MIN-1291). */
@@ -121,6 +140,8 @@ export interface CodeStartInput {
   /** Works in a folder of its own rather than in the project's (MIN-1308), whatever `workspace` asks. */
   withoutFolder?: boolean;
   cli: CodeAgentCli;
+  /** The CLI's account to run with (accounts.ts); null or absent: its main one. */
+  accountId?: string | null;
   model: string | null;
   effort: string | null;
   /** Runs in the CLI's fast mode; absent from an older page, which leaves it off. */
@@ -146,6 +167,8 @@ export function codeFolderSessionId(input: Pick<CodeStartInput, "sessionId" | "s
 
 export type CodeStartFailure =
   | "no_repo" | "cli_missing" | "unsupported" | "invalid_model" | "failed"
+  /** The account the conversation runs with was removed from the computer. */
+  | "account_missing"
   /** git could not prepare the worktree; `message` holds its own words. */
   | "worktree_failed"
   /** A worktree for a pull request from a fork: its branch is not on the repository's remote. */
@@ -174,6 +197,8 @@ export interface CodeSendInput {
   attachments?: CodeSendAttachment[];
   /** What minddy attached to it (page-context.ts); absent from an older page and after the first message. */
   context?: AssistantPageContext;
+  /** The account the turn it starts runs with; absent, the session keeps its own. */
+  accountId?: string | null;
   model: string | null;
   effort: string | null;
   /** Runs in the CLI's fast mode; absent from an older page, which leaves it as it is. */
@@ -357,6 +382,38 @@ function parseSideChat(value: unknown): CodeSideChatStart | null | undefined {
   return { sessionId, nativeSessionId };
 }
 
+/** An account named by the page: null for the main one, undefined for anything else. */
+function parseAccount(value: unknown): string | null | undefined {
+  return value === null || value === undefined ? null : parseCodeAccountId(value) ?? undefined;
+}
+
+/** `[cli, accountId]`, as the channels that ask something of one account take them. */
+export function parseCodeCliAccount([cli, accountId]: readonly unknown[]): [CodeAgentCli, string | null] | null {
+  const parsedCli = parseCodeCli(cli);
+  const parsed = parseAccount(accountId);
+  return parsedCli && parsed !== undefined ? [parsedCli, parsed] : null;
+}
+
+export function parseCodeAccountRef(value: unknown): CodeAccountRef | null {
+  const input = record(value);
+  const cli = parseCodeCli(input?.cli);
+  const accountId = parseCodeAccountId(input?.accountId);
+  return cli && accountId ? { cli, accountId } : null;
+}
+
+export function parseCodeAccountNaming(value: unknown): { cli: CodeAgentCli; name: string } | null {
+  const input = record(value);
+  const cli = parseCodeCli(input?.cli);
+  const name = parseCodeAccountName(input?.name);
+  return cli && name ? { cli, name } : null;
+}
+
+export function parseCodeAccountRenaming(value: unknown): (CodeAccountRef & { name: string }) | null {
+  const ref = parseCodeAccountRef(value);
+  const name = parseCodeAccountName(record(value)?.name);
+  return ref && name ? { ...ref, name } : null;
+}
+
 export function parseCodeStartInput(value: unknown): CodeStartInput | null {
   const input = record(value);
   if (!input) return null;
@@ -364,18 +421,19 @@ export function parseCodeStartInput(value: unknown): CodeStartInput | null {
   const withoutFolder = input.withoutFolder === true;
   const projectId = parseCodeUuid(input.projectId);
   const cli = parseCodeCli(input.cli);
+  const accountId = parseAccount(input.accountId);
   const model = label(input.model, 200);
   const effort = label(input.effort, 50);
   const resumeId = label(input.resumeId, 200);
   const nextSeq = input.nextSeq;
   const workspace = parseWorkspace(input.workspace);
   const sideChat = parseSideChat(input.sideChat);
-  if (!sessionId || (!projectId && !(withoutFolder && input.projectId === null)) || !cli || model === undefined || effort === undefined ||
+  if (!sessionId || (!projectId && !(withoutFolder && input.projectId === null)) || !cli || accountId === undefined || model === undefined || effort === undefined ||
     resumeId === undefined || workspace === undefined || sideChat === undefined || sideChat?.sessionId === sessionId ||
     typeof nextSeq !== "number" || !Number.isSafeInteger(nextSeq) || nextSeq < 0) {
     return null;
   }
-  return { sessionId, projectId, ...(withoutFolder ? { withoutFolder } : {}), cli, model, effort, ...(input.fast === true ? { fast: true } : {}),
+  return { sessionId, projectId, ...(withoutFolder ? { withoutFolder } : {}), cli, ...(accountId ? { accountId } : {}), model, effort, ...(input.fast === true ? { fast: true } : {}),
     resumeId, nextSeq, workspace, ...(sideChat ? { sideChat } : {}), ...(input.neverAsks === true ? { neverAsks: true } : {}) };
 }
 
@@ -404,13 +462,14 @@ export function parseCodeSendInput(value: unknown): CodeSendInput | null {
   const model = label(input.model, 200);
   const effort = label(input.effort, 50);
   const permissionMode = label(input.permissionMode, 50);
+  const accountId = parseAccount(input.accountId);
   const text = input.text;
   const rawAttachments = input.attachments === undefined || input.attachments === null ? [] : input.attachments;
   if (!Array.isArray(rawAttachments) || rawAttachments.length > CODE_ATTACHMENTS_MAX) return null;
   const attachments = rawAttachments.map(parseSendAttachment);
   if (attachments.some((attachment) => attachment === null)) return null;
   // A message of files alone is a message: the CLI gets their list.
-  if (!sessionId || model === undefined || effort === undefined || permissionMode === undefined ||
+  if (!sessionId || model === undefined || effort === undefined || permissionMode === undefined || accountId === undefined ||
     typeof text !== "string" || (!text.trim() && attachments.length === 0) || text.length > CODE_MESSAGE_MAX_CHARS) {
     return null;
   }
@@ -419,6 +478,7 @@ export function parseCodeSendInput(value: unknown): CodeSendInput | null {
     sessionId, text, model, effort, permissionMode,
     ...(context ? { context } : {}),
     ...(typeof input.fast === "boolean" ? { fast: input.fast } : {}),
+    ...(input.accountId === undefined ? {} : { accountId }),
     ...(attachments.length ? { attachments: attachments as CodeSendAttachment[] } : {}),
   };
 }

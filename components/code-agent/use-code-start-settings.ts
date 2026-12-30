@@ -1,6 +1,8 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import { writeCodeAccountPick, useCodeAccountPicks } from "@/lib/code-agent/account-choice";
+import { codeAccountsOf, declaredCodeAccounts, defaultCodeAccount } from "@/lib/code-agent/accounts";
 import {
   codePermissionModeForKind, codePermissionModeOf,
 } from "@/lib/code-agent/capabilities";
@@ -26,8 +28,8 @@ function declaredStatuses(device: CodeDevice): CodeCliStatus[] {
 }
 
 /**
- * The settings a code agent conversation starts with: the computer, the CLI,
- * its model, reasoning and permission mode, the project's folder or a worktree
+ * The settings a code agent conversation starts with: the computer, the CLI
+ * and its account, its model, reasoning and permission mode, the project's folder or a worktree
  * of it, and what still prevents a start. The composer of a new conversation
  * and the launch dialog (MIN-1331) both read and write them here, so a choice
  * made in one is what the other opens on: they are remembered on this device,
@@ -77,7 +79,15 @@ export function useCodeStartSettings({
   // a conversation being started keeps the ones it was sent with.
   const cli = starting?.cli ?? (statuses ? defaultCodeCli(statuses, preferences.cli) : null);
   const selected = installed.find((status) => status.cli === cli) ?? null;
-  const ownCapabilities = useCodeCapabilities(local ? cli : null, withoutFolder ? null : projectId);
+  // The accounts of that CLI on the chosen computer, and the one last used there (MIN-1280).
+  const accountPicked = useCodeAccountPicks();
+  const accounts = !cli ? [] : !local ? declaredCodeAccounts(remoteDevice?.accounts, cli)
+    : codeAccountsOf(selected).filter((account) => account.id === null || bridge?.accounts);
+  const accountPlace = cli ? { deviceId: machine.chosenId, cli, projectId } : null;
+  const accountId = starting ? starting.accountId ?? null
+    : defaultCodeAccount(accounts, accountPlace ? accountPicked(accountPlace) : undefined);
+  const account = accounts.find((candidate) => candidate.id === accountId);
+  const ownCapabilities = useCodeCapabilities(local ? cli : null, withoutFolder ? null : projectId, accountId);
   const capabilities = local ? ownCapabilities : cli ? remoteDevice?.capabilities[cli] ?? null : null;
   // The model last used with this CLI here, while the CLI still offers it.
   const choice = starting?.choice ?? restoreCodeChoice(capabilities, cli ? preferences.models[cli] ?? null : null);
@@ -91,7 +101,7 @@ export function useCodeStartSettings({
   const worktree = preferences.worktree === true && worktreePossible;
 
   const blocked = !cli ? null
-    : selected?.signedIn === false ? "signed_out" as const
+    : account?.signedIn === false ? "signed_out" as const
     : withoutFolder && !canLeaveFolder ? "folder_required" as const
     : !withoutFolder && repoLoaded && !repoReady ? "no_repo" as const
     // A fork's branch is not in this repository: only its folder can take the conversation.
@@ -104,6 +114,12 @@ export function useCodeStartSettings({
     clis: fixed ? undefined : installed.map((status) => status.cli),
     onCliChange: fixed ? undefined : (next) => {
       writeCodeCliPreference(next);
+      onChange?.();
+    },
+    accounts,
+    accountId,
+    onAccountChange: fixed || !accountPlace ? undefined : (next) => {
+      writeCodeAccountPick(accountPlace, next);
       onChange?.();
     },
     capabilities,
@@ -151,7 +167,7 @@ export function useCodeStartSettings({
     machine, bridge, local, remoteDevice, project,
     /** Null until the chosen computer's CLIs are known. */
     statuses,
-    installed, cli, selected, capabilities, choice, fast, permissionMode,
+    installed, cli, selected, accountId, capabilities, choice, fast, permissionMode,
     repoLoaded, canLeaveFolder, withoutFolder, worktree,
     /** What prevents a start, which only the person can fix; null when nothing does. */
     blocked,

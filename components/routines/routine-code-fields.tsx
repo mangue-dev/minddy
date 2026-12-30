@@ -6,13 +6,14 @@ import { useTranslations } from "next-intl";
 import { AddMachineWizard } from "@/components/code-agent/add-machine-wizard";
 import { useCodeMachineName } from "@/components/code-agent/code-machine";
 import { CodeMachineUpdate } from "@/components/code-agent/code-machine-update";
-import { CodeCliRow, CodeModelRows } from "@/components/code-agent/code-model-picker";
+import { CodeAccountRow, CodeCliRow, CodeModelRows } from "@/components/code-agent/code-model-picker";
 import { useCodePlaceRows } from "@/components/code-agent/code-place-picker";
 import { CODE_AGENTS_SETTINGS_HREF } from "@/components/code-agent/code-start-problem";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { declaredCodeAccounts } from "@/lib/code-agent/accounts";
 import { canRunCodeRoutine, type CodeDevice } from "@/lib/code-agent/remote";
 import { codeRoutineChoice, codeRoutineMissing } from "@/lib/code-agent/routine-choice";
 import type { CodeRoutineSettings } from "@/lib/code-agent/routine-settings";
@@ -118,6 +119,9 @@ export function RoutineCodeFields({ projectId, state, onChange }: {
       onChange(codeRoutineChoice(device, preferences,
         { ...settings, cli, model: last?.model ?? null, effort: last?.effort ?? null, fastMode: last?.fast === true }));
     },
+    accounts: declaredCodeAccounts(device.accounts, settings.cli),
+    accountId: settings.accountId ?? null,
+    onAccountChange: (accountId: string | null) => onChange({ ...settings, accountId }),
     capabilities: device.capabilities[settings.cli] ?? null,
     model: settings.model,
     effort: settings.effort,
@@ -132,6 +136,7 @@ export function RoutineCodeFields({ projectId, state, onChange }: {
         {agent && device && device.clis.length > 0 ? (
           <>
             <CodeCliRow {...agent} />
+            <CodeAccountRow {...agent} />
             <CodeModelRows {...agent} />
           </>
         ) : null}

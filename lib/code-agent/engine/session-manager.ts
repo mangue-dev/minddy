@@ -78,6 +78,8 @@ export interface CodeSessionManagerDeps {
   ownFolder(input: CodeStartInput): Promise<string>;
   /** Whether the CLI's executable is on this computer. */
   installed(cli: CodeAgentCli): Promise<boolean>;
+  /** The folder a CLI's account runs with, null for the main one; null when this computer has no such account (accounts.ts). */
+  account(cli: CodeAgentCli, accountId: string | null): Promise<{ folder: string | null } | null>;
   /** minddy's MCP server for a session, or null when it is out of reach. */
   mcp(input: CodeStartInput): Promise<CodeMcpServer | null>;
   /**
@@ -275,9 +277,14 @@ function fullAccess(session: LiveSession): boolean {
 /** A plan's usage read less than this long ago is answered again as is: each read starts a CLI. */
 const USAGE_TTL_MS = 20_000;
 
+function usageKey(cli: CodeAgentCli, accountId: string | null | undefined): string {
+  return `${cli}:${accountId ?? ""}`;
+}
+
 export class CodeSessionManager {
   private readonly sessions = new Map<string, LiveSession>();
-  private readonly usageReads = new Map<CodeAgentCli, { at: number; value: Promise<CodeCliUsage | null> }>();
+  /** By CLI and account. */
+  private readonly usageReads = new Map<string, { at: number; value: Promise<CodeCliUsage | null> }>();
   private readonly starting = new Map<string, { result: Promise<CodeStartResult>; cancelled: boolean }>();
   /** By conversation, live or not. Held in memory: a note not taken before the app quits stays in the sender's conversation. */
   private readonly mail = new Map<string, CodeMail>();
@@ -285,24 +292,29 @@ export class CodeSessionManager {
   constructor(private readonly deps: CodeSessionManagerDeps) {}
 
   /** What a CLI declares, read in the project's repository when there is one. */
-  async capabilities(cli: CodeAgentCli, projectId: string | null): Promise<CodeAgentCapabilities | null> {
+  async capabilities(cli: CodeAgentCli, projectId: string | null, accountId: string | null = null): Promise<CodeAgentCapabilities | null> {
     const adapter = this.deps.adapters[cli];
     if (!adapter || !(await this.deps.installed(cli))) return null;
+    const account = await this.deps.account(cli, accountId);
+    if (!account) return null;
     const cwd = projectId ? this.deps.repository(projectId) : null;
-    return adapter.capabilities(cwd ?? process.cwd());
+    return adapter.capabilities(cwd ?? process.cwd(), account.folder);
   }
 
-  /** How much of the person's plan a CLI on this computer has used; null when it cannot say. */
-  async usage(cli: CodeAgentCli): Promise<CodeCliUsage | null> {
+  /** How much of its plan an account of a CLI on this computer has used; null when it cannot say. */
+  async usage(cli: CodeAgentCli, accountId: string | null = null): Promise<CodeCliUsage | null> {
     const adapter = this.deps.adapters[cli];
     if (!adapter?.usage || !(await this.deps.installed(cli))) return null;
-    const read = this.usageReads.get(cli);
+    const key = usageKey(cli, accountId);
+    const read = this.usageReads.get(key);
     if (read && Date.now() - read.at < USAGE_TTL_MS) return read.value;
-    const entry = { at: Date.now(), value: adapter.usage() };
-    this.usageReads.set(cli, entry);
+    const account = await this.deps.account(cli, accountId);
+    if (!account) return null;
+    const entry = { at: Date.now(), value: adapter.usage(account.folder) };
+    this.usageReads.set(key, entry);
     // A failed read is not kept: the next one asks again.
     entry.value.catch(() => {
-      if (this.usageReads.get(cli) === entry) this.usageReads.delete(cli);
+      if (this.usageReads.get(key) === entry) this.usageReads.delete(key);
     });
     return entry.value;
   }
@@ -327,6 +339,14 @@ export class CodeSessionManager {
     const adapter = this.deps.adapters[input.cli];
     if (!adapter) return { ok: false, reason: "unsupported" };
     if (!(await this.deps.installed(input.cli))) return { ok: false, reason: "cli_missing" };
+    let account: Awaited<ReturnType<CodeSessionManagerDeps["account"]>>;
+    try {
+      account = await this.deps.account(input.cli, input.accountId ?? null);
+    } catch (error) {
+      return { ok: false, reason: "failed", message: messageOf(error) };
+    }
+    // Never another account in its place: someone else's plan would pay.
+    if (!account) return { ok: false, reason: "account_missing" };
     const { projectId, sideChat } = input;
     // Closed at rest: its CLI stops before another one opens the same session.
     // That session is the one to continue, saved by the page or not.
@@ -353,7 +373,7 @@ export class CodeSessionManager {
 
     let capabilities: CodeAgentCapabilities;
     try {
-      capabilities = await adapter.capabilities(cwd);
+      capabilities = await adapter.capabilities(cwd, account.folder);
     } catch (error) {
       return { ok: false, reason: "failed", message: messageOf(error) };
     }
@@ -393,6 +413,7 @@ export class CodeSessionManager {
     try {
       run = await adapter.start({
         cwd,
+        accountFolder: account.folder,
         model: input.model,
         effort: input.effort,
         fast: codeFastFor(capabilities, input.model, input.fast),
@@ -464,12 +485,13 @@ export class CodeSessionManager {
   }
 
   /** Starts again a session closed at rest, for the message that needs it. False when it could not. */
-  private async wake(session: LiveSession, { sessionId, model, effort, fast }: CodeSendInput): Promise<boolean> {
+  private async wake(session: LiveSession, { sessionId, model, effort, fast, accountId }: CodeSendInput): Promise<boolean> {
     session.waking = true;
     await session.retired;
     // Not when the conversation was closed for good meanwhile.
     const result = this.sessions.has(sessionId) && await this.start({
-      ...session.input, model, effort, ...(fast === undefined ? {} : { fast }), nextSeq: session.nextSeq,
+      ...session.input, model, effort, ...(fast === undefined ? {} : { fast }), ...(accountId === undefined ? {} : { accountId }),
+      nextSeq: session.nextSeq,
     });
     if (result && result.ok) return true;
     this.deps.deliver({ sessionId, events: [], ended: true });
@@ -534,8 +556,38 @@ export class CodeSessionManager {
     return ownFolder && !git?.isRepository?.(cwd) ? undefined : git;
   }
 
+  /**
+   * Closes a session's CLI between two turns, for the message that goes on
+   * with another account (MIN-1280): `wake` starts it again with that one. What
+   * it left in the background ends with it. False when the CLI cannot go on
+   * with another account: the message must not be paid by this one instead.
+   */
+  private async leaveAccount(sessionId: string, session: LiveSession): Promise<boolean> {
+    if (session.capabilities.switchAccount !== true || (session.resumable && session.nativeSessionId === null)) return false;
+    if (session.retired) return true;
+    await Promise.allSettled([session.settled, session.reports, session.queue]);
+    // A turn started meanwhile, or the conversation was closed.
+    if (this.sessions.get(sessionId) !== session || !session.running || !session.run || session.turnId !== null) return false;
+    if (session.retired) return true;
+    if (session.idleTimer) clearTimeout(session.idleTimer);
+    session.closing = true;
+    session.waking = true;
+    session.retired = session.run.close().catch(() => {}).then(() => this.end(sessionId, session));
+    return true;
+  }
+
   async send(input: CodeSendInput): Promise<boolean> {
     const resting = this.sessions.get(input.sessionId);
+    // A message that joins a running turn is that turn's account's.
+    if (resting && resting.turnId === null && input.accountId !== undefined && input.accountId !== (resting.input.accountId ?? null) &&
+      !(await this.leaveAccount(input.sessionId, resting))) return false;
+    // Removed from the runner's terminal, which cannot reach this process: its CLI must not go on with it.
+    const paying = resting && !resting.retired && resting.turnId === null ? resting.input.accountId : null;
+    if (resting && paying && !(await this.deps.account(resting.cli, paying))) {
+      await this.close(input.sessionId);
+      this.deps.deliver({ sessionId: input.sessionId, events: [], ended: true });
+      return false;
+    }
     if (resting?.retired && !(await this.wake(resting, input))) return false;
     const session = this.sessions.get(input.sessionId);
     if (!session?.running || !session.run) return false;
@@ -710,6 +762,13 @@ export class CodeSessionManager {
     } catch {
       return false;
     }
+  }
+
+  /** Stops the conversations of an account that goes away, whatever they are doing. */
+  async closeAccount(cli: CodeAgentCli, accountId: string): Promise<void> {
+    this.usageReads.delete(usageKey(cli, accountId));
+    await Promise.all([...this.sessions].filter(([, session]) => session.cli === cli && session.input.accountId === accountId)
+      .map(([sessionId]) => this.close(sessionId)));
   }
 
   /** Whether a CLI of this app runs in a folder, mid-turn or between two. */
@@ -960,7 +1019,7 @@ export class CodeSessionManager {
       session.turnId = null;
       if (event.reason !== "done") session.background.clear();
       // The turn used some of the plan: the next read asks the CLI again.
-      this.usageReads.delete(session.cli);
+      this.usageReads.delete(usageKey(session.cli, session.input.accountId));
       session.reports = Promise.allSettled([session.reports, this.readGitState(sessionId, session),
         this.finishTurnDiff(sessionId, session, event.turnId)]);
     }

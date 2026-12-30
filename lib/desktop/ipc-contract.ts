@@ -46,8 +46,11 @@ import { isAgentAppLink } from "./agent-app-links";
 import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import {
   isCodeEventMessage,
+  parseCodeAccountNaming,
+  parseCodeAccountRef,
+  parseCodeAccountRenaming,
   parseCodeAttachInput,
-  parseCodeCli,
+  parseCodeCliAccount,
   parseCodeFolderPath,
   parseCodePermissionModeInput,
   parseCodeRespondInput,
@@ -57,6 +60,7 @@ import {
   parseCodeStopCommandInput,
   parseCodeUuid,
   parseCodeWorktreeRemoveInput,
+  type CodeAccountRef,
   type CodeAgentCapabilities,
   type CodeAgentCli,
   type CodeAttachResult,
@@ -138,10 +142,15 @@ interface InvokeChannels {
   /** This installation's id, stored on the sessions it starts. */
   "minddy:code:device": { args: []; result: string | null };
   /** What a CLI declares, read in the project's repository when one is linked. */
-  "minddy:code:capabilities": { args: [cli: CodeAgentCli, projectId: string | null]; result: CodeAgentCapabilities | null };
+  "minddy:code:capabilities": { args: [cli: CodeAgentCli, projectId: string | null, accountId: string | null]; result: CodeAgentCapabilities | null };
   /** How much of the person's plan a CLI has used, as the CLI reports it. */
-  "minddy:code:usage": { args: [cli: CodeAgentCli]; result: CodeCliUsage | null };
-  "minddy:code:login": { args: [cli: CodeAgentCli]; result: CodeLoginResult | null };
+  "minddy:code:usage": { args: [cli: CodeAgentCli, accountId: string | null]; result: CodeCliUsage | null };
+  "minddy:code:login": { args: [cli: CodeAgentCli, accountId: string | null]; result: CodeLoginResult | null };
+  /** Adds an account to a CLI, named and not signed in yet (MIN-1280); resolves to its id. */
+  "minddy:code:accounts:add": { args: [input: { cli: CodeAgentCli; name: string }]; result: string | null };
+  "minddy:code:accounts:rename": { args: [input: CodeAccountRef & { name: string }]; result: boolean };
+  /** Stops its conversations, signs it out and deletes its sign-in from this computer. */
+  "minddy:code:accounts:remove": { args: [input: CodeAccountRef]; result: boolean };
   "minddy:code:repo:get": { args: [projectId: string]; result: CodeRepoState | null };
   /** The projects with a folder linked on this computer: ids, never a path (MIN-1212). */
   "minddy:code:repo:projects": { args: []; result: string[] };
@@ -348,13 +357,16 @@ export const DESKTOP_IPC: Contract = {
   ]),
   "minddy:code:clis": invoke("code", [], ([refresh]) => [refresh === true]),
   "minddy:code:device": invoke("code", null, noArgs),
-  "minddy:code:capabilities": invoke("code", null, ([cli, projectId]) => {
-    const parsedCli = parseCodeCli(cli);
+  "minddy:code:capabilities": invoke("code", null, ([cli, projectId, accountId]) => {
+    const parsed = parseCodeCliAccount([cli, accountId]);
     const parsedProject = projectId === null || projectId === undefined ? null : parseCodeUuid(projectId);
-    return parsedCli && (parsedProject || projectId == null) ? [parsedCli, parsedProject] : null;
+    return parsed && (parsedProject || projectId == null) ? [parsed[0], parsedProject, parsed[1]] : null;
   }),
-  "minddy:code:usage": invoke("code", null, one(parseCodeCli)),
-  "minddy:code:login": invoke("code", null, one(parseCodeCli)),
+  "minddy:code:usage": invoke("code", null, parseCodeCliAccount),
+  "minddy:code:login": invoke("code", null, parseCodeCliAccount),
+  "minddy:code:accounts:add": invoke("code", null, one(parseCodeAccountNaming)),
+  "minddy:code:accounts:rename": invoke("code", false, one(parseCodeAccountRenaming)),
+  "minddy:code:accounts:remove": invoke("code", false, one(parseCodeAccountRef)),
   "minddy:code:repo:get": invoke("code", null, one(parseCodeUuid)),
   "minddy:code:repo:projects": invoke("code", [], noArgs),
   "minddy:code:repo:choose": invoke("code", { status: "cancelled" }, one(parseCodeUuid)),

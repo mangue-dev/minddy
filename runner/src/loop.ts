@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 
+import { readyCodeClis } from "@/lib/code-agent/accounts";
 import { deleteCodeCliSessions } from "@/lib/code-agent/cli-deletions";
 import type { CodeSessionDeletion } from "@/lib/code-agent/desktop";
 import { CodeFolderNotFoundError, listCodeFolder } from "@/lib/code-agent/engine/folders";
@@ -198,7 +199,7 @@ export class RunnerLoop {
       const attachments = await this.deps.api.files(next.attachments ?? [], sessionId);
       const accepted = await bridge.send({
         sessionId, text: next.text, model: session.model, effort: session.effort,
-        fast: session.fastMode, permissionMode: session.permissionMode,
+        fast: session.fastMode, permissionMode: session.permissionMode, accountId: session.accountId,
         ...(attachments.length ? { attachments } : {}),
       });
       if (!accepted) requeue();
@@ -218,11 +219,10 @@ export class RunnerLoop {
 
   private async heartbeat(): Promise<CodeHeartbeat> {
     const { bridge } = this.deps.machine;
-    const statuses = await bridge.clis({ refresh: true });
-    const clis = statuses.filter((status) => status.installed && status.signedIn !== false).map((status) => status.cli);
+    const { clis, accounts } = readyCodeClis(await bridge.clis({ refresh: true }));
     const repoProjects = await bridge.repoProjects?.().catch(() => []) ?? [];
     const heartbeat: CodeHeartbeat = {
-      clis, platform: this.deps.platform, version: this.deps.version, clones: true,
+      clis, accounts, platform: this.deps.platform, version: this.deps.version, clones: true,
       repoProjects, ...await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects),
     };
     if (Date.now() - this.capabilitiesAt >= CAPABILITIES_EVERY_MS || clis.join(",") !== this.capabilitiesClis) {
@@ -230,7 +230,8 @@ export class RunnerLoop {
       this.capabilitiesClis = clis.join(",");
       const capabilities: NonNullable<CodeHeartbeat["capabilities"]> = {};
       for (const cli of clis) {
-        const declared = await bridge.capabilities(cli, null).catch(() => null);
+        // The first account that is ready speaks for the CLI: a main one signed out lists no models.
+        const declared = await bridge.capabilities(cli, null, accounts[cli]?.[0]?.id ?? null).catch(() => null);
         if (declared) capabilities[cli] = declared;
       }
       const serialized = JSON.stringify(capabilities);

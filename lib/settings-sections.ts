@@ -584,6 +584,7 @@ export function useSettingsSections(): SettingsSection[] {
         keywords: [
           "agent", "agents", "code", "claude", "claude code", "codex", "opencode",
           "cli", "terminal", "connexion", "sign in", "login",
+          "account", "accounts", "subscription", "compte", "comptes", "abonnement",
         ],
       }), account({
         id: SETTINGS_SECTIONS.accountCodeWorktrees,

@@ -13,9 +13,11 @@ export interface CodeEngineHost {
    * starts, read on each start: the desktop app's own managed tools.
    */
   extraToolPaths(): string[];
+  /** Where the program keeps its data, the accounts added to the CLIs among it (accounts.ts). Null: there are none. */
+  dataFolder(): string | null;
 }
 
-let host: CodeEngineHost = { version: () => "0.0.0", extraToolPaths: () => [] };
+let host: CodeEngineHost = { version: () => "0.0.0", extraToolPaths: () => [], dataFolder: () => null };
 
 export function setCodeEngineHost(value: CodeEngineHost): void {
   host = value;

@@ -129,6 +129,9 @@ function setup() {
       detect: vi.fn(async () => [{ cli: "claude" as const, installed: true, version: "2.1.300", signedIn: true }]),
       deviceId: vi.fn(() => "cccccccc-0000-4000-8000-000000000001"),
       login: vi.fn(async () => ({ opened: true, command: "claude auth login" })),
+      addAccount: vi.fn((): string | null => "0123456789ab"),
+      renameAccount: vi.fn(() => true),
+      removeAccount: vi.fn(async () => true),
       repoState: vi.fn(() => ({ folderName: "minddy" })),
       pickFolder: vi.fn(async (): Promise<string | null> => "/work/minddy/src"),
       linkRepo: vi.fn(async () => ({ status: "chosen" as const, folderName: "minddy" })),
@@ -684,6 +687,23 @@ describe("the code agent", () => {
     expect(deps.code.start.mock.calls[0]).not.toContainEqual(expect.objectContaining({ cwd: "/tmp" }));
     expect(deps.code.linkRepo).not.toHaveBeenCalled();
     expect(deps.code.interrupt).not.toHaveBeenCalled();
+  });
+
+  it("adds, renames and removes an account by its CLI and id only (MIN-1280)", async () => {
+    const { deps, call } = setup();
+    const accountId = "0123456789ab";
+    expect(await call("minddy:code:accounts:add", page, { cli: "claude", name: " Work " })).toBe(accountId);
+    expect(deps.code.addAccount).toHaveBeenCalledWith("claude", "Work");
+    expect(await call("minddy:code:accounts:rename", page, { cli: "claude", accountId, name: "Client" })).toBe(true);
+    expect(await call("minddy:code:accounts:remove", page, { cli: "claude", accountId })).toBe(true);
+    for (const input of [{ cli: "bash", accountId }, { cli: "claude", accountId: "../../.claude" }, { cli: "claude" }, null]) {
+      expect(await call("minddy:code:accounts:remove", page, input)).toBe(false);
+    }
+    expect(await call("minddy:code:accounts:add", page, { cli: "claude", name: " " })).toBeNull();
+    expect(await call("minddy:code:login", page, "claude", "../x")).toBeNull();
+    expect(deps.code.removeAccount).toHaveBeenCalledOnce();
+    expect(deps.code.addAccount).toHaveBeenCalledOnce();
+    expect(deps.code.login).not.toHaveBeenCalled();
   });
 
   it("lists the worktrees and removes them by id only, never by path", async () => {

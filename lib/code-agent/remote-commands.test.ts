@@ -14,7 +14,7 @@ const at = (seq: number) => new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOSt
 const SESSION: CodeSession = {
   id: "s1", projectId: "p1", withoutFolder: false, sideChatOf: null, routineId: null, issueId: null, issueRef: null, pullRequestId: null, pullRequestRef: null, pullRequestState: null, pullRequests: [], pinnedAt: null, unread: false, origin: "free", cli: "claude",
   cliVersion: null, nativeSessionId: "native-1", deviceId: "device-1", deviceUserId: "owner-1", title: null, branch: null, model: "opus",
-  effort: "high", fastMode: false, permissionMode: "default", turnKind: null, status: "idle", heartbeatAt: null, createdAt: at(0), updatedAt: at(0),
+  effort: "high", fastMode: false, permissionMode: "default", accountId: null, turnKind: null, status: "idle", heartbeatAt: null, createdAt: at(0), updatedAt: at(0),
   owner: { id: "owner", name: "Camille", avatarSeed: null },
 };
 const idle: CodeEvent[] = [
@@ -81,7 +81,7 @@ describe("runCodeCommand", () => {
     expect(bridge.start).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "s1", resumeId: "native-1", nextSeq: 3 }));
     expect(bridge.send).toHaveBeenCalledWith({ sessionId: "s1", text: "Run the tests", model: "sonnet", effort: "low",
       permissionMode: "acceptEdits", fast: false });
-    expect(recorder.preview).toHaveBeenCalledWith({ model: "sonnet", effort: "low", permissionMode: "acceptEdits" });
+    expect(recorder.preview).toHaveBeenCalledWith({ model: "sonnet", effort: "low", permissionMode: "acceptEdits", accountId: null });
     expect(release).toHaveBeenCalledOnce();
   });
 
@@ -146,6 +146,22 @@ describe("runCodeCommand", () => {
     expect(await runCodeCommand(message(), deps)).toEqual({ status: "failed", reason: "busy" });
     expect(bridge.interrupt).not.toHaveBeenCalled();
     expect(queuedCodeMessages("s1")).toHaveLength(CODE_QUEUE_MAX);
+  });
+
+  it("runs with the account the server holds, whatever this app last knew of it (MIN-1280)", async () => {
+    setUp(idle, false);
+    Object.assign(bridge, { accounts: {} });
+    const saved = { ...SESSION, accountId: "aaaaaaaaaaaa" };
+    vi.mocked(deps.read).mockResolvedValue({ session: saved, events: idle } as CodeSessionDetail);
+    expect(await runCodeCommand(message(), deps)).toEqual({ status: "done" });
+    expect(bridge.start).toHaveBeenCalledWith(expect.objectContaining({ accountId: "aaaaaaaaaaaa" }));
+    expect(bridge.send).toHaveBeenCalledWith(expect.objectContaining({ accountId: "aaaaaaaaaaaa" }));
+
+    // An app that knows one account per CLI would run it with the wrong one.
+    setUp(idle, false);
+    vi.mocked(deps.read).mockResolvedValue({ session: saved, events: idle } as CodeSessionDetail);
+    expect(await runCodeCommand(message(), deps)).toEqual({ status: "failed", reason: "unsupported" });
+    expect(bridge.start).not.toHaveBeenCalled();
   });
 
   it("reports why the CLI did not start", async () => {

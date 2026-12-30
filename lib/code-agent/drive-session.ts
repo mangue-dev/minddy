@@ -34,7 +34,7 @@ export interface CodeWorkspaceHints {
   worktree?: boolean;
 }
 
-type Bridge = Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder" | "sideChat" | "neverAsks">;
+type Bridge = Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder" | "sideChat" | "neverAsks" | "accounts">;
 
 /**
  * Starts the session's CLI unless it already runs, resuming the CLI's own
@@ -55,6 +55,8 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
   if (session.sideChatOf && !bridge.sideChat) return { ok: false, reason: "unsupported" };
   // Nor would it answer what a routine's agent asks, which nobody would see (MIN-1362).
   if (session.routineId && !bridge.neverAsks) return { ok: false, reason: "unsupported" };
+  // Nor would it know the account it runs with, and use another one (MIN-1280).
+  if (session.accountId && !bridge.accounts) return { ok: false, reason: "unsupported" };
   // What the person left out of the first message stays left out when the CLI starts again.
   const opening = events.find((event) => event.type === "user_message" && !event.parent);
   const shown = opening?.type === "user_message" ? opening.context : context;
@@ -63,6 +65,7 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
     projectId: session.projectId,
     ...(session.withoutFolder ? { withoutFolder: true } : {}),
     cli: session.cli,
+    ...(session.accountId ? { accountId: session.accountId } : {}),
     model: session.model,
     effort: session.effort,
     fast: session.fastMode,
@@ -74,7 +77,7 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
     ...(session.routineId ? { neverAsks: true } : {}),
   });
   if (!result.ok) return { ok: false, reason: result.reason, ...(result.message ? { message: result.message } : {}) };
-  rememberCodeCapabilities(session.cli, session.projectId, result.capabilities);
+  rememberCodeCapabilities(session.cli, session.projectId, result.capabilities, session.accountId);
   recorder.started();
   return { ok: true };
 }
@@ -86,7 +89,7 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
 export type CodeFileReader = (files: readonly AttachmentInput[]) => Promise<CodeSendAttachment[]>;
 
 /** Choices a message runs with when they differ from the session's stored ones. */
-export type CodeSendChoices = Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode">>;
+export type CodeSendChoices = Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode" | "accountId">>;
 
 /**
  * Sends a message, starting the CLI first when it does not run. The files are
@@ -104,9 +107,10 @@ export async function sendToCodeSession(bridge: Bridge, recorder: CodeSessionRec
   const started = await ensureCodeSessionRunning(bridge, recorder, read, message.workspace, message.context);
   if (!started.ok) return started;
   const attachments = await readFiles(message.attachments ?? []);
-  const { model, effort, fastMode, permissionMode } = { ...recorder.state().session, ...message.choices };
+  const { model, effort, fastMode, permissionMode, accountId } = { ...recorder.state().session, ...message.choices };
   const accepted = await bridge.send({
     sessionId: recorder.state().session.id, text: message.text, model, effort, fast: fastMode, permissionMode,
+    ...(bridge.accounts ? { accountId } : {}),
     ...(attachments.length ? { attachments } : {}), ...(message.context ? { context: message.context } : {}),
   });
   return accepted ? { ok: true } : { ok: false, reason: "failed" };

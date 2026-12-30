@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import type { CodeReadyAccounts } from "@/lib/code-agent/accounts";
 import { isCodeAgentCli, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeCommandInputSchema, type CodeMachinePatch } from "@/lib/code-agent/remote-schemas";
 import {
@@ -12,7 +13,7 @@ import {
 import { revokeCodeAgentGrants } from "@/lib/server/oauth/code-agent";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
-  codeSessionScope, decodeCodeCommandPayload, decodeCodeMachineName, decodeCodeRepoFolders, encodeCodeCommandPayload, encodeCodeMachineName,
+  codeSessionScope, decodeCodeAccounts, decodeCodeCommandPayload, decodeCodeMachineName, decodeCodeRepoFolders, encodeCodeAccounts, encodeCodeCommandPayload, encodeCodeMachineName,
   encodeCodeRepoFolders, type CodeRepoFolders,
 } from "./code-session-content";
 import type { CodeSessionRow } from "./repository";
@@ -38,7 +39,7 @@ const service = () => getServiceClient();
 
 const since = (ms: number) => new Date(Date.now() - ms).toISOString();
 
-const DEVICE_COLUMNS = "id, user_id, kind, platform, name, icon, version, clis, capabilities, repo_projects, repo_folders, clones, seen_at, offline_at";
+const DEVICE_COLUMNS = "id, user_id, kind, platform, name, icon, version, clis, cli_accounts, capabilities, repo_projects, repo_folders, clones, seen_at, offline_at";
 
 interface DeviceRow {
   id: string;
@@ -49,6 +50,8 @@ interface DeviceRow {
   icon: string | null;
   version: string | null;
   clis: string[];
+  /** Null from a machine that takes one account per CLI. */
+  cli_accounts: string | null;
   capabilities: Record<string, unknown> | null;
   repo_projects: string[] | null;
   repo_folders: string | null;
@@ -72,6 +75,7 @@ async function toDevice(row: DeviceRow, actorId: string, sharedProjectIds: strin
   }
   const repoProjects = row.repo_projects ?? [];
   const folders = await readRepoFolders(row, repoProjects, actorId);
+  const accounts = await readAccounts(row, actorId);
   return {
     id: row.id,
     kind: row.kind === "runner" ? "runner" : "desktop",
@@ -80,6 +84,7 @@ async function toDevice(row: DeviceRow, actorId: string, sharedProjectIds: strin
     icon: isCodeMachineIcon(row.icon) ? row.icon : null,
     version: row.version,
     clis,
+    ...(accounts ? { accounts } : {}),
     capabilities,
     repoProjects,
     repoFolders: folders.names,
@@ -90,6 +95,16 @@ async function toDevice(row: DeviceRow, actorId: string, sharedProjectIds: strin
     owner: null,
     sharedProjectIds,
   };
+}
+
+/** The accounts ready on a machine; undefined when it takes one per CLI, or when they no longer open. */
+async function readAccounts(row: DeviceRow, actorId: string): Promise<CodeReadyAccounts | undefined> {
+  if (!row.cli_accounts) return undefined;
+  try {
+    return await decodeCodeAccounts(row.id, row.user_id, row.cli_accounts, actorId);
+  } catch {
+    return undefined;
+  }
 }
 
 /** The folders of `projectIds` on a machine. Those that no longer open are not shown. */
@@ -109,12 +124,15 @@ async function readRepoFolders(row: DeviceRow, projectIds: readonly string[], ac
 /**
  * Someone else's runner as a teammate sees it (MIN-1215): what it can run,
  * whether it is online, and where the folders of the projects it serves them
- * in are (MIN-1234). Its name and its other folders stay its owner's.
+ * in are (MIN-1234). Its name, its other folders and the accounts its owner added
+ * (MIN-1280) stay its owner's: a CLI only those are signed in to is not ready
+ * for a teammate.
  */
 async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["owner"]>, projectIds: string[],
   actorId: string): Promise<CodeDevice> {
   const repoProjects = (row.repo_projects ?? []).filter((projectId) => projectIds.includes(projectId));
-  const clis = row.clis.filter(isCodeAgentCli);
+  const accounts = await readAccounts(row, actorId);
+  const clis = row.clis.filter(isCodeAgentCli).filter((cli) => accounts?.[cli]?.some((account) => account.id === null) ?? true);
   const capabilities: CodeDevice["capabilities"] = {};
   for (const [cli, declared] of Object.entries(row.capabilities ?? {})) {
     if (isCodeAgentCli(cli) && clis.includes(cli)) capabilities[cli] = declared as CodeDevice["capabilities"][CodeAgentCli];
@@ -166,6 +184,7 @@ export async function heartbeatCodeDevice(userId: string, deviceId: string, inpu
     clis: [...new Set(input.clis)],
     seen_at: new Date().toISOString(),
     offline_at: null,
+    cli_accounts: input.accounts ? await encodeCodeAccounts(deviceId, userId, input.accounts) : null,
     ...(input.capabilities ? { capabilities: input.capabilities } : {}),
     ...(input.platform ? { platform: input.platform } : {}),
     ...(input.version ? { version: input.version } : {}),
@@ -293,10 +312,11 @@ export type CreateCodeCommandResult =
  * give a session a folder of its own is never asked to run one without its
  * project's (MIN-1308): it would work in that folder instead. Nor is one too
  * old for side chats asked to start one (MIN-1279), nor one that would leave a
- * routine's agent waiting for an answer (MIN-1362).
+ * routine's agent waiting for an answer (MIN-1362), nor one that would run a
+ * session with another account than its own (MIN-1280).
  */
 export async function createCodeCommand(
-  session: Pick<CodeSessionRow, "id" | "user_id" | "device_id" | "device_user_id" | "project_id" | "without_folder" | "side_chat_of"> & Partial<Pick<CodeSessionRow, "routine_id">>,
+  session: Pick<CodeSessionRow, "id" | "user_id" | "device_id" | "device_user_id" | "project_id" | "without_folder" | "side_chat_of"> & Partial<Pick<CodeSessionRow, "routine_id" | "cli_account_id">>,
   input: CodeCommandInput): Promise<CreateCodeCommandResult> {
   if ((input.kind === "send" || input.kind === "start") &&
     input.attachments?.some((file) => !file.storage_path.startsWith(`chat/${session.user_id}/`))) {
@@ -305,16 +325,16 @@ export async function createCodeCommand(
   const machineOwner = session.device_user_id ?? session.user_id;
   const guest = machineOwner !== session.user_id;
   const startsTurn = input.kind === "send" || input.kind === "start";
-  if (guest || ((session.without_folder || session.side_chat_of || session.routine_id) && startsTurn)) {
+  if (guest || ((session.without_folder || session.side_chat_of || session.routine_id || session.cli_account_id) && startsTurn)) {
     const [shared, device] = await Promise.all([
       !guest || (session.project_id !== null && isCodeDeviceShared(machineOwner, session.device_id, session.project_id)),
-      service().from("code_devices").select("kind, version")
+      service().from("code_devices").select("kind, version, cli_accounts")
         .eq("user_id", machineOwner).eq("id", session.device_id).maybeSingle(),
     ]);
     if (device.error) throw new Error("Unable to read the code device");
-    const row = device.data as { kind: string; version: string | null } | null;
+    const row = device.data as { kind: string; version: string | null; cli_accounts: string | null } | null;
     if (startsTurn && row && ((session.without_folder && !canRunCodeWithoutFolder(row)) ||
-      (session.side_chat_of && !canRunCodeSideChat(row)) || (session.routine_id && !canRunCodeRoutine(row)))) {
+      (session.side_chat_of && !canRunCodeSideChat(row)) || (session.routine_id && !canRunCodeRoutine(row)) || (session.cli_account_id && !row.cli_accounts))) {
       return { ok: false, status: 409, reason: "unsupported" };
     }
     if (guest && (!shared || !row || !canShareCodeMachine({ kind: row.kind === "runner" ? "runner" : "desktop", version: row.version }))) {

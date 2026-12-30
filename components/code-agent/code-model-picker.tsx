@@ -23,6 +23,7 @@ import {
   type CodeAgentCapabilities, type CodeAgentCli, type CodeAgentModel, type CodePermissionKind,
 } from "@/lib/code-agent/capabilities";
 import type { MessageKey } from "@/lib/i18n-keys";
+import type { CodeAccountChoice } from "@/lib/code-agent/accounts";
 import { codeDefaultEffort, codeEffortFor, codeModelFullName, codeModelOf, codePickableModels, groupCodeModels, needsCodeModel } from "@/lib/code-agent/model-options";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { cn } from "@/lib/utils";
@@ -68,11 +69,20 @@ const PERMISSION_KINDS: Record<CodePermissionKind, {
   full_access: { label: "permissionModeFullAccess", hint: "permissionModeFullAccessHint", icon: SquareUnlock02Icon },
 };
 
+/** The select's value for the CLI's own account: a select takes no null, and no account's id reads like it. */
+const MAIN_ACCOUNT = "main";
+
 export interface CodeAgentPickerProps {
   cli: CodeAgentCli;
   /** The CLIs installed on this computer; omitted once the conversation started. */
   clis?: readonly CodeAgentCli[];
   onCliChange?: (cli: CodeAgentCli) => void;
+  /** The CLI's accounts on the computer that runs it (MIN-1280): they show once there are several. */
+  accounts?: readonly CodeAccountChoice[];
+  /** The one it runs with; null for the CLI's own. */
+  accountId?: string | null;
+  /** Omitted where the account cannot be chosen. */
+  onAccountChange?: (accountId: string | null) => void;
   capabilities: CodeAgentCapabilities | null;
   model: string | null;
   effort: string | null;
@@ -107,7 +117,8 @@ function useShownModel({ cli, capabilities, model, effort, lastTurn = null, read
 /**
  * The agent of a code conversation (MIN-1132), under its composer: a popover
  * of labeled pill selects, the model and its thinking level, then under a
- * line the CLI (fixed once the conversation started) and the permission mode.
+ * line the CLI (fixed once the conversation started), its account when it has
+ * several, and the permission mode.
  * The models are the CLI's own: the one it uses by default is selected while
  * nothing is chosen, and choosing it keeps following the CLI's default. A
  * model that declares a provider (OpenCode) shows its logo and is grouped
@@ -131,6 +142,8 @@ export function CodeModelPicker({
   const fastOn = offersFast && fast;
   const [open, setOpen] = useState(false);
   const reasoning = shownEffort ? codeEffortLabel(shownEffort, tAgent) : null;
+  // The CLI's own account goes without saying.
+  const account = agent.accounts?.find((candidate) => candidate.id !== null && candidate.id === agent.accountId)?.name ?? null;
 
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
@@ -145,6 +158,7 @@ export function CodeModelPicker({
               ? t("modelPickerAriaWithEffort", { model: modelText, effort: reasoning })
               : t("modelPickerAria", { model: modelText }),
             ...(fastOn ? [t("fastModeLabel")] : []),
+            ...(account ? [account] : []),
           ].join(", ")}
           disabled={disabled}
           className={inline ? cn(CODE_INLINE_PICKER_CLASS, "gap-2 px-3 py-1 text-[length:inherit] leading-snug font-semibold app-mobile:not-data-[variant=link]:px-3") : CODE_COMPOSER_PILL_CLASS}
@@ -155,6 +169,7 @@ export function CodeModelPicker({
             <HugeiconsIcon icon={FlashIcon} aria-hidden className={cn("size-3.5 shrink-0 text-muted-foreground", CODE_PILL_DETAIL_CLASS)} />
           ) : null}
           {reasoning && !inline ? <span className={cn("shrink-0 text-muted-foreground", CODE_PILL_DETAIL_CLASS)}>{reasoning}</span> : null}
+          {account && !inline ? <span className={cn("max-w-28 truncate text-muted-foreground", CODE_PILL_DETAIL_CLASS)}>{account}</span> : null}
           <HugeiconsIcon icon={ArrowDown01Icon} className={cn("size-3.5 shrink-0 text-muted-foreground", !inline && CODE_PILL_DETAIL_CLASS)} />
         </Button>
       </ResponsivePopoverTrigger>
@@ -169,6 +184,7 @@ export function CodeModelPicker({
         </div>
         <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
           <CodeCliRow {...agent} />
+          <CodeAccountRow {...agent} />
           <CodePermissionRows {...agent} />
         </div>
       </ResponsivePopoverContent>
@@ -257,6 +273,35 @@ export function CodeCliRow({ cli, clis, onCliChange, readOnly = false }: CodeAge
               <McpAgentLogo agent={option} size={14} />
               {CODE_AGENT_CLI_LABELS[option]}
             </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </CodePickerRow>
+  );
+}
+
+/**
+ * The account the CLI runs with. Nothing with a single one: it is the CLI's
+ * own, and there is nothing to choose or to tell.
+ */
+export function CodeAccountRow({ accounts = [], accountId = null, onAccountChange, readOnly = false }: CodeAgentPickerProps) {
+  const t = useTranslations("CodeAgent");
+  if (accounts.length < 2 && accountId === null) return null;
+  const value = (id: string | null) => id ?? MAIN_ACCOUNT;
+  return (
+    <CodePickerRow label={t("accountLabel")}>
+      <Select
+        // One removed since matches none: the placeholder says so.
+        value={accounts.some((account) => account.id === accountId) ? value(accountId) : ""}
+        onValueChange={(next) => onAccountChange?.(next === MAIN_ACCOUNT ? null : next)}
+        disabled={!onAccountChange || readOnly || accounts.length === 0}
+      >
+        <SelectTrigger size="sm" aria-label={t("accountLabel")} className={PICKER_SELECT_CLASS}>
+          <SelectValue placeholder={t("accountRemoved")} />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {accounts.map((account) => (
+            <SelectItem key={value(account.id)} value={value(account.id)}>{account.name ?? t("accountMain")}</SelectItem>
           ))}
         </SelectContent>
       </Select>

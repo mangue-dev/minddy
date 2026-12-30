@@ -12,7 +12,7 @@ vi.mock("@/lib/server/encryption/registry", () => ({ getEncryptedStore: () => st
 vi.mock("@/lib/server/encryption/audit", () => ({ auditDecryption: vi.fn() }));
 
 const {
-  codeSessionScope, decodeCodeEventPayload, decodeCodeRepoFolders, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeRepoFolders,
+  codeSessionScope, decodeCodeAccounts, decodeCodeEventPayload, decodeCodeRepoFolders, decodeCodeSessionRow, encodeCodeAccounts, encodeCodeEventPayload, encodeCodeRepoFolders,
   encodeCodeSessionFields,
   shouldSealCodeSessionContent,
 } = await import("./code-session-content");
@@ -69,6 +69,15 @@ describe("code session content", () => {
     expect(Object.entries(JSON.parse(plain)).filter(([, value]) => typeof value === "string")).toEqual([[PROJECT, "website"]]);
     expect(await decodeCodeRepoFolders("device-1", "user-1", JSON.stringify(folders.names), null))
       .toEqual({ names: folders.names, paths: {} });
+  });
+
+  it("seals the accounts of a machine under its owner (MIN-1280)", async () => {
+    const accounts = { claude: [{ id: null, name: null }, { id: "aaaaaaaaaaaa", name: "Acme" }] };
+    const sealed = await encodeCodeAccounts("device-1", USER, accounts, true);
+    expect(sealed).toMatch(/^mdyw1:/);
+    expect(await decodeCodeAccounts("device-1", USER, sealed, null)).toEqual(accounts);
+    await expect(decodeCodeAccounts("device-2", USER, sealed, null)).rejects.toThrow();
+    expect(await decodeCodeAccounts("device-1", USER, await encodeCodeAccounts("device-1", USER, accounts, false), null)).toEqual(accounts);
   });
 
   it("seals whenever the instance has a key provider", () => {

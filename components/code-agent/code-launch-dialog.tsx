@@ -19,7 +19,7 @@ import { AddMachineWizard } from "./add-machine-wizard";
 import { useWithoutFolderChoice } from "./code-composer-memory";
 import { useCodeMachineName } from "./code-machine";
 import { CodeMachineUpdate } from "./code-machine-update";
-import { CodeCliRow, CodeModelRows, CodePermissionRows } from "./code-model-picker";
+import { CodeAccountRow, CodeCliRow, CodeModelRows, CodePermissionRows } from "./code-model-picker";
 import { CodeNoMachine } from "./code-no-machine";
 import { useCodePlaceRows } from "./code-place-picker";
 import { CODE_AGENTS_SETTINGS_HREF, CodeStartProblem } from "./code-start-problem";
@@ -177,6 +177,7 @@ function CodeLaunchForm({ request, open, onClose }: { request: CodeLaunchRequest
               {!statuses ? <RowsSkeleton rows={3} className="gap-3 py-2" /> : agent ? (
                 <>
                   <CodeCliRow {...agent} />
+                  <CodeAccountRow {...agent} />
                   <CodeModelRows {...agent} />
                   <CodePermissionRows {...agent} />
                 </>

@@ -117,7 +117,7 @@ const events = (...bodies: Body[]): CodeEvent[] =>
 const SESSION: CodeSession = {
   id: "s1", projectId: "p1", withoutFolder: false, sideChatOf: null, routineId: null, issueId: null, issueRef: null, pullRequestId: null, pullRequestRef: null, pullRequestState: null, pullRequests: [], pinnedAt: null, unread: false, origin: "free", cli: "claude", cliVersion: "2.1.300",
   nativeSessionId: "n1", deviceId: "d1", deviceUserId: "owner", title: "Fix tests", branch: "min-42-tests", model: "opus", effort: "high",
-  fastMode: false, permissionMode: "default", turnKind: null, status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00.000Z",
+  fastMode: false, permissionMode: "default", accountId: null, turnKind: null, status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00.000Z",
   updatedAt: "2026-12-17T10:00:00.000Z", owner: { id: "owner", name: "Camille", avatarSeed: null },
 };
 const CAPABILITIES: CodeAgentCapabilities = {
@@ -132,7 +132,7 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
   return {
     session: SESSION, events: list, loading: false, error: null, readOnly: null, activity: codeActivity(list),
     busy: false, cloning: false, agentLive: false, remote: false, checking: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
-    send: h.send, markTurn: h.markTurn, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel, changeFast: h.changeFast,
+    send: h.send, markTurn: h.markTurn, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel, changeFast: h.changeFast, accounts: [], changeAccount: null,
     changePermissionMode: h.changePermissionMode, livePermissionMode: true,
     backgroundCommands: codeBackgroundCommands(list, over.agentLive ?? false), stopCommand: h.stopCommand, runsHere: true, deviceName: null, serverPages: true,
     ...over,

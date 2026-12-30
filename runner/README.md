@@ -38,6 +38,9 @@ machine already paired must be removed with `minddy-runner logout` first.
 | `minddy-runner start` | Runs in the foreground |
 | `minddy-runner service install` / `uninstall` | Starts the runner with the machine, as your account (on Windows, at startup once an administrator approves it, otherwise at sign-in) |
 | `minddy-runner status` | Shows the pairing, the CLIs found and the service |
+| `minddy-runner account add <claude\|codex> <name>` | Adds another account to Claude Code or Codex and signs it in, in this terminal |
+| `minddy-runner account login` / `remove <claude\|codex> <name>` | Signs an added account in again, or signs it out and removes it |
+| `minddy-runner account list` | Shows the accounts added and whether they are signed in |
 | `minddy-runner repo add <folder>` | Uses a clone already on the machine for the projects that link its remote; you can also choose the folder from minddy, under the message field of a new conversation, which takes any folder, in git or not |
 | `minddy-runner update` | Installs the latest version |
 | `minddy-runner logout` | Removes the machine from minddy, forgets its token and removes the service |
@@ -45,6 +48,22 @@ machine already paired must be removed with `minddy-runner logout` first.
 Settings, the token and the log are in `~/.config/minddy-runner`
 (`%APPDATA%\minddy-runner` on Windows). Repositories are cloned into
 `~/minddy`, with the machine's own git access.
+
+## Several accounts
+
+A CLI uses the account it is signed in with on the machine. To add another
+Claude or ChatGPT subscription, name it and sign it in there:
+
+```bash
+minddy-runner account add claude "Work"
+```
+
+minddy then offers the account next to the model of a conversation. Each added
+account signs in to a folder of its own in `~/.config/minddy-runner/code-accounts`
+and shares everything else with your own CLI: settings, instructions, skills and
+saved sessions. The runner never reads its credentials. minddy offers teammates
+who share the machine the CLI's own account only. Their agents still run as your
+user there, so share it with people you trust with your files.
 
 ## Agent settings kept in the repositories
 

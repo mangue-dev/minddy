@@ -103,6 +103,12 @@ export interface CodeAgentCapabilities {
   stopCommand?: boolean;
   /** A saved conversation can be continued from the CLI's own session. */
   resume: boolean;
+  /**
+   * A conversation goes on with another of the CLI's accounts, from its next
+   * turn (MIN-1280). Codex cannot: the reasoning it keeps opens only for the
+   * organization it was written for. Absent (an older desktop app) or false.
+   */
+  switchAccount?: boolean;
   /** The CLI asks questions through a tool the chat answers. */
   questions: boolean;
   /** The CLI asks permission before running a tool. */

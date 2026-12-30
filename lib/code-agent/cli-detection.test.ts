@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   loginCommandLine,
   macTerminalScript,
+  parseCliAccountEmail,
   parseCliSignedIn,
   parseCliVersion,
   terminalLaunch,
@@ -25,6 +26,14 @@ describe("code agent CLI detection", () => {
     expect(parseCliSignedIn("claude", result(true, '{"loggedIn": true, "authMethod": "claude.ai"}'))).toBe(true);
     expect(parseCliSignedIn("claude", result(false, '{"loggedIn": false, "authMethod": "none"}'))).toBe(false);
     expect(parseCliSignedIn("claude", result(false, "Not logged in"))).toBe(false);
+  });
+
+  it("reads the address of a Claude account, only while it is signed in (MIN-1280)", () => {
+    const status = (loggedIn: boolean) => result(loggedIn, JSON.stringify({ loggedIn, email: "work@example.test" }));
+    expect(parseCliAccountEmail("claude", status(true))).toBe("work@example.test");
+    expect(parseCliAccountEmail("claude", status(false))).toBeNull();
+    expect(parseCliAccountEmail("claude", result(true, '{"loggedIn": true}'))).toBeNull();
+    expect(parseCliAccountEmail("codex", status(true))).toBeNull();
   });
 
   it("reads Codex's status from its words, which it prints on stderr", () => {
@@ -51,6 +60,9 @@ describe("code agent CLI detection", () => {
     expect(loginCommandLine("opencode", "/Users/user/.opencode/bin/opencode"))
       .toBe("'/Users/user/.opencode/bin/opencode' auth login");
     expect(loginCommandLine("codex", null)).toBe("codex login");
+    // An added account's folder, on the line: the terminal starts from its own environment (MIN-1280).
+    expect(loginCommandLine("claude", null, { CLAUDE_CONFIG_DIR: "/data/it's here", ANTHROPIC_API_KEY: undefined }))
+      .toBe(`CLAUDE_CONFIG_DIR='/data/it'"'"'s here' claude auth login`);
   });
 
   it("signs in on Windows through the executable it found, escaped for the console that starts it", () => {

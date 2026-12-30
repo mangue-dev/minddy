@@ -26,7 +26,7 @@ import type { CodeSessionDetail } from "./sessions";
  */
 
 export interface CodeCommandDeps {
-  bridge: Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder" | "sideChat" | "neverAsks" | "interrupt" | "respond" | "setPermissionMode" | "stopCommand" | "capabilities">;
+  bridge: Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder" | "sideChat" | "neverAsks" | "accounts" | "interrupt" | "respond" | "setPermissionMode" | "stopCommand" | "capabilities">;
   recorders: Pick<CodeSessionRecorders, "hold">;
   /** The session as the server holds it now. */
   read(sessionId: string): Promise<CodeSessionDetail>;
@@ -46,7 +46,8 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
     return stopped ? { status: "done" } : { status: "failed", reason: "not_running" };
   }
 
-  const { recorder, release } = deps.recorders.hold(await deps.read(command.sessionId));
+  const saved = await deps.read(command.sessionId);
+  const { recorder, release } = deps.recorders.hold(saved);
   try {
     // Whether the CLI still runs here, and the events this app holds beyond the saved ones.
     await recorder.attach();
@@ -73,6 +74,8 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
     const choices = {
       model: command.model, effort: command.effort, permissionMode: command.permissionMode,
       ...(command.fastMode === undefined ? {} : { fastMode: command.fastMode }),
+      // No command names an account: the server decides who may use which.
+      accountId: saved.session.accountId,
     };
     recorder.preview(choices);
     const attachments = command.attachments ?? [];
@@ -89,7 +92,7 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
     }
 
     if (running && codeActivity(events).turnActive) {
-      const capabilities = await deps.bridge.capabilities(session.cli, session.projectId).catch(() => null);
+      const capabilities = await deps.bridge.capabilities(session.cli, session.projectId, session.accountId).catch(() => null);
       if ((command.afterTurn || capabilities?.steer !== true) && queuedCodeMessages(session.id).length >= CODE_QUEUE_MAX) {
         return { status: "failed", reason: "busy" };
       }

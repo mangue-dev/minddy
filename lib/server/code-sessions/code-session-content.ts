@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { CodeReadyAccounts } from "@/lib/code-agent/accounts";
 import { auditDecryption } from "@/lib/server/encryption/audit";
 import { isContentEncryptionEnabled } from "@/lib/server/encryption/content-config";
 import { getEncryptedStore } from "@/lib/server/encryption/registry";
@@ -186,6 +187,23 @@ export async function decodeCodeRepoFolders(deviceId: string, userId: string, st
   // Absent from what a machine that predates the paths reported.
   const paths = stringEntries((parsed as Record<string, unknown> | null)?.[REPO_PATHS_KEY]);
   return { names, paths };
+}
+
+/**
+ * The accounts ready on a machine (MIN-1280), as its owner named them: sealed
+ * under their user key, like the machine's name.
+ */
+export async function encodeCodeAccounts(deviceId: string, userId: string, accounts: CodeReadyAccounts,
+  sealed = shouldSealCodeSessionContent()): Promise<string> {
+  const json = JSON.stringify(accounts);
+  return sealed ? seal("code_devices", "cli_accounts", deviceId, { kind: "user", id: userId }, json) : json;
+}
+
+export async function decodeCodeAccounts(deviceId: string, userId: string, stored: string,
+  actorId: string | null): Promise<CodeReadyAccounts> {
+  const json = await open("code_devices", "cli_accounts", deviceId, { kind: "user", id: userId }, stored, actorId);
+  // Stored from a validated heartbeat.
+  return (JSON.parse(json ?? "null") as CodeReadyAccounts | null) ?? {};
 }
 
 function stringEntries(value: unknown): Record<string, string> {

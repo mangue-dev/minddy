@@ -102,9 +102,12 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * adapters read how tests went before they cut a long output, whose end holds
  * the totals (about 12 KB unminified for the runners they know). Raised again for MIN-1368:
  * the app asks before it updates itself or the local instance, and remembers
- * the answer (about 6 KB unminified).
+ * the answer (about 6 KB unminified). Raised again for MIN-1280: the shell keeps
+ * several accounts of Claude Code and Codex, each in a folder it links to the
+ * person's own settings, signs them in and out, and starts each conversation
+ * with its own (about 17 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 698_000;
+const MAX_BUNDLE_BYTES = 716_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

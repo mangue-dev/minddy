@@ -1,3 +1,4 @@
+import { declaredCodeAccounts, defaultCodeAccount } from "./accounts";
 import { CODE_AGENT_CLIS } from "./capabilities";
 import type { CodePreferences } from "./cli-preference";
 import { needsCodeModel, restoreCodeChoice } from "./model-options";
@@ -10,7 +11,7 @@ import type { CodeRoutineSettings } from "./routine-settings";
  * person last used. A new routine works in a worktree, away from what the
  * person has open in the project's folder, and catches up.
  */
-export function codeRoutineChoice(device: Pick<CodeDevice, "id" | "clis" | "capabilities">,
+export function codeRoutineChoice(device: Pick<CodeDevice, "id" | "clis" | "capabilities" | "accounts">,
   preferences: Pick<CodePreferences, "cli" | "models">, kept: CodeRoutineSettings | null = null): CodeRoutineSettings {
   const cli = [kept?.cli, preferences.cli].find((candidate) => candidate && device.clis.includes(candidate))
     ?? CODE_AGENT_CLIS.find((candidate) => device.clis.includes(candidate)) ?? kept?.cli ?? preferences.cli ?? CODE_AGENT_CLIS[0];
@@ -18,8 +19,9 @@ export function codeRoutineChoice(device: Pick<CodeDevice, "id" | "clis" | "capa
   const capabilities = device.capabilities[cli] ?? null;
   // Without a declaration, the choice stands until the computer says otherwise.
   const { model, effort } = capabilities ? restoreCodeChoice(capabilities, last) : { model: last?.model ?? null, effort: last?.effort ?? null };
+  const accountId = defaultCodeAccount(declaredCodeAccounts(device.accounts, cli), kept?.cli === cli ? kept.accountId ?? null : undefined);
   return {
-    cli, deviceId: device.id, model, effort,
+    cli, ...(accountId ? { accountId } : {}), deviceId: device.id, model, effort,
     fastMode: kept?.cli === cli ? kept.fastMode : preferences.models[cli]?.fast === true,
     worktree: kept?.worktree ?? true,
     catchUp: kept?.catchUp ?? true,
@@ -28,8 +30,9 @@ export function codeRoutineChoice(device: Pick<CodeDevice, "id" | "clis" | "capa
 
 /** What is still to choose before a routine can use these settings; null when nothing is. */
 export function codeRoutineMissing(settings: CodeRoutineSettings | null,
-  device: Pick<CodeDevice, "clis" | "capabilities"> | null): "machine" | "agent" | "model" | null {
+  device: Pick<CodeDevice, "clis" | "capabilities" | "accounts"> | null): "machine" | "agent" | "model" | null {
   if (!settings || !device) return "machine";
-  if (!device.clis.includes(settings.cli)) return "agent";
+  if (!device.clis.includes(settings.cli)
+    || !declaredCodeAccounts(device.accounts, settings.cli).some((account) => account.id === (settings.accountId ?? null))) return "agent";
   return needsCodeModel(device.capabilities[settings.cli] ?? null, settings.model) ? "model" : null;
 }

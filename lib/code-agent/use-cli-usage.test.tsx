@@ -12,9 +12,13 @@ const signedIn = (cli: CodeAgentCli) => ({ cli, installed: true, signedIn: true 
 const plan = (cli: CodeAgentCli, percent: number): CodeCliUsage =>
   ({ cli, windows: [{ period: "session", model: null, percent, resetsAt: null }] });
 
+/** The plan of a CLI's own account. */
+const mainPlan = (cli: CodeAgentCli, percent: number): CodePlanUsage =>
+  ({ key: cli, cli, accountId: null, name: null, usage: plan(cli, percent) });
+
 const bridge = {
   clis: vi.fn(async (): Promise<CodeCliStatus[]> => [signedIn("claude"), signedIn("codex")]),
-  usage: vi.fn(async (cli: CodeAgentCli): Promise<CodeCliUsage | null> => plan(cli, 10)),
+  usage: vi.fn(async (cli: CodeAgentCli, _accountId?: string | null): Promise<CodeCliUsage | null> => plan(cli, 10)),
   onEvent: vi.fn((handler: (message: CodeEventMessage) => void) => {
     listeners.add(handler);
     return () => void listeners.delete(handler);
@@ -23,11 +27,11 @@ const bridge = {
 const listeners = new Set<(message: CodeEventMessage) => void>();
 vi.mock("@/lib/desktop/bridge", () => ({ getDesktopBridge: () => ({ code: bridge }), desktopBridgePlatform: () => "darwin" }));
 
-import { useCodeCliUsage, writeCodeUsagePreferences } from "./use-cli-usage";
+import { useCodeCliUsage, writeCodeUsagePreferences, type CodePlanUsage } from "./use-cli-usage";
 
 let root: Root;
 let client: QueryClient;
-let shown: CodeCliUsage[];
+let shown: CodePlanUsage[];
 
 function Background() {
   useCodeCliUsage();
@@ -76,7 +80,7 @@ describe("the plans of this computer's coding agents (MIN-1401)", () => {
 
     await wait(45_000);
     await render(true);
-    expect(shown).toEqual([plan("claude", 42), plan("codex", 42)]);
+    expect(shown).toEqual([mainPlan("claude", 42), mainPlan("codex", 42)]);
     await wait(10_000);
     expect(reads("claude")).toBe(2);
 
@@ -119,8 +123,21 @@ describe("the plans of this computer's coding agents (MIN-1401)", () => {
     writeCodeUsagePreferences({ shown: true, hidden: ["codex"] });
     await render(true);
     await wait(0);
-    expect(shown).toEqual([plan("claude", 10)]);
+    expect(shown).toEqual([mainPlan("claude", 10)]);
     expect(reads("codex")).toBe(0);
+  });
+
+  it("are read for each account signed in, and hidden one by one (MIN-1280)", async () => {
+    bridge.clis.mockResolvedValue([{ ...signedIn("claude"), accounts: [
+      { id: "aaaaaaaaaaaa", name: "Work", signedIn: true }, { id: "bbbbbbbbbbbb", name: "Old", signedIn: false }] }]);
+    bridge.usage.mockImplementation(async (cli, accountId) => plan(cli, accountId ? 80 : 10));
+    const work: CodePlanUsage = { key: "claude:aaaaaaaaaaaa", cli: "claude", accountId: "aaaaaaaaaaaa", name: "Work", usage: plan("claude", 80) };
+    await render(true);
+    await wait(0);
+    expect(shown).toEqual([mainPlan("claude", 10), work]);
+    expect(reads("claude")).toBe(2);
+    await act(async () => writeCodeUsagePreferences({ shown: true, hidden: ["claude"] }));
+    expect(shown).toEqual([work]);
   });
 
   it("follow an agent that another view finds signed in later", async () => {

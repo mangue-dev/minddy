@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, realpathSync, rmdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import { writeFileAtomic } from "./atomic-file";
 import { toolEnvironment } from "./tools";
@@ -68,6 +69,47 @@ async function locked(file: string, write: () => void): Promise<boolean> {
     }
   }
   return false;
+}
+
+/** What Claude Code keeps of a folder that the person decided, whatever the account. */
+const FOLDER_DECISIONS = [
+  "hasTrustDialogAccepted", "hasClaudeMdExternalIncludesApproved", "allowedTools", "mcpServers",
+  "enabledMcpjsonServers", "disabledMcpjsonServers", "disabledMcpServers",
+] as const;
+
+/**
+ * Gives an added account (accounts.ts) what the person set in their own Claude
+ * Code: their MCP servers, the folders they trust and what they allowed there.
+ * They live in the file that also says who is signed in, so they are copied
+ * before each start rather than shared. False when they could not be.
+ */
+export async function carryClaudeSettings(from: string, to: string): Promise<boolean> {
+  try {
+    const main = settings(real(from));
+    if (!main) return false;
+    const carried = (current: Json): Json => {
+      const projects = { ...record(current.projects) };
+      for (const [folder, value] of Object.entries(record(main.projects))) {
+        const decided = FOLDER_DECISIONS.filter((key) => record(value)[key] !== undefined);
+        if (decided.length > 0) projects[folder] = { ...record(projects[folder]), ...Object.fromEntries(decided.map((key) => [key, record(value)[key]])) };
+      }
+      return { ...current, mcpServers: record(main.mcpServers), projects };
+    };
+    const known = settings(to);
+    if (!known) return false;
+    if (isDeepStrictEqual(carried(known), known)) return true;
+    let written = false;
+    const held = await locked(to, () => {
+      // Read again: Claude Code may have written since.
+      const current = settings(to);
+      if (!current) return;
+      writeFileAtomic(to, `${JSON.stringify(carried(current), null, 2)}\n`);
+      written = true;
+    });
+    return held && written;
+  } catch {
+    return false;
+  }
 }
 
 /**

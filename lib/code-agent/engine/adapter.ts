@@ -34,6 +34,8 @@ export interface CodeTurnOptions extends CodeModelOptions {
 }
 
 export interface CodeAdapterStartOptions extends CodeModelOptions {
+  /** The folder of the account it runs with (accounts.ts); null or absent: the CLI's own. */
+  accountFolder?: string | null;
   /** The folder the CLI works in. */
   cwd: string;
   /** The CLI's own session to continue. */
@@ -111,18 +113,21 @@ export interface CodeAgentRun {
 
 export interface CodeAgentAdapter {
   readonly cli: CodeAgentCli;
-  /** What the CLI can do and its models, read from the CLI itself in a folder, whose own settings count. */
-  capabilities(cwd: string): Promise<CodeAgentCapabilities>;
+  /**
+   * What the CLI can do and its models, read from the CLI itself in a folder,
+   * whose own settings count. An account's plan may change its models.
+   */
+  capabilities(cwd: string, accountFolder?: string | null): Promise<CodeAgentCapabilities>;
   /**
    * How much of the person's plan the CLI has used; null when it has no
    * plan with limits (an API key). A CLI that reports none leaves it out.
    */
-  usage?(): Promise<CodeCliUsage | null>;
+  usage?(accountFolder?: string | null): Promise<CodeCliUsage | null>;
   start(options: CodeAdapterStartOptions): Promise<CodeAgentRun>;
   /**
    * Deletes one of the CLI's saved sessions for good, with its sub-agents',
    * once no run uses it (MIN-1361). One already gone counts as deleted;
-   * throws when it may still be there.
+   * throws when it may still be there. Every account finds the same ones.
    */
   deleteSession(nativeSessionId: string): Promise<void>;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 
+import { codeAccountsOf } from "./accounts";
 import { CODE_AGENT_CLIS, type CodeAgentCli } from "./capabilities";
 import type { CodeCliUsage } from "./usage";
 import { useCodeClis } from "./use-code-desktop";
@@ -10,12 +11,27 @@ import { useCodeClis } from "./use-code-desktop";
 /**
  * The plans of the coding agents connected on this computer, shown with
  * minddy's own usage. A device preference, since the CLIs are this
- * computer's: shown or not, and the agents the person hid.
+ * computer's: shown or not, and the plans the person hid.
  */
 export interface CodeUsagePreferences {
   shown: boolean;
-  hidden: CodeAgentCli[];
+  /** Keys of `CodePlan`. */
+  hidden: string[];
 }
+
+/** The plan of one account of a CLI: each account has limits of its own (MIN-1280). */
+export interface CodePlan {
+  /** The CLI for its own account, `<cli>:<account id>` for one added to it. */
+  key: string;
+  cli: CodeAgentCli;
+  accountId: string | null;
+  /** Null for the CLI's own account. */
+  name: string | null;
+}
+
+export type CodePlanUsage = CodePlan & { usage: CodeCliUsage };
+
+const PLAN_KEY = new RegExp(`^(?:${CODE_AGENT_CLIS.join("|")})(?::[0-9a-f]{12})?$`);
 
 const KEY = "minddy-code-cli-usage";
 const DEFAULTS: CodeUsagePreferences = { shown: true, hidden: [] };
@@ -46,7 +62,7 @@ function parse(raw: string | null): CodeUsagePreferences {
     return {
       shown: value.shown !== false,
       hidden: Array.isArray(value.hidden)
-        ? CODE_AGENT_CLIS.filter((cli) => value.hidden!.includes(cli))
+        ? value.hidden.filter((key): key is string => typeof key === "string" && PLAN_KEY.test(key))
         : [],
     };
   } catch {
@@ -86,20 +102,20 @@ export function useCodeUsagePreferences(): CodeUsagePreferences {
   return useSyncExternalStore(subscribe, readPreferences, () => DEFAULTS);
 }
 
-const usageKey = (cli: CodeAgentCli) => ["code-cli-usage", cli] as const;
+const usageKey = (plan: CodePlan) => ["code-cli-usage", plan.key] as const;
 
 /**
- * The CLIs signed in on this computer whose plan reports a usage, with it.
+ * The accounts signed in on this computer whose plan reports a usage, with it.
  * Every view keeps them current, and they share their reads. Empty on the web.
  */
 export function useCodeCliUsage({ includeHidden = false }: {
-  /** Also reads the agents the person hid, which only the settings list. */
+  /** Also reads the plans the person hid, which only the settings list. */
   includeHidden?: boolean;
 } = {}): {
-  /** The CLIs that can report a plan: with `includeHidden`, the hidden ones too. */
-  available: CodeAgentCli[];
+  /** Those that can report a plan: with `includeHidden`, the hidden ones too. */
+  available: CodePlanUsage[];
   /** The plans to show: none when the person turned the section off. */
-  usages: CodeCliUsage[];
+  usages: CodePlanUsage[];
   loading: boolean;
 } {
   const { bridge, statuses } = useCodeClis();
@@ -107,18 +123,18 @@ export function useCodeCliUsage({ includeHidden = false }: {
   const queryClient = useQueryClient();
   const readable = bridge?.usage ? bridge : null;
   const connected = useMemo(
-    () => (statuses ?? [])
-      .filter((status) => status.installed && status.signedIn !== false
-        && (includeHidden || !preferences.hidden.includes(status.cli)))
-      .map((status) => status.cli),
+    () => (statuses ?? []).filter((status) => status.installed).flatMap((status) => codeAccountsOf(status)
+      .filter((account) => account.signedIn !== false)
+      .map(({ id, name }): CodePlan => ({ key: id ? `${status.cli}:${id}` : status.cli, cli: status.cli, accountId: id, name }))
+      .filter((plan) => includeHidden || !preferences.hidden.includes(plan.key))),
     [statuses, includeHidden, preferences.hidden],
   );
   const results = useQueries({
-    queries: connected.map((cli) => ({
-      queryKey: usageKey(cli),
+    queries: connected.map((plan) => ({
+      queryKey: usageKey(plan),
       queryFn: async () => {
-        const usage = await readable!.usage!(cli);
-        const last = queryClient.getQueryState<CodeCliUsage | null>(usageKey(cli));
+        const usage = await readable!.usage!(plan.cli, plan.accountId);
+        const last = queryClient.getQueryState<CodeCliUsage | null>(usageKey(plan));
         // The desktop answers null for a failed read as for an account without
         // a plan. An error keeps the last reading.
         if (!usage && last?.data && Date.now() - last.dataUpdatedAt < KEEP_MS) throw new Error("The plan could not be read.");
@@ -147,10 +163,10 @@ export function useCodeCliUsage({ includeHidden = false }: {
     };
   }, [readable, preferences.shown, queryClient]);
 
-  const reported = results.flatMap((result) => (result.data ? [result.data] : []));
+  const reported = results.flatMap((result, index) => (result.data && connected[index] ? [{ ...connected[index], usage: result.data }] : []));
   return {
-    available: reported.map((usage) => usage.cli),
-    usages: preferences.shown ? reported.filter((usage) => !preferences.hidden.includes(usage.cli)) : [],
+    available: reported,
+    usages: preferences.shown ? reported.filter((plan) => !preferences.hidden.includes(plan.key)) : [],
     // `isPending`, not `isLoading`: the latter is false while a persisted cache rehydrates.
     loading: preferences.shown && readable !== null && results.some((result) => result.isPending),
   };

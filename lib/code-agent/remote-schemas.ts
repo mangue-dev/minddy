@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isSafeStoragePath } from "@/lib/storage-path";
+import { CODE_ACCOUNT_CLIS, CODE_ACCOUNT_ID, CODE_ACCOUNT_NAME_MAX, CODE_ACCOUNTS_MAX } from "./accounts";
 import { CODE_AGENT_CLIS, CODE_PERMISSION_KINDS } from "./capabilities";
 import { CODE_FOLDER_PATH_MAX, CODE_MESSAGE_MAX_CHARS } from "./desktop";
 import { codePageContextSchema } from "./events";
@@ -43,6 +44,7 @@ const capabilitiesSchema = z.object({
   subagents: z.boolean(),
   workflows: z.boolean(),
   steer: z.boolean().optional(),
+  switchAccount: z.boolean().optional(),
 });
 
 /** Characters of a heartbeat body the route reads at most. */
@@ -68,6 +70,10 @@ export const codeHeartbeatSchema = z.object({
     .refine((paths) => Object.values(paths).reduce((sum, path) => sum + path.length, 0) <= CODE_REPO_PATHS_MAX_CHARS)
     .optional(),
   clones: z.boolean().optional(),
+  /** The accounts ready for each CLI that has several (MIN-1280); absent from a machine that takes one. */
+  accounts: z.partialRecord(z.enum(CODE_ACCOUNT_CLIS), z.array(z.object({
+    id: z.string().regex(CODE_ACCOUNT_ID).nullable(), name: z.string().min(1).max(CODE_ACCOUNT_NAME_MAX).nullable(),
+  })).max(CODE_ACCOUNTS_MAX + 1)).optional(),
   /**
    * Sent when it changed; absent, the stored one stays. A CLI whose
    * declaration does not read is left out rather than the heartbeat refused:

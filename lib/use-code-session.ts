@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { useAuthOptional } from "./auth-context";
+import { writeCodeAccountPick } from "./code-agent/account-choice";
+import { codeAccountsOf, declaredCodeAccounts, type CodeAccountChoice } from "./code-agent/accounts";
 import { codePermissionModeOf, type CodeAgentCapabilities } from "./code-agent/capabilities";
 import { writeCodeModelPreference, writeCodePermissionPreference } from "./code-agent/cli-preference";
 import type { CodeAnswer } from "./code-agent/desktop";
@@ -18,7 +20,7 @@ import {
   codeActivity, lastCodeSeq, mergeCodeEvents, type CodeActivity,
 } from "./code-agent/session-state";
 import { workingSessionsPoll } from "./code-agent/code-activity";
-import { useCodeBridge, useCodeCapabilities } from "./code-agent/use-code-desktop";
+import { useCodeBridge, useCodeCapabilities, useCodeClis } from "./code-agent/use-code-desktop";
 import { useCodeLiveText } from "./code-agent/use-code-live-text";
 import { useCodeMachineCapabilities, useCodeMachines } from "./code-agent/use-code-machines";
 import {
@@ -136,6 +138,14 @@ export interface CodeSessionController {
   changeModel(model: string | null, effort: string | null): Promise<void>;
   /** Saves fast mode for the session; the next turn runs in it where the model offers it. */
   changeFast(fast: boolean): Promise<void>;
+  /** The CLI's accounts on the computer that runs the session (MIN-1280), for its owner. */
+  accounts: readonly CodeAccountChoice[];
+  /**
+   * Runs the session with another account from the next turn. Null while a turn
+   * or a background command runs, and for a CLI that cannot continue a
+   * conversation with an account that did not start it.
+   */
+  changeAccount: ((accountId: string | null) => Promise<void>) | null;
   /**
    * Saves a permission mode the CLI declared. A CLI that runs switches to it
    * at once where it can (`livePermissionMode`, `liveFullAccess`), else with the next turn; one
@@ -285,7 +295,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
 
   // The model list and labels, from the CLI on this computer when it has it,
   // else from what the computer that runs the session last declared, even offline.
-  const ownCapabilities = useCodeCapabilities(session?.cli ?? null, session?.projectId ?? null);
+  // An account exists on that computer alone.
+  const ownCapabilities = useCodeCapabilities(session?.cli ?? null, session?.projectId ?? null, live ? session?.accountId ?? null : null);
   const deviceCapabilities = useCodeMachineCapabilities(sessionDevice, session?.cli ?? null, ownCapabilities === null);
   const capabilities = ownCapabilities ?? deviceCapabilities;
   // What the computer that runs the CLI can do, not this one.
@@ -311,7 +322,19 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     (activity.awaitingTurn && session !== null && isCodeSessionFresh(session, now));
   const busy = live ? (activity.turnActive && runAlive) || sending : followerBusy;
 
+  const { statuses } = useCodeClis();
+  const accounts = useMemo(() => {
+    if (!session || (!live && !holderDevice)) return [];
+    if (holderDevice) return declaredCodeAccounts(holderDevice.accounts, session.cli);
+    return bridge?.accounts ? codeAccountsOf(statuses?.find((status) => status.cli === session.cli)) : [];
+  }, [session, live, holderDevice, bridge, statuses]);
+  const canChangeAccount = accounts.length > 0 && !busy && backgroundCommands.size === 0 && session !== null &&
+    (session.nativeSessionId === null || (holderDevice ? holderDevice.capabilities[session.cli] : capabilities)?.switchAccount === true);
+
   const read = useCallback(() => client.fetchQuery(codeSessionQuery(client, sessionId)), [client, sessionId]);
+
+  /** The account last picked from another device, being saved; false when it could not be. */
+  const accountSave = useRef<Promise<boolean>>(Promise.resolve(true));
 
   /**
    * Sends a command to the computer that runs the session and waits until it
@@ -319,6 +342,12 @@ export function useCodeSession(sessionId: string): CodeSessionController {
    */
   const command = useCallback(async (input: CodeCommandInput): Promise<boolean> => {
     try {
+      // The computer reads the account from the session: a message sent before it is saved would run with the old one.
+      if (input.kind === "send" && !await accountSave.current) {
+        accountSave.current = Promise.resolve(true);
+        setStartProblem({ reason: "failed" });
+        return false;
+      }
       const sent = await sendCodeCommandApi(sessionId, input);
       const outcome = await waitForCodeCommandApi(sent.id, {
         onCloning: (cloning) => setCloningFor(cloning ? sessionId : null),
@@ -400,15 +429,17 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   }, [recorder, bridge, sessionId, remote, command]);
 
   /** From another device: saved on the session, which every device shows and the next turn runs with. */
-  const patchRemote = useCallback(async (change: Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode">>
+  const patchRemote = useCallback(async (change: Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode" | "accountId">>
     & { turnKind?: CodeTurnKind }) => {
     const key = codeSessionQueryKey(sessionId);
     client.setQueryData<CodeSessionDetail>(key, (held) => (held ? { ...held, session: { ...held.session, ...change } } : held));
     try {
       const saved = await updateCodeSessionApi(sessionId, change);
       client.setQueryData<CodeSessionDetail>(key, (held) => (held ? { ...held, session: saved } : held));
+      return true;
     } catch {
       void client.invalidateQueries({ queryKey: key });
+      return false;
     }
   }, [client, sessionId]);
 
@@ -439,6 +470,20 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     // The next conversation with this CLI starts in it.
     writeCodeModelPreference(current.cli, { model: current.model, effort: current.effort, fast });
     await recorder.patch({ fastMode: fast });
+  }, [recorder, remote, session, patchRemote]);
+
+  const changeAccount = useCallback(async (accountId: string | null) => {
+    const current = recorder?.state().session ?? session;
+    if (!current || current.accountId === accountId) return;
+    setStartProblem((problem) => (problem?.reason === "account_missing" ? null : problem));
+    writeCodeAccountPick({ deviceId: current.deviceId, cli: current.cli, projectId: current.projectId }, accountId);
+    if (remote || !recorder) {
+      accountSave.current = patchRemote({ accountId });
+      await accountSave.current;
+      return;
+    }
+    recorder.preview({ accountId });
+    await recorder.patch({ accountId });
   }, [recorder, remote, session, patchRemote]);
 
   const applyPermissionMode = useCallback(async (mode: string) => {
@@ -513,6 +558,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     respond,
     changeModel,
     changeFast,
+    accounts,
+    changeAccount: canChangeAccount ? changeAccount : null,
     changePermissionMode,
     livePermissionMode,
     backgroundCommands,

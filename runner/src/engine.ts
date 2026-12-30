@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   codeFolderSessionId, parseCodePermissionModeInput, parseCodeRespondInput, parseCodeSendInput, parseCodeSessionDeletion, parseCodeStartInput, parseCodeStopCommandInput, type CodeEventMessage, type CodeStartInput,
 } from "@/lib/code-agent/desktop";
+import { openCodeAccount } from "@/lib/code-agent/engine/accounts";
 import { claudeAdapter } from "@/lib/code-agent/engine/claude";
 import { codexAdapter } from "@/lib/code-agent/engine/codex";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
@@ -88,6 +89,7 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
     },
     ownFolder: (input) => folders.prepare(codeFolderSessionId(input)),
     installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
+    account: openCodeAccount,
     // What a repository holds for its agent loads, as in the desktop app (MIN-1345).
     unattended: true,
     // A teammate's conversation on this shared runner (MIN-1215) gets the
@@ -111,10 +113,12 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
   const bridge: DesktopCodeBridge = {
     clis: (options) => detectCodeClis(options?.refresh === true),
     deviceId: async () => api.deviceId,
-    capabilities: (cli, projectId) => sessions.capabilities(cli, projectId).catch(() => null),
-    usage: (cli) => sessions.usage(cli).catch(() => null),
+    capabilities: (cli, projectId, accountId = null) => sessions.capabilities(cli, projectId, accountId).catch(() => null),
+    usage: (cli, accountId = null) => sessions.usage(cli, accountId).catch(() => null),
     // The runner has no window: its owner signs in on the machine, in a terminal.
     login: async () => null,
+    // Nor adds or removes accounts elsewhere than there (accounts.ts).
+    accounts: { add: async () => null, rename: async () => false, remove: async () => false },
     repo: async (projectId) => codeRepoState(config, projectId),
     repoProjects: async () => codeRepoProjects(config).filter((projectId) => codeRepoPath(config, projectId) !== null),
     chooseRepo: async () => ({ status: "cancelled" }),

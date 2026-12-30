@@ -66,6 +66,22 @@ describe("startCodeSession", () => {
     expect(codeStartMessage("s1")).toBeNull();
   });
 
+  it("starts with the account picked, and not in an app that knows one per CLI (MIN-1280)", async () => {
+    const accountId = "aaaaaaaaaaaa";
+    const request = { projectId: "p1", origin: "free" as const, cli: "claude" as const, cliVersion: null, model: null,
+      effort: null, message: "Fix it", accountId };
+    const old = bridge();
+    expect(await startCodeSession(old as unknown as DesktopCodeBridge, request)).toMatchObject({ ok: false, reason: "unsupported" });
+    expect(api.create).not.toHaveBeenCalled();
+
+    api.create.mockResolvedValue({ ...SESSION, accountId });
+    const desktop = { ...bridge(), accounts: {} };
+    expect(await startCodeSession(desktop as unknown as DesktopCodeBridge, request)).toMatchObject({ ok: true });
+    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ accountId }));
+    expect(desktop.start).toHaveBeenCalledWith(expect.objectContaining({ accountId }));
+    expect(desktop.send).toHaveBeenCalledWith(expect.objectContaining({ accountId }));
+  });
+
   it("starts the conversation in the permission mode picked for it", async () => {
     const desktop = bridge();
     const result = await startCodeSession(desktop as unknown as DesktopCodeBridge, { projectId: "p1", origin: "free",
