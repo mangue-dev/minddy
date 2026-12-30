@@ -7,17 +7,8 @@ import { WORKFLOW_ICONS, WORKFLOW_LIMITS } from "./schema";
  */
 export const AUTHORING_WORKFLOW_ID = "write-workflow";
 
-export const AUTHORING_INSTRUCTIONS = `
-Help the person write down a method that an agent will follow again and again, then save it in their project.
-
-## 1. Understand the method
-
-Start from what the person said. Look at the project for what they did not say: how they do it today, the past mistakes the method must prevent, the commands and folders it will use. To change an existing workflow, first read it with \`minddy_get_workflow\` and \`edit: true\`, then change only what they ask for.
-
-Ask at most three questions, one at a time, and only about a choice that changes the method: what counts as a failure, what the agent may do alone, what the person wants in hand at the end. Offer answers. Never ask for the name, the icon, the category or the steps: propose them yourself.
-
-## 2. Write it
-
+/** How each field of a workflow is written, for every method that saves one. */
+export const WORKFLOW_WRITING = `
 In the person's language:
 
 - \`title\`: two to four words, the action itself ("Review a migration").
@@ -40,6 +31,20 @@ Good instructions:
 - hold no secret, token or personal data. A workflow can be shared by a link.
 
 minddy already tells the agent how to ask questions, how to publish the card and how to behave in a routine. Do not repeat it.
+`.trim();
+
+export const AUTHORING_INSTRUCTIONS = `
+Help the person write down a method that an agent will follow again and again, then save it in their project.
+
+## 1. Understand the method
+
+Start from what the person said. Look at the project for what they did not say: how they do it today, the past mistakes the method must prevent, the commands and folders it will use. To change an existing workflow, first read it with \`minddy_get_workflow\` and \`edit: true\`, then change only what they ask for.
+
+Ask at most three questions, one at a time, and only about a choice that changes the method: what counts as a failure, what the agent may do alone, what the person wants in hand at the end. Offer answers. Never ask for the name, the icon, the category or the steps: propose them yourself.
+
+## 2. Write it
+
+${WORKFLOW_WRITING}
 
 ## 3. Save it
 

@@ -118,7 +118,7 @@ async function checkedRecords(records: readonly RecordRef[], userId: string, pro
       const found = await getProjectWorkflow(id, userId, projectLimit() ?? undefined);
       if (!found.ok) return { error: recordProblem(record, "was not found in a project you can access.") };
       // The version decides what the card can undo: only the current one makes sense.
-      resolved.push({ type: "workflow", id, version: found.workflow.version });
+      resolved.push({ type: "workflow", id, version: found.workflow.version, project_id: found.workflow.projectId });
     } else {
       resolved.push({ type: record.type, id });
     }

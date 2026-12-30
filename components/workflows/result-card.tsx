@@ -54,10 +54,11 @@ export function ResultCard({ callId, result }: { callId: string; result: Workflo
     ...(issue.id ? [{ type: "issue" as const, id: issue.id }] : []),
     ...(page.id ? [{ type: "page" as const, id: page.id }] : []),
   ];
-  const { workflows, loading } = useProjectWorkflows(projectId);
+  const { workflows } = useProjectWorkflows(projectId);
   const builtin = useBuiltinWorkflows();
   const saved = result.records?.find((record) => record.type === "workflow");
-  const savedWorkflow = saved ? workflows.find((workflow) => workflow.id === saved.id) ?? null : null;
+  const { workflows: beside } = useProjectWorkflows(saved?.project_id ?? projectId);
+  const savedWorkflow = saved ? beside.find((workflow) => workflow.id === saved.id) ?? null : null;
   return (
     <section
       {...GROUP_SURFACE}
@@ -75,7 +76,7 @@ export function ResultCard({ callId, result }: { callId: string; result: Workflo
           {records.map((record) => (
             <li key={`${record.type}:${record.id}`}>
               {record.type === "workflow"
-                ? <WorkflowRecord workflow={workflows.find((workflow) => workflow.id === record.id) ?? null} loading={loading} />
+                ? <WorkflowRecord id={record.id} projectId={record.project_id ?? projectId} />
                 : <div className="rounded-lg bg-background px-3.5 py-3"><MentionRow type={record.type} id={record.id} /></div>}
             </li>
           ))}
@@ -92,8 +93,10 @@ export function ResultCard({ callId, result }: { callId: string; result: Workflo
   );
 }
 
-/** A workflow the conversation wrote: its row opens its window. */
-function WorkflowRecord({ workflow, loading }: { workflow: ShownWorkflow | null; loading: boolean }) {
+/** A workflow the conversation wrote, in its project or another: its row opens its window. */
+function WorkflowRecord({ id, projectId }: { id: string; projectId: string | null }) {
+  const { workflows, loading } = useProjectWorkflows(projectId);
+  const workflow = workflows.find((candidate) => candidate.id === id);
   const t = useTranslations("Common");
   const start = useStartWorkflow();
   const [open, setOpen] = useState(false);
@@ -192,7 +195,7 @@ function ResultButtons({ result, followed, savedWorkflow, issue, page }: {
   const { routines, loading } = useRoutinesQuery({ enabled: mayRepeat });
   const own = savedWorkflow?.own ?? null;
   const actions = resultActions(result, {
-    canWrite: project !== null,
+    canWrite: own ? writable.some((candidate) => candidate.id === own.projectId) : project !== null,
     // Not offered while unknown: a button that leaves at once would be pressed by mistake.
     created: { issue: issue.id !== null, page: page.id !== null },
     workflow: own,

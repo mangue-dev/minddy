@@ -9682,6 +9682,29 @@
           "detail": "Er schreibt sie um, ohne den Sinn zu ändern, in allen Sprachen des Projekts."
         }
       }
+    },
+    "convert-skills": {
+      "title": "Skills umwandeln",
+      "summary": "Macht aus den Skills deiner Repositorys Workflows.",
+      "result": "Workflows in deinen Projekten",
+      "steps": {
+        "1": {
+          "title": "Eingrenzen",
+          "detail": "Du wählst die Projekte aus."
+        },
+        "2": {
+          "title": "Lesen",
+          "detail": "Der Agent liest die Skills ihrer Repositorys und die Dateien, auf die sie verweisen."
+        },
+        "3": {
+          "title": "Auswählen",
+          "detail": "Er empfiehlt die, bei denen es sich lohnt, und du entscheidest."
+        },
+        "4": {
+          "title": "Umwandeln",
+          "detail": "Er schreibt jeden als Workflow neu. Die Skills bleiben im Repository."
+        }
+      }
     }
   },
   "Workflows": {

@@ -9682,6 +9682,29 @@
           "detail": "Il réécrit sans changer le sens, dans toutes les langues du projet."
         }
       }
+    },
+    "convert-skills": {
+      "title": "Convertir des skills",
+      "summary": "Transforme les skills de vos dépôts en workflows.",
+      "result": "Des workflows dans vos projets",
+      "steps": {
+        "1": {
+          "title": "Délimiter",
+          "detail": "Vous choisissez les projets concernés."
+        },
+        "2": {
+          "title": "Lire",
+          "detail": "L’agent lit les skills de leurs dépôts, avec les fichiers auxquels ils renvoient."
+        },
+        "3": {
+          "title": "Choisir",
+          "detail": "Il conseille ceux qui méritent d’être convertis, et vous décidez."
+        },
+        "4": {
+          "title": "Convertir",
+          "detail": "Il réécrit chacun en workflow. Les skills restent dans le dépôt."
+        }
+      }
     }
   },
   "Workflows": {

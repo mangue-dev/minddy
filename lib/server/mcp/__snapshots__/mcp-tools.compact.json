@@ -1621,7 +1621,7 @@
           }
         },
         "records": {
-          "maxItems": 6,
+          "maxItems": 20,
           "type": "array",
           "items": {
             "type": "object",
