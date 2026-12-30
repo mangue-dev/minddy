@@ -25,6 +25,8 @@ import {
   ownedPublishedPorts,
   parseArgs as parseInstallArgs,
   parseEnvironment,
+  retireSigningKey,
+  rotateSigningKey,
   recordCheckpoint,
   renderAppEnvironment,
   renderEnvironment,
@@ -315,6 +317,77 @@ test("the signing keys are added once to a deployment file that has none, never 
   assert.equal(ensureSigningKeys(envFile, { log }), false);
   assert.equal(readFileSync(envFile, "utf8"), operator, "a key set the operator wrote is kept");
   assert.match(logs.at(-1), /sets only one of JWT_KEYS and JWT_JWKS/);
+});
+
+test("a rotation signs with a new key and keeps only the public half of the previous one", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "minddy-rotation-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const envFile = join(directory, "minddy.env");
+  const log = () => {};
+  const first = createSigningKeys("test-secret");
+  const [before, secret] = JSON.parse(first.JWT_KEYS);
+  // Merged environment files repeat names, and Compose reads the last line.
+  const pair = `JWT_KEYS=${first.JWT_KEYS}\nJWT_JWKS=${first.JWT_JWKS}\n`;
+  writeFileSync(envFile, `JWT_SECRET=test-secret\n${pair}POSTGRES_PASSWORD=kept\n${pair}`, { mode: 0o600 });
+  const read = () => {
+    const text = readFileSync(envFile, "utf8");
+    assert.equal(text.match(/^JWT_KEYS=/gm).length, 1, "no stale copy of the keys");
+    assert.match(text, /^POSTGRES_PASSWORD=kept$/m);
+    const values = parseEnvironment(text);
+    return { text, privateKeys: JSON.parse(values.JWT_KEYS), publicKeys: JSON.parse(values.JWT_JWKS).keys };
+  };
+
+  rotateSigningKey(envFile, { log });
+  const rotated = read();
+  const [next, previous, oct] = rotated.privateKeys;
+  assert.notEqual(next.kid, before.kid);
+  assert.deepEqual(next.key_ops, ["sign", "verify"]);
+  assert.equal(previous.kid, before.kid);
+  assert.deepEqual(previous.key_ops, ["verify"], "Auth refuses two signing keys");
+  assert.ok(!rotated.text.includes(before.d), "the previous private key is gone");
+  assert.deepEqual(oct, secret);
+  assert.deepEqual(rotated.publicKeys.map((key) => key.kid), [next.kid, before.kid, undefined]);
+  assert.ok(rotated.publicKeys.every((key) => key.d === undefined));
+  assert.equal(statSync(envFile).mode & 0o777, 0o600);
+
+  // A token of each key verifies against the published set during the overlap.
+  for (const signer of [before, next]) {
+    const data = Buffer.from("header.payload");
+    const signature = sign("sha256", data, { key: createPrivateKey({ key: signer, format: "jwk" }), dsaEncoding: "ieee-p1363" });
+    const jwk = rotated.publicKeys.find((key) => key.kid === signer.kid);
+    assert.ok(verify("sha256", data, { key: createPublicKey({ key: jwk, format: "jwk" }), dsaEncoding: "ieee-p1363" }, signature));
+  }
+
+  assert.throws(() => rotateSigningKey(envFile, { log }), /signing-key retire first/);
+  assert.equal(readFileSync(envFile, "utf8"), rotated.text);
+
+  assert.equal(retireSigningKey(envFile, { log }), true);
+  const retired = read();
+  assert.deepEqual(retired.privateKeys, [next, secret]);
+  assert.deepEqual(retired.publicKeys.map((key) => key.kid), [next.kid, undefined]);
+  assert.equal(retireSigningKey(envFile, { log }), false, "nothing left to retire");
+});
+
+test("a rotation refuses key sets it cannot keep valid, and never prints them", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "minddy-rotation-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const envFile = join(directory, "minddy.env");
+  const { JWT_KEYS, JWT_JWKS } = createSigningKeys("test-secret");
+  const other = createSigningKeys("test-secret");
+  for (const [text, reason] of [
+    ["JWT_SECRET=s\n", /no complete session signing key/],
+    [`JWT_SECRET=s\nJWT_KEYS=${JWT_KEYS}\nJWT_JWKS=${other.JWT_JWKS}\n`, /does not hold the current signing key/],
+    [`JWT_SECRET=s\nJWT_KEYS=${JWT_KEYS.slice(0, -1)}\nJWT_JWKS=${JWT_JWKS}\n`, /not a valid key set/],
+    [`JWT_SECRET=s\nJWT_KEYS=${JWT_KEYS.replaceAll("ES256", "ES384")}\nJWT_JWKS=${JWT_JWKS}\n`, /exactly one ES256 signing key/],
+  ]) {
+    writeFileSync(envFile, text);
+    assert.throws(() => rotateSigningKey(envFile, { log: () => {} }), (error) => {
+      assert.match(error.message, reason);
+      assert.ok(!error.message.includes(JSON.parse(JWT_KEYS)[0].d));
+      return true;
+    });
+    assert.equal(readFileSync(envFile, "utf8"), text);
+  }
 });
 
 test("the complete profile includes upstream defaults and derives a loopback bootstrap URL", () => {

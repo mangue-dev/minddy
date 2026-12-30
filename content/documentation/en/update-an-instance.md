@@ -320,6 +320,16 @@ sudo minddyctl doctor
 
 The Compose project keeps its name, so `up` recreates the same containers and keeps their data. `adopt` checks the required variables, writes `minddy.env.app` and `minddyctl.conf` and changes nothing else. From then on, Compose reads this release's files from `/opt/minddy/current`.
 
+On the full profile, Auth signs sessions with a key of the instance's own. Releases after v0.60.2 can replace it; do it once a year. The API stops for about a second, live updates for a few more, and nobody is signed out:
+
+```bash
+sudo minddyctl signing-key rotate
+# One hour later, once the access tokens of the previous key have expired:
+sudo minddyctl signing-key retire
+```
+
+`rotate` signs new sessions with a new key and still accepts those of the previous one; `retire` ends that. Neither replaces `JWT_SECRET`: if `/etc/minddy/minddy.env` or a decrypted backup leaked, they are not enough.
+
 ## Verify and reopen deliberately {#verify}
 
 Run maintenance doctor before public ingress and jobs, then ordinary doctor after reopening. Sign in, verify retained project/issue identifiers, create/edit demo work, upload/download an attachment and compare its SHA-256, check Realtime and one harmless job. Confirm a revoked integration key still fails. Record image digest and migration history. On failure, keep the failed stack stopped; incompatible post-migration rollback restores the complete pre-update set on a blank target. There are no generated down migrations.

@@ -261,6 +261,23 @@ export function createSigningKeys(jwtSecret) {
   };
 }
 
+/** Writes the two key sets into the deployment file's text, once each. */
+function withKeySets(text, keys) {
+  const lines = text.replace(/\n*$/, "").split(/\r?\n/);
+  for (const [key, value] of Object.entries(keys)) {
+    const isKey = (line) => new RegExp(`^\\s*${key}\\s*=`).test(line);
+    const index = lines.findIndex(isKey);
+    if (index < 0) {
+      lines.push(`${key}=${value}`);
+      continue;
+    }
+    lines[index] = `${key}=${value}`;
+    // Compose reads the last line of a repeated name: keep no stale copy.
+    for (let last = lines.length - 1; last > index; last -= 1) if (isKey(lines[last])) lines.splice(last, 1);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
 const unsetKeySet = (value) => !value || value === "[]" || value === '{"keys":[]}';
 
 /**
@@ -285,13 +302,73 @@ export function ensureSigningKeys(envFile, { dryRun = false, log = console.log }
   log(`→ ${dryRun ? "would add" : "add"} the session signing keys (ES256) to ${envFile}.`);
   if (dryRun) return false;
   const keys = createSigningKeys(values.JWT_SECRET);
-  const lines = text.replace(/\n*$/, "").split(/\r?\n/);
-  for (const [key, value] of Object.entries(keys)) {
-    const index = lines.findIndex((line) => new RegExp(`^\\s*${key}\\s*=`).test(line));
-    if (index >= 0) lines[index] = `${key}=${value}`;
-    else lines.push(`${key}=${value}`);
+  writeFileSync(envFile, withKeySets(text, keys), "utf8");
+  return true;
+}
+
+const signs = (key) => Array.isArray(key.key_ops) && key.key_ops.includes("sign");
+/** The fields of a P-256 key that verify a signature, never its private part. */
+const verifyOnly = ({ kty, kid, use, alg, ext, crv, x, y }) => ({ kty, kid, use, alg, ext, crv, x, y, key_ops: ["verify"] });
+
+/** The key sets of a deployment file, checked before a rotation changes them. */
+function readKeySets(envFile) {
+  const text = readFileSync(envFile, "utf8");
+  const values = parseEnvironment(text);
+  if (unsetKeySet(values.JWT_KEYS) || unsetKeySet(values.JWT_JWKS)) {
+    fail(`${envFile} has no complete session signing key. Run minddyctl up, which adds one.`);
   }
-  writeFileSync(envFile, `${lines.join("\n")}\n`, "utf8");
+  let privateKeys;
+  let publicKeys;
+  try {
+    privateKeys = JSON.parse(values.JWT_KEYS);
+    publicKeys = JSON.parse(values.JWT_JWKS).keys;
+  } catch {
+    // The parser's message would quote the private key.
+  }
+  if (!Array.isArray(privateKeys) || !Array.isArray(publicKeys)) fail(`JWT_KEYS or JWT_JWKS in ${envFile} is not a valid key set.`);
+  const current = privateKeys.filter(signs);
+  if (current.length !== 1 || current[0].alg !== "ES256" || !current[0].kid) {
+    fail(`JWT_KEYS in ${envFile} must hold exactly one ES256 signing key.`);
+  }
+  if (!publicKeys.some((key) => key.kid === current[0].kid)) {
+    fail(`JWT_JWKS in ${envFile} does not hold the current signing key: PostgREST and Realtime would refuse open sessions.`);
+  }
+  const previous = privateKeys.filter((key) => key.kty !== "oct" && !signs(key));
+  return { text, values, privateKeys, publicKeys, current: current[0], previous };
+}
+
+/**
+ * Replaces the session signing key (MIN-1296). Auth signs with a new key,
+ * while the public half of the previous one stays in both sets, so the access
+ * tokens it signed are accepted until they expire. The previous private key
+ * is dropped at once. `retireSigningKey` ends the rotation.
+ */
+export function rotateSigningKey(envFile, { log = console.log } = {}) {
+  const { text, values, privateKeys, publicKeys, current, previous } = readKeySets(envFile);
+  if (previous.length) fail("the previous signing key is still accepted. Run minddyctl signing-key retire first.");
+  if (!values.JWT_SECRET) fail(`JWT_SECRET is missing from ${envFile}.`);
+  const created = createSigningKeys(values.JWT_SECRET);
+  const [next] = JSON.parse(created.JWT_KEYS);
+  writeFileSync(envFile, withKeySets(text, {
+    JWT_KEYS: JSON.stringify([next, ...privateKeys.map((key) => (key === current ? verifyOnly(key) : key))]),
+    JWT_JWKS: JSON.stringify({ keys: [verifyOnly(next), ...publicKeys] }),
+  }), "utf8");
+  log(`→ new session signing key ${next.kid}; ${current.kid} only verifies from now on.`);
+}
+
+/** Stops accepting the previous signing key. Returns whether there was one. */
+export function retireSigningKey(envFile, { log = console.log } = {}) {
+  const { text, privateKeys, publicKeys, previous } = readKeySets(envFile);
+  if (!previous.length) {
+    log("→ no previous signing key to retire.");
+    return false;
+  }
+  const retired = new Set(previous.map((key) => key.kid));
+  writeFileSync(envFile, withKeySets(text, {
+    JWT_KEYS: JSON.stringify(privateKeys.filter((key) => !previous.includes(key))),
+    JWT_JWKS: JSON.stringify({ keys: publicKeys.filter((key) => !retired.has(key.kid)) }),
+  }), "utf8");
+  log(`→ retired ${[...retired].join(", ")}.`);
   return true;
 }
 

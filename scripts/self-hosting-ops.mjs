@@ -23,6 +23,8 @@ import {
   main as installMain,
   OPS_SUPABASE_DIR,
   parseEnvironment,
+  retireSigningKey,
+  rotateSigningKey,
   writeAppEnvironment,
 } from "./self-hosting-install.mjs";
 import { listMigrationFiles, migrate, psqlDatabase, statusLines } from "./self-hosting-migrate.mjs";
@@ -290,6 +292,15 @@ export const COMMANDS = {
     writeAppEnvironment(ctx.envFile);
   },
 
+  /** Run by minddyctl signing-key, which then restarts the services that read the keys. */
+  async "signing-key"(args, ctx) {
+    if (ctx.mode !== "full") fail("the session signing key belongs to the complete profile.");
+    readValues(ctx.envFile);
+    if (args.length === 1 && args[0] === "rotate") rotateSigningKey(ctx.envFile);
+    else if (args.length === 1 && args[0] === "retire") retireSigningKey(ctx.envFile);
+    else fail("signing-key needs rotate or retire.");
+  },
+
   async migrate(args, ctx) {
     const values = readValues(ctx.envFile);
     const { dbUrl } = maintenanceUrls(values, ctx.mode);
@@ -533,6 +544,9 @@ Commands:
                            Take over an installation made from a source clone.
   render-env               Rewrite the application's environment file; in the
                            complete profile, add missing session signing keys.
+  signing-key rotate|retire
+                           Replace the session signing key, or stop accepting
+                           the previous one (complete profile).
   migrate [--status|--dry-run|--include-all]
                            Apply pending database migrations.
   bootstrap                Migrations, Storage buckets and database checks.
