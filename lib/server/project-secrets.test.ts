@@ -120,7 +120,7 @@ async function existing(value?: Uint8Array) {
   h.calls.length = 0;
   return made.secret;
 }
-const send = (url: string, body: BodyInit) => PUT(new NextRequest(url, { method: "PUT", body }), {} as never);
+const send = (url: string, body: BodyInit) => PUT(new NextRequest(url, { method: "PUT", body }));
 
 let logged: string[];
 beforeEach(() => {
