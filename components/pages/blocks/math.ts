@@ -22,7 +22,8 @@ import type {
  * - the MARKDOWN in both directions, for tiptap-markdown. Inline math is `$latex$`, block math a `$$` fence on its
  *   own lines. Reading follows Pandoc's `tex_math_dollars`: no whitespace just
  *   inside the delimiters and no digit right after the closing `$`, so
- *   “costs $5 and $10” stays text;
+ *   “costs $5 and $10” stays text. The LaTeX delimiters agents write are read
+ *   too: `\(…\)` in a line, `\[` and `\]` each alone on theirs (MIN-1421);
  * - a node view that renders with `throwOnError: false` (invalid LaTeX shows
  *   KaTeX's red source instead of breaking the line), says when an equation is
  *   empty, and lets a wide block scroll;
@@ -171,10 +172,23 @@ function latexOf(node: MarkdownNode): string {
   return typeof node.attrs.latex === "string" ? node.attrs.latex.trim() : "";
 }
 
-function inlineMathToMarkdown(state: MarkdownState, node: MarkdownNode): void {
+function inlineMathToMarkdown(
+  state: MarkdownState,
+  node: MarkdownNode,
+  parent: MarkdownNode,
+  index: number
+): void {
   const latex = latexOf(node);
   // An empty equation is not content: it writes nothing.
-  if (latex) state.write(`$${latex}$`);
+  if (!latex) return;
+  // `$…$` does not read back when the LaTeX holds a dollar (`\text{if $x$}`)
+  // or a digit follows. `\(…\)` has neither limit.
+  const dollars = `$${latex}$`;
+  const next = index + 1 < parent.childCount ? parent.child(index + 1).textContent : "";
+  const readsBack = matchInlineMath(dollars + next, 0)?.end === dollars.length;
+  const parens = `\\(${latex}\\)`;
+  const useParens = !readsBack && matchParenMath(parens, 0)?.end === parens.length;
+  state.write(useParens ? parens : dollars);
 }
 
 function blockMathToMarkdown(state: MarkdownState, node: MarkdownNode): void {
@@ -235,6 +249,32 @@ export function matchInlineMath(
     if (SPACE.test(src[i - 1])) return null;
     if (i + 1 < max && DIGIT.test(src[i + 1])) return null;
     return { end: i + 1, latex: src.slice(pos + 1, i) };
+  }
+  return null;
+}
+
+/**
+ * The `\(latex\)` equation that starts at `pos` in `src`, or `null`. Text
+ * never takes this form by itself: the serializer escapes a backslash someone
+ * typed, and never writes one before a parenthesis.
+ */
+export function matchParenMath(
+  src: string,
+  pos: number,
+  max = src.length
+): { end: number; latex: string } | null {
+  if (src[pos] !== "\\" || src[pos + 1] !== "(") return null;
+  for (let i = pos + 2; i < max - 1; i += 1) {
+    if (src[i] !== "\\") continue;
+    if (src[i + 1] === ")") {
+      const latex = src.slice(pos + 2, i).trim();
+      return latex ? { end: i + 2, latex } : null;
+    }
+    // A second opener: the first one is never closed. Stopping here also keeps
+    // a run of them from being scanned to the end once each.
+    if (src[i + 1] === "(") return null;
+    // `\\` is a line break in LaTeX: the `)` after it closes nothing.
+    i += 1;
   }
   return null;
 }
@@ -317,8 +357,8 @@ interface MdBlockState {
 interface MarkdownIt {
   inline: {
     ruler: {
-      after(
-        after: string,
+      before(
+        before: string,
         name: string,
         fn: (state: MdInlineState, silent: boolean) => boolean
       ): void;
@@ -349,12 +389,14 @@ function escapeAttribute(value: string): string {
 }
 
 function inlineMathRule(state: MdInlineState, silent: boolean): boolean {
-  const match = matchInlineMath(state.src, state.pos, state.posMax);
+  const match =
+    matchInlineMath(state.src, state.pos, state.posMax) ??
+    matchParenMath(state.src, state.pos, state.posMax);
   if (!match) return false;
   if (!silent) {
     const token = state.push(INLINE_TOKEN, "span", 0);
     token.content = match.latex;
-    token.markup = "$";
+    token.markup = state.src[state.pos];
   }
   state.pos = match.end;
   return true;
@@ -411,19 +453,59 @@ function blockMathRule(
   return true;
 }
 
+/**
+ * A `\[` … `\]` block, each delimiter alone on its line. `\[x\]` on one line
+ * is NOT an equation: that is how minddy writes a plain “[x]”. For the same
+ * reason a blank line ends the search: paragraphs that say “[”, some text and
+ * “]” are written with blank lines between them.
+ */
+function bracketMathRule(
+  state: MdBlockState,
+  startLine: number,
+  endLine: number,
+  silent: boolean
+): boolean {
+  if (state.sCount[startLine] - state.blkIndent >= 4) return false;
+  const lineText = (line: number) =>
+    state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]).trimEnd();
+  if (lineText(startLine) !== "\\[") return false;
+
+  const lines: string[] = [];
+  for (let line = startLine + 1; line < endLine; line += 1) {
+    const text = lineText(line);
+    if (!text || text === "\\[" || state.sCount[line] < state.blkIndent) return false;
+    if (text !== "\\]") {
+      const from = state.bMarks[line] + Math.min(state.tShift[line], state.blkIndent);
+      lines.push(state.src.slice(from, state.eMarks[line]));
+      continue;
+    }
+    if (lines.length === 0) return false;
+    if (silent) return true;
+    state.line = line + 1;
+    const token = state.push(BLOCK_TOKEN, "div", 0);
+    token.block = true;
+    token.content = lines.join("\n").trim();
+    token.markup = "\\[";
+    token.map = [startLine, state.line];
+    return true;
+  }
+  return false;
+}
+
 // tiptap-markdown runs every `setup` before each parse, on the same instance.
 const installed = new WeakSet<object>();
 
 function mathMarkdownIt(md: MarkdownIt): void {
   if (installed.has(md)) return;
   installed.add(md);
-  // After `escape`, so `\$` stays a dollar; before backticks, which never see
-  // a `$` at the position this rule is tried (a code span is consumed from
-  // its opening backtick).
-  md.inline.ruler.after("escape", INLINE_TOKEN, inlineMathRule);
-  md.block.ruler.before("fence", BLOCK_TOKEN, blockMathRule, {
-    alt: ["paragraph", "reference", "blockquote", "list"],
-  });
+  // Before `escape`, which would read `\(` as a parenthesis. `\$` still stays
+  // a dollar: the rule is tried on the backslash first, does not match there,
+  // and `escape` then takes both characters. A code span is consumed from its
+  // opening backtick, so its content never reaches this rule.
+  md.inline.ruler.before("escape", INLINE_TOKEN, inlineMathRule);
+  const interrupts = { alt: ["paragraph", "reference", "blockquote", "list"] };
+  md.block.ruler.before("fence", BLOCK_TOKEN, blockMathRule, interrupts);
+  md.block.ruler.before("fence", `${BLOCK_TOKEN}_brackets`, bracketMathRule, interrupts);
   // The reading path is markdown-it → HTML → the nodes' `parseHTML`.
   md.renderer.rules[INLINE_TOKEN] = (tokens, index) =>
     `<span data-type="inline-math" data-latex="${escapeAttribute(tokens[index].content)}"></span>`;

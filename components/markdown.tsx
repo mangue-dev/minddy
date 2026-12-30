@@ -25,6 +25,7 @@ import {
   mentionScanner,
   type MentionScan,
 } from "@/lib/mention-scan";
+import { remarkInlineTags } from "@/components/markdown-inline-tags";
 import { COLUMN_WIDTHS, MARKDOWN_TABLE_COMPONENTS, remarkBrTags, remarkColumnWidths } from "@/components/markdown-table";
 import { forgeImageSrc } from "@/lib/forge-image-assets";
 import { usePrEndpoint } from "@/lib/pr-endpoint-context";
@@ -150,9 +151,11 @@ function isMentionAnchor(node: HastNode): boolean {
 }
 
 /** The sanitizer's schema, with `mention:` links kept: they are references,
-    rendered by the app, never followed by the browser. */
+    rendered by the app, never followed by the browser. Underline is the one
+    tag of `remarkInlineTags` the default schema leaves out. */
 export const SANITIZE_SCHEMA = {
   ...defaultSchema,
+  tagNames: [...(defaultSchema.tagNames ?? []), "u"],
   protocols: {
     ...defaultSchema.protocols,
     href: [...(defaultSchema.protocols?.href ?? []), "mention"],
@@ -478,7 +481,7 @@ function MarkdownRenderer({
       <ReactMarkdown
         // Conversational surfaces treat a single newline as a visible break.
         // Markdown files opt out to preserve standard Markdown paragraph rules.
-        remarkPlugins={[remarkGfm, remarkColumnWidths, remarkBrTags, ...(breaks ? [remarkBreaks] : [])]}
+        remarkPlugins={[remarkGfm, remarkColumnWidths, remarkBrTags, remarkInlineTags, ...(breaks ? [remarkBreaks] : [])]}
         // `mention:` links are references the app renders (MIN-734); every
         // other address keeps react-markdown's own safety rules.
         urlTransform={keepMentionUrls}
