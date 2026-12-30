@@ -38,7 +38,7 @@ import {
 import { InboxPopover } from "@/components/inbox-popover";
 import { MobileOpenPathListener } from "@/components/mobile/open-path-listener";
 import { openInbox, openInboxAtNotification } from "@/lib/inbox-launcher";
-import { buildWorkspaceGroups } from "@/lib/palette-workspace-groups";
+import type { WorkspaceGroupInput } from "@/lib/palette-workspace-groups";
 import { useRoutinesQuery } from "@/lib/use-routines-query";
 import { allPullRequestsQueryOptions } from "@/lib/use-pull-request-queries";
 import { fetchViewsApi } from "@/lib/views-api";
@@ -820,31 +820,30 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       fetchViewsApi({ kind: "project", projectId: currentProjectId as string }, signal),
     enabled: workspaceReads && !!currentProjectId,
   });
-  const workspaceGroups = useMemo<PaletteGroup[]>(() => {
-    if (!paletteMounted) return [];
-    return buildWorkspaceGroups({
-      routines: agentsAllowed ? paletteRoutines : [],
-      pullRequests: agentsAllowed ? (palettePullRequests?.pullRequests ?? []) : [],
-      views: [...(globalViews ?? []), ...(currentProjectId ? (projectViews ?? []) : [])],
-      notifications,
-      projectById: paletteProjectById,
-      labels: {
-        routines: t("routines"),
-        pullRequests: t("pullRequests"),
-        views: t("boardViews"),
-        notifications: t("inbox"),
-        globalBoard: t("myIssues"),
-        notificationTitle: (notification) => notificationPlainText(notification).title,
-        notificationLine: (notification) => {
-          const text = notificationPlainText(notification);
-          return text.context ? t("notificationPaletteLine", { actor: text.actor, context: text.context }) : text.actor;
-        },
+  // Only the input is prepared here: the rows are built in the palette's own
+  // chunk, which no page loads up front.
+  const paletteWorkspace = useMemo<WorkspaceGroupInput>(() => ({
+    routines: agentsAllowed ? paletteRoutines : [],
+    pullRequests: agentsAllowed ? (palettePullRequests?.pullRequests ?? []) : [],
+    views: [...(globalViews ?? []), ...(currentProjectId ? (projectViews ?? []) : [])],
+    notifications,
+    projectById: paletteProjectById,
+    labels: {
+      routines: t("routines"),
+      pullRequests: t("pullRequests"),
+      views: t("boardViews"),
+      notifications: t("inbox"),
+      globalBoard: t("myIssues"),
+      notificationTitle: (notification) => notificationPlainText(notification).title,
+      notificationLine: (notification) => {
+        const text = notificationPlainText(notification);
+        return text.context ? t("notificationPaletteLine", { actor: text.actor, context: text.context }) : text.actor;
       },
-      navigate: (href) => router.push(href),
-      openPullRequest,
-      openNotification: openInboxAtNotification,
-    });
-  }, [paletteMounted, agentsAllowed, paletteRoutines, palettePullRequests, globalViews, projectViews, currentProjectId, notifications, paletteProjectById, router, openPullRequest, t, notificationPlainText]);
+    },
+    navigate: (href) => router.push(href),
+    openPullRequest,
+    openNotification: openInboxAtNotification,
+  }), [agentsAllowed, paletteRoutines, palettePullRequests, globalViews, projectViews, currentProjectId, notifications, paletteProjectById, router, openPullRequest, t, notificationPlainText]);
 
   const inboxItem = useMemo<AppNavItem>(() => ({
     key: "inbox",
@@ -1086,10 +1085,8 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     () => [
       ...shellCommandGroups,
       ...desktopDataGroups,
-      ...workspaceGroups,
-      accountCommandGroup,
     ],
-    [shellCommandGroups, desktopDataGroups, workspaceGroups, accountCommandGroup]
+    [shellCommandGroups, desktopDataGroups]
   );
 
   const mobileNavigation = useMemo(() => {
@@ -1259,6 +1256,8 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         <CommandPalette
           key={paletteMode}
           groups={paletteGroups}
+          workspace={paletteWorkspace}
+          accountGroup={accountCommandGroup}
           open={paletteOpen}
           onOpenChange={handlePaletteContentOpenChange}
           searchIndex={searchIndex}

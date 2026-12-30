@@ -140,6 +140,7 @@ import { withPageContentHits } from "@/lib/palette-page-hits";
 import { orderObjectives } from "@/lib/objective-order";
 import "./command-palette.css";
 import { issuesKey } from "@/lib/query-keys";
+import { buildWorkspaceGroups, type WorkspaceGroupInput } from "@/lib/palette-workspace-groups";
 import { isPaletteRecordOnScreen, PALETTE_STORAGE_PREFIX } from "@/lib/palette-visits";
 
 /**
@@ -253,7 +254,12 @@ const NumoActionIcon = (props: Omit<React.ComponentProps<typeof HugeiconsIcon>, 
 NumoActionIcon.displayName = "NumoActionIcon";
 
 export interface CommandPaletteProps {
+  /** Commands, screens and the search index's rows. */
   groups: PaletteGroup[];
+  /** Routines, pull requests, views and notifications, listed after them. */
+  workspace: WorkspaceGroupInput;
+  /** The account's commands, listed last. */
+  accountGroup: PaletteGroup;
   /** Controlled open state (owned by AppShellChrome). */
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -270,7 +276,9 @@ export interface CommandPaletteProps {
 }
 
 export function CommandPalette({
-  groups,
+  groups: shellGroups,
+  workspace,
+  accountGroup,
   open,
   onOpenChange,
   searchIndex,
@@ -375,6 +383,11 @@ export function CommandPalette({
       return searchIndex?.members[projectId] ?? [];
     },
     [currentProjectId, members, searchIndex]
+  );
+
+  const groups = useMemo(
+    () => [...shellGroups, ...buildWorkspaceGroups(workspace), accountGroup],
+    [shellGroups, workspace, accountGroup]
   );
 
   // The cmdk groups become the categories of the palette (order preserved).
