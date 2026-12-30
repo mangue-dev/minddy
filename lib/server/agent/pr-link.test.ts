@@ -159,7 +159,7 @@ vi.mock("./repo-access", () => ({
 
 /** The scan reads the forge: we give it an empty deposit, which is enough to
  verify that it has indeed been ATTEMPTED before concluding “not found”. */
-const sweep = vi.fn(async () => ({ pulls: [], truncated: false }));
+const sweep = vi.fn(async (_opts: unknown) => ({ pulls: [], truncated: false }));
 vi.mock("./forge", () => ({
   forgeFor: () => ({ listPullRequests: sweep }),
 }));
@@ -312,11 +312,27 @@ describe("resolveProjectPullRequest", () => {
     world.prs.push(mobilePr);
     await expect(resolve("#7")).resolves.toEqual({ pr: mobilePr });
     await expect(resolve("#42")).resolves.toEqual({ pr: world.prs[0] });
-    expect(sweep).not.toHaveBeenCalled();
 
     world.prs.push(makePr({ id: "pr-twin", number: 7 }));
     await expect(resolve("#7")).resolves.toEqual({ error: "ambiguous" });
     await expect(resolve(`https://github.com/${mobile}/pull/7`)).resolves.toEqual({ pr: mobilePr });
+  });
+
+  it("scans the repositories that lack a number another one has, before taking it (MIN-1337)", async () => {
+    const mobile = "acme/mobile";
+    world.links.push({ provider: "github", repo_full_name: mobile, project_id: PROJECT_ID });
+    linkedRepository.mockResolvedValue({ token: "t" });
+    sweep.mockClear();
+    // Opened in the other repository a moment ago: no webhook told of it yet.
+    sweep.mockImplementationOnce(async () => {
+      world.prs.push(makePr({ id: "pr-new", repo_full_name: mobile, url: `https://github.com/${mobile}/pull/42` }));
+      return { pulls: [], truncated: false };
+    });
+    await expect(resolve("#42")).resolves.toEqual({ error: "ambiguous" });
+    expect(sweep).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ repoFullName: mobile }));
+    // A URL names its repository: nothing else to look at.
+    await expect(resolve(`https://github.com/${REPO}/pull/42`)).resolves.toEqual({ pr: world.prs[0] });
+    expect(sweep).toHaveBeenCalledOnce();
   });
 
   it("handles forge failures during resolution", async () => {

@@ -12,6 +12,10 @@
 /** Branches one turn reports at most, and one conversation keeps. */
 export const CODE_WORKED_BRANCHES_MAX = 50;
 
+/** Repositories a folder's git remotes name, at most, and the length of each. */
+export const CODE_REMOTES_MAX = 10;
+export const CODE_REMOTE_MAX_CHARS = 300;
+
 export interface HeadReflogEntry {
   /** When it was written, in seconds. */
   at: number;

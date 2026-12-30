@@ -54,8 +54,7 @@ vi.mock("@/lib/server/git/forge-provider", () => ({
 }));
 
 import {
-  resolveDefaultRepository,
-  resolveLinkedRepositories,
+  listProjectRepositories,
   resolveLinkedRepository,
   resolveLinkedRepositoryForRepo,
   resolveLinkedRepositoryWithAccess,
@@ -200,7 +199,7 @@ describe("forge credentials", () => {
 
   it("refuses an unknown provider", async () => {
     h.rows = [githubLink({ provider: "bitbucket", installation_id: 42 })];
-    await expect(resolveDefaultRepository("project-1")).rejects.toThrow("Unknown repo provider");
+    await expect((await listProjectRepositories("project-1"))[0].resolve()).rejects.toThrow("Unknown repo provider");
   });
 });
 
@@ -221,29 +220,23 @@ describe("several repositories in one project (MIN-1337)", () => {
     expect(await resolveLinkedRepository("project-1", { provider: "github", externalRepoId: "77" })).toBeNull();
   });
 
-  it("lists them in order, without the one whose installation is gone", async () => {
-    h.rows = [web(), mobile()];
-    expect((await resolveLinkedRepositories("project-1")).map((target) => target.linkId)).toEqual(["link-1", "link-2"]);
+  it("lists them first linked first, whether their forge answers or not, and mints on demand", async () => {
     h.rows = [githubLink(), mobile()];
-    expect((await resolveLinkedRepositories("project-1")).map((target) => target.linkId)).toEqual(["link-2"]);
-  });
-
-  it("hides a malformed link behind a usable one, and reports it when it is alone", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const malformed = githubLink({ installation_id: 41, external_repo_id: "fixture-repo" });
-    h.rows = [malformed, mobile()];
-    expect(await resolveLinkedRepositories("project-1")).toHaveLength(1);
-    expect((await resolveDefaultRepository("project-1"))?.linkId).toBe("link-2");
-    h.rows = [malformed];
-    await expect(resolveLinkedRepositories("project-1")).rejects.toThrow("stable repository id");
-    await expect(resolveDefaultRepository("project-1")).rejects.toThrow("stable repository id");
-  });
-
-  it("takes the first linked where only one can be used", async () => {
-    h.rows = [web(), mobile()];
-    expect((await resolveDefaultRepository("project-1"))?.linkId).toBe("link-1");
+    const [first, second] = await listProjectRepositories("project-1");
+    expect([first, second].map((repository) => repository.repoFullName)).toEqual(["acme/private-app", "Acme/Mobile"]);
+    expect([h.installationCalls, h.gitlabCalls]).toEqual([[], []]);
+    // The installation of the first is gone: null, and never the second in its place.
+    expect(await first.resolve()).toBeNull();
+    expect((await second.resolve())?.linkId).toBe("link-2");
     h.rows = [];
-    expect(await resolveDefaultRepository("project-1")).toBeNull();
+    expect(await listProjectRepositories("project-1")).toEqual([]);
+  });
+
+  it("reports a malformed link on its own", async () => {
+    h.rows = [githubLink({ installation_id: 41, external_repo_id: "fixture-repo" }), mobile()];
+    const [malformed, usable] = await listProjectRepositories("project-1");
+    await expect(malformed.resolve()).rejects.toThrow("stable repository id");
+    expect((await usable.resolve())?.linkId).toBe("link-2");
   });
 });
 

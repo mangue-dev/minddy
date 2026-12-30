@@ -12,7 +12,7 @@ import {
   type RepositorySkillSummary,
 } from "@/lib/repository-skills";
 import {
-  resolveLinkedRepositories,
+  listProjectRepositories,
   type LinkedRepository,
 } from "@/lib/server/agent/repo-access";
 import { isValidGitBranchName } from "@/lib/server/agent/branch-name";
@@ -43,15 +43,24 @@ async function readRepositoryFile(
 
 /**
  * The repositories a project's skills come from, each with the branch it is
- * read at. A requested branch names one of the first repository: the others
- * are read at their default branch.
+ * read at. A requested branch names one of the first linked repository: the
+ * others are read at their default branch, whether that one answers or not.
+ * An unavailable repository is left out; when none is usable, its error raises.
  */
 async function skillSources(projectId: string, requestedRef: string | null | undefined):
   Promise<Array<{ target: LinkedRepository; ref: string }>> {
   const requested = requestedRef?.trim();
-  return (await resolveLinkedRepositories(projectId)).map((target, index) => ({
-    target, ref: (index === 0 && requested) || target.defaultBranch,
-  }));
+  const settled = await Promise.allSettled((await listProjectRepositories(projectId)).map(
+    async (repository, index) => {
+      const target = await repository.resolve();
+      return target && { target, ref: (index === 0 && requested) || target.defaultBranch };
+    }));
+  const sources = settled.flatMap((result) =>
+    result.status === "fulfilled" && result.value ? [result.value] : []);
+  const failed = settled.find((result) => result.status === "rejected");
+  if (failed && sources.length === 0) throw failed.reason;
+  if (failed) console.error("[repository-skills] repository_unavailable");
+  return sources;
 }
 
 /**
@@ -97,11 +106,18 @@ export async function loadProjectRepositorySkills(
   if (sources.length === 0 || sources.some(({ ref }) => !isValidGitBranchName(ref))) return null;
   const skills = await Promise.all(
     paths.map(async (path) => {
-      // The same order as the list: the first repository that holds the path.
+      // The same order as the list, and the same tolerance: the first
+      // repository that holds the path, past one that cannot be read.
+      let failure: { reason: unknown } | null = null;
       for (const { target, ref } of sources) {
-        const raw = await readRepositoryFile(target, path, ref);
-        if (raw !== null) return parseRepositorySkill(path, raw);
+        try {
+          const raw = await readRepositoryFile(target, path, ref);
+          if (raw !== null) return parseRepositorySkill(path, raw);
+        } catch (reason) {
+          failure ??= { reason };
+        }
       }
+      if (failure) throw failure.reason;
       return null;
     }),
   );

@@ -8,6 +8,7 @@ import { afterOrNow } from "@/lib/server/after-safe";
 import {
   releaseProviderOperation,
   reserveProviderOperation,
+  type ProviderOperationReservation,
 } from "@/lib/server/provider-operation-guard";
 import type { CandidateRepo, ProjectGitLink } from "@/lib/types";
 import { syncDefaultBranchCommits } from "./commit-ingest";
@@ -50,26 +51,50 @@ async function backfillRepoPullRequests(projectId: string, link: ProjectGitLink)
   }
 }
 
-export async function reserveBackfill(params: {
+/**
+ * How many repositories a person can link, import or stop importing per hour
+ * and per forge. The count covers all their projects, and one project can link
+ * a whole organization's repositories in a row (MIN-1337).
+ */
+export const REPOSITORY_OPERATIONS_PER_HOUR = 60;
+
+interface BackfillScope {
   actorId: string;
   provider: RepoProviderId;
   projectId: string;
   externalRepoId: string;
   kind: "issues" | "pull_requests";
-}): Promise<boolean> {
+}
+
+function backfillLease({ actorId, provider, projectId, externalRepoId, kind }: BackfillScope) {
+  return {
+    actorId,
+    provider,
+    operation: `${kind}_backfill`,
+    resourceKey: `project:${projectId}:repo:${externalRepoId}:${kind}`,
+  };
+}
+
+/**
+ * Admits the import of a repository's issues or pull requests. Only
+ * `reserved` starts one: `deduplicated` means it already runs.
+ */
+export async function reserveBackfill(params: BackfillScope): Promise<ProviderOperationReservation> {
   const reservation = await reserveProviderOperation({
-    actorId: params.actorId,
-    provider: params.provider,
-    operation: `${params.kind}_backfill`,
-    resourceKey: `project:${params.projectId}:repo:${params.externalRepoId}:${params.kind}`,
-    limit: 10,
+    ...backfillLease(params),
+    limit: REPOSITORY_OPERATIONS_PER_HOUR,
     windowSeconds: 3600,
     dedupeSeconds: 120,
   });
   if (reservation.state === "unavailable") {
     console.error(`[git-link] ${params.kind} backfill admission unavailable`);
   }
-  return reservation.state === "reserved";
+  return reservation;
+}
+
+/** Gives back an admission whose import will not start. */
+export async function releaseBackfill(params: BackfillScope): Promise<void> {
+  await releaseProviderOperation(backfillLease(params));
 }
 
 type Refused = { ok: false; reason: "rate_limited"; retryAfter: number } | { ok: false; reason: "database" };
@@ -100,7 +125,7 @@ export async function bindRepositoryToProject({ projectId, userId, connectionId,
     resourceKey: `connection:${connection.id}:repo:${externalRepoId}`,
   };
   const reservation = await reserveProviderOperation({
-    ...lease, limit: 30, windowSeconds: 3600, dedupeSeconds: 120,
+    ...lease, limit: REPOSITORY_OPERATIONS_PER_HOUR, windowSeconds: 3600, dedupeSeconds: 120,
   });
   if (reservation.state === "unavailable") return { ok: false, reason: "database" };
   if (reservation.state !== "reserved") {
@@ -109,9 +134,10 @@ export async function bindRepositoryToProject({ projectId, userId, connectionId,
   try {
     const result = await bindRepo({ projectId, userId, connectionId, externalRepoId });
     if (!result.ok) return { ok: false, reason: result.errorKey, status: result.status };
-    if (await reserveBackfill({
+    const backfill = await reserveBackfill({
       actorId: userId, provider: result.link.provider, projectId, externalRepoId, kind: "pull_requests",
-    })) {
+    });
+    if (backfill.state === "reserved") {
       afterOrNow(() => backfillRepoPullRequests(projectId, result.link));
     }
     return { ok: true, link: result.link };

@@ -88,6 +88,10 @@ describe("linkRepositoryByReference", () => {
     expect(h.bind).toHaveBeenCalledOnce();
     // A key shared by the project would skip the second repository's catch-up.
     expect(h.reserve).toHaveBeenCalledWith(expect.objectContaining({ resourceKey: "project:project:repo:1:pull_requests" }));
+    // The hourly count covers every repository the person links.
+    for (const [{ limit }] of h.reserve.mock.calls.filter(([call]) => call.operation !== "repository_enumeration")) {
+      expect(limit).toBeGreaterThanOrEqual(60);
+    }
   });
 
   it("changes nothing when this repository is already linked", async () => {

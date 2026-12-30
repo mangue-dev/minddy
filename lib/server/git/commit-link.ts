@@ -9,7 +9,7 @@ import {
   forgeActorValue,
 } from "@/lib/pr-events";
 import type { PullRequestCommit } from "@/lib/pull-request-contract";
-import { forgeFor } from "@/lib/server/agent/forge";
+import { ForgeApiError, forgeFor } from "@/lib/server/agent/forge";
 import { readIssueStatus, syncIssueStatusFromForgeWork } from "@/lib/server/agent/issue-status-sync";
 import { issueRefsFromCommit } from "@/lib/server/agent/pr-ingest-core";
 import {
@@ -18,7 +18,7 @@ import {
   rowProvider,
   type PullRequestRow,
 } from "@/lib/server/agent/pull-requests";
-import { resolveLinkedRepositories, type LinkedRepository } from "@/lib/server/agent/repo-access";
+import { listProjectRepositories, type LinkedRepository } from "@/lib/server/agent/repo-access";
 import { insertEvents } from "@/lib/server/issue-events";
 import { issueStore } from "@/lib/server/issue-store";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -160,26 +160,33 @@ async function issueIdentifier(issueId: string, projectId: string): Promise<stri
  */
 async function findCommit(projectId: string, parsed: NonNullable<ReturnType<typeof parseCommitRef>>):
   Promise<{ ok: true; repo: LinkedRepository; read: PullRequestCommit } | { ok: false; code: CommitLinkRefusal }> {
-  const linked = await resolveLinkedRepositories(projectId);
+  const linked = await listProjectRepositories(projectId);
   if (linked.length === 0) return { ok: false, code: "no_repository" };
-  const repos = parsed.provider
-    ? linked.filter((repo) => repo.provider === parsed.provider &&
-        repo.repoFullName.toLowerCase() === parsed.repoFullName?.toLowerCase())
+  const repositories = parsed.provider
+    ? linked.filter((repository) => repository.provider === parsed.provider &&
+        repository.repoFullName?.toLowerCase() === parsed.repoFullName?.toLowerCase())
     : linked;
-  if (repos.length === 0) return { ok: false, code: "commit_outside_repo" };
-  const reads = await Promise.allSettled(repos.map(async (repo) => ({
-    repo,
-    read: await forgeFor(repo).getCommit({
-      token: repo.token, repoFullName: repo.repoFullName, sha: parsed.sha,
-    }),
-  })));
+  if (repositories.length === 0) return { ok: false, code: "commit_outside_repo" };
+  const reads = await Promise.allSettled(repositories.map(async (repository) => {
+    const repo = await repository.resolve();
+    return repo && {
+      repo,
+      read: await forgeFor(repo).getCommit({
+        token: repo.token, repoFullName: repo.repoFullName, sha: parsed.sha,
+      }),
+    };
+  }));
   const [commit, another] = reads.flatMap((result) => {
-    if (result.status === "rejected" || !result.value.read) return [];
+    if (result.status === "rejected" || !result.value?.read) return [];
     return [{ repo: result.value.repo, read: result.value.read }];
   });
   if (!commit) {
+    // A repository that did not answer may hold it: never "not found" then.
     const failed = reads.find((result) => result.status === "rejected");
     if (failed) throw failed.reason;
+    if (reads.some((result) => result.status === "fulfilled" && !result.value)) {
+      throw new ForgeApiError("Unable to reach the linked repository", 502);
+    }
     return { ok: false, code: "commit_not_found" };
   }
   return another ? { ok: false, code: "commit_in_several_repositories" } : { ok: true, ...commit };
@@ -306,29 +313,40 @@ export async function unlinkCommitFromIssue(opts: {
   if (!parsed) return { ok: false, code: "invalid_commit_ref" };
   const service = getServiceClient();
   const { data, error } = await service.from("issue_commits")
-    .select("id, provider, sha, pull_request_id")
+    .select("id, provider, external_repo_id, sha, pull_request_id")
     .eq("issue_id", opts.issue.id);
   if (error) throw new Error("Unable to read issue commits");
-  const matches = ((data ?? []) as Array<{
-    id: string; provider: string; sha: string; pull_request_id: string | null;
+  const named = ((data ?? []) as Array<{
+    id: string; provider: string; external_repo_id: string; sha: string; pull_request_id: string | null;
   }>).filter((row) => commitShaMatches(row.sha, parsed.sha) &&
     (!parsed.provider || row.provider === parsed.provider));
-  if (matches.length === 0) return { ok: false, code: "commit_not_linked" };
-  if (new Set(matches.map((row) => row.sha)).size > 1) {
+  if (named.length === 0) return { ok: false, code: "commit_not_linked" };
+  if (new Set(named.map((row) => row.sha)).size > 1) {
     return { ok: false, code: "commit_ambiguous" };
   }
-  const owned = matches.find((row) => row.pull_request_id);
-  if (owned?.pull_request_id) {
+  // The same commit can be linked from several repositories, a fork's and its
+  // origin's: a URL names one. One of a repository unlinked or renamed since
+  // names none, and stands only when a single link has the SHA.
+  let matches = named;
+  if (parsed.repoFullName) {
+    const repository = (await listProjectRepositories(opts.issue.projectId)).find((linked) =>
+      linked.provider === parsed.provider &&
+      linked.repoFullName?.toLowerCase() === parsed.repoFullName?.toLowerCase());
+    if (repository) matches = named.filter((row) => row.external_repo_id === repository.externalRepoId);
+    if (matches.length === 0) return { ok: false, code: "commit_not_linked" };
+  }
+  const [row, another] = matches;
+  if (another) return { ok: false, code: "commit_in_several_repositories" };
+  if (row.pull_request_id) {
     return {
       ok: false, code: "commit_in_pull_request",
-      pullRequest: await storedPullRequest(owned.pull_request_id),
+      pullRequest: await storedPullRequest(row.pull_request_id),
     };
   }
 
   const { error: deleteError } = await service.from("issue_commits")
-    .delete().in("id", matches.map((row) => row.id));
+    .delete().eq("id", row.id);
   if (deleteError) throw new Error("Unable to unlink the commit");
-  const [row] = matches;
   await insertEvents(service, [{
     issue_id: opts.issue.id,
     actor_id: opts.actorId,

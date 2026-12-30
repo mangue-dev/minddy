@@ -9,6 +9,7 @@ import { backfillPendingPrComments } from "./pr-comment-sync";
 import { readIssueStatus, syncIssueStatusFromPr } from "./issue-status-sync";
 import {
   findPullRequestByNumber,
+  isPullRequestOf,
   projectsForRepo,
   reposForProject,
   rowProvider,
@@ -146,9 +147,10 @@ export function pullRequestUrlMatchesRepo(
  * on a repository without a deployed webhook is simply not there yet, and responding
  * "not found" on a PR that the user has in front of them would pass
  * the tool for broken. We therefore scan the deposit ONE time on a shortage, then we
- * read again. A number found in one of several repositories (MIN-1337) is
- * taken without scanning the others. The scan remains best-effort: forge down = “not found”, not
- * an error that comes up.
+ * read again. A number found in one of several repositories (MIN-1337) is not
+ * taken before the others are scanned too: theirs may be the one meant, opened
+ * a moment ago, and the caller may merge it. The scan remains best-effort:
+ * forge down = “not found”, not an error that comes up.
  */
 export async function resolveProjectPullRequest(opts: {
   projectId: string;
@@ -166,9 +168,10 @@ export async function resolveProjectPullRequest(opts: {
   if (repos.length === 0) return { error: "outside_repo" };
 
   const existing = await pullRequestsNumbered(repos, number);
-  if (existing.length > 0) return onlyOne(existing);
+  const missing = repos.filter((repo) => !existing.some((pr) => isPullRequestOf(pr, repo)));
+  if (existing.length > 1 || missing.length === 0) return onlyOne(existing);
 
-  await Promise.all(repos.map((repo) => sweepRepository(repo, opts.userId)));
+  await Promise.all(missing.map((repo) => sweepRepository(repo, opts.userId)));
   return onlyOne(await pullRequestsNumbered(repos, number));
 }
 

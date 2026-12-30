@@ -472,6 +472,14 @@ one conversation for each
 A branch without a pull
 request is kept, sealed, in `code_sessions.worked_branches` and shown nowhere.
 
+When the project links several repositories (MIN-1337), a branch name alone
+does not tell whose it is: a front end and its back end often share one. The
+`branch` event therefore carries the repositories the folder's git remotes name
+(`gitRemotes`, never the remotes' addresses, which can hold a password), kept
+in the same column, and the search stays within the linked repositories among
+them. A computer that does not report them gets no pull request by branch name
+in such a project; one its agent opens is still found by its address.
+
 `code_sessions.pull_request_id` is the one the conversation leads with: it
 decides which issue's readers may open the conversation. A pull request held only in
 `code_session_pull_requests` shares nothing. The lead stays until it is merged

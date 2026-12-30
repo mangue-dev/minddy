@@ -3310,7 +3310,10 @@ readable by both releases.
 
 Migration `20270109200259` adds one sealed column to `code_sessions`,
 `worked_branches`: the branches the conversation's agent committed to, as a JSON
-list its machine reports at the end of a turn. It is sealed under the same key
+list its machine reports at the end of a turn. An object may precede them in
+the list, `{"remotes": [...]}`: the repositories the folder's git remotes name
+(MIN-1337), without their addresses. A reader that expects branch names alone
+skips it. The column is sealed under the same key
 as the title and the branch, and only `lib/server/code-sessions/repository.ts`
 reads it.
 

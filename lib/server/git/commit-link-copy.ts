@@ -24,6 +24,8 @@ export type CommitUnlinkRefusal =
   | "commit_not_linked"
   /** The short SHA matches several linked commits. */
   | "commit_ambiguous"
+  /** The commit is linked from several repositories: only its URL names one. */
+  | "commit_in_several_repositories"
   /** The commit is shown under its pull request: unlink the pull request. */
   | "commit_in_pull_request";
 

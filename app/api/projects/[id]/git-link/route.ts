@@ -43,7 +43,12 @@ import {
   findReusableConnection,
   getUserConnection,
 } from "@/lib/server/git/connections";
-import { bindRepositoryToProject, reserveBackfill } from "@/lib/server/git/project-repository";
+import {
+  bindRepositoryToProject,
+  releaseBackfill,
+  REPOSITORY_OPERATIONS_PER_HOUR,
+  reserveBackfill,
+} from "@/lib/server/git/project-repository";
 import {
   getProjectLinks,
   listCandidateRepos,
@@ -61,6 +66,7 @@ import { canonicalAppOrigin } from "@/lib/server/app-origin";
 import {
   releaseProviderOperation,
   reserveProviderOperation,
+  type ProviderOperationReservation,
 } from "@/lib/server/provider-operation-guard";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -247,6 +253,20 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     isOwner: access.isOwner,
     providers,
   });
+}
+
+/** The answer to an operation the hourly quota or its guard did not admit. */
+function reservationRefused(reservation: ProviderOperationReservation, databaseError: string): NextResponse {
+  const unavailable = reservation.state === "unavailable";
+  return NextResponse.json(
+    { error: unavailable ? databaseError : "Too many requests" },
+    {
+      status: unavailable ? 503 : 429,
+      ...(reservation.retryAfter > 0
+        ? { headers: { "Retry-After": String(reservation.retryAfter) } }
+        : {}),
+    },
+  );
 }
 
 /**
@@ -507,21 +527,12 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       };
       const hookReservation = await reserveProviderOperation({
         ...hookLease,
-        limit: 20,
+        limit: REPOSITORY_OPERATIONS_PER_HOUR,
         windowSeconds: 3600,
         dedupeSeconds: 120,
       });
       if (hookReservation.state !== "reserved") {
-        const unavailable = hookReservation.state === "unavailable";
-        return NextResponse.json(
-          { error: unavailable ? t("databaseError") : "Too many requests" },
-          {
-            status: unavailable ? 503 : 429,
-            ...(hookReservation.retryAfter > 0
-              ? { headers: { "Retry-After": String(hookReservation.retryAfter) } }
-              : {}),
-          },
-        );
+        return reservationRefused(hookReservation, t("databaseError"));
       }
       try {
         const secret = await ensureRepoWebhookSecret({
@@ -549,31 +560,36 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       }
     }
 
+    // Admitted before the switch turns on: once on, it would announce issues
+    // that a refused import never brings. One already running is enough.
+    const backfill = {
+      actorId: auth.user.id,
+      provider: link.provider,
+      projectId: id,
+      externalRepoId: link.externalRepoId,
+      kind: "issues",
+    } as const;
+    const admission = enabled ? await reserveBackfill(backfill) : null;
+    if (admission?.state === "quota_exceeded" || admission?.state === "unavailable") {
+      return reservationRefused(admission, t("databaseError"));
+    }
+
     try {
       await setIssueSyncEnabled({ linkId: link.linkId, enabled, hookId });
     } catch (err) {
+      if (admission?.state === "reserved") await releaseBackfill(backfill);
       console.error("[git-link] issue_sync toggle failed:", (err as Error).message);
       return NextResponse.json({ error: t("databaseError") }, { status: 500 });
     }
 
     // Backfill of open issues outside the critical path: the response leaves
     // straight away, the tickets then arrive via realtime.
-    if (enabled) {
-      if (
-        await reserveBackfill({
-          actorId: auth.user.id,
-          provider: link.provider,
-          projectId: id,
-          externalRepoId: link.externalRepoId,
-          kind: "issues",
-        })
-      ) {
-        after(() =>
-          backfillRemoteIssues(link).catch((err) =>
-            console.error("[git-link] backfill failed:", (err as Error).message),
-          ),
-        );
-      }
+    if (admission?.state === "reserved") {
+      after(() =>
+        backfillRemoteIssues(link).catch((err) =>
+          console.error("[git-link] backfill failed:", (err as Error).message),
+        ),
+      );
     }
 
     return NextResponse.json({

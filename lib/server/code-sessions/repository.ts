@@ -23,18 +23,20 @@ import { displayName } from "@/lib/display-name";
 import { isClosedStatus, issueIdentifier, type IssueStatus } from "@/lib/issue-constants";
 import {
   findPullRequestByHeadBranch, findPullRequestsWithProjects, isLivePullRequest, livePullRequestIds, projectsForRepo,
-  pullRequestHeadsSince, readPullRequestReferences, reposForProject, type PullRequestHead, type RepoRef,
+  pullRequestHeadsSince, readPullRequestReferences, type PullRequestHead, type RepoRef,
 } from "@/lib/server/agent/pull-requests";
+import { parseRepositoryReference } from "@/lib/repository-reference";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
+import { getProjectLinks } from "@/lib/server/git/repo-links";
 import { issueStore } from "@/lib/server/issue-store";
 import { accessibleProjectIds, getProjectAccess } from "@/lib/server/project-access";
 import { getServiceClient } from "@/lib/supabase-service";
 import { withoutSecretDetails } from "./secret-redaction";
 import { codeMachineOwnerFor } from "./sharing";
 import {
-  codeSessionScope, codeWorkedBranches, decodeCodeEventPayload, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeSessionFields,
+  codeGitWork, codeSessionRemotes, codeSessionScope, codeWorkedBranches, decodeCodeEventPayload, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeSessionFields,
   shouldSealCodeSessionContent,
 } from "./code-session-content";
 
@@ -870,7 +872,8 @@ export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project
     if (touchError) throw new Error("Unable to update the code session");
   }
   // For a batch sent again too: the first one may have stopped before this.
-  await recordWorkedBranches(row, events.flatMap((event) => (event.type === "branch" ? event.worked ?? [] : [])));
+  const work = events.filter((event) => event.type === "branch");
+  await recordGitWork(row, work.flatMap((event) => event.worked ?? []), work.findLast((event) => event.remotes)?.remotes ?? []);
   recordOpenedPullRequests(row, events);
   return added;
 }
@@ -879,7 +882,7 @@ export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project
  * Links a session to the pull requests its agent's commands opened, before
  * the end of the turn tells its branches: another conversation may be known
  * on that branch already. The command and its result may come in two batches.
- * One that works without the project's folder has none (`recordWorkedBranches`).
+ * One that works without the project's folder has none (`recordGitWork`).
  * Best effort, off the response path.
  */
 function recordOpenedPullRequests(row: Pick<CodeSessionRow, "id" | "project_id" | "user_id" | "without_folder">,
@@ -985,53 +988,105 @@ async function attachPullRequests(row: Pick<CodeSessionRow, "id" | "pull_request
   if (error) throw new Error("Unable to attach the pull requests");
 }
 
+/** A repository a project links, under every name it had: a remote keeps the one from before a rename. */
+type NamedRepository = RepoRef & { names: ReadonlySet<string> };
+
+async function namedRepositories(projectId: string): Promise<NamedRepository[]> {
+  return (await getProjectLinks(projectId)).flatMap(({ provider, repo_full_name: repoFullName, repo_previous_names: previous }) =>
+    repoFullName ? [{ provider, repoFullName,
+      names: new Set([repoFullName, ...(previous ?? [])].map((name) => name.toLowerCase())) }] : []);
+}
+
 /**
- * Keeps the branches a session's agent wrote to, and attaches the pull
- * requests they already have; one opened later is found by
- * `followPullRequests`. A session that works without the project's folder
- * (MIN-1308) keeps none: a repository its agent made or cloned there may be
- * any other, and a branch of the same name would share a personal
- * conversation with the project. The search is best effort: the branches are
- * saved either way.
+ * Those of a project's repositories a session's folder can be of. A branch
+ * name alone tells when the project links one. With several (MIN-1337), a
+ * branch of the same name is often in two of them, the front end's and the
+ * back end's: only the folder's git remotes then say which, and none is
+ * guessed for a computer whose version does not report them yet.
  */
-async function recordWorkedBranches(row: Pick<CodeSessionRow, "id" | "project_id" | "without_folder">,
-  branches: readonly string[]): Promise<void> {
-  if (branches.length === 0 || !row.project_id || row.without_folder) return;
-  const client = service();
-  const { data, error } = await client.from("code_sessions")
-    .select("id, user_id, project_id, pull_request_id, created_at, worked_branches").eq("id", row.id).single();
+function repositoriesOfFolder(repos: readonly NamedRepository[], remotes: readonly string[]): readonly NamedRepository[] {
+  if (repos.length < 2) return repos;
+  const named = remotes.flatMap((remote) => parseRepositoryReference(remote) ?? []);
+  return repos.filter((repo) => named.some(({ provider, fullName }) =>
+    (provider === null || provider === repo.provider) && repo.names.has(fullName.toLowerCase())));
+}
+
+/** A session as the search for its pull requests reads it, its content in clear. */
+async function readGitWork(sessionId: string) {
+  const { data, error } = await service().from("code_sessions")
+    .select("id, user_id, project_id, pull_request_id, branch, created_at, worked_branches").eq("id", sessionId).single();
   if (error || !data) throw new Error("Unable to read the session's branches");
-  const stored = data as unknown as Pick<CodeSessionRow, "id" | "user_id" | "project_id" | "pull_request_id" | "created_at">
-    & { worked_branches: string | null };
-  const known = codeWorkedBranches(await decodeCodeSessionRow(stored, null));
+  return decodeCodeSessionRow(data as unknown as Pick<CodeSessionRow,
+    "id" | "user_id" | "project_id" | "pull_request_id" | "branch" | "created_at"> & { worked_branches: string | null }, null);
+}
+
+/**
+ * Keeps the branches a session's agent wrote to and the repositories its
+ * folder's remotes name, and attaches the pull requests those branches
+ * already have; one opened later is found by `followPullRequests`. The branch
+ * the folder is on may be saved before its remotes are known: its pull
+ * request is looked for again then. A session that works without the
+ * project's folder (MIN-1308) keeps none: a repository its agent made or
+ * cloned there may be any other, and a branch of the same name would share a
+ * personal conversation with the project. The search is best effort: the
+ * branches are saved either way.
+ */
+async function recordGitWork(row: Pick<CodeSessionRow, "id" | "project_id" | "without_folder">,
+  branches: readonly string[], remotes: readonly string[]): Promise<void> {
+  const { project_id: projectId } = row;
+  if ((branches.length === 0 && remotes.length === 0) || !projectId || row.without_folder) return;
+  const stored = await readGitWork(row.id);
+  const known = codeWorkedBranches(stored);
+  const knownRemotes = codeSessionRemotes(stored);
   const added = [...new Set(branches)].filter((branch) => !known.includes(branch));
-  if (added.length > 0) {
+  const moved = remotes.length > 0 && remotes.join("\n") !== knownRemotes.join("\n");
+  const current = moved ? remotes : knownRemotes;
+  if (added.length > 0 || moved) {
     const sealed = await encodeCodeSessionFields(row.id, codeSessionScope(stored), {
-      worked_branches: JSON.stringify([...known, ...added.toReversed()].slice(-CODE_WORKED_BRANCHES_MAX)),
+      worked_branches: codeGitWork([...known, ...added.toReversed()].slice(-CODE_WORKED_BRANCHES_MAX), current),
     });
-    const { error: updateError } = await client.from("code_sessions").update(sealed).eq("id", row.id);
-    if (updateError) throw new Error("Unable to save the session's branches");
+    const { error } = await service().from("code_sessions").update(sealed).eq("id", row.id);
+    if (error) throw new Error("Unable to save the session's branches");
   }
+  if (branches.length === 0 && !moved) return;
   try {
-    const repos = await reposForProject(row.project_id);
+    const repos = repositoriesOfFolder(await namedRepositories(projectId), current);
     if (repos.length === 0) return;
-    const worked = new Set(branches);
-    const heads = (await Promise.all(repos.map((repo) => pullRequestHeadsSince(repo, stored.created_at)))).flat();
+    // Every branch known, once the remotes tell where they are.
+    const worked = new Set(moved ? [...known, ...branches] : branches);
+    const heads = worked.size === 0 ? []
+      : (await Promise.all(repos.map((repo) => pullRequestHeadsSince(repo, stored.created_at)))).flat();
     const found = heads.filter((head) => worked.has(headWorkedSince(head, stored.created_at) ?? "")).map((head) => head.id);
-    if (found.length === 0) return;
     const linked = (await linkedPullRequestIds([row.id])).get(row.id) ?? [];
-    const live = await livePullRequestIds([...(stored.pull_request_id ? [stored.pull_request_id] : []), ...found, ...linked]);
-    await attachPullRequests(stored, found, linked, live);
+    const held = stored.pull_request_id;
+    const live = await livePullRequestIds([...(held ? [held] : []), ...found, ...linked]);
+    if (moved && stored.branch && !(held && live.has(held))) {
+      const onBranch = await pullRequestOfBranch(repos, stored.branch);
+      if (onBranch && !found.includes(onBranch)) {
+        found.unshift(onBranch);
+        live.add(onBranch);
+      }
+    }
+    if (found.length > 0) await attachPullRequests(stored, found, linked, live);
   } catch {
     console.error("[code-sessions] pull_request_lookup_failed");
   }
+}
+
+/** The open pull request of a branch, in the first of these repositories that has one. */
+async function pullRequestOfBranch(repos: readonly RepoRef[], branch: string): Promise<string | null> {
+  for (const repo of repos) {
+    const found = await findPullRequestByHeadBranch(repo, branch);
+    if (found) return found;
+  }
+  return null;
 }
 
 /**
  * The pull request a session moves to when its worktree is on `branch`,
  * whether or not its agent wrote there: a session keeps leading with one that
  * is still open, the one it started on or the one its agent opened first. One
- * without the project's folder finds none (`recordWorkedBranches`). Best
+ * without the project's folder finds none (`recordGitWork`). Best
  * effort: the branch is saved either way.
  */
 async function pullRequestOnBranch(row: Pick<CodeSessionRow, "id" | "project_id" | "pull_request_id" | "without_folder">,
@@ -1040,10 +1095,9 @@ async function pullRequestOnBranch(row: Pick<CodeSessionRow, "id" | "project_id"
     if (!row.project_id || row.without_folder) return null;
     const held = row.pull_request_id;
     if (held && (await livePullRequestIds([held])).has(held)) return null;
-    let found: string | null = null;
-    for (const repo of await reposForProject(row.project_id)) {
-      found ??= await findPullRequestByHeadBranch(repo, branch);
-    }
+    const repos = await namedRepositories(row.project_id);
+    const remotes = repos.length > 1 ? codeSessionRemotes(await readGitWork(row.id)) : [];
+    const found = await pullRequestOfBranch(repositoriesOfFolder(repos, remotes), branch);
     if (found) await linkPullRequests(row.id, [...(held ? [held] : []), found]);
     return found;
   } catch {
@@ -1074,12 +1128,17 @@ export async function followPullRequests(repo: RepoRef, pullRequests: readonly P
     const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow,
       "id" | "user_id" | "project_id" | "pull_request_id" | "branch" | "created_at"> & { worked_branches: string | null }>;
     const linked = await linkedPullRequestIds(rows.map((row) => row.id));
+    const repositories = new Map(await Promise.all([...new Set(rows.flatMap((row) => row.project_id ?? []))]
+      .map(async (id) => [id, await namedRepositories(id)] as const)));
     const live = await livePullRequestIds([
       ...pullRequests.map((pullRequest) => pullRequest.id),
       ...rows.flatMap((row) => row.pull_request_id ?? []), ...[...linked.values()].flat(),
     ]);
     for (const row of rows) {
       const { branch, ...decoded } = await decodeCodeSessionRow(row, null);
+      const repos = repositoriesOfFolder((row.project_id && repositories.get(row.project_id)) || [], codeSessionRemotes(decoded));
+      if (!repos.some(({ provider, repoFullName }) => provider === repo.provider
+        && repoFullName.toLowerCase() === repo.repoFullName.toLowerCase())) continue;
       const worked = new Set(codeWorkedBranches(decoded));
       const held = row.pull_request_id;
       const onBranch = held && live.has(held) ? undefined : pullRequests.find((pullRequest) =>

@@ -114,37 +114,32 @@ export async function resolveLinkedRepository(
   return null;
 }
 
-/**
- * Forge targets of every repository the project links (MIN-1337), first linked
- * first. An unavailable one is left out, so it never hides the others; when
- * none is usable, the error of a malformed link raises.
- */
-export async function resolveLinkedRepositories(projectId: string): Promise<LinkedRepository[]> {
-  const settled = await Promise.allSettled((await projectLinkRows(projectId)).map(targetFromLink));
-  const targets = settled.flatMap((result) =>
-    result.status === "fulfilled" && result.value ? [result.value] : []);
-  const failed = settled.find((result) => result.status === "rejected");
-  if (failed && targets.length === 0) throw failed.reason;
-  if (failed) console.error("[repo-access] linked_repository_unavailable");
-  return targets;
+/** A repository the project links, known without asking its forge. */
+export interface ProjectRepository {
+  provider: RepoProviderId;
+  externalRepoId: string;
+  repoFullName: string | null;
+  defaultBranch: string;
+  connectionSource: string | null;
+  /** Its forge target, as `resolveLinkedRepository` gives it: null when unavailable. */
+  resolve: () => Promise<LinkedRepository | null>;
 }
 
 /**
- * The repository that stands for the project where only one can: the first
- * linked that is usable.
+ * Every repository the project links (MIN-1337), first linked first. Each one
+ * mints its token on demand, so a caller tells a repository the project does
+ * not link from one that cannot be reached now, and never takes the second
+ * for the first when the first is unavailable.
  */
-export async function resolveDefaultRepository(projectId: string): Promise<LinkedRepository | null> {
-  let failure: unknown = null;
-  for (const row of await projectLinkRows(projectId)) {
-    try {
-      const target = await targetFromLink(row);
-      if (target) return target;
-    } catch (error) {
-      failure ??= error;
-    }
-  }
-  if (failure) throw failure;
-  return null;
+export async function listProjectRepositories(projectId: string): Promise<ProjectRepository[]> {
+  return Promise.all((await projectLinkRows(projectId)).map(async (row) => ({
+    provider: row.provider as RepoProviderId,
+    externalRepoId: row.external_repo_id,
+    repoFullName: await decodeRepositoryName(row.provider, row.repo_full_name),
+    defaultBranch: await decodeDefaultBranch(projectId, row.default_branch) ?? "main",
+    connectionSource: linkConnection(row)?.source ?? null,
+    resolve: () => targetFromLink(row),
+  })));
 }
 
 /**

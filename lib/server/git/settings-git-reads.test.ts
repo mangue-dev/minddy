@@ -13,6 +13,10 @@ const h = vi.hoisted(() => ({
   receivesPush: vi.fn(),
   refreshNames: vi.fn(),
   unlink: vi.fn(async () => true),
+  setSync: vi.fn(async (_params: unknown) => {}),
+  importIssues: vi.fn(async (_link: unknown) => {}),
+  reserve: vi.fn(async (_operation: unknown): Promise<unknown> => ({ state: "reserved", retryAfter: 0 })),
+  release: vi.fn(async (_lease: unknown) => true),
   syncLink: vi.fn(async (_projectId: string, _linkId: string): Promise<unknown> => ({ installationId: 42 })),
 }));
 const LINK = "11111111-1111-4111-8111-111111111111";
@@ -43,8 +47,12 @@ vi.mock("@/lib/server/git/user-identities", () => ({
   listUserIdentities: async () => [{ id: "identity-1" }],
 }));
 vi.mock("@/lib/server/git/issue-sync", () => ({
-  getIssueSyncLink: h.syncLink,
+  getIssueSyncLink: h.syncLink, setIssueSyncEnabled: h.setSync, backfillRemoteIssues: h.importIssues,
 }));
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()), after: (task: () => unknown) => task(),
+}));
+vi.mock("@/lib/server/provider-operation-guard", () => ({ reserveProviderOperation: h.reserve, releaseProviderOperation: h.release }));
 vi.mock("@/lib/server/git/github-app", async (original) => ({
   ...(await original<typeof import("@/lib/server/git/github-app")>()),
   getIssuesPermission: h.issuesPermission,
@@ -127,6 +135,34 @@ describe("one repository of several (MIN-1337)", () => {
     h.syncLink.mockResolvedValueOnce(null);
     expect((await sync({ link_id: OTHER_LINK })).status).toBe(404);
     expect(h.syncLink).toHaveBeenLastCalledWith("p1", OTHER_LINK);
+  });
+
+  it("never turns the issue sync on without the import it announces", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.syncLink.mockResolvedValue({ linkId: LINK, provider: "github", externalRepoId: "1", installationId: 42 });
+    h.issuesPermission.mockResolvedValue("write");
+    h.reserve.mockResolvedValueOnce({ state: "quota_exceeded", retryAfter: 90 });
+    const refused = await sync({ link_id: LINK });
+    expect([refused.status, refused.headers.get("Retry-After")]).toEqual([429, "90"]);
+    h.reserve.mockResolvedValueOnce({ state: "unavailable", retryAfter: 0 });
+    expect((await sync({ link_id: LINK })).status).toBe(503);
+    expect(h.setSync).not.toHaveBeenCalled();
+
+    // Already running: the switch turns on, and no second import starts.
+    h.reserve.mockResolvedValueOnce({ state: "deduplicated", retryAfter: 90 });
+    expect((await sync({ link_id: LINK })).status).toBe(200);
+    expect(h.setSync).toHaveBeenCalledOnce();
+    expect(h.importIssues).not.toHaveBeenCalled();
+
+    expect((await sync({ link_id: LINK })).status).toBe(200);
+    expect(h.importIssues).toHaveBeenCalledOnce();
+
+    // A switch that could not be saved leaves the next try free to import.
+    expect(h.release).not.toHaveBeenCalled();
+    h.setSync.mockRejectedValueOnce(new Error("down"));
+    expect((await sync({ link_id: LINK })).status).toBe(500);
+    expect(h.release).toHaveBeenCalledOnce();
+    expect(h.importIssues).toHaveBeenCalledOnce();
   });
 });
 

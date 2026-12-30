@@ -1,17 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
-import { resolveDefaultRepository } from "@/lib/server/agent/repo-access";
+import { listProjectRepositories } from "@/lib/server/agent/repo-access";
 import { getRunnerActor } from "@/lib/server/code-sessions/runner-auth";
 import { getProjectAccess } from "@/lib/server/project-access";
 
 /**
  * Where a runner clones a project's repository from (MIN-1212): the linked
  * repository's public addresses, HTTPS and SSH. A project has one folder per
- * machine, so one that links several repositories (MIN-1337) gives the first. The runner clones with the
- * machine's own git credentials (an SSH key, `gh`, a credential helper);
- * minddy gives it no forge token. Only for a project its owner is a member
- * of, and only to a runner.
+ * machine, so one that links several repositories (MIN-1337) always gives the
+ * first linked, even while its forge does not answer: the runner keeps the
+ * clone as the project's folder. The runner clones with the machine's own git
+ * credentials (an SSH key, `gh`, a credential helper); minddy gives it no
+ * forge token. Only for a project its owner is a member of, and only to a
+ * runner.
  */
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -31,9 +33,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   if (!(await getProjectAccess(result.actor.userId, projectId))) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
-  const target = await resolveDefaultRepository(projectId).catch(() => null);
-  if (!target || target.connectionSource === "demo") return NextResponse.json({ error: "no_repository" }, { status: 404 });
-  const host = HOSTS[target.provider];
+  const [target] = await listProjectRepositories(projectId).catch(() => []);
+  const host = target && HOSTS[target.provider];
+  if (!host || !target.repoFullName || target.connectionSource === "demo") {
+    return NextResponse.json({ error: "no_repository" }, { status: 404 });
+  }
   return NextResponse.json({
     provider: target.provider,
     fullName: target.repoFullName,

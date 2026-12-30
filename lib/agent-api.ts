@@ -133,15 +133,18 @@ export async function linkIssueCommitApi(
   }));
 }
 
-/** Unlinks a commit from an issue (MIN-1069); the status stays. */
+/**
+ * Unlinks a commit from an issue (MIN-1069); the status stays. Its URL names
+ * the repository when several hold the same commit.
+ */
 export async function unlinkIssueCommitApi(
   issueId: string,
-  sha: string,
+  commit: string,
 ): Promise<{ ok: true; sha: string }> {
   return parseJson(await fetch(`/api/issues/${issueId}/commits`, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ commit: sha }),
+    body: JSON.stringify({ commit }),
   }));
 }
 

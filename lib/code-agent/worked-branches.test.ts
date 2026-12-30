@@ -5,7 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { workedBranches } from "./engine/git-state";
+import { gitRemotes, workedBranches } from "./engine/git-state";
 import { branchesOfReflog, CodeWorktreeTraces, type CodeTurnClaims } from "./worked-branches";
 
 const run = promisify(execFile);
@@ -180,7 +180,24 @@ describe("workedBranches", () => {
     expect(await workedBranches(repo, since, shared)).toEqual(["fix"]);
   });
 
+  it("names the repositories of its remotes, never their address or what signs in to them (MIN-1337)", async () => {
+    expect(await gitRemotes(repo)).toEqual([]);
+    const remotes = {
+      origin: "https://github.com/acme/web.git", upstream: "https://github.com/Acme/Web-Base.git",
+      lab: "ssh://gitlab.com:22/acme/team/api", work: "github.com-work:acme/mobile.git",
+      self: "https://robot:s3cret@git.acme.test:8443/acme/ops",
+      again: "https://github.com/acme/web",
+    };
+    for (const [name, url] of Object.entries(remotes)) {
+      await git(repo, "remote", ...(name === "origin" ? ["set-url"] : ["add"]), name, url);
+    }
+    expect((await gitRemotes(repo)).toSorted()).toEqual([
+      "acme/mobile", "acme/ops", "github.com/Acme/Web-Base", "github.com/acme/web", "gitlab.com/acme/team/api",
+    ]);
+  });
+
   it("answers nothing outside git", async () => {
+    expect(await gitRemotes(root)).toEqual([]);
     expect(await workedBranches(root, new Date(0), claims({ worktree: () => true, branch: () => true }))).toEqual([]);
   });
 });

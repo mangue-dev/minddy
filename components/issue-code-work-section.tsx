@@ -76,7 +76,7 @@ export const IssueCodeWorkSection = memo(function IssueCodeWorkSection({
 
   const unlink = async (commit: IssueCommit) => {
     try {
-      await unlinkIssueCommitApi(issueId, commit.sha);
+      await unlinkIssueCommitApi(issueId, commit.url ?? commit.sha);
       toast.success(t("commitUnlinkedToast", { sha: shortSha(commit.sha) }));
     } catch (cause) {
       toast.error((cause as Error).message);

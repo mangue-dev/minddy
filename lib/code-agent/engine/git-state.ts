@@ -6,9 +6,11 @@ import path from "node:path";
 import { parseNumstat, parseUntracked, type GitFileStat } from "@/lib/code-agent/git-changes";
 import { CODE_DIFF_PATCH_MAX_CHARS, diffEntries, patchOmission, type CodeDiffEntry } from "@/lib/code-agent/turn-diff";
 import {
-  branchCommittedAt, branchesOfReflog, CODE_WORKED_BRANCHES_MAX, parseReflog, type CodeTurnClaims,
+  branchCommittedAt, branchesOfReflog, CODE_REMOTE_MAX_CHARS, CODE_REMOTES_MAX, CODE_WORKED_BRANCHES_MAX, parseReflog,
+  type CodeTurnClaims,
 } from "@/lib/code-agent/worked-branches";
 import { parseWorktreeList } from "@/lib/code-agent/worktree-git";
+import { parseRepositoryReference } from "@/lib/repository-reference";
 import { runTool } from "./tools";
 
 /**
@@ -64,6 +66,28 @@ export async function gitHead(cwd: string): Promise<CodeGitHead> {
   ]);
   const branch = name && name !== "HEAD" ? name : null;
   return { branch, commit: commit || null, pushed: branch !== null && remote.split("\n").includes(branch) };
+}
+
+/** A remote on a host other than github.com and gitlab.com, such as an SSH alias of one of them. */
+const OTHER_HOST_REMOTE = /^(?:(?!file:)[a-z][a-z0-9+.-]*:\/\/(?:[^@/\s]+@)?[^/:\s]+(?::\d+)?\/|(?:[^@/\s]+@)?[^/:\s]+:)([\w./-]+)$/i;
+
+/**
+ * The repositories the folder's git remotes name (MIN-1337): a project can
+ * link several, and only they tell which one a branch belongs to. Never the
+ * remote's address, which can hold a password: `github.com/owner/name`, or
+ * `owner/name` alone behind a host that is neither forge's.
+ */
+export async function gitRemotes(cwd: string): Promise<string[]> {
+  const listed = await runTool(["git", "remote", "-v"], { cwd, timeoutMs: GIT_TIMEOUT_MS });
+  if (!listed.ok) return [];
+  const names = listed.stdout.split(/\r?\n/).flatMap((line) => {
+    const url = line.split(/\s+/)[1] ?? "";
+    const known = parseRepositoryReference(url);
+    if (known?.provider) return [`${known.provider}.com/${known.fullName}`];
+    const path = OTHER_HOST_REMOTE.exec(url)?.[1].replace(/^\/+|\/+$/g, "").replace(/\.git$/i, "") ?? "";
+    return path.includes("/") ? [path] : [];
+  });
+  return [...new Set(names)].filter((name) => name.length <= CODE_REMOTE_MAX_CHARS).slice(0, CODE_REMOTES_MAX);
 }
 
 /** Reflog entries read per ref: far more than one turn writes. */
