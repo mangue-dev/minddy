@@ -19,8 +19,11 @@ afterEach(() => rmSync(data, { recursive: true, force: true }));
 describe("the folder of a conversation without a project's folder (MIN-1308)", () => {
   it("is made once, closed to other accounts, and found again with what the agent wrote", async () => {
     const folders = codeOwnFolders(() => root);
+    expect(folders.find(SESSION)).toBeNull();
     const folder = await folders.prepare(SESSION);
     expect(folder).toBe(path.join(root, SESSION));
+    expect(folders.find(SESSION)).toBe(folder);
+    expect(folders.find("..")).toBeNull();
     if (process.platform !== "win32") expect(statSync(folder).mode & 0o777).toBe(0o700);
     writeFileSync(path.join(folder, "notes.md"), "Trip");
     expect(await folders.prepare(SESSION)).toBe(folder);

@@ -16,6 +16,7 @@ import { withCodeProject } from "@/lib/code-agent/use-code-projects";
 import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
 import { matchesModCombo } from "@/lib/keyboard/mod-combo";
 import { SIDE_CHAT_SHORTCUT_KEY } from "@/lib/keyboard/shortcuts";
+import { isTerminalShortcut } from "@/lib/keyboard/terminal-shortcut";
 import type { Project } from "@/lib/types";
 import type { MyCodeSessionsState } from "@/lib/use-my-code-sessions";
 import { useStableCallback } from "@/lib/use-stable-callback";
@@ -26,6 +27,7 @@ import { CodeErrorMessage } from "./code-messages";
 import { CodeNewSession } from "./code-new-session";
 import { CodeSessionRow } from "./code-session-row";
 import { CodeSideChatPanel } from "./code-side-chat-panel";
+import { useCodeTerminal } from "./use-code-terminal";
 
 /**
  * The assistant in Code mode (MIN-1132): the conversation being read, or the
@@ -63,7 +65,7 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
     return (<>
       <CodeSideChatPanel mainId={view.sessionId} shown={view.sideChats ?? null} onShow={state.openSideChats}
         onClose={state.closeSideChats} />
-      <SideChatShortcut open={Boolean(view.sideChats)} onToggle={() => {
+      <ConversationShortcuts open={Boolean(view.sideChats)} onToggle={() => {
         if (view.sideChats) state.closeSideChats();
         else state.openSideChats(view.sessionId);
       }} sessionId={view.sessionId} />
@@ -129,25 +131,39 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
 }
 
 /**
- * ⌘; opens the side chats of the conversation on screen and closes them, from
- * its composer too. It does nothing where the menu's option is missing or
- * unavailable: someone else's conversation, or one whose CLI has not started.
+ * The keys of the conversation on screen, from its composer too:
+ *
+ * - ⌘; opens its side chats and closes them;
+ * - Ctrl+` opens a terminal in its folder (MIN-1278).
+ *
+ * Each does nothing where the menu's option is missing or unavailable:
+ * someone else's conversation, one whose CLI has not started, or one that
+ * runs on another computer.
  */
-function SideChatShortcut({ sessionId, open, onToggle }: { sessionId: string; open: boolean; onToggle: () => void }) {
+function ConversationShortcuts({ sessionId, open, onToggle }: { sessionId: string; open: boolean; onToggle: () => void }) {
   const client = useQueryClient();
   const userId = useAuthOptional()?.user?.id ?? null;
+  const terminal = useCodeTerminal();
   const anchor = useRef<HTMLSpanElement>(null);
   const onKeyDown = useStableCallback((event: KeyboardEvent) => {
-    if (event.defaultPrevented || !matchesModCombo(event, SIDE_CHAT_SHORTCUT_KEY)) return;
+    if (event.defaultPrevented) return;
+    const sideChats = matchesModCombo(event, SIDE_CHAT_SHORTCUT_KEY);
+    if (!sideChats && !isTerminalShortcut(event)) return;
     const pane = anchor.current?.parentElement;
     // Kept hidden behind another tab, or under a dialog that has the keyboard.
     if (!pane || !isVisibleOverlay(pane)) return;
     if (!open && [...document.querySelectorAll('[role="dialog"][data-state="open"]')]
       .some((dialog) => !dialog.contains(pane) && isVisibleOverlay(dialog))) return;
     const session = client.getQueryData<CodeSessionDetail>(codeSessionQueryKey(sessionId))?.session;
-    if (!session || session.owner.id !== userId || session.nativeSessionId === null || !opensCodeSideChats(session.cli)) return;
-    event.preventDefault();
-    onToggle();
+    if (!session) return;
+    if (sideChats) {
+      if (session.owner.id !== userId || session.nativeSessionId === null || !opensCodeSideChats(session.cli)) return;
+      event.preventDefault();
+      onToggle();
+    } else if (terminal.available(session)) {
+      event.preventDefault();
+      void terminal.open(session);
+    }
   });
   useEffect(() => {
     document.addEventListener("keydown", onKeyDown);

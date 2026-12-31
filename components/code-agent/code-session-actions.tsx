@@ -4,7 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, Link02Icon, PencilEdit02Icon, PinIcon, PinOffIcon, SidebarRight01Icon, TicketIcon, Unlink01Icon } from "@hugeicons/core-free-icons";
+import { ComputerTerminal01Icon, Delete02Icon, Link02Icon, PencilEdit02Icon, PinIcon, PinOffIcon, SidebarRight01Icon, TicketIcon, Unlink01Icon } from "@hugeicons/core-free-icons";
 import { toast } from "sonner";
 import { FormDialog } from "@/components/form-dialog";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
@@ -20,10 +20,11 @@ import { useSideChatsAtWork } from "@/lib/code-agent/code-activity";
 import { useAuthOptional } from "@/lib/auth-context";
 import { useCodeSideChats } from "@/lib/code-agent/use-code-side-chats";
 import { useIssuePanelActions } from "@/lib/issue-panel-context";
-import { SIDE_CHAT_SHORTCUT_KEY } from "@/lib/keyboard/shortcuts";
+import { SIDE_CHAT_SHORTCUT_KEY, TERMINAL_SHORTCUT } from "@/lib/keyboard/shortcuts";
 import { useModShortcut } from "@/lib/keyboard/use-mod-shortcut";
 import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey, sideChatsQueryKey } from "@/lib/query-keys";
 import { useCodeSessionIssueLink } from "./code-session-issue-link";
+import { useCodeTerminal } from "./use-code-terminal";
 
 /** Characters a conversation's title holds (`updateCodeSessionSchema`). */
 const TITLE_MAX_CHARS = 200;
@@ -33,8 +34,8 @@ export const CODE_SESSION_RENAME_ACTION = "code-session-rename";
 
 /**
  * What can be done with a code conversation (MIN-1234), the same from its
- * row's right-click menu and from its header: open its side chats, pin it,
- * rename it, open its issue, link it to one or unlink it (MIN-1355), delete
+ * row's right-click menu and from its header: open its side chats, open a
+ * terminal in its folder on the computer that runs it (MIN-1278), pin it, rename it, open its issue, link it to one or unlink it (MIN-1355), delete
  * it. Only its owner pins, renames, links or deletes it. It is not deleted
  * while its agent or a side chat's works, which would go on without a
  * conversation.
@@ -64,6 +65,8 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
   const sideChatsAtWork = useSideChatsAtWork();
   const sideChatShortcut = useModShortcut(SIDE_CHAT_SHORTCUT_KEY);
   const sideChats = useCodeSideChats(deleting && !deleting.sideChatOf ? deleting.id : null).data?.length ?? 0;
+
+  const { available: hasTerminal, open: openTerminal } = useCodeTerminal();
 
   const refreshLists = (session: CodeSession) => Promise.all([
     client.invalidateQueries({ queryKey: session.sideChatOf ? sideChatsQueryKey(session.sideChatOf.sessionId) : MY_CODE_SESSIONS_KEY }),
@@ -136,6 +139,13 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
         transfersFocus: true,
         onSelect: () => onSideChats(session.id),
       }] : []),
+      ...(hasTerminal(session) ? [{
+        id: "code-session-terminal",
+        label: t("openTerminal"),
+        shortcut: TERMINAL_SHORTCUT,
+        icon: <HugeiconsIcon icon={ComputerTerminal01Icon} className="size-4" />,
+        onSelect: () => void openTerminal(session),
+      }] : []),
       ...(own ? [{
         id: "code-session-pin",
         label: tAssistant(session.pinnedAt ? "unpinConversation" : "pinConversation"),
@@ -183,7 +193,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
         onSelect: () => setDeleting(session),
       }] : []),
     ];
-  }, [userId, openIssue, requestLink, requestUnlink, togglePin, onSideChats, sideChatsAtWork, sideChatShortcut, t, tAssistant, tCommon, tCode]);
+  }, [userId, hasTerminal, openTerminal, openIssue, requestLink, requestUnlink, togglePin, onSideChats, sideChatsAtWork, sideChatShortcut, t, tAssistant, tCommon, tCode]);
 
   const deletingCli = deleting ? CODE_AGENT_CLI_LABELS[deleting.cli] : "";
   const deleteDescription = deleting && keepsCodeConversations(deleting.cli)

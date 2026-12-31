@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, readdir, realpath, rmdir, stat } from "node:fs/promises";
 import path from "node:path";
 
@@ -22,6 +23,12 @@ export function codeOwnFolders(root: () => string) {
       const folder = path.join(root(), sessionId.toLowerCase());
       await mkdir(folder, { recursive: true, mode: 0o700 });
       return realpath(folder);
+    },
+
+    /** The session's folder if it is there, without making it. */
+    find(sessionId: string): string | null {
+      const folder = path.join(root(), sessionId.toLowerCase());
+      return UUID.test(sessionId) && existsSync(folder) ? folder : null;
     },
 
     /** Removes the folders that stayed empty for `maxAgeMs`; one that holds anything is never touched. */

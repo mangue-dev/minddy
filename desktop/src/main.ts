@@ -126,6 +126,7 @@ import { addCodeAccount, openCodeAccount, renameCodeAccount } from "@/lib/code-a
 import { customAgentLine } from "@/lib/code-agent/custom-agents";
 import { addCustomAgent } from "@/lib/code-agent/engine/custom-agents";
 import { openCodeCliLogin, removeCodeCliAccount } from "@/lib/code-agent/engine/login";
+import { openFolderTerminal } from "@/lib/code-agent/engine/terminal";
 import {
   assignCodeRepos, codeDeviceId, codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
 } from "@/lib/code-agent/engine/repo-store";
@@ -1476,6 +1477,9 @@ function registerIpc(): void {
         forgetRepo: (projectId) => forgetCodeRepo(app.getPath("userData"), projectId, origin),
         sessions: codeSessions,
         ownSession: ownCodeSession,
+        sessionFolder: ({ sessionId, projectId, withoutFolder, sideChatOf }) => withoutFolder
+          ? codeFolders.find(sideChatOf ?? sessionId) : projectId ? codeWorktrees.find({ sessionId, projectId, sideChatOf }) : null,
+        openTerminal: openFolderTerminal,
         worktrees: (size) => codeWorktrees.list({ size, inUse: (cwd) => codeSessions.inUse(cwd) }),
         removeWorktrees: (input) => codeWorktrees.removeMany(input, {
           release: (cwd) => codeSessions.release(cwd),

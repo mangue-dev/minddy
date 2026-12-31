@@ -94,6 +94,21 @@ const ensure = (sessionId: string, workspace: Workspace) =>
   worktrees.ensure({ sessionId, projectId: PROJECT, workspace: workspace && { ...workspace, worktree: true } });
 
 describe("CodeWorktrees", () => {
+  it("finds a conversation's folder without making one, and never the project's in place of a lost worktree (MIN-1278)", async () => {
+    const main = "aaaaaaaa-0000-4000-8000-0000000000f1";
+    const side = "aaaaaaaa-0000-4000-8000-0000000000f2";
+    const find = (sessionId: string, sideChatOf: string | null = null) => worktrees.find({ sessionId, projectId: PROJECT, sideChatOf });
+    expect(find(main)).toBe(repo);
+    const made = await ensure(main, { kind: "issue", branch: "min-1278-terminal" } as Workspace);
+    if (!("cwd" in made)) throw new Error("No worktree");
+    expect(made.cwd).not.toBe(repo);
+    expect(find(main)).toBe(made.cwd);
+    expect(find(side, main)).toBe(made.cwd);
+    rmSync(made.cwd, { recursive: true });
+    expect(find(main)).toBeNull();
+    expect(existsSync(made.cwd)).toBe(false);
+  });
+
   it("works in a folder without git, whatever was asked for (MIN-1291)", async () => {
     const plain = path.join(root, "notes");
     mkdirSync(plain);

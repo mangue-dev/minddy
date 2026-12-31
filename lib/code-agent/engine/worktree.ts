@@ -122,6 +122,19 @@ export class CodeWorktrees {
     }
   }
 
+  /**
+   * The folder a conversation works in, without making anything (MIN-1278):
+   * its worktree if it has one, else the project's folder. Null when that
+   * folder is gone: the project's would show the files of other work.
+   */
+  find({ sessionId, projectId, sideChatOf }: { sessionId: string; projectId: string; sideChatOf: string | null }): string | null {
+    const repo = this.deps.repository(projectId);
+    if (!repo) return null;
+    const own = this.own({ sessionId, projectId, sideChat: sideChatOf ? { sessionId: sideChatOf, nativeSessionId: null } : undefined });
+    const folder = own ? this.deps.store.worktree(projectId, own.key)?.path : repo;
+    return folder && existsSync(folder) ? folder : null;
+  }
+
   /** The worktree the session started in, or its main conversation, if it did in one of this project. */
   private own(input: Pick<WorktreeStart, "sessionId" | "projectId" | "sideChat">): SessionWorktree | null {
     const remembered = this.deps.store.sessionWorktree(input.sessionId)

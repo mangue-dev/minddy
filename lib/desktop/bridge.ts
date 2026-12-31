@@ -40,7 +40,7 @@ import type {
   CodeAgentAdded,
   CodeAgentAddition,
   CodeSessionDeletion,
-  CodeStopCommandInput,
+  CodeStopCommandInput, CodeTerminalInput, CodeTerminalOutcome,
   CodePermissionModeOutcome,
   CodeRespondInput,
   CodeSendInput,
@@ -106,6 +106,8 @@ export interface DesktopCodeBridge {
   setPermissionMode?(input: CodePermissionModeInput): Promise<CodePermissionModeOutcome>;
   /** Stops one command the agent left in the background (MIN-1334); false when it no longer runs. Absent in shells that predate it. */
   stopCommand?(input: CodeStopCommandInput): Promise<boolean>;
+  /** Opens the system's terminal in a conversation's folder (MIN-1278). Absent in shells that predate it, and on a runner. */
+  openTerminal?(input: CodeTerminalInput): Promise<CodeTerminalOutcome>;
   /** The shell reads the page of each local server the agent starts (MIN-1375). Absent in shells whose events never carry one. */
   serverPages?: true;
   /** The sessions whose CLI runs in this app. */

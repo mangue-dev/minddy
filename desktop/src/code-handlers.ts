@@ -1,7 +1,7 @@
 import type { CodeAgentCapabilities, CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type {
   CodeAccountRef, CodeAgentAdded, CodeCliStatus, CodeFolderAnswer, CodeLoginResult, CodeRepoChoice, CodeRepoState, CodeWorktreeRemoval, CodeWorktreeRemoveInput,
-  CodeWorktreeSummary,
+  CodeTerminalInput, CodeWorktreeSummary,
 } from "@/lib/code-agent/desktop";
 import type { CustomAgentCommand } from "@/lib/code-agent/custom-agents";
 import { isAcpCli } from "@/lib/code-agent/acp-profiles";
@@ -33,6 +33,10 @@ interface CodeDependencies {
     "capabilities" | "usage" | "start" | "send" | "interrupt" | "respond" | "setPermissionMode" | "stopCommand" | "live" | "attach" | "close" | "deleteSession">;
   /** Whether a session was started from the selected server, or not started yet. */
   ownSession: (sessionId: string) => boolean;
+  /** The folder a conversation works in, or null when it is not on this computer. */
+  sessionFolder: (input: CodeTerminalInput) => string | null;
+  /** Opens the system's terminal there; false when none could be. */
+  openTerminal: (folder: string) => Promise<boolean>;
   worktrees: (size: boolean) => Promise<CodeWorktreeSummary[]>;
   removeWorktrees: (input: CodeWorktreeRemoveInput) => Promise<CodeWorktreeRemoval[]>;
 }
@@ -59,6 +63,7 @@ type CodeChannel =
   | "minddy:code:respond"
   | "minddy:code:permission-mode"
   | "minddy:code:stop-command"
+  | "minddy:code:terminal"
   | "minddy:code:live"
   | "minddy:code:attach"
   | "minddy:code:close"
@@ -166,6 +171,16 @@ export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers
     "minddy:code:permission-mode": (_event, input) => deps.ownSession(input.sessionId)
       ? deps.sessions.setPermissionMode(input) : "refused",
     "minddy:code:stop-command": (_event, input) => deps.ownSession(input.sessionId) && deps.sessions.stopCommand(input),
+    "minddy:code:terminal": async (_event, input) => {
+      if (!deps.ownSession(input.sessionId)) return "failed";
+      try {
+        const folder = deps.sessionFolder(input);
+        if (!folder) return "no_folder";
+        return await deps.openTerminal(folder) ? "opened" : "failed";
+      } catch {
+        return "failed";
+      }
+    },
     "minddy:code:live": () => deps.sessions.live().filter(deps.ownSession),
     "minddy:code:attach": (_event, input) => deps.ownSession(input.sessionId)
       ? deps.sessions.attach(input.sessionId, input.afterSeq) : null,

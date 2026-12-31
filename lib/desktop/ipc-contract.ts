@@ -58,7 +58,7 @@ import {
   parseCodeSendInput,
   parseCodeStartInput,
   parseCodeSessionDeletion,
-  parseCodeStopCommandInput,
+  parseCodeStopCommandInput, parseCodeTerminalInput, CodeTerminalInput, CodeTerminalOutcome,
   parseCodeUuid,
   parseCodeWorktreeRemoveInput,
   type CodeAccountRef,
@@ -181,6 +181,8 @@ interface InvokeChannels {
   "minddy:code:permission-mode": { args: [input: CodePermissionModeInput]; result: CodePermissionModeOutcome };
   /** Stops one command the agent left in the background. */
   "minddy:code:stop-command": { args: [input: CodeStopCommandInput]; result: boolean };
+  /** Opens the system's terminal in a conversation's folder, which the page never names (MIN-1278). */
+  "minddy:code:terminal": { args: [input: CodeTerminalInput]; result: CodeTerminalOutcome };
   /** The sessions whose CLI runs, for a page that has just loaded. */
   "minddy:code:live": { args: []; result: string[] };
   "minddy:code:attach": { args: [input: { sessionId: string; afterSeq: number }]; result: CodeAttachResult | null };
@@ -397,6 +399,7 @@ export const DESKTOP_IPC: Contract = {
   "minddy:code:respond": invoke("code", false, one(parseCodeRespondInput)),
   "minddy:code:permission-mode": invoke("code", "refused", one(parseCodePermissionModeInput)),
   "minddy:code:stop-command": invoke("code", false, one(parseCodeStopCommandInput)),
+  "minddy:code:terminal": invoke("code", "failed", one(parseCodeTerminalInput)),
   "minddy:code:live": invoke("code", [], noArgs),
   "minddy:code:attach": invoke("code", null, one(parseCodeAttachInput)),
   "minddy:code:close": invoke("code", undefined, one(parseCodeUuid)),
