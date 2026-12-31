@@ -786,93 +786,99 @@ export const AssistantShell = forwardRef<
 
   // Compact-mode header: no permanent sidebar; conversations live in a
   // ResponsivePopover. The new-conversation and close buttons are grouped on the right.
+  // Both sides take the same width, so the tabs stay in the middle whatever
+  // each side holds (a phone has no expand button).
   const compactHeader = compact && !embeddedConversationId && !hideHeader ? (
     <div
       ref={historyAnchorRef}
       data-mobile-sheet-header
-      className="flex shrink-0 items-center gap-1 px-4 py-4"
+      // On a phone, the right side keeps the close button's room itself.
+      className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 px-4 py-4 app-mobile:pr-(--mobile-sheet-inline)!"
     >
-      <ConversationHistoryPopover
-        activeConversationId={state.conversationId}
-        onSelect={handleSelectConversation}
-        onNew={handleNewConversation}
-        refreshKey={refreshKey}
-        code={code}
-        container={historyContainer}
-        lead
-      />
+      <div className="flex items-center gap-1">
+        <ConversationHistoryPopover
+          activeConversationId={state.conversationId}
+          onSelect={handleSelectConversation}
+          onNew={handleNewConversation}
+          refreshKey={refreshKey}
+          code={code}
+          container={historyContainer}
+          lead
+        />
 
-      {/* Compact ⇄ expanded toggle — desktop only (mobile is full-bleed).
-          Both modes take the pane's full height, so the icon points sideways:
-          expanding only widens the panel (MIN-1199). */}
-      {onToggleDisplayMode && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="hidden app-desktop:inline-flex"
-              aria-label={isExpanded ? t("collapse") : t("expand")}
-              // A click must not take the focus: the composer keeps it, and
-              // its caret, while the panel changes size. Tab still reaches it.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={onToggleDisplayMode}
-            >
-              <HugeiconsIcon
-                icon={isExpanded ? ChevronsRightLeftIcon : ChevronsLeftRightIcon}
-                className="h-4 w-4"
-              />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            {isExpanded ? t("collapse") : t("expand")}
-          </TooltipContent>
-        </Tooltip>
-      )}
+        {/* Compact ⇄ expanded toggle — desktop only (mobile is full-bleed).
+            Both modes take the pane's full height, so the icon points sideways:
+            expanding only widens the panel (MIN-1199). */}
+        {onToggleDisplayMode && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="hidden app-desktop:inline-flex"
+                aria-label={isExpanded ? t("collapse") : t("expand")}
+                // A click must not take the focus: the composer keeps it, and
+                // its caret, while the panel changes size. Tab still reaches it.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={onToggleDisplayMode}
+              >
+                <HugeiconsIcon
+                  icon={isExpanded ? ChevronsRightLeftIcon : ChevronsLeftRightIcon}
+                  className="h-4 w-4"
+                />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {isExpanded ? t("collapse") : t("expand")}
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
 
       {/* No project name here: the current project is a context like a
  other, it is displayed (and turned off) as a pill in the composer. */}
 
       {code?.onActiveChange ? (
-        <AssistantModeTabs codeActive={codeActive} onCodeActiveChange={code.onActiveChange} className="mx-auto min-w-0" />
+        <AssistantModeTabs codeActive={codeActive} onCodeActiveChange={code.onActiveChange} className="min-w-0" />
       ) : null}
 
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className={code?.onActiveChange ? undefined : "ml-auto"}
-            aria-label={t("newConversation")}
-            disabled={codeActive && !code.onNew}
-            onClick={() => (codeActive ? code.onNew?.() : handleNewConversation())}
-          >
-            <HugeiconsIcon icon={Add01Icon} className="h-4 w-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>
-          {t("newConversation")}
-        </TooltipContent>
-      </Tooltip>
-
-      {onClose && (
+      <div className={cn("col-start-3 flex items-center justify-end gap-1", onClose && "app-mobile:pr-[calc(var(--mobile-sheet-close-inset)-var(--mobile-sheet-inline))]")}>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
               size="icon-sm"
-              data-mobile-sheet-close
-              aria-label={tc("close")}
-              onClick={onClose}
+              aria-label={t("newConversation")}
+              disabled={codeActive && !code.onNew}
+              onClick={() => (codeActive ? code.onNew?.() : handleNewConversation())}
             >
-              <HugeiconsIcon icon={Cancel01Icon} className="h-4 w-4" />
+              <HugeiconsIcon icon={Add01Icon} className="h-4 w-4" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6} align="end">
-            {tc("close")}
+          <TooltipContent side="bottom" sideOffset={6}>
+            {t("newConversation")}
           </TooltipContent>
         </Tooltip>
-      )}
+
+        {onClose && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                data-mobile-sheet-close
+                aria-label={tc("close")}
+                onClick={onClose}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6} align="end">
+              {tc("close")}
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
     </div>
   ) : null;
 
@@ -958,7 +964,8 @@ export const AssistantShell = forwardRef<
         style={pageScrolls ? pageFade.scrollProps.style : undefined}
         className={cn(
           "flex min-h-0 min-w-0 flex-1 flex-col",
-          pageScrolls && "overflow-y-auto",
+          // The same width whatever the examples' category holds.
+          pageScrolls && "overflow-y-auto [scrollbar-gutter:stable]",
         )}
       >
         {compactHeader}

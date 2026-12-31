@@ -2,7 +2,7 @@
 
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { Suspense, useState } from "react";
-import { CodeSimpleIcon as Code2, GitBranchIcon as GitBranch, ImportIcon, Link01Icon, LockIcon, MessageMultiple01Icon as MessagesSquare, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, TagsIcon as Tags, UserGroupIcon as Users } from "@hugeicons/core-free-icons";
+import { CodeSimpleIcon as Code2, GitBranchIcon as GitBranch, ImportIcon, Link01Icon, MessageMultiple01Icon as MessagesSquare, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, TagsIcon as Tags, UserGroupIcon as Users } from "@hugeicons/core-free-icons";
 import { useAppRouter } from "@/lib/use-app-router";
 import { AppTabRouteBoundary, useAppTabRoute } from "@/lib/app-tab-route-context";
 import { useTranslations } from "next-intl";
@@ -38,7 +38,7 @@ import { useQuery } from "@tanstack/react-query";
 import { projectSharesQueryOptions } from "@/lib/project-shares";
 import { useCanShareLinks } from "@/lib/use-public-reachability";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
-import { SMART_FILL_ICON } from "@/components/feature-icons";
+import { SECRET_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 import { projectSettingsTabReads } from "@/components/settings/settings-tab-reads";
 import { AiInstructionsSection } from "@/components/settings/ai-instructions-section";
 
@@ -191,7 +191,7 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
     {
       value: "secrets",
       label: t("secretsTab"),
-      icon: LockIcon,
+      icon: SECRET_ICON,
       content: <ProjectSecretsSection projectId={project.id} />,
     },
     {

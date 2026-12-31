@@ -6328,7 +6328,9 @@
           "heuristic": "fallback rules {share}"
         },
         "classified": "{count, plural, one {# Numo request sorted} other {# Numo requests sorted}}",
-        "requestCount": "{count, plural, one {# request} other {# requests}}",
+        "calls": "Calls",
+        "spend": "Spend",
+        "requests": "Requests",
         "classifierCost": "Sorting calls"
       },
       "facetProvider": "Provider",
@@ -9769,7 +9771,7 @@
     "importTitle": "Import a workflow",
     "importHint": "From a minddy link, a public GitHub repository or a SKILL.md file.",
     "importUrl": "Link",
-    "importUrlPlaceholder": "Where is the workflow?",
+    "importUrlPlaceholder": "https://github.com/acme/workflows",
     "dropFile": "Or drop a file here",
     "chooseFile": "Choose a file",
     "viewWorkflow": "View the workflow",

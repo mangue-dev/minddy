@@ -16,10 +16,12 @@ export type PanelDisplayMode = "compact" | "expanded";
 // below the 44px tab strip, 12px from the right edge and 36px from the bottom
 // (see the `.app-shell` pane rules in globals.css). Every corner takes the
 // pane's own `--app-pane-radius`, so the right-hand curves coincide with the
-// pane's and the radius stays the same when the panel expands.
+// pane's and the radius stays the same when the panel expands. The width is a
+// token (app/globals.css): the side chats' panel, over the same conversations,
+// takes it too.
 const COMPACT_DESKTOP =
   "app-desktop:!inset-auto app-desktop:!top-auto app-desktop:!left-auto app-desktop:!right-3 app-desktop:!bottom-9 " +
-  "app-desktop:!w-[min(450px,calc(100vw-24px))] app-desktop:!max-w-none " +
+  "app-desktop:!w-(--assistant-panel-width) app-desktop:!max-w-none " +
   "app-desktop:!h-[calc(100dvh-80px)] " +
   "app-desktop:rounded-(--app-pane-radius) app-desktop:border app-desktop:border-l";
 

@@ -858,6 +858,8 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
 :root {
   /* 16px pill radius + the 9px header inset (`--app-content-header-pad-x`). */
   --app-pane-radius: 25px;
+  /* The compact assistant, and the panel of a conversation's side chats. */
+  --assistant-panel-width: min(450px, calc(100vw - 24px));
   /* Half the 50px header strip minus the 16px radius of a 32px pill: the App
      Content Header's side inset. It matches the pills' vertical centering
      margin, so the visible margin from the pane edge is the same 10px on the

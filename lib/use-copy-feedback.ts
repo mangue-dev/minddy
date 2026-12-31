@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { writeClipboardText } from "@/lib/clipboard";
+import { writeClipboardText, writePendingClipboardText } from "@/lib/clipboard";
 
 export type CopyFeedbackState = "idle" | "copied" | "failed";
 
@@ -13,6 +13,8 @@ export type CopyFeedbackState = "idle" | "copied" | "failed";
  * button is never disabled while the feedback shows, so a failed copy can be
  * retried at once. The timer is cleared on unmount, since the control can
  * disappear during the feedback window.
+ *
+ * `copy` also takes a text still being fetched, and rejects when the fetch does.
  */
 export function useCopyFeedback(resetMs = 2000) {
   const [state, setState] = useState<CopyFeedbackState>("idle");
@@ -29,8 +31,8 @@ export function useCopyFeedback(resetMs = 2000) {
   }, []);
 
   const copy = useCallback(
-    async (text: string): Promise<boolean> => {
-      const ok = await writeClipboardText(text);
+    async (text: string | Promise<string>): Promise<boolean> => {
+      const ok = await (typeof text === "string" ? writeClipboardText(text) : writePendingClipboardText(text));
       if (!mounted.current) return ok;
       if (timer.current !== null) clearTimeout(timer.current);
       setState(ok ? "copied" : "failed");

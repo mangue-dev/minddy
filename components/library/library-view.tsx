@@ -101,13 +101,15 @@ function LocationPill({ location }: { location: LibraryLocation }) {
   );
 }
 
-/** Where a file is: its first pills, and the others behind a count. */
+/** Where a file is: its first pills, and the others behind a count. The width
+    cap makes a long title end in an ellipsis instead of running past the file:
+    a tile centers this line, so it would otherwise take its content's width. */
 function Locations({ locations, className }: { locations: LibraryLocation[]; className?: string }) {
   const t = useTranslations("Library");
   const shown = locations.slice(0, VISIBLE_LOCATIONS);
   const hidden = locations.slice(VISIBLE_LOCATIONS);
   return (
-    <span className={cn("flex min-w-0 flex-wrap items-center gap-1 text-xs", className)}>
+    <span className={cn("flex min-w-0 max-w-full flex-wrap items-center gap-1 text-xs", className)}>
       {shown.map((location) => (
         <LocationPill key={`${location.kind}:${location.id}`} location={location} />
       ))}

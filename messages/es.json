@@ -6328,7 +6328,9 @@
           "heuristic": "reglas de respaldo {share}"
         },
         "classified": "{count, plural, one {# solicitud a Numo clasificada} other {# solicitudes a Numo clasificadas}}",
-        "requestCount": "{count, plural, one {# solicitud} other {# solicitudes}}",
+        "calls": "Llamadas",
+        "spend": "Gasto",
+        "requests": "Solicitudes",
         "classifierCost": "Llamadas de clasificación"
       },
       "facetProvider": "Proveedor",
@@ -9769,7 +9771,7 @@
     "importTitle": "Importar un workflow",
     "importHint": "Desde un enlace de minddy, un repositorio público de GitHub o un archivo SKILL.md.",
     "importUrl": "Enlace",
-    "importUrlPlaceholder": "¿Dónde está el workflow?",
+    "importUrlPlaceholder": "https://github.com/acme/workflows",
     "dropFile": "O suelta un archivo aquí",
     "chooseFile": "Elegir un archivo",
     "viewWorkflow": "Ver el workflow",

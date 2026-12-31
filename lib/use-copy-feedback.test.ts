@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 
 const writeClipboardText = vi.hoisted(() => vi.fn<(text: string) => Promise<boolean>>());
-vi.mock("@/lib/clipboard", () => ({ writeClipboardText }));
+const writePendingClipboardText = vi.hoisted(() => vi.fn<(text: Promise<string>) => Promise<boolean>>());
+vi.mock("@/lib/clipboard", () => ({ writeClipboardText, writePendingClipboardText }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -28,6 +29,7 @@ afterEach(() => {
   act(() => root.unmount());
   vi.useRealTimers();
   writeClipboardText.mockReset();
+  writePendingClipboardText.mockReset();
 });
 
 describe("useCopyFeedback", () => {
@@ -44,6 +46,14 @@ describe("useCopyFeedback", () => {
     await act(async () => expect(await latest.copy("x")).toBe(false));
     expect(latest.state).toBe("failed");
     expect(latest.copied).toBe(false);
+  });
+
+  it("reports the copy of a text still being fetched", async () => {
+    const text = Promise.resolve("x");
+    writePendingClipboardText.mockResolvedValue(true);
+    await act(async () => expect(await latest.copy(text)).toBe(true));
+    expect(writePendingClipboardText).toHaveBeenCalledWith(text);
+    expect(latest.state).toBe("copied");
   });
 
   it("restarts the window on a repeated copy", async () => {

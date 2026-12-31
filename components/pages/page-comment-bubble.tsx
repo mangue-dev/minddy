@@ -54,6 +54,7 @@ import { AppTooltip } from "@/components/ui/app-tooltip";
 import { NumoIcon } from "@/components/numo-icon";
 import { useAskNumoAboutSelection } from "@/lib/use-ask-numo-about-selection";
 import { OVERLAY_COLLISION_PADDING } from "@/components/ui/menu-surface";
+import { SELECTION_TOOLBAR_ATTR, pressedOutsideEditor } from "@/components/pages/selection-outside";
 import { haptic } from "@/lib/mobile/haptics";
 
 /** What clicking on the bubble does: where to anchor, and what we're talking about. */
@@ -303,9 +304,6 @@ export function PageColorName({ kind, color, label }: {
 
 const Separator = () => <span aria-hidden className="-mx-1 my-1 h-px shrink-0 bg-border" />;
 
-/** Marks the toolbar, so a dialog can tell a click on it from a click outside. */
-export const SELECTION_TOOLBAR_ATTR = "data-selection-toolbar";
-
 export function PageCommentBubble({
   editor,
   onComment,
@@ -513,19 +511,7 @@ export function PageCommentBubble({
     const onPointerDown = (event: PointerEvent) => {
       if (editor.isDestroyed || editor.state.selection.empty) return;
       const target = event.target instanceof Element ? event.target : null;
-      if (!target || editor.view.dom.contains(target)) return;
-      // The editor's own chrome — the block handle and `+`, the comment
-      // button, its margins — is not the outside: the handle acts on the
-      // selected blocks, so pressing it must keep them selected.
-      const root = editor.view.dom.closest(".page-editor");
-      if (root && root.contains(target)) return;
-      // A surface the editor does not live in — the card, a menu, a dialog it
-      // opened — keeps the selection. The dialog AROUND the editor (the
-      // notebook's sheet) is just more of the outside.
-      const surface = target.closest(
-        `[${SELECTION_TOOLBAR_ATTR}],[data-floating-surface],[role=dialog],[role=menu],[role=listbox],[data-radix-popper-content-wrapper]`,
-      );
-      if (surface && !surface.contains(editor.view.dom)) return;
+      if (!target || !pressedOutsideEditor(target, editor.view.dom)) return;
       editor.commands.setTextSelection(editor.state.selection.to);
       window.getSelection()?.removeAllRanges();
     };

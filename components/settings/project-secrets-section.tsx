@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Clock04Icon, Copy01Icon, Delete02Icon, Download01Icon, EyeIcon, FileLockIcon, KeyRoundIcon, MoreHorizontalIcon,
+  Clock04Icon, Copy01Icon, Delete02Icon, Download01Icon, EyeIcon, FileLockIcon, MoreHorizontalIcon,
   PencilEdit02Icon, PlusSignIcon, Refresh01Icon, UserRemove01Icon,
 } from "@hugeicons/core-free-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { EmptyScene } from "@/components/empty-scene";
+import { SECRET_ICON } from "@/components/feature-icons";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import {
   SecretFormDialog, SecretHistoryDialog, SecretValueDialog, type SecretFormMode,
@@ -19,6 +20,7 @@ import { SettingsEmpty, SettingsGroup, SettingsListRow } from "@/components/sett
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { CopyStateIcon } from "@/components/ui/copy-state-icon";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -26,7 +28,6 @@ import { MetaList } from "@/components/ui/meta-list";
 import { Switch } from "@/components/ui/switch";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { UserAvatar } from "@/components/user-avatar";
-import { writePendingClipboardText } from "@/lib/clipboard";
 import { displayName } from "@/lib/display-name";
 import type { ProjectSecret, ProjectSecretsView } from "@/lib/project-secrets";
 import {
@@ -34,6 +35,7 @@ import {
 } from "@/lib/project-secrets-api";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
 import type { Member } from "@/lib/types";
+import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { useMembersQuery } from "@/lib/use-members-query";
 
 /**
@@ -73,7 +75,7 @@ export function ProjectSecretsSection({ projectId }: { projectId: string }) {
         ) : !allowed.ready ? (
           <SettingsEmpty>{t("notReady")}</SettingsEmpty>
         ) : allowed.secrets.length === 0 ? (
-          <EmptyScene size="compact" icon={KeyRoundIcon} title={t("empty")} />
+          <EmptyScene size="compact" icon={SECRET_ICON} title={t("empty")} />
         ) : (
           allowed.secrets.map((secret) => (
             <SecretRow key={secret.id} secret={secret} members={members} canWrite={canWrite}
@@ -121,8 +123,9 @@ function SecretRow({ secret, members, canWrite, onForm }: {
     // Someone may have deleted or replaced it meanwhile.
     void refresh();
   };
+  const feedback = useCopyFeedback();
   const copy = useMutation({
-    mutationFn: () => writePendingClipboardText(
+    mutationFn: () => feedback.copy(
       readSecretValueApi(secret).then((bytes) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes))),
     onSuccess: (done) => done ? toast.success(t("copied")) : toast.error(tc("copyFailed")),
     onError: failed,
@@ -148,7 +151,7 @@ function SecretRow({ secret, members, canWrite, onForm }: {
   return (
     <>
       <SettingsListRow
-        icon={isFile ? FileLockIcon : KeyRoundIcon}
+        icon={isFile ? FileLockIcon : SECRET_ICON}
         title={
           <span className="flex min-w-0 items-center gap-2">
             <TruncatedText text={secret.name} className="truncate" />
@@ -172,7 +175,7 @@ function SecretRow({ secret, members, canWrite, onForm }: {
             ) : (
               <Button type="button" variant="ghost" size="icon-sm" aria-label={t("copy")}
                 disabled={copy.isPending} onClick={() => copy.mutate()}>
-                <HugeiconsIcon icon={Copy01Icon} />
+                <CopyStateIcon copied={feedback.copied} checkClassName="text-primary" />
               </Button>
             )}
             <DropdownMenu>
