@@ -479,6 +479,8 @@
     "cliUsageShow": "Mostrar o uso dos agentes de código",
     "cliUsageShowAgent": "Mostrar {agent}",
     "cliUsageNone": "Nenhum agente de código conectado neste computador informa um plano.",
+    "cliUsageElsewhereHint": "Os planos dos agentes de código nos seus computadores online, como cada agente os informa.",
+    "cliUsageElsewhereNone": "Nenhum agente de código nos seus computadores online informa um plano.",
     "cliUsageSession": "Sessão atual",
     "cliUsageWeek": "Esta semana",
     "cliUsageMonth": "Este mês",

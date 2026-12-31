@@ -13,9 +13,10 @@ import {
   CODE_DEVICE_HEARTBEAT_MS, CODE_MACHINE_PLATFORMS, readCodeRepoFolders, type CodeHeartbeat, type CodeMachineCommand,
 } from "@/lib/code-agent/remote";
 import { runCodeCommand } from "@/lib/code-agent/remote-commands";
+import { CodeUsagePublisher } from "@/lib/code-agent/usage-publisher";
 import { answerCodeRequestHere, watchCodeRepos } from "@/lib/code-agent/use-code-desktop";
 import {
-  answerCodeMachineRequestApi, claimCodeCommandsApi, confirmCodeDeletionsApi, fetchWorkingCodeSessions, finishCodeCommandApi, isCodeSessionLost, leaveCodeDeviceApi, sendCodeHeartbeatApi,
+  answerCodeMachineRequestApi, claimCodeCommandsApi, confirmCodeDeletionsApi, fetchWorkingCodeSessions, finishCodeCommandApi, isCodeSessionLost, leaveCodeDeviceApi, sendCodeHeartbeatApi, sendCodeUsageApi,
 } from "@/lib/code-sessions-api";
 import { desktopBridgePlatform, getDesktopBridge, type DesktopCodeBridge } from "@/lib/desktop/bridge";
 import { CODE_COMMANDS_KEY } from "@/lib/query-keys";
@@ -120,7 +121,8 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
  * (`use-code-session-notices.ts`). Sends each queued message when the turn
  * before it ends. Removes the worktrees whose work is over
  * (`worktree-cleanup.ts`), and the CLI sessions of deleted conversations
- * (`cli-deletions.ts`). Renders nothing; mounted once, in the desktop app.
+ * (`cli-deletions.ts`). Sends the agents' plans to the account's other
+ * devices (`usage-publisher.ts`). Renders nothing; mounted once, in the desktop app.
  */
 export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopCodeBridge; userId: string }) {
   const client = useQueryClient();
@@ -136,6 +138,19 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
   }, [bridge]);
 
   useCodeDevicePresence(bridge, deviceId);
+
+  // The plans of this computer's agents, for the account's other devices: when a turn ends, or when one asks (MIN-1431).
+  const usage = useRef<CodeUsagePublisher | null>(null);
+  useEffect(() => {
+    if (!deviceId) return;
+    const publisher = new CodeUsagePublisher({ bridge, send: (plans) => sendCodeUsageApi(deviceId, plans) });
+    usage.current = publisher;
+    const stop = publisher.start();
+    return () => {
+      usage.current = null;
+      stop();
+    };
+  }, [bridge, deviceId, userId]);
 
   // The commands the account's other devices sent to the sessions of this
   // computer: each is claimed once, then run in order and reported.
@@ -181,12 +196,16 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
   }, [inbox.data, bridge, deviceId]);
 
   // What an agent running here asked of this computer (MIN-1292): the project's folder, linked at once,
-  // while its own command may still be waiting for it.
+  // while its own command may still be waiting for it. Or what another device shows: the agents' plans.
   useEffect(() => {
     if (!deviceId) return;
     for (const request of inbox.data?.requests ?? []) {
       if (seenRequests.current.has(request.id)) continue;
       seenRequests.current.add(request.id);
+      if (request.kind === "usage") {
+        void usage.current?.publish();
+        continue;
+      }
       void answerCodeRequestHere(bridge, request)
         .then((answer) => answerCodeMachineRequestApi(deviceId, request.id, answer)).catch(() => {});
     }

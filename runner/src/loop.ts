@@ -17,6 +17,7 @@ import { compareVersions } from "@/lib/code-agent/runner-version";
 import { CodeSessionRecorders } from "@/lib/code-agent/session-recorder";
 import { codeActivity } from "@/lib/code-agent/session-state";
 import type { CodeSession, UpdateCodeSessionInput } from "@/lib/code-agent/sessions";
+import { CodeUsagePublisher } from "@/lib/code-agent/usage-publisher";
 import { removeFinishedCodeWorktrees } from "@/lib/code-agent/worktree-cleanup";
 import { RunnerHttpError, RunnerOutdatedError, RunnerRevokedError, type RunnerApi } from "./api";
 import type { RunnerMachine } from "./engine";
@@ -31,8 +32,9 @@ import { EXIT_RESTART, EXIT_STOP } from "./service";
  * and those of the teammates it is shared with (MIN-1215), runs them with
  * the shared code, answers their requests (its folders, a repository to
  * link), records every session it runs, sends the queued messages as turns
- * end, settles what a past run left open and removes the worktrees whose
- * work is over.
+ * end, sends its agents' plans when a turn ends or a device asks (MIN-1431),
+ * settles what a past run left open and removes the worktrees whose work is
+ * over.
  *
  * Its conversations run side by side, with no limit but the machine's own:
  * the commands of one conversation run in the order they were sent, those of
@@ -82,6 +84,7 @@ function isLost(error: unknown): boolean {
 
 export class RunnerLoop {
   readonly recorders: CodeSessionRecorders;
+  private readonly usage: CodeUsagePublisher;
   private stopped = false;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   private readonly cleanups: (() => void)[] = [];
@@ -106,6 +109,7 @@ export class RunnerLoop {
       publishLive: (sessionId, items) => api.publishLive(sessionId, items),
       persistIntervalMs: RUNNER_PERSIST_INTERVAL_MS,
     });
+    this.usage = new CodeUsagePublisher({ bridge: machine.bridge, send: (plans) => api.sendUsage(plans) });
   }
 
   private sleep(ms: number): Promise<void> {
@@ -127,6 +131,7 @@ export class RunnerLoop {
     this.cleanups.push(this.recorders.onEvents((session, events) => {
       if (endsCodeTurn(events) === "sent" && queuedCodeMessages(session.id).length > 0) void this.sendNext(session.id);
     }));
+    this.cleanups.push(this.usage.start());
     void this.beat();
     void this.claimLoop();
     void this.settle();
@@ -293,6 +298,11 @@ export class RunnerLoop {
       if (deletions.length > 0) this.deletions = this.deletions.then(() => this.deleteCliSessions(deletions));
       // Apart from the commands: a listing does not wait for a clone to end.
       for (const request of requests) {
+        // Its reading is the answer.
+        if (request.kind === "usage") {
+          void this.usage.publish();
+          continue;
+        }
         void this.answer(request).then((answer) => this.deps.api.answer(request.id, answer)).catch(() => {});
       }
     }
@@ -311,7 +321,7 @@ export class RunnerLoop {
    * a folder linked to a project, in git or not (MIN-1291). The log names
    * neither: they are the owner's own folders.
    */
-  async answer(request: CodeMachineRequest): Promise<CodeMachineRequestAnswer> {
+  async answer(request: Exclude<CodeMachineRequest, { kind: "usage" }>): Promise<CodeMachineRequestAnswer> {
     try {
       if (request.kind === "browse") {
         return { status: "done", listing: await listCodeFolder(request.path, { home: this.deps.home ?? homedir() }) };

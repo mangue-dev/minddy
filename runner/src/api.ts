@@ -10,6 +10,7 @@ import {
 import type {
   CodeSession, CodeSessionDetail, CodeSessionPage, UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
+import type { CodeMachineUsage } from "@/lib/code-agent/usage";
 import type { AttachmentInput } from "@/lib/types";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "@/lib/code-agent/worktree-cleanup";
 
@@ -160,6 +161,11 @@ export class RunnerApi {
       method: "PUT", body: JSON.stringify(heartbeat),
     });
     return { latest: typeof data?.latest === "string" ? data.latest : null };
+  }
+
+  /** What the machine's CLIs used of their plans, for its owner's devices (MIN-1431). An older instance has no such route. */
+  async sendUsage(plans: CodeMachineUsage): Promise<void> {
+    await this.json(this.devicePath("/usage"), { method: "PUT", body: JSON.stringify({ plans }) });
   }
 
   /**

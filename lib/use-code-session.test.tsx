@@ -117,12 +117,15 @@ beforeEach(() => {
   h.activity.mockResolvedValue([]);
   h.command.mockImplementation(async () => ({ id: "c1", status: "pending", reason: null }));
   h.wait.mockImplementation(async () => ({ id: "c1", status: "done", reason: null }));
+  // Like the preload's, the bridge has several subscribers: the recorder and the usage publisher.
+  const listeners = new Set<(message: CodeEventMessage) => void>();
   h.bridge = {
     deviceId: vi.fn(async () => "device-1"),
     capabilities: vi.fn(async () => null),
     onEvent: vi.fn((listener: (message: CodeEventMessage) => void) => {
-      h.listener = listener;
-      return () => {};
+      listeners.add(listener);
+      h.listener = (message) => listeners.forEach((each) => each(message));
+      return () => void listeners.delete(listener);
     }),
     live: vi.fn(async () => [] as string[]),
     close: vi.fn(async () => {}),

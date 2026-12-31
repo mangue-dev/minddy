@@ -142,6 +142,17 @@ export function canRunCodeRoutine(device: Pick<CodeDevice, "version">): boolean 
   return device.version !== null && compareVersions(device.version, CODE_ROUTINE_VERSION) >= 0;
 }
 
+/**
+ * The oldest runner that reads its CLIs' plans when asked (MIN-1431). The
+ * desktop app needs no version: its page, always current, does it.
+ */
+export const CODE_USAGE_VERSION = "0.60.3";
+
+export function canReadCodeUsage(device: Pick<CodeDevice, "kind" | "version">): boolean {
+  return device.kind === "desktop"
+    || (device.version !== null && compareVersions(device.version, CODE_USAGE_VERSION) >= 0);
+}
+
 /** Someone else's machine, shared with some of the caller's projects. */
 export function isSharedCodeMachine(device: Pick<CodeDevice, "owner">): boolean {
   return device.owner !== null;
@@ -260,8 +271,12 @@ export type CodeMachineRequestInput =
   | { kind: "browse"; path: string | null }
   | { kind: "link_repo"; projectId: string; path: string };
 
-/** A request as the runner receives it. */
-export type CodeMachineRequest = CodeMachineRequestInput & { id: string; createdAt: string };
+/**
+ * A request as the machine receives it. `usage` comes from the server alone,
+ * for a device that shows the plans (MIN-1431): the machine sends its reading
+ * to `/api/code-devices/[id]/usage` rather than an answer.
+ */
+export type CodeMachineRequest = (CodeMachineRequestInput | { kind: "usage" }) & { id: string; createdAt: string };
 
 /**
  * Why a request failed: the machine is offline or never took it, runs a

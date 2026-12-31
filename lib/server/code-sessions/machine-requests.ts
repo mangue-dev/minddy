@@ -7,7 +7,7 @@ import {
   type CodeMachineRequest, type CodeMachineRequestAnswer, type CodeMachineRequestFailure,
   type CodeMachineRequestInput, type CodeMachineRequestState,
 } from "@/lib/code-agent/remote";
-import { codeMachineRequestAnswerSchema, codeMachineRequestInputSchema } from "@/lib/code-agent/remote-schemas";
+import { codeMachineRequestAnswerSchema, codeMachineStoredRequestSchema } from "@/lib/code-agent/remote-schemas";
 import { getProjectAccess } from "@/lib/server/project-access";
 import { broadcastToTopic } from "@/lib/server/agent/live";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -24,6 +24,8 @@ import { deviceOnline, readCodeDevice } from "./remote";
  * An agent minddy runs asks the computer it runs on, a desktop app included,
  * to link the project's folder (MIN-1292): the MCP server makes the request
  * for it (`linkFolderOnMachine`) and waits for the answer.
+ *
+ * The server asks both to read their CLIs' plans (`./usage.ts`, MIN-1431).
  */
 
 const service = () => getServiceClient();
@@ -89,7 +91,7 @@ export async function claimCodeMachineRequests(userId: string, deviceId: string)
   const unreadable: string[] = [];
   for (const row of rows) {
     const payload = await decodeCodeMachineRequestValue("payload", row.id, userId, row.payload, userId).catch(() => null);
-    const parsed = codeMachineRequestInputSchema.safeParse({ ...(payload as object), kind: row.kind });
+    const parsed = codeMachineStoredRequestSchema.safeParse({ ...(payload as object), kind: row.kind });
     if (parsed.success) requests.push({ ...parsed.data, id: row.id, createdAt: row.created_at });
     else unreadable.push(row.id);
   }
@@ -212,7 +214,7 @@ export async function linkFolderOnMachine(userId: string, deviceId: string,
 }
 
 /** The same content-free message a new command broadcasts from the database. */
-async function wakeDesktop(userId: string, deviceId: string, requestId: string): Promise<void> {
+export async function wakeDesktop(userId: string, deviceId: string, requestId: string): Promise<void> {
   await broadcastToTopic(`user:${userId.toLowerCase()}`, "INSERT", {
     operation: "INSERT", table: "code_machine_requests", schema: "public",
     record: { id: requestId, user_id: userId, device_id: deviceId }, old_record: null,

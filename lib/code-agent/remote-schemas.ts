@@ -178,6 +178,31 @@ export const codeMachineRequestInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("link_repo"), projectId: z.uuid(), path: folderPath }).strict(),
 ]);
 
+/** A request as the machine takes it: one of its owner's, or the server's for the plans (MIN-1431). */
+export const codeMachineStoredRequestSchema = z.union([
+  codeMachineRequestInputSchema,
+  z.object({ kind: z.literal("usage") }).strict(),
+]);
+
+/** Bytes of a machine's reading: its column takes 20,000, spaces included. */
+export const CODE_USAGE_MAX_BYTES = 15_000;
+
+/** How much of each plan a machine's CLIs have used, by `codePlanKey` (MIN-1431). */
+export const codeMachineUsageSchema = z.object({
+  plans: z.record(
+    z.string().regex(new RegExp(`^(?:${CODE_AGENT_CLIS.join("|")})(?::[0-9a-f]{12})?$`)),
+    z.object({
+      cli: z.enum(CODE_AGENT_CLIS),
+      windows: z.array(z.object({
+        period: z.enum(["session", "week", "month", "other"]),
+        model: z.string().max(100).nullable(),
+        percent: z.number().min(0).max(100),
+        resetsAt: z.number().nonnegative().max(8.64e15).nullable(),
+      })).max(20),
+    }),
+  ).refine((plans) => Object.entries(plans).every(([key, plan]) => key.split(":")[0] === plan.cli), { message: "Another CLI's plan" }),
+}).strict().refine((usage) => new TextEncoder().encode(JSON.stringify(usage)).length <= CODE_USAGE_MAX_BYTES, { message: "Too large" });
+
 const folderListingSchema = z.object({
   path: folderPath,
   parent: folderPath.nullable(),
