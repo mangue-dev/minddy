@@ -6,6 +6,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aloneLaunch, standInFolder } from "./engine/acp-alone";
 import { setCodeEngineHost } from "./engine/host";
 
+/** Windows refuses a link to a file to an ordinary account, and takes a junction to a folder. */
+const refuses = vi.hoisted(() => ({ fileLinks: false, hardLinks: false }));
+vi.mock("node:fs", async (original) => {
+  const fs = await original<typeof import("node:fs")>();
+  const refused = () => Object.assign(new Error("EPERM: operation not permitted"), { code: "EPERM" });
+  return { ...fs,
+    symlinkSync: (...args: Parameters<typeof fs.symlinkSync>) => {
+      if (refuses.fileLinks && args[2] !== "junction") throw refused();
+      fs.symlinkSync(...args);
+    },
+    linkSync: (...args: Parameters<typeof fs.linkSync>) => {
+      if (refuses.hardLinks) throw refused();
+      fs.linkSync(...args);
+    } };
+});
+
 let root: string;
 let own: string;
 let folder: string;
@@ -23,6 +39,7 @@ beforeEach(() => {
   setCodeEngineHost({ version: () => "1.0.0", extraToolPaths: () => [], dataFolder: () => path.join(root, "data") });
 });
 afterEach(() => {
+  refuses.fileLinks = refuses.hardLinks = false;
   vi.unstubAllEnvs();
   rmSync(root, { recursive: true, force: true });
 });
@@ -100,6 +117,67 @@ describe.skipIf(process.platform === "win32")("the folder that stands for the ow
     symlinkSync(path.join(own, "config"), path.join(folder, "config"));
     standInFolder(own, folder, rules);
     expect(readFileSync(path.join(own, "config", "servers.json"), "utf8")).toBe("servers.json");
+  });
+});
+
+describe("the same folder for an ordinary Windows account, which cannot link files (MIN-1281)", () => {
+  const rules = { without: ["config/servers.json", "plugins"], empty: { "config/servers.json": "{}" }, conversations: ["sessions/", "index.jsonl"] };
+  beforeEach(() => {
+    refuses.fileLinks = true;
+  });
+
+  it("shares the sign-in, the settings and the conversations all the same, from one start to the next", () => {
+    file(own, "oauth_creds.json");
+    file(own, "config", "settings.json");
+    file(own, "config", "servers.json");
+    for (let start = 1; start <= 2; start += 1) {
+      standInFolder(own, folder, rules);
+      expect(readFileSync(path.join(folder, "config", "settings.json"), "utf8")).toBe("settings.json");
+      expect(readFileSync(path.join(folder, "config", "servers.json"), "utf8")).toBe("{}");
+      writeFileSync(path.join(folder, "oauth_creds.json"), `renewed ${start}`);
+      writeFileSync(path.join(folder, "index.jsonl"), String(start));
+      file(folder, "sessions", `${start}.json`);
+      expect(readFileSync(path.join(own, "oauth_creds.json"), "utf8")).toBe(`renewed ${start}`);
+      expect(readFileSync(path.join(own, "index.jsonl"), "utf8")).toBe(String(start));
+      expect(existsSync(path.join(own, "sessions", `${start}.json`))).toBe(true);
+    }
+    expect(readFileSync(path.join(own, "config", "servers.json"), "utf8")).toBe("servers.json");
+  });
+
+  it("forgets a sign-in its owner ended, and keeps what the agent made", () => {
+    const signIn = file(own, "oauth_creds.json");
+    standInFolder(own, folder, rules);
+    file(folder, "agent-token.json");
+    rmSync(signIn);
+    standInFolder(own, folder, rules);
+    expect(readdirSync(folder)).not.toContain("oauth_creds.json");
+    expect(readdirSync(folder)).toContain("agent-token.json");
+  });
+
+  it("never puts one database under two names: the agent keeps its own", () => {
+    const summaries = file(own, "summaries.db");
+    file(own, "summaries.db-wal");
+    standInFolder(own, folder, rules);
+    expect(readdirSync(folder).filter((name) => name.startsWith("summaries"))).toEqual([]);
+    writeFileSync(path.join(folder, "summaries.db"), "the agent's");
+    standInFolder(own, folder, rules);
+    expect(readFileSync(path.join(folder, "summaries.db"), "utf8")).toBe("the agent's");
+    expect(readFileSync(summaries, "utf8")).toBe("summaries.db");
+  });
+
+  it("copies the files to another disk, and gives a renewed sign-in back", () => {
+    refuses.hardLinks = true;
+    const signIn = file(own, "oauth_creds.json");
+    const settings = file(own, "settings.json");
+    standInFolder(own, folder, rules);
+    expect(readFileSync(path.join(folder, "settings.json"), "utf8")).toBe("settings.json");
+    writeFileSync(path.join(folder, "oauth_creds.json"), "renewed");
+    const later = Date.now() / 1000 + 60;
+    utimesSync(path.join(folder, "oauth_creds.json"), later, later);
+    writeFileSync(settings, "changed");
+    standInFolder(own, folder, rules);
+    expect(readFileSync(signIn, "utf8")).toBe("renewed");
+    expect(readFileSync(path.join(folder, "settings.json"), "utf8")).toBe("changed");
   });
 });
 

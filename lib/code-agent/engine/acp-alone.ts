@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -20,6 +20,10 @@ const LIST_TIMEOUT_MS = 30_000;
 const FOLDER = "code-guests";
 /** Files that hold a sign-in, by their names. */
 const SIGN_IN = /auth|cred|token/i;
+/** SQLite keeps what it writes beside the name it was opened by: one database under two names gets damaged. */
+const DATABASE = /\.(db|sqlite3?)(-\w+)?$/i;
+/** In a stand-in folder, the names of the files that are the owner's without being links (`link`). */
+const HELD = ".minddy-held";
 
 export interface AloneLaunch {
   args: string[];
@@ -78,12 +82,19 @@ function mirror(own: string, folder: string, without: readonly string[][]): void
   const inside = new Map<string, string[][]>();
   for (const [name, ...rest] of without) if (rest.length > 0) inside.set(name!, [...inside.get(name!) ?? [], rest]);
   // What a conversation wrote under these names is not carried to the next one.
-  for (const name of left) rmSync(path.join(folder, name), { recursive: true, force: true });
-  // Nor a link to what the owner removed since.
+  for (const name of left) {
+    const target = path.join(folder, name);
+    // A recursive removal may enter a Windows junction.
+    if (isLink(target)) unlinkSync(target);
+    else rmSync(target, { recursive: true, force: true });
+  }
+  // Nor a link to what the owner removed since, or what stands for one: a sign-in they ended, for instance.
+  const held = new Set(heldNames(folder));
   for (const name of readdirSync(folder)) {
     const target = path.join(folder, name);
-    if (isLink(target) && !existsSync(target)) unlinkSync(target);
+    if (isLink(target) ? !existsSync(target) : held.has(name) && !existsSync(path.join(own, name))) rmSync(target, { recursive: true, force: true });
   }
+  const unlinked: string[] = [];
   for (const name of new Set([...readdirSync(own), ...inside.keys()])) {
     if (left.has(name)) continue;
     const source = path.join(own, name);
@@ -92,24 +103,62 @@ function mirror(own: string, folder: string, without: readonly string[][]): void
     if (nested) {
       mkdirSync(source, { recursive: true, mode: 0o700 });
       mirror(source, target, nested);
-    } else link(source, target);
+    } else if (!link(source, target)) unlinked.push(name);
+  }
+  if (unlinked.length > 0) writeFileSync(path.join(folder, HELD), JSON.stringify(unlinked), { mode: 0o600 });
+  else rmSync(path.join(folder, HELD), { force: true });
+}
+
+function heldNames(folder: string): unknown[] {
+  try {
+    const names: unknown = JSON.parse(readFileSync(path.join(folder, HELD), "utf8"));
+    return Array.isArray(names) ? names : [];
+  } catch {
+    return [];
   }
 }
 
-function link(source: string, target: string): void {
+/** False when the owner's file had to come another way than by a link that names it. */
+function link(source: string, target: string): boolean {
   const held = lstatSync(target, { throwIfNoEntry: false });
-  if (held?.isSymbolicLink() && readlinkSync(target) === source) return;
+  if (held?.isSymbolicLink() && path.resolve(readlinkSync(target)) === path.resolve(source)) return true;
   // A folder the agent made here before the owner had one holds conversations.
-  if (held?.isDirectory()) return;
+  if (held?.isDirectory()) return true;
+  if (held?.isFile() && isSameFile(source, target)) return false;
   if (held?.isFile() && SIGN_IN.test(path.basename(source)) && held.mtimeMs > (statSync(source, { throwIfNoEntry: false })?.mtimeMs ?? Infinity)) {
     // A sign-in renewed by a new file in place of the link: the one it replaces may no longer work.
     const renewed = `${source}.minddy-${process.pid}`;
     copyFileSync(target, renewed);
     renameSync(renewed, source);
   }
-  // Any other file saved so: the owner's is the one that counts.
+  const folder = statSync(source, { throwIfNoEntry: false })?.isDirectory() === true;
+  const made = `${target}.minddy-${process.pid}`;
+  try {
+    // Windows takes a junction from anyone, and a link to a file from administrators only.
+    symlinkSync(path.resolve(source), made, folder ? "junction" : "file");
+    // Any other file saved so: the owner's is the one that counts.
+    if (held) unlinkSync(target);
+    renameSync(made, target);
+    return true;
+  } catch (error) {
+    if (folder || (error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+  }
+  // The agent makes its own here, and keeps it.
+  if (DATABASE.test(target) || !existsSync(source)) return true;
   if (held) unlinkSync(target);
-  symlinkSync(source, target, statSync(source, { throwIfNoEntry: false })?.isDirectory() ? "dir" : "file");
+  try {
+    // The same file under two names: what is written to one is in the other.
+    linkSync(source, target);
+  } catch {
+    // On another disk.
+    copyFileSync(source, target);
+  }
+  return false;
+}
+
+function isSameFile(one: string, other: string): boolean {
+  const [a, b] = [one, other].map((file) => statSync(file, { bigint: true, throwIfNoEntry: false }));
+  return !!a && !!b && a.ino === b.ino && a.dev === b.dev;
 }
 
 function isLink(file: string): boolean {
