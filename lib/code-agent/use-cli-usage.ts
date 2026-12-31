@@ -5,17 +5,16 @@ import { useQueries, useQueryClient } from "@tanstack/react-query";
 
 import { codeAccountsOf } from "./accounts";
 import { CODE_AGENT_CLIS, type CodeAgentCli } from "./capabilities";
-import type { CodeCliUsage } from "./usage";
+import { CODE_USAGE_KEEP_MS, codePlanKey, type CodeCliUsage } from "./usage";
 import { useCodeClis } from "./use-code-desktop";
 
 /**
- * The plans of the coding agents connected on this computer, shown with
- * minddy's own usage. A device preference, since the CLIs are this
- * computer's: shown or not, and the plans the person hid.
+ * The plans of the coding agents, shown with minddy's own usage. A device
+ * preference: shown or not, and the plans the person hid.
  */
 export interface CodeUsagePreferences {
   shown: boolean;
-  /** Keys of `CodePlan`. */
+  /** Keys of `CodePlan`, and of the plans of other computers (`CodeMachinePlan`). */
   hidden: string[];
 }
 
@@ -31,7 +30,7 @@ export interface CodePlan {
 
 export type CodePlanUsage = CodePlan & { usage: CodeCliUsage };
 
-const PLAN_KEY = new RegExp(`^(?:${CODE_AGENT_CLIS.join("|")})(?::[0-9a-f]{12})?$`);
+const PLAN_KEY = new RegExp(`^(?:[0-9a-f-]{36}/)?(?:${CODE_AGENT_CLIS.join("|")})(?::[0-9a-f]{12})?$`);
 
 const KEY = "minddy-code-cli-usage";
 const DEFAULTS: CodeUsagePreferences = { shown: true, hidden: [] };
@@ -41,8 +40,6 @@ const DEFAULTS: CodeUsagePreferences = { shown: true, hidden: [] };
  * read of its own (MIN-1401). A finished turn reads them right away.
  */
 const REFRESH_MS = 60_000;
-/** A plan that can no longer be read stays shown this long: one failed read does not blank it. */
-const KEEP_MS = 15 * 60_000;
 
 const watchers = new Set<() => void>();
 let cached: { raw: string | null; value: CodeUsagePreferences } | null = null;
@@ -106,7 +103,8 @@ const usageKey = (plan: CodePlan) => ["code-cli-usage", plan.key] as const;
 
 /**
  * The accounts signed in on this computer whose plan reports a usage, with it.
- * Every view keeps them current, and they share their reads. Empty on the web.
+ * Every view keeps them current, and they share their reads. Empty on the web,
+ * which shows those of the account's computers (`useCodeMachineUsage`).
  */
 export function useCodeCliUsage({ includeHidden = false }: {
   /** Also reads the plans the person hid, which only the settings list. */
@@ -125,7 +123,7 @@ export function useCodeCliUsage({ includeHidden = false }: {
   const connected = useMemo(
     () => (statuses ?? []).filter((status) => status.installed).flatMap((status) => codeAccountsOf(status)
       .filter((account) => account.signedIn !== false)
-      .map(({ id, name }): CodePlan => ({ key: id ? `${status.cli}:${id}` : status.cli, cli: status.cli, accountId: id, name }))
+      .map(({ id, name }): CodePlan => ({ key: codePlanKey(status.cli, id), cli: status.cli, accountId: id, name }))
       .filter((plan) => includeHidden || !preferences.hidden.includes(plan.key))),
     [statuses, includeHidden, preferences.hidden],
   );
@@ -137,7 +135,7 @@ export function useCodeCliUsage({ includeHidden = false }: {
         const last = queryClient.getQueryState<CodeCliUsage | null>(usageKey(plan));
         // The desktop answers null for a failed read as for an account without
         // a plan. An error keeps the last reading.
-        if (!usage && last?.data && Date.now() - last.dataUpdatedAt < KEEP_MS) throw new Error("The plan could not be read.");
+        if (!usage && last?.data && Date.now() - last.dataUpdatedAt < CODE_USAGE_KEEP_MS) throw new Error("The plan could not be read.");
         return usage;
       },
       enabled: readable !== null && preferences.shown,

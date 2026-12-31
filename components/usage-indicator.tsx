@@ -32,7 +32,7 @@ import {
   UsageSegmentBreakdown,
 } from "@/components/billing/usage-budget";
 
-// The coding agents' plans only show in the desktop app: their logos and bars
+// The coding agents' plans show to those who have some: their logos and bars
 // stay out of every page's first load. The reader brings their code once the
 // page is idle, so the popover opens with them.
 const CodeCliUsagePopoverList = lazySurface(loadCodeCliUsage, (module) => module.CodeCliUsagePopoverList);
@@ -74,7 +74,10 @@ export function UsageIndicator({
   } = useBillingSummary();
   const [open, setOpen] = useState(false);
   const mobile = useMobileLayout() === true;
-  const readsCodeAgents = Boolean(useCodeBridge()?.usage);
+  // The desktop app reads this computer's plans, every other device those of
+  // the account's computers; a shell too old to read its own shows none.
+  const codeBridge = useCodeBridge();
+  const readsCodeAgents = codeBridge === null || Boolean(codeBridge.usage);
   const sidebar = variant === "sidebar";
   const rail = variant === "rail";
   const handleOpenChange = (nextOpen: boolean) => {

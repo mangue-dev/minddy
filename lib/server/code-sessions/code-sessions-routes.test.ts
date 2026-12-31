@@ -367,7 +367,9 @@ const commandsRoute = await import("@/app/api/code-sessions/[id]/commands/route"
 const commandRoute = await import("@/app/api/code-commands/[id]/route");
 const machineRequestsRoute = await import("@/app/api/code-devices/[id]/requests/route");
 const machineRequestRoute = await import("@/app/api/code-machine-requests/[id]/route");
-const { encodeCodeRepoFolders } = await import("@/lib/server/code-sessions/code-session-content");
+const watchUsageRoute = await import("@/app/api/code-devices/usage/route");
+const machineUsageRoute = await import("@/app/api/code-devices/[id]/usage/route");
+const { encodeCodeAccounts, encodeCodeRepoFolders } = await import("@/lib/server/code-sessions/code-session-content");
 const { linkFolderOnMachine } = await import("@/lib/server/code-sessions/machine-requests");
 const sharesRoute = await import("@/app/api/code-devices/[id]/shares/route");
 const runnerFilesRoute = await import("@/app/api/code-runners/files/route");
@@ -1491,6 +1493,97 @@ describe("choosing a runner's folder from another device (MIN-1212)", () => {
     state.db.tables.code_machine_requests[0].created_at = new Date(Date.now() - 5 * 60_000).toISOString();
     expect((await take(OWNER, RUNNER)).body.requests).toEqual([]);
     expect((await read(OWNER, id)).body.request).toEqual({ id, status: "failed", reason: "device_offline" });
+  });
+});
+
+describe("the coding agents' plans on the owner's other devices (MIN-1431)", () => {
+  const RUNNER = "eeeeeeee-0000-4000-8000-000000000007";
+  const DESKTOP = "eeeeeeee-0000-4000-8000-000000000008";
+  const WORK = "aaaaaaaaaaaa";
+  const machine = (id: string, kind: "runner" | "desktop", more: Row = {}) => ({
+    id, user_id: OWNER, kind, platform: "linux", name: null, icon: null, version: "0.60.3", clis: ["claude"],
+    capabilities: {}, repo_projects: [], clones: false, seen_at: new Date().toISOString(), offline_at: null, ...more,
+  });
+  const plan = (percent: number) => ({ cli: "claude", windows: [{ period: "week", model: null, percent, resetsAt: 1_800_000_000_000 }] });
+  const watch = (actor = OWNER) => {
+    state.runner = null;
+    return as<{ machines: Array<{ id: string; plans: unknown[]; readAt: string | null }> }>(actor, () =>
+      watchUsageRoute.POST(request("/api/code-devices/usage", "POST")));
+  };
+  const publish = (device: string, plans: unknown, { actor = OWNER, runner = null as string | null } = {}) => {
+    state.runner = runner;
+    return as(actor, () => machineUsageRoute.PUT(request(`/api/code-devices/${device}/usage`, "PUT", { plans }), context(device)));
+  };
+  const asked = () => state.db.tables.code_machine_requests.map((row) => row.device_id);
+  beforeEach(() => { state.broadcasts = []; });
+
+  it("asks each online computer once, whatever the devices that show them, and returns what it then sends", async () => {
+    state.db.tables.code_devices.push(machine(DESKTOP, "desktop"), machine(RUNNER, "runner"));
+    expect((await watch()).body.machines).toEqual([
+      expect.objectContaining({ id: RUNNER, plans: [], readAt: null }), expect.objectContaining({ id: DESKTOP, plans: [], readAt: null }),
+    ]);
+    await watch();
+    expect(asked().sort()).toEqual([RUNNER, DESKTOP].sort());
+    // Only the desktop app waits for a broadcast.
+    expect(state.broadcasts).toEqual([expect.objectContaining({ topic: `user:${OWNER}`, event: "INSERT",
+      payload: expect.objectContaining({ table: "code_machine_requests" }) })]);
+
+    state.runner = RUNNER;
+    const taken = await as<{ requests: unknown[] }>(OWNER, () =>
+      inboxRoute.POST(request(`/api/code-devices/${RUNNER}/commands`, "POST"), context(RUNNER)));
+    expect(taken.body.requests).toEqual([expect.objectContaining({ kind: "usage" })]);
+    expect((await publish(RUNNER, { claude: plan(42) }, { runner: RUNNER })).status).toBe(200);
+    expect(asked()).toEqual([DESKTOP]);
+    expect((await watch()).body.machines.find((item) => item.id === RUNNER)?.plans)
+      .toEqual([{ cli: "claude", accountId: null, accountName: null, usage: plan(42) }]);
+    // A fresh reading is not asked for again.
+    expect(asked()).toEqual([DESKTOP]);
+  });
+
+  it("tells the owner's devices of a reading that changed, without its figures", async () => {
+    state.db.tables.code_devices.push(machine(DESKTOP, "desktop"));
+    await publish(DESKTOP, { claude: plan(42) });
+    await publish(DESKTOP, { claude: plan(42) });
+    await publish(DESKTOP, { claude: plan(43) });
+    expect(state.broadcasts).toHaveLength(2);
+    expect(state.broadcasts[0]).toEqual({ topic: `user:${OWNER}`, event: "UPDATE",
+      payload: expect.objectContaining({ table: "code_device_usage", record: { id: DESKTOP, user_id: OWNER } }) });
+    expect(JSON.stringify(state.broadcasts)).not.toContain("percent");
+  });
+
+  it("names the accounts of a CLI, and leaves out one the computer no longer has", async () => {
+    state.db.tables.code_devices.push(machine(DESKTOP, "desktop", {
+      cli_accounts: await encodeCodeAccounts(DESKTOP, OWNER, { claude: [{ id: null, name: null }, { id: WORK, name: "Work" }] }) }));
+    await publish(DESKTOP, { [`claude:${WORK}`]: plan(80), claude: plan(10), "claude:bbbbbbbbbbbb": plan(50) });
+    expect((await watch()).body.machines[0]!.plans).toEqual([
+      { cli: "claude", accountId: null, accountName: null, usage: plan(10) },
+      { cli: "claude", accountId: WORK, accountName: "Work", usage: plan(80) },
+    ]);
+  });
+
+  it("shows no old reading, no offline computer, and asks no runner too old to answer", async () => {
+    const readAt = new Date(Date.now() - 20 * 60_000).toISOString();
+    state.db.tables.code_devices.push(
+      machine(RUNNER, "runner", { version: "0.60.2", usage: { readAt, plans: { claude: plan(42) } } }),
+      // What a machine sent before MIN-1431 says nothing of when it was read.
+      machine(DEVICE, "runner", { version: "0.60.2", usage: { claude: plan(42) } }),
+      machine(DESKTOP, "desktop", { offline_at: new Date().toISOString(), usage: { readAt: new Date().toISOString(), plans: { claude: plan(42) } } }),
+    );
+    const { machines } = (await watch()).body;
+    expect(machines.map((item) => item.id).sort()).toEqual([DEVICE, RUNNER].sort());
+    expect(machines.every((item) => item.plans.length === 0 && item.readAt === null)).toBe(true);
+    expect(asked()).toEqual([]);
+  });
+
+  it("stays the owner's alone, and takes a machine's own reading only", async () => {
+    state.db.tables.code_devices.push(machine(RUNNER, "runner", { usage: { readAt: new Date().toISOString(), plans: { claude: plan(42) } } }));
+    state.db.tables.code_device_shares.push({ user_id: OWNER, device_id: RUNNER, project_id: PROJECT });
+    expect((await watch(MEMBER)).body.machines).toEqual([]);
+    expect((await publish(RUNNER, { claude: plan(1) }, { actor: MEMBER })).status).toBe(404);
+    expect((await publish(RUNNER, { claude: plan(1) }, { runner: DESKTOP })).status).toBe(403);
+    expect((await publish(RUNNER, { codex: plan(1) })).status).toBe(400);
+    expect((await publish(RUNNER, { claude: { ...plan(1), windows: [{ period: "week", model: null, percent: 101, resetsAt: null }] } })).status).toBe(400);
+    expect(JSON.stringify(state.db.tables.code_devices[0].usage)).toContain("42");
   });
 });
 

@@ -33,7 +33,10 @@ it("refreshes application tabs on account broadcasts and reconnect", () => {
 });
 
 it("reads the machines again when one comes online or leaves, and the commands' inbox when one arrives (MIN-1200)", () => {
-  expect(keysForUserEvent(change("code_devices"))).toEqual([{ key: ["code-devices"], refetch: "active" }]);
+  expect(keysForUserEvent(change("code_devices"))).toEqual([
+    { key: ["code-devices"], refetch: "active" }, { key: ["code-machine-usage"], refetch: "active" }]);
+  // A new reading of the plans does not read every machine again (MIN-1431).
+  expect(keysForUserEvent(change("code_device_usage"))).toEqual([{ key: ["code-machine-usage"], refetch: "active" }]);
   expect(keysForUserEvent(change("code_session_commands"))).toEqual([{ key: ["code-commands"], refetch: "active" }]);
   expect(keysForUserEvent(change("code_machine_requests"))).toEqual([{ key: ["code-commands"], refetch: "active" }]);
   expect(USER_SCOPE_KEYS).toEqual(expect.arrayContaining([["code-devices"], ["code-commands"]]));

@@ -113,6 +113,7 @@ const NON_PERSISTED_KEY_PREFIXES: string[][] = [
   // lib/query-keys.ts CODE_COMMANDS_KEY: messages taken once by this installation, and where a runner's
   // update stands (MIN-1352), which would hide the next one once restored.
   ["code-commands"],
+  ["code-machine-usage"], // lib/query-keys.ts CODE_MACHINE_USAGE_KEY: sealed machine and account names, and figures of the minute
   ["pull-requests"], // ["pull-requests", "all"]
   ["pr-comments"],
   ["pr-review-comments"],

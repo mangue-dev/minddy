@@ -694,7 +694,25 @@ failed read keeps the last figures for 15 minutes. Percentages and reset times
 only: the money fields both CLIs return stay in the main process. An
 account without a plan (an API key) shows nothing, and OpenCode has no plan
 to read. Whether the section shows, and which agents it hides, is a
-preference of the computer (`minddy-code-cli-usage` in `localStorage`).
+preference of the device (`minddy-code-cli-usage` in `localStorage`).
+
+The web and the phone show the plans of the account's online computers instead
+(MIN-1431). A computer, desktop app or runner, reads every account that is
+ready when a turn ends and when asked, never on a timer, since each read starts
+a CLI ([usage-publisher.ts](../lib/code-agent/usage-publisher.ts)). It sends
+them with `PUT /api/code-devices/<id>/usage`; the server keeps the last reading
+in `code_devices.usage` and, when a figure changed, broadcasts a content-free
+`code_device_usage` message to the owner's topic. A device reads them with
+`POST /api/code-devices/usage`
+([use-machine-usage.ts](../lib/code-agent/use-machine-usage.ts)): every minute
+while a view shows them, every five minutes otherwise, and on that message. The
+same request asks each computer whose reading is over 50 seconds old for a new
+one, through a `usage` row of `code_machine_requests` that the reading deletes,
+so the number of devices watching does not change how often a CLI starts
+([usage.ts](../lib/server/code-sessions/usage.ts)). A reading older than 15
+minutes, or from an offline computer, is not shown. No account identity leaves
+a computer, so a subscription signed in on two of them is recognized by its
+reset times. A member a runner is shared with never receives its plans.
 
 How full the agent's context is shows next to its model, as a small bar
 ([context-usage.ts](../lib/code-agent/context-usage.ts)). A reading is what a

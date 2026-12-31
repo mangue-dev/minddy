@@ -479,6 +479,8 @@
     "cliUsageShow": "Show coding agents’ usage",
     "cliUsageShowAgent": "Show {agent}",
     "cliUsageNone": "No coding agent signed in on this computer reports a plan.",
+    "cliUsageElsewhereHint": "The plans of the coding agents on your online computers, as each agent reports them.",
+    "cliUsageElsewhereNone": "No coding agent on your online computers reports a plan.",
     "cliUsageSession": "Current session",
     "cliUsageWeek": "This week",
     "cliUsageMonth": "This month",

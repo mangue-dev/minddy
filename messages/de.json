@@ -479,6 +479,8 @@
     "cliUsageShow": "Nutzung der Coding-Agenten anzeigen",
     "cliUsageShowAgent": "{agent} anzeigen",
     "cliUsageNone": "Kein auf diesem Computer angemeldeter Coding-Agent meldet einen Tarif.",
+    "cliUsageElsewhereHint": "Die Tarife der Coding-Agenten auf deinen Computern, die online sind, so wie jeder Agent sie meldet.",
+    "cliUsageElsewhereNone": "Kein Coding-Agent auf deinen Computern, die online sind, meldet einen Tarif.",
     "cliUsageSession": "Aktuelle Sitzung",
     "cliUsageWeek": "Diese Woche",
     "cliUsageMonth": "Diesen Monat",

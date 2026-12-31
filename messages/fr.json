@@ -479,6 +479,8 @@
     "cliUsageShow": "Afficher l’usage des agents de code",
     "cliUsageShowAgent": "Afficher {agent}",
     "cliUsageNone": "Aucun agent de code connecté sur cet ordinateur n’indique de forfait.",
+    "cliUsageElsewhereHint": "Les forfaits des agents de code de vos ordinateurs en ligne, tels que chaque agent les indique.",
+    "cliUsageElsewhereNone": "Aucun agent de code de vos ordinateurs en ligne n’indique de forfait.",
     "cliUsageSession": "Session en cours",
     "cliUsageWeek": "Cette semaine",
     "cliUsageMonth": "Ce mois-ci",

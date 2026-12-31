@@ -25,6 +25,48 @@ export interface CodeCliUsage {
   windows: CodeUsageWindow[];
 }
 
+/**
+ * What a computer last read of its plans, for its owner's other devices
+ * (MIN-1431): by `codePlanKey`. Percentages, reset times and model names only.
+ */
+export type CodeMachineUsage = Record<string, CodeCliUsage>;
+
+/** One plan of a computer: the CLI for its own account, `<cli>:<account id>` for one added to it (MIN-1280). */
+export function codePlanKey(cli: CodeAgentCli, accountId: string | null): string {
+  return accountId ? `${cli}:${accountId}` : cli;
+}
+
+/** A computer of the account that is online with a coding agent, and the plans it last reported. */
+export interface CodeUsageMachine {
+  id: string;
+  kind: "desktop" | "runner";
+  platform: "darwin" | "linux" | "win32" | null;
+  /** What its owner called it; null shows a name from its platform. */
+  name: string | null;
+  plans: Array<{ cli: CodeAgentCli; accountId: string | null; accountName: string | null; usage: CodeCliUsage }>;
+  /** When it read them; null without a recent reading. */
+  readAt: string | null;
+}
+
+/** A computer's reading older than this no longer says how much is left: it is not shown. */
+export const CODE_USAGE_KEEP_MS = 15 * 60_000;
+
+/** How close two reset times must be to be the same one: Claude Code's move by less than a second between reads. */
+const SAME_RESET_MS = 60_000;
+
+/**
+ * Whether two readings are of one plan: a subscription signed in on two
+ * computers. No account identity leaves its computer, so the reset times tell:
+ * every window must reset at the same moment, and one at least must say when.
+ */
+export function isSameCodePlan(a: CodeCliUsage, b: CodeCliUsage): boolean {
+  if (a.cli !== b.cli || a.windows.length !== b.windows.length) return false;
+  return a.windows.some((window) => window.resetsAt !== null) && a.windows.every((window) => b.windows.some((other) =>
+    other.period === window.period && other.model === window.model
+    && (window.resetsAt === null || other.resetsAt === null ? window.resetsAt === other.resetsAt
+      : Math.abs(window.resetsAt - other.resetsAt) < SAME_RESET_MS)));
+}
+
 type Json = Record<string, unknown>;
 
 function record(value: unknown): Json | null {

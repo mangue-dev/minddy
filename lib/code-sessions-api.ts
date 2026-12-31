@@ -14,6 +14,7 @@ import type { CodeMachinePatch } from "./code-agent/remote-schemas";
 import type { RunnerPairingCode } from "./code-agent/runner-protocol";
 import type { RunningCodeAgent } from "./code-agent/running-agents";
 import type { CodeNoticeEvent } from "./code-agent/session-notifications";
+import type { CodeMachineUsage, CodeUsageMachine } from "./code-agent/usage";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "./code-agent/worktree-cleanup";
 import type {
   CodeSession, CodeSessionActivity, CodeSessionDetail, CodeSessionPage, CreateCodeSessionInput, UpdateCodeSessionInput,
@@ -198,6 +199,16 @@ export async function sendCodeHeartbeatApi(deviceId: string, heartbeat: CodeHear
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(heartbeat),
   }));
+}
+
+/** What this computer's coding agents used of their plans, for the account's other devices (MIN-1431). */
+export async function sendCodeUsageApi(deviceId: string, plans: CodeMachineUsage): Promise<void> {
+  await parseJson(await send(`${devicePath(deviceId)}/usage`, "PUT", { plans }));
+}
+
+/** The plans of the account's online computers, which are asked to read them again. */
+export async function watchCodeUsageApi(): Promise<CodeUsageMachine[]> {
+  return (await parseJson<{ machines: CodeUsageMachine[] }>(await send("/api/code-devices/usage", "POST"))).machines;
 }
 
 /** This installation is closing; sent even while the page unloads. It stays listed, offline. */

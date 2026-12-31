@@ -74,6 +74,8 @@ export const MY_CODE_SESSIONS_KEY = ["code-sessions", "mine"] as const;
 export const CODE_ACTIVITY_KEY = ["code-sessions", "activity"] as const;
 /** The caller's desktop installations online now (MIN-1200): whether a machine can run a code agent. */
 export const CODE_DEVICES_KEY = ["code-devices"] as const;
+/** The coding agents' plans of the caller's online computers (MIN-1431). */
+export const CODE_MACHINE_USAGE_KEY = ["code-machine-usage"] as const;
 /** The commands other devices sent to the sessions this desktop installation runs (MIN-1200). */
 export const CODE_COMMANDS_KEY = ["code-commands"] as const;
 /** One project's board, or a global board's projects read in one request. */

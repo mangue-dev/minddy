@@ -14,8 +14,11 @@ import {
   useCodeUsagePreferences,
   writeCodeUsagePreferences,
   type CodePlan,
+  type CodePlanUsage,
 } from "@/lib/code-agent/use-cli-usage";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { useCodeMachineUsage, type CodeMachinePlan } from "@/lib/code-agent/use-machine-usage";
+import { useCodeMachineName } from "@/components/code-agent/code-machine";
 import { cn } from "@/lib/utils";
 
 const PERIOD_KEYS = {
@@ -61,19 +64,45 @@ function UsageWindow({ window }: { window: CodeUsageWindow }) {
   );
 }
 
-/** The CLI in a label, with the account's name when it is one the person added. */
-const planName = ({ cli, name }: Pick<CodePlan, "cli" | "name">) =>
-  name ? `${CODE_AGENT_CLI_LABELS[cli]} (${name})` : CODE_AGENT_CLI_LABELS[cli];
+/** A plan as the views list it, from this computer or from another one. */
+interface ShownPlan extends Pick<CodePlan, "key" | "cli" | "name"> {
+  /** What the preferences hide it by. */
+  keys: string[];
+  /** The computers that have it, when several report plans. */
+  computers: string | null;
+  usage: CodeCliUsage;
+}
 
-function AgentName({ plan }: { plan: CodePlan }) {
+const ownPlan = ({ key, cli, name, usage }: CodePlanUsage): ShownPlan => ({ key, keys: [key], cli, name, computers: null, usage });
+
+/** Names the computers of each plan once more than one of them reports some. */
+function useMachinePlans(): (plans: CodeMachinePlan[]) => ShownPlan[] {
+  const machineName = useCodeMachineName();
+  return (plans) => {
+    const several = new Set(plans.flatMap((plan) => plan.machines.map((machine) => machine.id))).size > 1;
+    return plans.map(({ keys, cli, name, machines, usage }) =>
+      ({ key: keys[0]!, keys, cli, name, computers: several ? machines.map(machineName).join(", ") : null, usage }));
+  };
+}
+
+/** The CLI in a label, with the account's name when it is one the person added, and its computers. */
+const planName = ({ cli, name, computers }: ShownPlan) => {
+  const details = [name, computers].filter(Boolean).join(", ");
+  return details ? `${CODE_AGENT_CLI_LABELS[cli]} (${details})` : CODE_AGENT_CLI_LABELS[cli];
+};
+
+function AgentName({ plan }: { plan: ShownPlan }) {
   return (
-    <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-      <McpAgentLogo agent={plan.cli} size={16} />
-      <span className="min-w-0 truncate">
-        {CODE_AGENT_CLI_LABELS[plan.cli]}
-        {plan.name ? <>{" "}<span className="ml-2 font-normal text-muted-foreground">{plan.name}</span></> : null}
+    <div className="min-w-0">
+      <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+        <McpAgentLogo agent={plan.cli} size={16} />
+        <span className="min-w-0 truncate">
+          {CODE_AGENT_CLI_LABELS[plan.cli]}
+          {plan.name ? <>{" "}<span className="ml-2 font-normal text-muted-foreground">{plan.name}</span></> : null}
+        </span>
       </span>
-    </span>
+      {plan.computers ? <p className="mt-0.5 truncate pl-6 text-xs text-muted-foreground">{plan.computers}</p> : null}
+    </div>
   );
 }
 
@@ -91,16 +120,24 @@ function AgentUsage({ usage }: { usage: CodeCliUsage }) {
  */
 export function CodeCliUsageReader() {
   useCodeCliUsage();
+  useCodeMachineUsage();
   return null;
 }
 
-/** The usage popover's share: each connected agent's plan. Nothing when there is none to show. */
+/**
+ * The usage popover's share: the plan of each agent connected on this
+ * computer or, on the web and the phone, on the account's online computers
+ * (MIN-1431). Nothing when there is none to show.
+ */
 export function CodeCliUsagePopoverList() {
-  const { usages } = useCodeCliUsage();
-  if (usages.length === 0) return null;
+  const own = useCodeCliUsage();
+  const elsewhere = useCodeMachineUsage({ watching: true });
+  const machinePlans = useMachinePlans();
+  const plans = [...own.usages.map(ownPlan), ...machinePlans(elsewhere.usages)];
+  if (plans.length === 0) return null;
   return (
     <div className="space-y-4 border-t border-border px-3 py-3">
-      {usages.map((plan) => (
+      {plans.map((plan) => (
         <section key={plan.key} className="space-y-2.5">
           <AgentName plan={plan} />
           <AgentUsage usage={plan.usage} />
@@ -111,19 +148,23 @@ export function CodeCliUsagePopoverList() {
 }
 
 /**
- * Usage & billing's section for the coding agents of this computer, desktop
- * only: turns the display on or off, and hides a plan from it.
+ * Usage & billing's section for the coding agents: those of this computer in
+ * the desktop app, those of the account's online computers elsewhere. Turns
+ * the display on or off, and hides a plan from it.
  */
 export function CodeCliUsageSection() {
   const t = useTranslations("Billing");
-  const bridge = useCodeBridge();
+  const here = Boolean(useCodeBridge()?.usage);
   const preferences = useCodeUsagePreferences();
-  const { available, usages, loading } = useCodeCliUsage({ includeHidden: true });
-  if (!bridge?.usage) return null;
+  const own = useCodeCliUsage({ includeHidden: true });
+  const elsewhere = useCodeMachineUsage({ watching: true, includeHidden: true });
+  const machinePlans = useMachinePlans();
+  if (!here && !elsewhere.online) return null;
+  const available = here ? own.available.map(ownPlan) : machinePlans(elsewhere.available);
 
-  const togglePlan = (key: string, shown: boolean) => writeCodeUsagePreferences({
+  const togglePlan = (keys: string[], shown: boolean) => writeCodeUsagePreferences({
     ...preferences,
-    hidden: shown ? preferences.hidden.filter((hidden) => hidden !== key) : [...preferences.hidden, key],
+    hidden: [...preferences.hidden.filter((hidden) => !keys.includes(hidden)), ...(shown ? [] : keys)],
   });
 
   return (
@@ -131,7 +172,7 @@ export function CodeCliUsageSection() {
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <h2 className="text-sm font-semibold">{t("cliUsageTitle")}</h2>
-          <CardDescription className="text-xs">{t("cliUsageHint")}</CardDescription>
+          <CardDescription className="text-xs">{t(here ? "cliUsageHint" : "cliUsageElsewhereHint")}</CardDescription>
         </div>
         <Switch checked={preferences.shown} aria-label={t("cliUsageShow")}
           onCheckedChange={(shown) => writeCodeUsagePreferences({ ...preferences, shown })} />
@@ -139,16 +180,17 @@ export function CodeCliUsageSection() {
       {preferences.shown ? (
         <CardContent className="space-y-5">
           {available.length === 0 ? (
-            loading ? <Skeleton className="h-16 w-full" /> : <p className="text-sm text-muted-foreground">{t("cliUsageNone")}</p>
+            own.loading ? <Skeleton className="h-16 w-full" />
+              : <p className="text-sm text-muted-foreground">{t(here ? "cliUsageNone" : "cliUsageElsewhereNone")}</p>
           ) : available.map((plan) => {
-            const shown = usages.some((item) => item.key === plan.key);
+            const shown = !plan.keys.some((key) => preferences.hidden.includes(key));
             return (
               <section key={plan.key} className="space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <AgentName plan={plan} />
                   <Switch checked={shown}
                     aria-label={t("cliUsageShowAgent", { agent: planName(plan) })}
-                    onCheckedChange={(next) => togglePlan(plan.key, next)} />
+                    onCheckedChange={(next) => togglePlan(plan.keys, next)} />
                 </div>
                 {shown ? <AgentUsage usage={plan.usage} /> : null}
               </section>

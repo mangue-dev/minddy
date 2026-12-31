@@ -91,6 +91,25 @@ describe("runner loop (MIN-1212)", () => {
     await loop.stop();
   });
 
+  it("reads its agents' plans when a device asks, and sends them instead of an answer (MIN-1431)", async () => {
+    const { loop, api } = setup({ ids: [] });
+    const usage = { cli: "claude", windows: [{ period: "week", model: null, percent: 42, resetsAt: null }] };
+    Object.assign((loop as unknown as { deps: { machine: RunnerMachine } }).deps.machine.bridge, {
+      capabilities: async () => null, usage: async () => usage,
+      clis: async () => [{ cli: "claude", installed: true, signedIn: true }],
+    });
+    const sendUsage = vi.fn(async () => {});
+    const answer = vi.fn(async () => {});
+    Object.assign(api, {
+      claim: vi.fn(() => new Promise(() => {})).mockResolvedValueOnce({ commands: [], deletions: [], requests: [{ kind: "usage", id: "r1", createdAt: at }] } as never),
+      heartbeat: vi.fn(async () => ({ latest: null })), workingSessions: vi.fn(async () => []), sendUsage, answer,
+    });
+    loop.start();
+    await vi.waitFor(() => expect(sendUsage).toHaveBeenCalledExactlyOnceWith({ claude: usage }));
+    expect(answer).not.toHaveBeenCalled();
+    await loop.stop();
+  });
+
   it("declares the accounts ready on the machine, and a CLI that only an added one is signed in to (MIN-1280)", async () => {
     const { loop, api } = setup({ ids: [] });
     const work = { id: "aaaaaaaaaaaa", name: "Work", signedIn: true };
