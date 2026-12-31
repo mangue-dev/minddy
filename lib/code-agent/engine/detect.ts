@@ -58,8 +58,12 @@ function isExecutableFile(candidate: string): boolean {
 const variable = (env: NodeJS.ProcessEnv, key: string) => env[Object.keys(env).find((name) => name.toUpperCase() === key) ?? key];
 
 /** A program on the login PATH, else in one of the folders given, or null. */
-async function findProgram(name: string, folders: (env: NodeJS.ProcessEnv) => readonly string[] = () => []): Promise<string | null> {
-  const env = await toolEnvironment();
+async function findProgram(name: string, folders?: (env: NodeJS.ProcessEnv) => readonly string[]): Promise<string | null> {
+  return findOnPath(name, await toolEnvironment(), folders);
+}
+
+/** The same, on the PATH of an environment. */
+export function findOnPath(name: string, env: NodeJS.ProcessEnv, folders: (env: NodeJS.ProcessEnv) => readonly string[] = () => []): string | null {
   const pathValue = variable(env, "PATH");
   if (process.platform === "win32") {
     // An npm install leaves `<name>.cmd` and `<name>.ps1`; the native installers a `.exe`.

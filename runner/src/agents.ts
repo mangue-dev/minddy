@@ -1,12 +1,9 @@
-import { accessSync, constants, statSync } from "node:fs";
-import path from "node:path";
-
 import { codeAccountsOf } from "@/lib/code-agent/accounts";
 import { parseCustomAgentCommand, type CustomAgentCommand } from "@/lib/code-agent/custom-agents";
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
 import { deleteCodeAccount, listCodeAccounts } from "@/lib/code-agent/engine/accounts";
 import { addCustomAgent, shareCustomAgent } from "@/lib/code-agent/engine/custom-agents";
-import { findCustomAgent } from "@/lib/code-agent/engine/detect";
+import { findCustomAgent, findOnPath } from "@/lib/code-agent/engine/detect";
 import { findAccount } from "./accounts";
 
 /**
@@ -27,17 +24,7 @@ export function parseAgentArguments(args: readonly string[]): { name: string; ag
 
 /** A program named alone, where this terminal finds it: the login shell the tools otherwise ask may know other folders. */
 function onTerminalPath(command: string): string | null {
-  if (process.platform === "win32" || command.includes("/")) return null;
-  const found = (process.env.PATH ?? "").split(path.delimiter).filter((folder) => path.isAbsolute(folder))
-    .map((folder) => path.join(folder, command)).find((file) => {
-      try {
-        accessSync(file, constants.X_OK);
-        return statSync(file).isFile();
-      } catch {
-        return false;
-      }
-    });
-  return found ?? null;
+  return /[\\/]/.test(command) ? null : findOnPath(command, process.env);
 }
 
 /** Each added agent, with the command that starts it. */
