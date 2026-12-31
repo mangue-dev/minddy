@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { composerWraps } from "./use-composer-fold";
+// @vitest-environment jsdom
+
+import { act, createElement, useRef } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { composerWraps, createFoldGuard, useComposerFold } from "./use-composer-fold";
 
 const card = { expanded: true, blocks: 1, multiLine: false, rowRoom: 100 };
 
@@ -28,5 +32,81 @@ describe("composerWraps", () => {
   it("lets the height decide when the line has no inline content", () => {
     expect(composerWraps({ ...card, lineWidth: 0, multiLine: true })).toBe(true);
     expect(composerWraps({ ...card, lineWidth: 0, multiLine: false })).toBe(false);
+  });
+});
+
+describe("createFoldGuard", () => {
+  it("does not retry a fold the row refused until the text or its room changes", () => {
+    const guard = createFoldGuard();
+    expect(guard.card(false, "300:hello")).toBe(false);
+    guard.row(true);
+    expect(guard.card(false, "300:hello")).toBe(true);
+    expect(guard.card(false, "320:hello")).toBe(false);
+  });
+
+  it("folds the same text again when the row had kept it", () => {
+    const guard = createFoldGuard();
+    expect(guard.card(false, "300:hello")).toBe(false);
+    guard.row(false);
+    // A longer text wraps, then the same text comes back.
+    guard.row(true);
+    expect(guard.card(true, "300:hello you")).toBe(true);
+    expect(guard.card(false, "300:hello")).toBe(false);
+  });
+});
+
+describe("useComposerFold", () => {
+  let root: Root;
+  let container: HTMLDivElement;
+  /** What the row and the card each measure, by the text they hold. */
+  const measures = { rowHeight: 20, lineWidth: 50 };
+
+  function Composer({ value }: { value: string }) {
+    const gridRef = useRef<HTMLDivElement>(null);
+    const textRef = useRef<HTMLDivElement>(null);
+    const expanded = useComposerFold({ gridRef, textRef, controlRefs: [], value });
+    return createElement("div", { ref: gridRef, "data-layout": expanded ? "card" : "row" },
+      createElement("div", { ref: textRef },
+        createElement("div", { contentEditable: true, suppressContentEditableWarning: true },
+          createElement("p", null, value))));
+  }
+
+  const layout = () => container.querySelector("[data-layout]")?.getAttribute("data-layout");
+  const render = (value: string) => act(async () => { root.render(createElement(Composer, { value })); });
+
+  beforeEach(() => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    vi.stubGlobal("ResizeObserver", class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      lineHeight: "20px", paddingLeft: "0px", paddingRight: "0px",
+    } as CSSStyleDeclaration);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() =>
+      layout() === "row" ? measures.rowHeight : 20);
+    Range.prototype.getBoundingClientRect = () => ({ width: measures.lineWidth }) as DOMRect;
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("settles on the card when the row wraps a text the card says would fit", async () => {
+    Object.assign(measures, { rowHeight: 40, lineWidth: 50 });
+    await render("Thanks.");
+    expect(layout()).toBe("card");
+    // The next text fits both: the composer folds back.
+    measures.rowHeight = 20;
+    await render("Thanks");
+    expect(layout()).toBe("row");
   });
 });
