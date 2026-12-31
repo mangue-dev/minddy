@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listCodeAccounts } from "./engine/accounts";
 import { acpAdapter } from "./engine/acp";
 import type { CodeAdapterStartOptions } from "./engine/adapter";
-import { addCustomAgent, readCustomAgent, shareCustomAgent } from "./engine/custom-agents";
+import { addCustomAgent, readCustomAgent, shareCodeCli, shareCustomAgent } from "./engine/custom-agents";
 import { detectCodeClis } from "./engine/detect";
 import { setCodeEngineHost } from "./engine/host";
 import type { CodeEventInput } from "./events";
@@ -161,8 +161,9 @@ describe.skipIf(process.platform === "win32")("finding GitHub Copilot (MIN-1281)
   function copilot(version: string): void {
     const file = path.join(root, ".local", "bin", "copilot");
     writeFileSync(file, `#!${process.execPath}
-const { existsSync } = require("node:fs");
+const { appendFileSync, existsSync } = require("node:fs");
 if (process.argv[2] === "--version") { console.log(${JSON.stringify(version)}); process.exit(0); }
+appendFileSync(${JSON.stringify(path.join(root, "starts"))}, "1");
 require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
   const { id, method } = JSON.parse(line);
   const answer = method === "initialize" ? { result: { protocolVersion: 1, agentCapabilities: { loadSession: true } } }
@@ -176,12 +177,41 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
 
   it("sees a sign-in at the next look, then remembers it", async () => {
     copilot("GitHub Copilot CLI 1.0.129.");
-    expect(await status(600_000)).toMatchObject({ installed: true, version: "1.0.129", signedIn: false });
+    expect(await status()).toMatchObject({ installed: true, version: "1.0.129", signedIn: false });
     writeFileSync(path.join(root, "signed-in"), "");
+    mkdirSync(path.join(root, ".copilot"));
+    writeFileSync(path.join(root, ".copilot", "config.json"), "{}");
     expect(await status(600_000)).toMatchObject({ signedIn: true });
     rmSync(path.join(root, "signed-in"));
     expect(await status(600_000)).toMatchObject({ signedIn: true });
     expect(await status()).toMatchObject({ signedIn: false });
+  });
+
+  it("does not run for a teammate until its owner shared it on the machine", async () => {
+    copilot("GitHub Copilot CLI 1.0.129.");
+    const { start } = options(root, { accountFolder: null, mcpAlone: true });
+    await expect(acpAdapter("copilot").start(start)).rejects.toThrow("not shared");
+    expect(existsSync(path.join(root, "starts"))).toBe(false);
+    expect((await status())?.shared).toBeUndefined();
+    shareCodeCli(root, "copilot", true);
+    expect((await status())?.shared).toBe(true);
+    // It then goes as far as its servers, which this one does not list.
+    await expect(acpAdapter("copilot").start(start)).rejects.toThrow("another member's conversation");
+  });
+
+  it("is not started at every look while signed out", async () => {
+    copilot("GitHub Copilot CLI 1.0.129.");
+    const starts = () => readFileSync(path.join(root, "starts"), "utf8").length;
+    await status();
+    const before = starts();
+    await status(600_000);
+    await status(600_000);
+    expect(starts()).toBe(before);
+    // A sign-in that no file tells of.
+    writeFileSync(path.join(root, "signed-in"), "");
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 6 * 60_000 });
+    expect(await status(600_000)).toMatchObject({ signedIn: true });
+    vi.useRealTimers();
   });
 
   it("is not the AWS command of the same name", async () => {

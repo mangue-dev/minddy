@@ -64,10 +64,11 @@ Usage:
   minddy-runner account add <cli> <name>       Add another account to claude or codex and sign it in
   minddy-runner account login <cli> <name>     Sign in an added account again
   minddy-runner account remove <cli> <name>    Sign an added account out and remove it
-  minddy-runner agent list                     Show the agents added by their command
+  minddy-runner agent list                     Show the agents added by their command, and those shared
   minddy-runner agent add <name> <command> [arguments]
                                                Add any agent that speaks the Agent Client Protocol
-  minddy-runner agent share <name>             Let the members this machine is shared with run it
+  minddy-runner agent share <name>             Let the members this machine is shared with run it:
+                                               antigravity, copilot, kimi or an added agent
   minddy-runner agent unshare <name>           Keep it to yourself again
   minddy-runner agent remove <name>            Remove an added agent
   minddy-runner repo add <folder>              Use a folder already cloned here for its projects

@@ -1765,12 +1765,13 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
   const SHARED = "bbbbbbbbbbbb";
   const beatWithAgents = (shared: boolean) => asRunner(RUNNER, () => deviceRoute.PUT(request(`/api/code-devices/${RUNNER}`, "PUT", {
     clis: ["claude", "opencode", "antigravity", "acp"], version: "0.50.1",
-    accounts: { acp: [{ id: MINE, name: "Private agent" }, { id: SHARED, name: "Team agent", ...(shared ? { shared } : {}) }] },
+    accounts: { acp: [{ id: MINE, name: "Private agent" }, { id: SHARED, name: "Team agent", ...(shared ? { shared } : {}) }],
+      ...(shared ? { antigravity: [{ id: null, name: null, shared: true }] } : {}) },
     capabilities: { acp: { models: [{ id: "private-model", label: "Private model", efforts: [] }], defaultModel: "private-model",
       interrupt: true, resume: true, questions: true, approvals: true, subagents: false, workflows: false } },
   }), context(RUNNER)));
 
-  it("shows a member the agents that leave out the owner's MCP servers, and the added ones its owner shared (MIN-1281)", async () => {
+  it("shows a member the agents that come with the machine, and those that speak ACP its owner shared (MIN-1281)", async () => {
     await share(OWNER, RUNNER, [PROJECT]);
     await beatWithAgents(true);
     expect((await devices(OWNER)).body.devices.find(({ id }) => id === RUNNER)).toMatchObject({ clis: ["claude", "opencode", "antigravity", "acp"] });
@@ -1779,7 +1780,7 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
     // Neither the other agent nor its models.
     expect(JSON.stringify(seen)).not.toMatch(/private/i);
     await beatWithAgents(false);
-    expect((await devices(MEMBER)).body.devices[0]).toMatchObject({ clis: ["claude", "antigravity"] });
+    expect((await devices(MEMBER)).body.devices[0]).toMatchObject({ clis: ["claude"] });
   });
 
   it("starts for a member only what the owner's machine may run for them, for as long as it is shared (MIN-1281)", async () => {
@@ -1787,7 +1788,8 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
     await beatWithAgents(true);
     const start = (cli: string, accountId?: string) => createSession(MEMBER, { origin: "free", deviceId: RUNNER, cli, ...(accountId ? { accountId } : {}) });
     for (const [cli, accountId] of [["opencode"], ["acp"], ["acp", MINE], ["claude", SHARED]]) expect((await start(cli!, accountId)).status).toBe(403);
-    expect((await start("antigravity")).status).toBe(201);
+    const { body: { session: own } } = await start("antigravity");
+    expect((await send(MEMBER, own.id, message)).status).toBe(201);
     const { body: { session: { id } } } = await start("acp", SHARED);
     expect((await send(MEMBER, id, message)).status).toBe(201);
     // The runner starts it by its account; nobody else is told which.
@@ -1796,6 +1798,8 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
     await beatWithAgents(false);
     expect(await send(MEMBER, id, message)).toMatchObject({ status: 409, body: { error: "not_shared" } });
     expect((await send(MEMBER, id, { kind: "interrupt" })).status).toBe(201);
+    expect(await send(MEMBER, own.id, message)).toMatchObject({ status: 409, body: { error: "not_shared" } });
+    expect((await start("antigravity")).status).toBe(403);
   });
 
   it("lists the conversations it knows after a rollback from a release with more agents (MIN-1281)", async () => {

@@ -2,6 +2,7 @@ import { accessSync, constants, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { isSharedOnRequest } from "@/lib/code-agent/accounts";
 import { CODE_AGENT_CLIS, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import {
   CODE_AGENT_EXECUTABLES,
@@ -18,7 +19,7 @@ import type { CodeCliStatus } from "@/lib/code-agent/desktop";
 import { findWindowsExecutable, windowsProgramFile } from "@/lib/desktop/local-installer";
 import { codeAccountEnv, codeAccountPath, listCodeAccounts, openCodeAccount } from "./accounts";
 import { readAcpSignIn } from "./acp";
-import { customAgentProgram, isCustomAgentShared, readCustomAgent } from "./custom-agents";
+import { customAgentProgram, isCodeCliShared, isCustomAgentShared, readCustomAgent } from "./custom-agents";
 import { codeEngineHost } from "./host";
 import { forgetLoginPath, runTool, toolEnvironment } from "./tools";
 
@@ -34,13 +35,26 @@ const CHECK_TIMEOUT_MS = 15_000;
 let cached: Promise<CodeCliStatus[]> | null = null;
 
 /** Copilot has no command that tells whether it is signed in: it takes starting it, for seconds. */
-let copilotSignIn: { at: number; signedIn: boolean | null } | null = null;
+let copilotSignIn: { at: number; signedIn: boolean | null; files: string } | null = null;
+/** A sign-in that changes none of the files below shows by then. */
+const SIGNED_OUT_KEPT_MS = 5 * 60_000;
+
+/** The dates of the files that a sign-in to Copilot, or to the GitHub CLI whose account it takes, writes to. */
+function copilotSignInFiles(env: NodeJS.ProcessEnv): string {
+  const copilot = env.COPILOT_HOME || path.join(os.homedir(), ".copilot");
+  const gh = env.GH_CONFIG_DIR || path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "gh");
+  return [path.join(copilot, "config.json"), path.join(gh, "hosts.yml")]
+    .map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0).join();
+}
 
 async function readCopilotSignIn(keptMs: number): Promise<boolean | null> {
-  // Signed out is not kept: someone may be signing in, and waits to see it.
-  if (!copilotSignIn || copilotSignIn.signedIn === false || Date.now() - copilotSignIn.at >= keptMs) {
+  const env = await toolEnvironment();
+  // Someone may be signing in, and waits to see it: signed out is kept for less, and only while nothing was written.
+  const kept = copilotSignIn?.signedIn === false
+    ? (copilotSignIn.files === copilotSignInFiles(env) ? Math.min(keptMs, SIGNED_OUT_KEPT_MS) : 0) : keptMs;
+  if (!copilotSignIn || Date.now() - copilotSignIn.at >= kept) {
     const signedIn = await readAcpSignIn("copilot", CHECK_TIMEOUT_MS).catch(() => null);
-    copilotSignIn = { at: Date.now(), signedIn };
+    copilotSignIn = { at: Date.now(), signedIn, files: copilotSignInFiles(env) };
   }
   return copilotSignIn.signedIn;
 }
@@ -138,6 +152,7 @@ async function detect(cli: CodeAgentCli, keptMs: number): Promise<CodeCliStatus>
     installed: true,
     version: parseCliVersion(version.output),
     ...main,
+    ...(data && isSharedOnRequest(cli) && isCodeCliShared(data, cli) ? { shared: true } : {}),
     ...(accounts.length > 0 ? { accounts } : {}),
   };
 }

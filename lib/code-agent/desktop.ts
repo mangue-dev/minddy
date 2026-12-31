@@ -27,6 +27,8 @@ export interface CodeCliStatus {
   signedIn: boolean | null;
   /** The address it is signed in with, where the CLI says it (Claude Code). It stays on this computer. */
   email?: string;
+  /** Its owner lets the members this machine is shared with run it (`isSharedOnRequest`). */
+  shared?: boolean;
   /** The accounts added to it (MIN-1280), beside the one above; absent when there are none. */
   accounts?: CodeCliAccount[];
 }

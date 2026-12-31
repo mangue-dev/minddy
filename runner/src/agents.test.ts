@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
 import { codeAccountPath, listCodeAccounts } from "@/lib/code-agent/engine/accounts";
-import { isCustomAgentShared, readCustomAgent } from "@/lib/code-agent/engine/custom-agents";
+import { isCodeCliShared, isCustomAgentShared, readCustomAgent } from "@/lib/code-agent/engine/custom-agents";
 import * as tools from "@/lib/code-agent/engine/tools";
 import { agentLines, parseAgentArguments, readyAgentNames, runAgentCommand } from "./agents";
 
@@ -56,6 +56,22 @@ describe("the agents added to a runner (MIN-1281)", () => {
     await expect(run("share")).rejects.toThrow("Usage");
   });
 
+  it("shares an agent it finds by itself only when told to, by its command or its name", async () => {
+    const shared = () => (["antigravity", "copilot", "kimi"] as const).filter((cli) => isCodeCliShared(config, cli));
+    expect(shared()).toEqual([]);
+    await run("share", "Kimi", "Code");
+    await run("share", "antigravity");
+    expect(shared()).toEqual(["antigravity", "kimi"]);
+    await run("unshare", "kimi");
+    expect(shared()).toEqual(["antigravity"]);
+    // Claude Code and Codex come with the machine, and OpenCode is never shared.
+    for (const cli of ["claude", "codex", "opencode"]) await expect(run("share", cli)).rejects.toThrow("No agent");
+    // An added agent of the same name is the one meant.
+    await run("add", "Kimi", process.execPath);
+    await run("share", "kimi");
+    expect(shared()).toEqual(["antigravity"]);
+  });
+
   it("keeps the full path of a program found on this terminal's PATH, whatever the login shell's holds", async () => {
     vi.spyOn(tools, "toolEnvironment").mockResolvedValue({ ...process.env, PATH: "/nonexistent" });
     vi.stubEnv("PATH", path.dirname(process.execPath));
@@ -72,5 +88,7 @@ describe("the agents added to a runner (MIN-1281)", () => {
     ] }] as CodeCliStatus[];
     expect(agentLines(statuses)).toEqual(["Agent \"Mine\": qwen --acp", "Agent \"Gone\": gone (program not found on this machine)"]);
     expect(readyAgentNames(statuses)).toEqual(["Mine"]);
+    expect(agentLines([{ cli: "kimi", installed: true, version: null, signedIn: true, shared: true }, { cli: "copilot", installed: true, version: null, signedIn: true }]))
+      .toEqual(["Kimi Code (shared)"]);
   });
 });

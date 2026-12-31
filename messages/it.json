@@ -4417,7 +4417,7 @@
     "sharedName": "{name} ({owner})",
     "share": "Condividi con i progetti",
     "shareTitle": "Condividi {name}",
-    "shareHelp": "I membri che possono modificare questi progetti possono eseguire agenti di codice su questo computer. Gli agenti usano gli account collegati su di esso e possono eseguire qualsiasi comando con il suo account utente. Per includere un agente aggiunto da te, esegui minddy-runner agent share su questo computer.",
+    "shareHelp": "I membri che possono modificare questi progetti possono eseguire agenti di codice su questo computer. Gli agenti usano gli account collegati su di esso e possono eseguire qualsiasi comando con il suo account utente. Per includere Google Antigravity, GitHub Copilot, Kimi Code o un agente aggiunto da te, esegui minddy-runner agent share su questo computer.",
     "shareChoose": "Scegli i progetti",
     "shareNoProjects": "Non hai nessun progetto con cui condividerlo.",
     "shareUpdateFirst": "Aggiorna questo computer per condividerlo.",

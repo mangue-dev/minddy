@@ -279,7 +279,10 @@ worktree. The session manager closes it once nothing happened for 15 minutes
 conversation. It never closes one during a turn, while a sub-agent, a workflow
 or a background command runs, while a question or an approval waits, or while
 the agent has a turn scheduled for later (Claude Code's `ScheduleWakeup` and
-`CronCreate`, which end with its process). Time the computer spent asleep does
+`CronCreate`, which end with its process). An ACP agent counts as such while a
+command it says it left running (Qwen Code's `is_background`) has not ended, for
+four hours at most since not every agent tells the end, and while a job set with
+Kimi Code's `CronCreate` is due. Time the computer spent asleep does
 not count. The conversation shows nothing of it. The manager keeps the
 session's events and the CLI's own session id, and the next message starts the
 CLI again on that session. One sent while the CLI is still stopping waits for
@@ -314,9 +317,16 @@ for a CLI name it does not know: the runner then sends it again without these
 agents.
 
 The protocol adds minddy's MCP server to the agent's own servers and cannot turn
-those off. For a teammate's conversation on a shared machine (`mcpAlone`),
-[acp-alone.ts](../lib/code-agent/engine/acp-alone.ts) does it at launch, as the
-agent's profile says (`alone`), and refuses the start when it cannot. GitHub
+those off. An agent that speaks ACP runs for the teammates a machine is shared
+with only once its owner ran `minddy-runner agent share` there: the choice is
+kept in `shared-agents.json` of the runner's data folder for the three minddy
+knows, and as `shared` in the `agent.json` of an added one. The heartbeat
+declares it with the accounts. The server shows teammates the shared agents
+only and refuses their messages to the others and to OpenCode (`not_shared`),
+and the machine checks again before it starts one. For such a conversation
+(`mcpAlone`), [acp-alone.ts](../lib/code-agent/engine/acp-alone.ts) turns the
+owner's servers off at launch, as the agent's profile says (`alone`), and
+refuses the start when it cannot. GitHub
 Copilot starts with its built-in servers off and one `--disable-mcp-server` per
 server that `copilot mcp list --json` names. Antigravity (`--gemini-dir`) and
 Kimi Code (`KIMI_CODE_HOME`) get a stand-in for their settings folder, in
@@ -324,11 +334,10 @@ Kimi Code (`KIMI_CODE_HOME`) get a stand-in for their settings folder, in
 sign-in included, without the MCP configuration and the plugins. The
 conversations stay in the owner's folder, where they are resumed and deleted
 (`conversations`), and a sign-in the agent renews by a new file goes back there.
-An added agent
-has no such profile. It runs for teammates with its own servers, and only when
-`minddy-runner agent share` has set `shared` in its `agent.json`. The server
-applies the same rule: it shows teammates the names of the shared agents only,
-and refuses their messages to the others and to OpenCode (`not_shared`).
+Windows lets an ordinary account link folders, by junctions, but not files:
+those are hard links there, or copies when the folder is on another disk, but
+for the databases, which the agent then keeps apart. An added agent has no such
+profile and runs for teammates with its own servers.
 
 The session's server is named `minddy_session`, since the person may have a
 `minddy` of their own, and GitHub Copilot and Antigravity then listen to that

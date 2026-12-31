@@ -10,7 +10,7 @@ import type { CodeEventInput } from "@/lib/code-agent/events";
 import { mcpUnavailable } from "@/lib/code-agent/mcp-server";
 import { aloneLaunch, type AloneLaunch } from "./acp-alone";
 import type { CodeAgentAdapter } from "./adapter";
-import { customAgentProgram, isCustomAgentShared, readCustomAgent } from "./custom-agents";
+import { customAgentProgram, isCodeCliShared, isCustomAgentShared, readCustomAgent } from "./custom-agents";
 import { findCodeCli, findCustomAgent } from "./detect";
 import { codeEngineHost } from "./host";
 import { openMcpRelay } from "./mcp-relay";
@@ -60,13 +60,17 @@ interface Launched {
 }
 
 /**
- * For a teammate's conversation. Nothing is known of an added agent's own
- * servers: it runs for teammates once its owner said so on this machine,
- * where that is told.
+ * For a teammate's conversation. Its owner shared the agent on this machine,
+ * or it does not start. Nothing is known of an added agent's own servers: that
+ * one keeps them, which sharing it tells.
  */
 async function aloneFor(cli: AcpCli, executable: string, cwd: string, accountFolder: string | null): Promise<AloneLaunch> {
-  if (cli !== "acp") return aloneLaunch(cli, executable, cwd);
-  if (accountFolder && isCustomAgentShared(accountFolder)) return { args: [], env: {} };
+  if (cli === "acp") {
+    if (accountFolder && isCustomAgentShared(accountFolder)) return { args: [], env: {} };
+  } else {
+    const data = codeEngineHost().dataFolder();
+    if (data && isCodeCliShared(data, cli)) return aloneLaunch(cli, executable, cwd);
+  }
   throw new Error("This agent is not shared with the other members on this computer.");
 }
 

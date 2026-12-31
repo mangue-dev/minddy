@@ -312,7 +312,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/linear",
     },
     namespace: "AlternativeLinear",
-    lastModified: "2026-12-26",
+    lastModified: "2026-12-31",
     priority: 0.7,
   },
   {
@@ -326,7 +326,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/notion",
     },
     namespace: "AlternativeNotion",
-    lastModified: "2026-12-26",
+    lastModified: "2026-12-31",
     priority: 0.7,
   },
   {
@@ -340,7 +340,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/jira",
     },
     namespace: "AlternativeJira",
-    lastModified: "2026-12-26",
+    lastModified: "2026-12-31",
     priority: 0.7,
   },
   {
@@ -354,7 +354,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/github-issues",
     },
     namespace: "AlternativeGithubIssues",
-    lastModified: "2026-12-26",
+    lastModified: "2026-12-31",
     priority: 0.7,
   },
   {
@@ -368,7 +368,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/shortcut",
     },
     namespace: "AlternativeShortcut",
-    lastModified: "2026-12-26",
+    lastModified: "2026-12-31",
     priority: 0.7,
   },
   {
@@ -382,7 +382,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/plane",
     },
     namespace: "AlternativePlane",
-    lastModified: "2026-12-26",
+    lastModified: "2026-12-31",
     priority: 0.7,
   },
   {
@@ -396,7 +396,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/openproject",
     },
     namespace: "AlternativeOpenProject",
-    lastModified: "2026-12-26",
+    lastModified: "2026-12-31",
     priority: 0.7,
   },
   {
@@ -410,7 +410,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/taiga",
     },
     namespace: "AlternativeTaiga",
-    lastModified: "2026-12-28",
+    lastModified: "2026-12-31",
     priority: 0.7,
   },
   // Tool lists (MIN-1052): several products for one buyer question. Each

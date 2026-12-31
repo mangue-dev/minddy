@@ -1,8 +1,9 @@
-import { codeAccountsOf } from "@/lib/code-agent/accounts";
+import { CODE_SHARED_ON_REQUEST_CLIS, codeAccountsOf, isSharedOnRequest, type CodeSharedOnRequestCli } from "@/lib/code-agent/accounts";
+import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { parseCustomAgentCommand, type CustomAgentCommand } from "@/lib/code-agent/custom-agents";
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
 import { deleteCodeAccount, listCodeAccounts } from "@/lib/code-agent/engine/accounts";
-import { addCustomAgent, shareCustomAgent } from "@/lib/code-agent/engine/custom-agents";
+import { addCustomAgent, shareCodeCli, shareCustomAgent } from "@/lib/code-agent/engine/custom-agents";
 import { findCustomAgent, findOnPath } from "@/lib/code-agent/engine/detect";
 import { findAccount } from "./accounts";
 
@@ -27,10 +28,20 @@ function onTerminalPath(command: string): string | null {
   return /[\\/]/.test(command) ? null : findOnPath(command, process.env);
 }
 
-/** Each added agent, with the command that starts it. */
+/** The agents minddy finds by itself that are shared, then each added one with the command that starts it. */
 export function agentLines(statuses: readonly CodeCliStatus[]): string[] {
-  return (statuses.find(({ cli }) => cli === "acp")?.accounts ?? []).map(({ name, command, signedIn, shared }) =>
-    `Agent "${name}": ${command ?? "no command"}${shared ? " (shared)" : ""}${signedIn === false ? " (program not found on this machine)" : ""}`);
+  return [
+    ...statuses.filter(({ cli, shared }) => shared && isSharedOnRequest(cli)).map(({ cli }) => `${CODE_AGENT_CLI_LABELS[cli]} (shared)`),
+    ...(statuses.find(({ cli }) => cli === "acp")?.accounts ?? []).map(({ name, command, signedIn, shared }) =>
+      `Agent "${name}": ${command ?? "no command"}${shared ? " (shared)" : ""}${signedIn === false ? " (program not found on this machine)" : ""}`),
+  ];
+}
+
+/** `kimi`, `Kimi Code` or `Copilot`: an agent minddy finds by itself, by its command or its name. */
+function foundAgent(name: string): CodeSharedOnRequestCli | null {
+  const wanted = name.toLowerCase();
+  if (wanted === "google antigravity") return "antigravity";
+  return CODE_SHARED_ON_REQUEST_CLIS.find((cli) => cli === wanted || CODE_AGENT_CLI_LABELS[cli].toLowerCase() === wanted) ?? null;
 }
 
 /** The names of the added agents that can run. */
@@ -50,8 +61,17 @@ export async function runAgentCommand(config: string, args: readonly string[], d
     const name = rest.join(" ").trim();
     if (!name) throw new Error(`Usage: ${AGENT_USAGE}`);
     const held = findAccount(listCodeAccounts(config, "acp"), name);
-    if (!held) throw new Error(`No agent is called "${name}" here.`);
     const shares = action === "share";
+    const cli = held ? null : foundAgent(name);
+    if (cli) {
+      const label = CODE_AGENT_CLI_LABELS[cli];
+      shareCodeCli(config, cli, shares);
+      console.log(shares
+        ? `${label} is shared: the members of the projects this machine is shared with can run it, with its account here and without the MCP servers you set up in it. Check that its provider's terms allow it.`
+        : `${label} is no longer shared. Conversations other members have running with it go on until they stop.`);
+      return;
+    }
+    if (!held) throw new Error(`No agent that can be shared is called "${name}" here.`);
     if (!shareCustomAgent(config, held, shares)) throw new Error(`The command of "${held.name}" could not be read. Remove the agent, then add it again.`);
     console.log(shares
       ? `"${held.name}" is shared: the members of the projects this machine is shared with can run it, with its account here and the MCP servers set up in it.`

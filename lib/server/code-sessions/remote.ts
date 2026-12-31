@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { declaredCodeCapabilities, sharedAddedAgents, type CodeReadyAccounts } from "@/lib/code-agent/accounts";
+import { declaredCodeCapabilities, isAgentForMembers, isSharedOnRequest, sharedAddedAgents, type CodeReadyAccounts } from "@/lib/code-agent/accounts";
 import { isCodeAgentCli, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeCommandInputSchema, type CodeMachinePatch } from "@/lib/code-agent/remote-schemas";
 import {
@@ -126,8 +126,8 @@ async function readRepoFolders(row: DeviceRow, projectIds: readonly string[], ac
  * whether it is online, and where the folders of the projects it serves them
  * in are (MIN-1234). Its name, its other folders and the accounts its owner added
  * (MIN-1280) stay its owner's: a CLI only those are signed in to is not ready
- * for a teammate. Of the agents its owner added by a command (MIN-1281), only
- * those they shared show, by their names. OpenCode cannot leave the owner's MCP
+ * for a teammate. Of the agents that speak ACP (MIN-1281), only those its owner
+ * shared show, an added one by its name. OpenCode cannot leave the owner's MCP
  * servers out, and refuses a teammate's conversation.
  */
 async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["owner"]>, projectIds: string[],
@@ -135,8 +135,10 @@ async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["own
   const repoProjects = (row.repo_projects ?? []).filter((projectId) => projectIds.includes(projectId));
   const accounts = await readAccounts(row, actorId);
   const added = sharedAddedAgents(accounts);
-  const clis = row.clis.filter(isCodeAgentCli).filter((cli) =>
-    cli === "acp" ? added.length > 0 : cli !== "opencode" && (accounts?.[cli]?.some((account) => account.id === null) ?? true));
+  const clis = row.clis.filter(isCodeAgentCli).filter((cli) => {
+    if (cli === "acp") return added.length > 0;
+    return isAgentForMembers(accounts, cli, null) && (isSharedOnRequest(cli) || (accounts?.[cli]?.some(({ id }) => id === null) ?? true));
+  });
   const capabilities: CodeDevice["capabilities"] = {};
   for (const [cli, declared] of Object.entries(row.capabilities ?? {})) {
     if (isCodeAgentCli(cli) && clis.includes(cli)) capabilities[cli] = declared as CodeDevice["capabilities"][CodeAgentCli];

@@ -2,7 +2,9 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { sharedAddedAgents } from "@/lib/code-agent/accounts";
+import { isAgentForMembers } from "@/lib/code-agent/accounts";
+import { isAcpCli } from "@/lib/code-agent/acp-profiles";
+import { isCodeAgentCli } from "@/lib/code-agent/capabilities";
 import { canShareCodeMachine } from "@/lib/code-agent/remote";
 import { CODE_AGENT_FRESH_MS } from "@/lib/code-agent/running-agents";
 import type { CodeSessionOwner } from "@/lib/code-agent/sessions";
@@ -236,23 +238,18 @@ export async function isCodeDeviceShared(ownerId: string, deviceId: string, proj
   return (await liveShares((data ?? []) as CodeDeviceShareRow[])).length > 0;
 }
 
-/**
- * Whether a teammate may run this agent on someone else's machine (MIN-1281):
- * a CLI with its own sign-in, never an account its owner added, or an agent
- * they added by its command and shared. OpenCode cannot leave the owner's MCP
- * servers out.
- */
+/** Whether a teammate may run this agent on someone else's machine (MIN-1281), as that machine last said it (`isAgentForMembers`). */
 export async function mayGuestRunAgent(ownerId: string, deviceId: string, agent: { cli: string; accountId: string | null },
   actorId: string): Promise<boolean> {
   const { cli, accountId } = agent;
-  if (cli !== "acp") return cli !== "opencode" && accountId === null;
-  if (accountId === null) return false;
+  if (!isCodeAgentCli(cli)) return false;
+  if (!isAcpCli(cli)) return isAgentForMembers(undefined, cli, accountId);
   const { data, error } = await service().from("code_devices").select("cli_accounts")
     .eq("user_id", ownerId).eq("id", deviceId).maybeSingle();
   if (error) throw new Error("Unable to read the code device");
   const stored = (data as { cli_accounts: string | null } | null)?.cli_accounts;
   const accounts = stored ? await decodeCodeAccounts(deviceId, ownerId, stored, actorId).catch(() => undefined) : undefined;
-  return sharedAddedAgents(accounts).some(({ id }) => id === accountId);
+  return isAgentForMembers(accounts, cli, accountId);
 }
 
 /**

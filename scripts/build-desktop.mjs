@@ -115,9 +115,9 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * a person adds after a dialog in the six languages, tells their approvals,
  * background commands and own turns apart, and starts them without their owner's
  * MCP servers for a teammate, in the engine it shares with the runner (about
- * 88 KB unminified).
+ * 92 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 826_000;
+const MAX_BUNDLE_BYTES = 830_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

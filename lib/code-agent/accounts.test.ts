@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { codeAccountsOf, codeAgentName, declaredCodeAccounts, declaredCodeCapabilities, defaultCodeAccount, parseCodeAccountId, parseCodeAccountName, readyCodeClis } from "./accounts";
+import { codeAccountsOf, codeAgentName, declaredCodeAccounts, declaredCodeCapabilities, defaultCodeAccount, isAgentForMembers, parseCodeAccountId, parseCodeAccountName, readyCodeClis } from "./accounts";
 import type { CodeAgentCapabilities } from "./capabilities";
 
 const WORK = "aaaaaaaaaaaa";
@@ -55,6 +55,19 @@ describe("the accounts of a coding agent (MIN-1280)", () => {
     expect(codeAgentName("acp", [work], WORK)).toBe("Work");
     expect(codeAgentName("acp", [work], OLD)).toBe("ACP");
     expect(codeAgentName("claude", [work], WORK)).toBe("Claude Code");
+  });
+
+  it("opens an agent that speaks ACP to the members once its owner shared it (MIN-1281)", () => {
+    const status = { cli: "kimi" as const, installed: true, signedIn: true };
+    expect(readyCodeClis([status]).accounts).toEqual({});
+    const { accounts } = readyCodeClis([{ ...status, shared: true }]);
+    expect(accounts).toEqual({ kimi: [{ id: null, name: null, shared: true }] });
+    expect(isAgentForMembers(accounts, "kimi", null)).toBe(true);
+    for (const cli of ["antigravity", "copilot", "acp", "opencode"] as const) expect(isAgentForMembers(accounts, cli, null)).toBe(false);
+    // A machine that says nothing of it shares its first CLIs only.
+    expect(isAgentForMembers(undefined, "kimi", null)).toBe(false);
+    expect(isAgentForMembers(undefined, "claude", null)).toBe(true);
+    expect(isAgentForMembers({ claude: [{ id: WORK, name: "Work" }] }, "claude", WORK)).toBe(false);
   });
 
   it("does not lend the models of one added agent to another (MIN-1281)", () => {
