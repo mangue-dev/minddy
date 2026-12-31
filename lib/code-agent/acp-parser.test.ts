@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { acpCommands, acpForm, acpFormAnswer, AcpTranslator } from "./acp-parser";
 import { ACP_PROFILES, type AcpCli } from "./acp-profiles";
 import { codeEventSchema, type CodeEventInput } from "./events";
@@ -219,6 +219,62 @@ describe("AcpTranslator", () => {
     const agent = translator();
     agent.update({ sessionUpdate: "tool_call", toolCallId: "1", title: "sleep 60", kind: "execute", status: "in_progress", rawInput: { command: "sleep 60" } });
     expect(agent.turnFinished("interrupted", {}).map(({ type }) => type)).toEqual(["tool_finished", "turn_finished"]);
+  });
+
+  describe("what a turn leaves at work", () => {
+    const HOUR = 60 * 60_000;
+    let now: number;
+    let agent: AcpTranslator;
+    beforeEach(() => {
+      now = Date.parse("2026-12-31T12:00:00Z");
+      agent = new AcpTranslator({ cwd: "/workspace", now: () => now });
+      agent.turnStarted({ model: null, effort: null, permissionMode: null });
+    });
+    const call = (toolCallId: string, title: string, rawInput: Json, text = "", status = "completed") => {
+      agent.update({ sessionUpdate: "tool_call", toolCallId, title, kind: "other", status: "in_progress", rawInput });
+      agent.update({ sessionUpdate: "tool_call_update", toolCallId, status, content: [{ type: "content", content: { type: "text", text } }] });
+    };
+    // As Qwen Code 0.35.1 says it.
+    const ended = (toolUseId: string, status = "completed") => ({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Background shell \"wait\" completed." },
+      _meta: { source: "background_task_completed", backgroundTask: { taskId: "bg_46498db4", status, kind: "shell", toolUseId } } });
+    const job = (id: string, recurring: boolean, nextFireAt: string) => call(`call-${id}`, "CronCreate", { cron: "0 14 * * *", prompt: "Check", ...(recurring ? {} : { recurring }) },
+      `id: ${id}\ncron: 0 14 * * *\nhumanSchedule: at 14:00\nrecurring: ${recurring}\nnextFireAt: ${nextFireAt}`);
+
+    it("ends with the command, whether or not a turn runs then", () => {
+      call("1", "Shell", { command: "sleep 4", is_background: true });
+      call("2", "Shell", { command: "npm run dev", is_background: true });
+      agent.update(ended("1"));
+      agent.turnFinished("done");
+      expect(agent.leftRunning).toBe(true);
+      agent.update(ended("2", "failed"));
+      expect(agent.leftRunning).toBe(false);
+    });
+
+    it("does not last forever for a command whose end is never told", () => {
+      call("1", "Shell", { command: "npm run dev", is_background: true });
+      now += 3 * HOUR;
+      expect(agent.leftRunning).toBe(true);
+      now += 2 * HOUR;
+      expect(agent.leftRunning).toBe(false);
+      call("2", "Shell", { command: "npm run dev", is_background: true }, "Not found", "failed");
+      expect(agent.leftRunning).toBe(false);
+    });
+
+    it("holds a job until it has run, was deleted or has expired (Kimi)", () => {
+      job("ONCE", false, "2026-12-31T16:00:00.000+02:00");
+      now += HOUR;
+      expect(agent.leftRunning).toBe(true);
+      now += 2 * HOUR;
+      expect(agent.leftRunning).toBe(false);
+      job("DAILY", true, "2027-01-01T14:00:00.000+00:00");
+      now += 48 * HOUR;
+      expect(agent.leftRunning).toBe(true);
+      call("d", "CronDelete", { id: "DAILY" }, "Deleted cron job DAILY.");
+      expect(agent.leftRunning).toBe(false);
+      job("WEEKLY", true, "2027-01-03T14:00:00.000+00:00");
+      now += 8 * 24 * HOUR;
+      expect(agent.leftRunning).toBe(false);
+    });
   });
 });
 

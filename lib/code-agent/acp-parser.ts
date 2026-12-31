@@ -27,6 +27,12 @@ const OUTPUT_MAX = 16_000;
 const TEXT_MAX = 200_000;
 const LABEL_MAX = 200;
 const SHORT_MAX = 2_000;
+/** How long a command left running keeps its conversation open when its agent never tells its end. */
+const LEFT_COMMAND_MS = 4 * 60 * 60_000;
+/** Kimi Code drops a recurring job after a week. */
+const RECURRING_JOB_MS = 7 * 24 * 60 * 60_000;
+/** A job set for a time starts its turn a moment later. */
+const JOB_GRACE_MS = 60_000;
 
 type Json = Record<string, unknown>;
 type CodeQuestions = Extract<CodeEventInput, { type: "question" }>["questions"];
@@ -129,8 +135,8 @@ export class AcpTranslator {
   private count = 0;
   /** What stopped the turn in the words of a CLI that ends it as if all went well. */
   private failed: string | null = null;
-  /** A command was left running, or a job set for later, and nothing will tell its end. */
-  leftRunning = false;
+  /** Until when each command left running, by its call, and each job set for later, by its id, may still have work to do. */
+  private readonly left = new Map<string, number>();
   private readonly options: AcpTranslatorOptions;
 
   constructor(options: AcpTranslatorOptions) {
@@ -216,6 +222,7 @@ export class AcpTranslator {
    * session) or comes too late, but for the end of what a turn left running.
    */
   update(update: Json): CodeEventInput[] {
+    this.settled(update);
     if (!this.turnId) {
       const call = update.sessionUpdate === "tool_call_update" ? this.calls.get(str(update.toolCallId) ?? "") : undefined;
       return call && isLeftOpen(call) ? this.toolCall(update) : [];
@@ -415,8 +422,7 @@ export class AcpTranslator {
 
   private finish(call: Call, completed: boolean, cut = false): CodeEventInput[] {
     call.finished = true;
-    // Qwen Code says a command is done once it runs in the background; a job Kimi sets for later starts a turn then.
-    if (completed && !cut && (call.input.is_background === true || call.name === "CronCreate")) this.leftRunning = true;
+    if (completed && !cut) this.leave(call);
     if (call.hidden) return [];
     const events: CodeEventInput[] = [];
     const parent = call.parent ? { parent: call.parent } : {};
@@ -435,6 +441,30 @@ export class AcpTranslator {
       ...cutTestReport(commandOf(call.input), full, truncated), ...(foundImages.length ? { foundImages } : {}), ...parent });
     if (ok && !cut) events.push(...this.fileChanges(call).map((event) => ({ ...event, ...parent })));
     return events;
+  }
+
+  /** Notes what a call leaves at work, which no event of ours tells the end of. */
+  private leave(call: Call): void {
+    // Qwen Code says a command is done once it runs in the background, then tells its real end apart (`settled`).
+    if (call.input.is_background === true) this.left.set(call.id, this.now() + LEFT_COMMAND_MS);
+    if (call.name === "CronDelete") this.left.delete(str(call.input.id) ?? "");
+    if (call.name !== "CronCreate") return;
+    // A job Kimi sets for later starts a turn then.
+    const { output } = this.result(call, true);
+    const next = Date.parse(/^nextFireAt: (\S+)/m.exec(output)?.[1] ?? "");
+    this.left.set(/^id: (\S+)/m.exec(output)?.[1] ?? call.id,
+      call.input.recurring === false && next ? next + JOB_GRACE_MS : this.now() + RECURRING_JOB_MS);
+  }
+
+  /** The end of a command left running, as Qwen Code tells it. */
+  private settled(update: Json): void {
+    const task = obj(obj(update._meta).backgroundTask);
+    if (str(task.status) && task.status !== "running") this.left.delete(str(task.toolUseId) ?? "");
+  }
+
+  /** The agent left a command running, or a job set for later. */
+  get leftRunning(): boolean {
+    return Math.max(0, ...this.left.values()) > this.now();
   }
 
   private result(call: Call, completed: boolean): { output: string; ok: boolean; foundImages: CodeFoundImage[] } {
