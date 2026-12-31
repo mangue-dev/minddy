@@ -2,24 +2,26 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { ACP_PROFILES, type AcpCli } from "@/lib/code-agent/acp-profiles";
+import { ACP_PROFILES, keepsCodeConversations, type AcpCli } from "@/lib/code-agent/acp-profiles";
 import { AcpClient } from "@/lib/code-agent/acp-protocol";
 import { CODE_AGENT_CLI_LABELS, type CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import { CODE_AGENT_LOGIN_COMMANDS } from "@/lib/code-agent/cli-detection";
 import type { CodeEventInput } from "@/lib/code-agent/events";
 import { mcpUnavailable } from "@/lib/code-agent/mcp-server";
+import { aloneLaunch, type AloneLaunch } from "./acp-alone";
 import type { CodeAgentAdapter } from "./adapter";
-import { customAgentProgram, readCustomAgent } from "./custom-agents";
-import { findCodeCli } from "./detect";
+import { customAgentProgram, isCustomAgentShared, readCustomAgent } from "./custom-agents";
+import { findCodeCli, findCustomAgent } from "./detect";
 import { codeEngineHost } from "./host";
 import { openMcpRelay } from "./mcp-relay";
 import { startCodeProcess, type CodeProcess } from "./process";
-import { runTool } from "./tools";
+import { runTool, toolEnvironment } from "./tools";
 
 /**
  * The adapter of every agent that speaks the Agent Client Protocol (MIN-1281):
  * one process per session, driven by `AcpClient`. The agent's own settings
- * apply as they are, its MCP servers included. What differs from one agent to
+ * apply as they are, its MCP servers included, except in a teammate's
+ * conversation (`acp-alone.ts`). What differs from one agent to
  * the next is in its profile (`acp-profiles.ts`); the command of one the
  * person added is in its folder, which the caller names as its account.
  */
@@ -46,7 +48,7 @@ async function programOf(cli: AcpCli, accountFolder: string | null): Promise<Acp
   const agent = accountFolder ? readCustomAgent(accountFolder) : null;
   if (!agent) throw new Error("This agent is no longer on this computer.");
   const program = customAgentProgram(agent);
-  return { label: path.basename(program), argv: [program, ...agent.args] };
+  return { label: path.basename(program), argv: [await findCustomAgent(agent) ?? program, ...agent.args] };
 }
 
 interface Launched {
@@ -57,9 +59,31 @@ interface Launched {
   stop(): Promise<void>;
 }
 
+/**
+ * For a teammate's conversation. Nothing is known of an added agent's own
+ * servers: it runs for teammates once its owner said so on this machine,
+ * where that is told.
+ */
+async function aloneFor(cli: AcpCli, executable: string, cwd: string, accountFolder: string | null): Promise<AloneLaunch> {
+  if (cli !== "acp") return aloneLaunch(cli, executable, cwd);
+  if (accountFolder && isCustomAgentShared(accountFolder)) return { args: [], env: {} };
+  throw new Error("This agent is not shared with the other members on this computer.");
+}
+
+/** An added agent is often a script of the `node` or `python` installed beside it, in a folder a service may not have on PATH. */
+async function besideProgram(program: string): Promise<Record<string, string>> {
+  if (process.platform === "win32" || !path.isAbsolute(program)) return {};
+  const { PATH = "" } = await toolEnvironment();
+  return { PATH: [PATH, path.dirname(program)].filter(Boolean).join(path.delimiter) };
+}
+
 /** Starts the agent and greets it. One that is no ACP agent, or fails to start, says why in its last line. */
-async function launch(cli: AcpCli, cwd: string, accountFolder: string | null, emit: (event: CodeEventInput) => void = () => {}): Promise<Launched> {
-  const { label, argv } = await programOf(cli, accountFolder);
+async function launch(cli: AcpCli, cwd: string, accountFolder: string | null, emit: (event: CodeEventInput) => void = () => {},
+  mcpAlone = false, signal?: AbortSignal): Promise<Launched> {
+  const { label, argv: own } = await programOf(cli, accountFolder);
+  const alone = mcpAlone ? await aloneFor(cli, own[0]!, cwd, accountFolder) : null;
+  const argv = [...own, ...alone?.args ?? []];
+  const env = { ...alone?.env, ...(cli === "acp" ? await besideProgram(own[0]!) : {}) };
   let child: CodeProcess | null = null;
   let lastWords = "";
   let stopping = false;
@@ -75,13 +99,15 @@ async function launch(cli: AcpCli, cwd: string, accountFolder: string | null, em
     stop: () => void stop(),
   });
   child = await startCodeProcess({
-    argv, cwd,
+    argv, cwd, env,
     onStdoutLine: (line) => client.receive(line),
     onStderrLine: (line) => {
       lastWords = line.trim().slice(0, STDERR_MAX) || lastWords;
     },
   });
   const server = child;
+  if (signal?.aborted) void stop();
+  signal?.addEventListener("abort", () => void stop(), { once: true });
   void server.exited.then(() => {
     died = !stopping;
     client.closed(stopping);
@@ -141,9 +167,9 @@ async function forget(cli: AcpCli, executable: string, sessionId: string): Promi
   if (!existsSync(path.join(state, "events.jsonl"))) rmSync(state, { recursive: true, force: true });
 }
 
-/** Whether an agent without a command for it is signed in. */
-export async function readAcpSignIn(cli: AcpCli): Promise<boolean | null> {
-  const { client, stop } = await launch(cli, os.homedir(), null);
+/** Whether an agent without a command for it is signed in. Null when it has not said so in time. */
+export async function readAcpSignIn(cli: AcpCli, timeoutMs: number): Promise<boolean | null> {
+  const { client, stop } = await launch(cli, os.homedir(), null, undefined, false, AbortSignal.timeout(timeoutMs));
   try {
     return await client.signedInNow();
   } finally {
@@ -154,6 +180,8 @@ export async function readAcpSignIn(cli: AcpCli): Promise<boolean | null> {
 export function acpAdapter(cli: AcpCli): CodeAgentAdapter {
   /** By account. */
   const cache = new Map<string, { at: number; value: Promise<CodeAgentCapabilities> }>();
+  /** The open conversations, by the agent's own session. */
+  const open = new Map<string, AcpClient>();
   return {
     cli,
 
@@ -171,8 +199,7 @@ export function acpAdapter(cli: AcpCli): CodeAgentAdapter {
     },
 
     async deleteSession(nativeSessionId) {
-      // A conversation does not say which of the added agents holds it, and Copilot has no way to delete one.
-      if (cli === "acp" || cli === "copilot") throw new Error(`${CODE_AGENT_CLI_LABELS[cli]} keeps its conversations`);
+      if (keepsCodeConversations(cli)) throw new Error(`${CODE_AGENT_CLI_LABELS[cli]} keeps its conversations`);
       const { argv: [executable] } = await programOf(cli, null);
       if (await deleteByCommand(cli, executable!, nativeSessionId)) return;
       const { client, stop } = await launch(cli, os.homedir(), null);
@@ -185,27 +212,26 @@ export function acpAdapter(cli: AcpCli): CodeAgentAdapter {
 
     async start(options) {
       const { cwd, accountFolder = null, resumeId, forkId, instructions, filesDir, emit, ended } = options;
-      // The protocol adds a server to the agent's own; it has no way to turn those off.
-      if (options.mcpAlone) {
-        throw new Error(`${CODE_AGENT_CLI_LABELS[cli]} can't run another member's conversation on this computer. Use Claude Code or Codex.`);
-      }
       const relay = options.mcp ? await openMcpRelay(options.mcp).catch(() => null) : null;
       let started = false;
       let run: Launched | null = null;
       try {
-        run = await launch(cli, cwd, accountFolder, emit);
+        run = await launch(cli, cwd, accountFolder, emit, options.mcpAlone);
         void run.server.exited.then(() => {
           relay?.close();
+          for (const [id, client] of open) if (client === run?.client) open.delete(id);
           // A process that fails to start makes `start` throw instead.
           if (started) ended();
         });
-        await run.client.open({ resumeId, forkId, instructions, mcp: relay?.server ?? null, folders: filesDir ? [filesDir] : [] });
+        const main = forkId ? open.get(forkId) : undefined;
+        await run.client.open({ resumeId, forkId, copy: main ? (id) => main.copy(id) : null, instructions, mcp: relay?.server ?? null, folders: filesDir ? [filesDir] : [] });
       } catch (error) {
         relay?.close();
         await run?.stop();
         throw error;
       }
       started = true;
+      if (run.client.openedSession) open.set(run.client.openedSession, run.client);
       if (options.mcp && !relay) emit(mcpUnavailable(cli));
       const { client, stop } = run;
       return {
@@ -213,6 +239,7 @@ export function acpAdapter(cli: AcpCli): CodeAgentAdapter {
         setPermissionMode: (mode) => client.setPermissionMode(mode),
         permissionMode: () => client.permissionMode,
         interrupt: () => client.interrupt(),
+        scheduled: () => client.leftRunning,
         respond: async (requestId, answer) => client.respond(requestId, answer),
         close: stop,
       };

@@ -253,6 +253,19 @@ describe("code session manager", () => {
       expect(gone.adapter.start).not.toHaveBeenCalled();
     });
 
+    it("says an added agent is gone when none is left, not that it is to install (MIN-1281)", async () => {
+      const { adapter } = setup();
+      const gone = setup({ adapters: { acp: adapter }, account: async () => null, installed: async () => false });
+      expect(await gone.start({ cli: "acp", accountId: WORK })).toEqual({ ok: false, reason: "account_missing" });
+    });
+
+    it("starts an ACP agent with a level its last reading did not list: the agent says what each model takes (MIN-1281)", async () => {
+      const { adapter } = setup();
+      const { start } = setup({ adapters: { kimi: adapter } });
+      expect(await start({ cli: "kimi", model: "opus", effort: "unheard-of" })).toMatchObject({ ok: true });
+      expect(await setup().start({ model: "opus", effort: "unheard-of" })).toEqual({ ok: false, reason: "invalid_model" });
+    });
+
     it("goes on with another account between two turns: the same session, in a CLI started again", async () => {
       const { manager, adapter, run, start, options, delivered } = switching();
       await start();

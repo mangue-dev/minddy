@@ -39,6 +39,8 @@ export interface CodeCliAccount {
   email?: string;
   /** What starts it, on one line, for an agent the person added (custom-agents.ts); its `signedIn` is false when that program is not found. It stays on this computer. */
   command?: string;
+  /** Such an agent runs for the members its machine is shared with. */
+  shared?: boolean;
 }
 
 /** An agent a person adds to this computer (MIN-1281): its name, and the command that starts it. */

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listCodeAccounts } from "./engine/accounts";
 import { acpAdapter } from "./engine/acp";
 import type { CodeAdapterStartOptions } from "./engine/adapter";
-import { addCustomAgent, readCustomAgent } from "./engine/custom-agents";
+import { addCustomAgent, readCustomAgent, shareCustomAgent } from "./engine/custom-agents";
 import { detectCodeClis } from "./engine/detect";
 import { setCodeEngineHost } from "./engine/host";
 import type { CodeEventInput } from "./events";
@@ -90,10 +90,18 @@ describe("an agent the person added, as a real program (MIN-1281)", () => {
     await expect(acpAdapter("acp").start({ ...start, accountFolder: path.join(root, "gone") })).rejects.toThrow("no longer on this computer");
   });
 
-  it("refuses a teammate's conversation, which would share the owner's MCP servers", async () => {
-    const { start } = options(folderOf("Mine", [path.join(root, "agent.cjs"), journal]), { mcpAlone: true });
-    await expect(acpAdapter("acp").start(start)).rejects.toThrow(/another member/);
+  it("runs a teammate's conversation once its owner shared it, and no longer after", async () => {
+    const folder = folderOf("Mine", [path.join(root, "agent.cjs"), journal]);
+    const account = listCodeAccounts(root, "acp")[0]!;
+    const { start } = options(folder, { mcpAlone: true });
+    await expect(acpAdapter("acp").start(start)).rejects.toThrow("not shared");
     expect(existsSync(journal)).toBe(false);
+    expect(shareCustomAgent(root, account, true)).toBe(true);
+    expect((await detectCodeClis(true)).find(({ cli }) => cli === "acp")?.accounts).toEqual([expect.objectContaining({ shared: true })]);
+    await (await acpAdapter("acp").start(start)).close();
+    expect(shareCustomAgent(root, account, false)).toBe(true);
+    expect(readCustomAgent(folder)).not.toBeNull();
+    await expect(acpAdapter("acp").start(start)).rejects.toThrow("not shared");
   });
 
   it("reads what the agent offers in an empty folder, away from any project", async () => {
@@ -140,6 +148,45 @@ describe.skipIf(process.platform === "win32")("deleting a conversation of Antigr
     agy("echo locked >&2; exit 1");
     await expect(acpAdapter("antigravity").deleteSession(session)).rejects.toThrow("did not delete");
     expect(existsSync(brain(session))).toBe(true);
+  });
+});
+
+describe.skipIf(process.platform === "win32")("finding GitHub Copilot (MIN-1281)", () => {
+  beforeEach(() => {
+    vi.stubEnv("HOME", root);
+    mkdirSync(path.join(root, ".local", "bin"), { recursive: true });
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  function copilot(version: string): void {
+    const file = path.join(root, ".local", "bin", "copilot");
+    writeFileSync(file, `#!${process.execPath}
+const { existsSync } = require("node:fs");
+if (process.argv[2] === "--version") { console.log(${JSON.stringify(version)}); process.exit(0); }
+require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
+  const { id, method } = JSON.parse(line);
+  const answer = method === "initialize" ? { result: { protocolVersion: 1, agentCapabilities: { loadSession: true } } }
+    : { error: existsSync(${JSON.stringify(path.join(root, "signed-in"))}) ? { code: -32602, message: "No session" } : { code: -32000, message: "Authentication required" } };
+  console.log(JSON.stringify({ jsonrpc: "2.0", id, ...answer }));
+});
+`);
+    chmodSync(file, 0o700);
+  }
+  const status = async (keptMs?: number) => (await detectCodeClis(true, keptMs)).find(({ cli }) => cli === "copilot");
+
+  it("sees a sign-in at the next look, then remembers it", async () => {
+    copilot("GitHub Copilot CLI 1.0.129.");
+    expect(await status(600_000)).toMatchObject({ installed: true, version: "1.0.129", signedIn: false });
+    writeFileSync(path.join(root, "signed-in"), "");
+    expect(await status(600_000)).toMatchObject({ signedIn: true });
+    rmSync(path.join(root, "signed-in"));
+    expect(await status(600_000)).toMatchObject({ signedIn: true });
+    expect(await status()).toMatchObject({ signedIn: false });
+  });
+
+  it("is not the AWS command of the same name", async () => {
+    copilot("copilot version: v1.34.1");
+    expect(await status()).toMatchObject({ installed: false });
   });
 });
 

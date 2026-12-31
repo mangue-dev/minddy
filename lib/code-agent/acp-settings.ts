@@ -44,6 +44,8 @@ export class AcpSettings {
     const models = obj(result.models);
     const modes = obj(result.modes);
     const available = list(models.availableModels);
+    // An answer that says nothing of them leaves those announced just before it.
+    if (!available.length && !list(modes.availableModes).length && !list(result.configOptions).length) return;
     this.modelVariants = available.flatMap((model) => str(model.modelId) ?? []);
     this.settings = list(result.configOptions).flatMap((option) => settingOf(option) ?? []);
     if (!this.of("model") && available.length) {

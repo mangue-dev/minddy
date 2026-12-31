@@ -3691,6 +3691,7 @@
     "addedAgentRenameTitle": "Agent umbenennen",
     "addedAgentRemoveDescription": "Seine laufenden Unterhaltungen werden gestoppt, und minddy kann die anderen nicht mehr fortsetzen. Das Programm bleibt auf diesem Computer.",
     "addedAgentRemoveFailed": "Dieser Agent konnte nicht entfernt werden.",
+    "addedAgentRemovedToast": "{name} entfernt",
     "codeTab": "Code",
     "codePullRequestsTitle": "Pull Requests",
     "codePullRequestsHelp": "Gilt für Pull Requests, die ab jetzt während deiner Unterhaltungen geöffnet werden. Einen einzelnen Pull Request änderst du in seinem Menü oben in der Unterhaltung.",
@@ -4073,6 +4074,7 @@
     "accountRemoved": "Entferntes Konto",
     "addedAgentLabel": "Agent",
     "addedAgentRemoved": "Entfernter Agent",
+    "addedAgentGone": "Der Agent dieser Unterhaltung wurde von ihrem Computer entfernt. Starte eine neue Unterhaltung, um mit einem anderen weiterzuarbeiten.",
     "cliSignedOut": "{cli} ist auf diesem Computer nicht angemeldet.",
     "cliUnsupported": "Aktualisiere die Desktop-App, um {cli} zu nutzen.",
     "cliPickerLabel": "Harness",
@@ -4306,7 +4308,7 @@
     "linkConversationEmpty": "Keine deiner Unterhaltungen in diesem Projekt kann verknüpft werden.",
     "deleteTitle": "„{title}“ löschen?",
     "deleteDescription": "Die Unterhaltung wird auch in {cli} gelöscht und du kannst sie nicht wiederherstellen. Der vom Agenten geschriebene Code bleibt unverändert.",
-    "deleteKeptDescription": "Du kannst sie in minddy nicht wiederherstellen. Der Agent behält eine eigene Kopie auf dem Computer, auf dem sie lief. Der vom Agenten geschriebene Code bleibt unverändert.",
+    "deleteKeptDescription": "Du kannst die Unterhaltung in minddy nicht wiederherstellen. Der Agent behält eine eigene Kopie auf dem Computer, auf dem sie lief. Der vom Agenten geschriebene Code bleibt unverändert.",
     "deleteFailed": "Die Unterhaltung konnte nicht gelöscht werden."
   },
   "CodeMachines": {
@@ -4415,7 +4417,7 @@
     "sharedName": "{name} ({owner})",
     "share": "Mit Projekten teilen",
     "shareTitle": "{name} teilen",
-    "shareHelp": "Mitglieder, die diese Projekte bearbeiten können, können Code-Agenten auf diesem Computer ausführen. Der Agent kann jeden Befehl mit dem Benutzerkonto dieses Computers ausführen.",
+    "shareHelp": "Mitglieder, die diese Projekte bearbeiten können, können Code-Agenten auf diesem Computer ausführen. Die Agenten nutzen die dort angemeldeten Konten und können jeden Befehl mit seinem Benutzerkonto ausführen. Um einen von dir hinzugefügten Agenten einzuschließen, führe auf diesem Computer minddy-runner agent share aus.",
     "shareChoose": "Projekte wählen",
     "shareNoProjects": "Du hast kein Projekt, mit dem du ihn teilen kannst.",
     "shareUpdateFirst": "Aktualisiere diesen Computer, um ihn zu teilen.",
@@ -4423,7 +4425,7 @@
     "sharedWith": "{count, plural, one {Mit # Projekt geteilt} other {Mit # Projekten geteilt}}",
     "folderShared": "Von {owner} gewählt",
     "sharedInfoLabel": "Über diesen geteilten Computer",
-    "sharedInfo": "{owner} hat diesen Computer mit dem Projekt geteilt. Der Agent arbeitet dort nur in diesem Projekt, mit deinem Zugriff auf minddy und ohne die MCP-Server des Computers. Dir stehen dort nur Claude Code und Codex zur Verfügung.",
+    "sharedInfo": "{owner} hat diesen Computer mit dem Projekt geteilt. Der Agent arbeitet dort nur in diesem Projekt, mit deinem Zugriff auf minddy. Die MCP-Server des Computers hat er nicht, außer wenn er dort hinzugefügt wurde. OpenCode steht dir dort nicht zur Verfügung.",
     "wizardShareTitle": "Mit deinem Team teilen",
     "wizardDone": "Fertig"
   },
@@ -7968,7 +7970,7 @@
   "Alternatives": {
     "compareTitle": "minddy und {name} im direkten Vergleich",
     "row_agents": "Coding-Agenten",
-    "minddy_agents": "Claude Code, Codex und OpenCode auf deinem Computer, die anderen über MCP",
+    "minddy_agents": "Claude Code, Codex, Antigravity und weitere auf deinem Computer oder jeder Agent über MCP",
     "checkedNote": "Am {date} anhand offizieller Dokumentation und Preise geprüft.",
     "checkedDocsLink": "{name}-Dokumentation",
     "checkedLink": "{name}-Preise",
@@ -9012,7 +9014,7 @@
     "uninstallKeep": "Löschen, Daten behalten",
     "uninstallDelete": "Alles löschen",
     "addAgentMessage": "„{name}“ auf diesem Computer hinzufügen?",
-    "addAgentDetail": "minddy führt diesen Befehl mit deinem Benutzerkonto aus, sobald eine Unterhaltung diesen Agenten nutzt. Füge ihn nur hinzu, wenn du das Programm kennst.",
+    "addAgentDetail": "minddy führt diesen Befehl jedes Mal mit deinem Benutzerkonto aus, wenn eine Unterhaltung diesen Agenten nutzt, und ab und zu, um seine Modelle zu lesen. Füge ihn nur hinzu, wenn du das Programm kennst.",
     "addAgentCancel": "Abbrechen",
     "addAgentConfirm": "Agent hinzufügen"
   },

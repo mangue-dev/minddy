@@ -19,7 +19,7 @@ vi.mock("@/lib/code-sessions-api", async (original) => ({
   ...(await original<typeof import("@/lib/code-sessions-api")>()), fetchCodeSideChats: async () => h.sideChats,
 }));
 vi.mock("@/lib/code-agent/start-session", () => ({ startCodeSessionOn: h.start, startCodeSession: vi.fn() }));
-vi.mock("@/lib/code-agent/use-code-desktop", () => ({ useCodeBridge: () => null, useCodeDeviceId: () => null, useCodeRepo: () => ({}) }));
+vi.mock("@/lib/code-agent/use-code-desktop", () => ({ useCodeBridge: () => null, useCodeDeviceId: () => null, useCodeRepo: () => ({}), useCodeClis: () => ({ statuses: null }) }));
 vi.mock("@/lib/code-agent/use-code-machines", () => ({
   useCodeMachines: () => ({ loaded: true, online: (id: string) => (h.online ? { id } : null) }),
 }));

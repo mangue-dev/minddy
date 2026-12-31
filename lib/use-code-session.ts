@@ -295,9 +295,10 @@ export function useCodeSession(sessionId: string): CodeSessionController {
 
   // The model list and labels, from the CLI on this computer when it has it,
   // else from what the computer that runs the session last declared, even offline.
-  // An account exists on that computer alone.
-  const ownCapabilities = useCodeCapabilities(session?.cli ?? null, session?.projectId ?? null, live ? session?.accountId ?? null : null);
-  const deviceCapabilities = useCodeMachineCapabilities(sessionDevice, session?.cli ?? null, ownCapabilities === null);
+  // An account exists on that computer alone, and so does an agent added to it.
+  const ownCli = session && (live || session.cli !== "acp") ? session.cli : null;
+  const ownCapabilities = useCodeCapabilities(ownCli, session?.projectId ?? null, live ? session?.accountId ?? null : null);
+  const deviceCapabilities = useCodeMachineCapabilities(sessionDevice, session?.cli ?? null, session?.accountId ?? null, ownCapabilities === null);
   const capabilities = ownCapabilities ?? deviceCapabilities;
   // What the computer that runs the CLI can do, not this one.
   const holderCapabilities = holderDevice ? session && holderDevice.capabilities[session.cli]

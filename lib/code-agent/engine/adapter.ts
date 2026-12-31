@@ -54,7 +54,9 @@ export interface CodeAdapterStartOptions extends CodeModelOptions {
   /**
    * The session must reach no MCP server but `mcp`: none of the machine's own
    * servers, plugins or account connectors (a teammate's conversation on a
-   * shared runner, MIN-1215). An adapter that cannot keep them out refuses to start.
+   * shared runner, MIN-1215). Those the repository itself declares may load. An
+   * adapter that cannot keep them out refuses to start, but for an added agent
+   * its owner shared knowing it (MIN-1281).
    */
   mcpAlone?: boolean;
   /**

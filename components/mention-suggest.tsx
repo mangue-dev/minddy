@@ -31,12 +31,12 @@ import { ProjectOrb } from "@/components/project-orb";
 import { UserAvatar } from "@/components/user-avatar";
 import { NumoFace } from "@/components/numo-face";
 import { McpServiceLogo } from "@/components/mcp-service-logo";
-import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { CODE_AGENT_CLI_LABELS, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import { filterMentionItems } from "@/lib/mention-menu";
 import { StatusIndicator } from "@/components/issue-indicators";
 import { SemanticSearchingHint, type SemanticSearchStatus } from "@/components/semantic-searching-hint";
 import { MENU_ROW_ACTIVE_CLASS, MENU_ROW_CLASS } from "@/components/ui/menu-surface";
-import { groupBySection, mentionSection, type CitingAgent, type MentionSectionId } from "@/lib/suggestion-menu";
+import { groupBySection, mentionSection, type MentionSectionId } from "@/lib/suggestion-menu";
 import { SuggestionMenu } from "@/components/editor/suggestion-menu";
 import type { IssueStatus } from "@/lib/issue-constants";
 import type { ObjectiveStatus } from "@/lib/objective-validation";
@@ -121,8 +121,10 @@ export function useMentionSectionLabel(): (id: string, count?: number) => string
   const t = useTranslations("Picker");
   return useCallback((id, count = 1) => {
     if (id.startsWith("from:")) {
-      const agent = id.slice("from:".length) as CitingAgent;
-      return t("mentionSectionCitedBy", { name: agent === "numo" ? "Numo" : CODE_AGENT_CLI_LABELS[agent], count });
+      const agent = id.slice("from:".length);
+      const name = agent.startsWith("acp:") ? agent.slice("acp:".length)
+        : agent === "numo" ? "Numo" : CODE_AGENT_CLI_LABELS[agent as CodeAgentCli];
+      return t("mentionSectionCitedBy", { name, count });
     }
     switch (id as MentionSectionId) {
       case "subpages":

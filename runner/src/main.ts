@@ -67,6 +67,8 @@ Usage:
   minddy-runner agent list                     Show the agents added by their command
   minddy-runner agent add <name> <command> [arguments]
                                                Add any agent that speaks the Agent Client Protocol
+  minddy-runner agent share <name>             Let the members this machine is shared with run it
+  minddy-runner agent unshare <name>           Keep it to yourself again
   minddy-runner agent remove <name>            Remove an added agent
   minddy-runner repo add <folder>              Use a folder already cloned here for its projects
   minddy-runner update                         Install the latest version

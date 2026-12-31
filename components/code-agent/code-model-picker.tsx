@@ -212,7 +212,7 @@ export function CodeModelRows(agent: CodeAgentPickerProps) {
           capabilities={capabilities}
           current={current}
           text={modelText}
-          disabled={!capabilities || readOnly}
+          disabled={!capabilities || readOnly || codePickableModels(capabilities.models).length === 0}
           onSelect={(picked) => {
             if (picked.id !== current?.id) pickModel(picked);
           }}

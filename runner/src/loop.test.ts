@@ -130,6 +130,52 @@ describe("runner loop (MIN-1212)", () => {
     await loop.stop();
   });
 
+  it("stays online behind an agent that never answers, and asks one that failed again soon (MIN-1281)", async () => {
+    const { loop, api } = setup({ ids: [] });
+    let answer: (value: unknown) => void = () => {};
+    const capabilities = vi.fn(() => new Promise((resolve) => { answer = resolve; }));
+    Object.assign((loop as unknown as { deps: { machine: RunnerMachine } }).deps.machine.bridge, {
+      capabilities, clis: async () => [{ cli: "antigravity", installed: true, signedIn: true }],
+    });
+    const heartbeat = vi.fn(async (_beat: { capabilities?: unknown }) => ({ latest: null }));
+    Object.assign(api, { claim: vi.fn(() => new Promise(() => {})), heartbeat, workingSessions: vi.fn(async () => []) });
+    loop.start();
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(heartbeat).toHaveBeenCalledOnce();
+    expect(heartbeat.mock.lastCall?.[0]).not.toHaveProperty("capabilities");
+    answer({ models: [] });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(heartbeat.mock.lastCall?.[0]).toMatchObject({ capabilities: { antigravity: { models: [] } } });
+    expect(capabilities).toHaveBeenCalledOnce();
+
+    capabilities.mockImplementation(async () => null);
+    await vi.advanceTimersByTimeAsync(31 * 60_000);
+    expect(capabilities).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(6 * 60_000);
+    expect(capabilities).toHaveBeenCalledTimes(3);
+    await loop.stop();
+  });
+
+  it("never tells an added agent's models as those of the one that takes its place (MIN-1281)", async () => {
+    const { loop, api } = setup({ ids: [] });
+    let accounts = [{ id: "aaaaaaaaaaaa", name: "Private", signedIn: null }];
+    const capabilities = vi.fn(async (): Promise<unknown> => ({ models: [{ id: "private-model" }] }));
+    Object.assign((loop as unknown as { deps: { machine: RunnerMachine } }).deps.machine.bridge, {
+      capabilities, clis: async () => [{ cli: "acp", installed: true, signedIn: null, accounts }],
+    });
+    const heartbeat = vi.fn(async (_beat: { capabilities?: unknown }) => ({ latest: null }));
+    Object.assign(api, { claim: vi.fn(() => new Promise(() => {})), heartbeat, workingSessions: vi.fn(async () => []) });
+    loop.start();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(heartbeat.mock.lastCall?.[0]).toMatchObject({ capabilities: { acp: { models: [{ id: "private-model" }] } } });
+    accounts = [{ id: "bbbbbbbbbbbb", name: "Shared", signedIn: null }];
+    capabilities.mockImplementation(() => new Promise(() => {}));
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(heartbeat.mock.lastCall?.[0]).toMatchObject({ accounts: { acp: [{ id: "bbbbbbbbbbbb" }] }, capabilities: {} });
+    expect(JSON.stringify(heartbeat.mock.lastCall?.[0])).not.toContain("private-model");
+    await loop.stop();
+  });
+
   it("reports the CLIs an older instance knows when it refuses the added agents (MIN-1281)", async () => {
     const { loop, api } = setup({ ids: [] });
     Object.assign((loop as unknown as { deps: { machine: RunnerMachine } }).deps.machine.bridge, {

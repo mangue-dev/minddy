@@ -15,12 +15,12 @@ import {
 } from "@/lib/code-agent/cli-detection";
 import { customAgentLine, type CustomAgentCommand } from "@/lib/code-agent/custom-agents";
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
-import { findWindowsExecutable } from "@/lib/desktop/local-installer";
+import { findWindowsExecutable, windowsProgramFile } from "@/lib/desktop/local-installer";
 import { codeAccountEnv, codeAccountPath, listCodeAccounts, openCodeAccount } from "./accounts";
 import { readAcpSignIn } from "./acp";
-import { customAgentProgram, readCustomAgent } from "./custom-agents";
+import { customAgentProgram, isCustomAgentShared, readCustomAgent } from "./custom-agents";
 import { codeEngineHost } from "./host";
-import { runTool, toolEnvironment } from "./tools";
+import { forgetLoginPath, runTool, toolEnvironment } from "./tools";
 
 /**
  * Which code agent CLIs this computer has (MIN-1132): the executable on the
@@ -37,8 +37,10 @@ let cached: Promise<CodeCliStatus[]> | null = null;
 let copilotSignIn: { at: number; signedIn: boolean | null } | null = null;
 
 async function readCopilotSignIn(keptMs: number): Promise<boolean | null> {
-  if (!copilotSignIn || Date.now() - copilotSignIn.at >= keptMs) {
-    copilotSignIn = { at: Date.now(), signedIn: await readAcpSignIn("copilot").catch(() => null) };
+  // Signed out is not kept: someone may be signing in, and waits to see it.
+  if (!copilotSignIn || copilotSignIn.signedIn === false || Date.now() - copilotSignIn.at >= keptMs) {
+    const signedIn = await readAcpSignIn("copilot", CHECK_TIMEOUT_MS).catch(() => null);
+    copilotSignIn = { at: Date.now(), signedIn };
   }
   return copilotSignIn.signedIn;
 }
@@ -84,6 +86,7 @@ export async function findCodeCli(cli: CodeAgentCli): Promise<string | null> {
 export async function findCustomAgent(agent: CustomAgentCommand): Promise<string | null> {
   const program = customAgentProgram(agent);
   if (!/[\\/]/.test(program)) return findProgram(program);
+  if (process.platform === "win32") return windowsProgramFile(program, isExecutableFile, variable(await toolEnvironment(), "PATHEXT"));
   return isExecutableFile(program) ? program : null;
 }
 
@@ -104,7 +107,8 @@ async function detectCustomAgents(): Promise<CodeCliStatus> {
   const accounts = await Promise.all((data ? listCodeAccounts(data, "acp") : []).map(async (account) => {
     const agent = readCustomAgent(codeAccountPath(data!, account));
     const found = agent && await findCustomAgent(agent);
-    return { id: account.id, name: account.name, signedIn: found ? null : false, ...(agent ? { command: customAgentLine(agent) } : {}) };
+    return { id: account.id, name: account.name, signedIn: found ? null : false, ...(agent ? { command: customAgentLine(agent) } : {}),
+      ...(isCustomAgentShared(codeAccountPath(data!, account)) ? { shared: true } : {}) };
   }));
   return { cli: "acp", installed: accounts.some(({ signedIn }) => signedIn !== false), version: null, signedIn: null,
     ...(accounts.length > 0 ? { accounts } : {}) };
@@ -123,6 +127,8 @@ async function detect(cli: CodeAgentCli, keptMs: number): Promise<CodeCliStatus>
       return { id, name, ...(account ? await readSignIn(cli, executable, account.folder, keptMs) : { signedIn: null }) };
     })),
   ]);
+  // AWS has a command of the same name.
+  if (cli === "copilot" && version.ok && !/github copilot/i.test(version.output)) return { cli, installed: false, version: null, signedIn: null };
   return {
     cli,
     installed: true,
@@ -135,6 +141,8 @@ async function detect(cli: CodeAgentCli, keptMs: number): Promise<CodeCliStatus>
 /** `keptMs`: how old an answer that takes starting an agent may be, for a caller that checks every minute. */
 export function detectCodeClis(refresh = false, keptMs = 0): Promise<CodeCliStatus[]> {
   if (refresh || !cached) {
+    // The person asks again: a program installed since may be in a folder its installer added to PATH.
+    if (refresh && keptMs === 0) forgetLoginPath();
     const pending = Promise.all(CODE_AGENT_CLIS.map((cli) => detect(cli, keptMs)));
     cached = pending;
     // A failed detection is not kept: the next call tries again.

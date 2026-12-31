@@ -34,7 +34,7 @@ import { issueStore } from "@/lib/server/issue-store";
 import { accessibleProjectIds, getProjectAccess } from "@/lib/server/project-access";
 import { getServiceClient } from "@/lib/supabase-service";
 import { withoutSecretDetails } from "./secret-redaction";
-import { codeMachineOwnerFor } from "./sharing";
+import { codeMachineOwnerFor, mayGuestRunAgent } from "./sharing";
 import {
   codeGitWork, codeSessionRemotes, codeSessionScope, codeWorkedBranches, decodeCodeEventPayload, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeSessionFields,
   shouldSealCodeSessionContent,
@@ -225,10 +225,12 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
     readIssueReferences(rows.flatMap((row) => row.issue_id ?? []), actorId),
     mainConversationsOf(rows),
   ]);
-  return Promise.all(rows.map(async (stored) => {
+  // One of an agent a later release added is left out after a rollback, rather than fail the whole list.
+  const known = rows.filter((row) => isCodeAgentCli(row.cli));
+  return Promise.all(known.map(async (stored) => {
     const row = await decodeCodeSessionRow(stored, actorId);
     if (!isCodeAgentCli(row.cli)) throw new Error("Unknown code agent CLI");
-    // Only what resumes the CLI needs its session's id: its owner, and the machine that runs it.
+    // Only what resumes the CLI needs its session's id and its account: its owner, and the machine that runs it.
     const resumes = row.user_id === actorId || (row.device_user_id ?? row.user_id) === actorId;
     return {
       id: row.id,
@@ -259,7 +261,7 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       fastMode: row.fast_mode === true,
       permissionMode: row.permission_mode,
       // A row read before the column existed runs with the CLI's own.
-      accountId: row.user_id === actorId ? row.cli_account_id ?? null : null,
+      accountId: resumes ? row.cli_account_id ?? null : null,
       // A row read before the column existed has none.
       turnKind: row.turn_kind ?? null,
       status: row.status,
@@ -365,8 +367,10 @@ export async function createCodeSession(actorId: string,
 
   const client = service();
   const deviceUserId = projectId ? await codeMachineOwnerFor(actorId, projectId, input.deviceId) : actorId;
-  // The accounts of someone else's machine are theirs: a guest runs with its CLIs' own.
-  if (input.accountId && deviceUserId !== actorId) return { ok: false, status: 403, reason: "account" };
+  if (deviceUserId !== actorId
+    && !(await mayGuestRunAgent(deviceUserId, input.deviceId, { cli: input.cli, accountId: input.accountId ?? null }, actorId))) {
+    return { ok: false, status: 403, reason: "account" };
+  }
   if (input.issueId) {
     // Only routing columns are read: no issue content is decoded here.
     const { data: issue } = await issueStore(client, actorId).select("id, project_id")

@@ -53,24 +53,31 @@ export interface CodeAccountChoice {
   name: string | null;
   /** False when it must sign in first, or when the command of an added agent is not found; null when its CLI could not say. */
   signedIn: boolean | null;
+  /** An added agent (`acp`) that the members its machine is shared with may run. */
+  shared?: boolean;
 }
 
 /** The accounts ready on a machine, as it reports them to the account's other devices. */
-export type CodeReadyAccounts = Partial<Record<CodeAgentCli, Array<Pick<CodeAccountChoice, "id" | "name">>>>;
+export type CodeReadyAccounts = Partial<Record<CodeAgentCli, Array<Pick<CodeAccountChoice, "id" | "name" | "shared">>>>;
+
+/** The added agents a machine shares, for the members it is shared with (MIN-1215). */
+export function sharedAddedAgents(ready: CodeReadyAccounts | undefined): Array<Pick<CodeAccountChoice, "id" | "name">> {
+  return (ready?.acp ?? []).filter(({ shared }) => shared === true).map(({ id, name }) => ({ id, name }));
+}
 
 /** What a machine found of a CLI, as far as its accounts go. */
 interface AccountStatus {
   cli: CodeAgentCli;
   installed: boolean;
   signedIn: boolean | null;
-  accounts?: ReadonlyArray<{ id: string; name: string; signedIn: boolean | null }>;
+  accounts?: ReadonlyArray<{ id: string; name: string; signedIn: boolean | null; shared?: boolean }>;
 }
 
 /** Every account of a CLI on this computer, the main one first. */
 export function codeAccountsOf(status: AccountStatus | null | undefined): CodeAccountChoice[] {
   if (!status) return [];
   return [...(hasMainCodeAccount(status.cli) ? [{ id: null, name: null, signedIn: status.signedIn }] : []),
-    ...(status.accounts ?? []).map(({ id, name, signedIn }) => ({ id, name, signedIn }))];
+    ...(status.accounts ?? []).map(({ id, name, signedIn, shared }) => ({ id, name, signedIn, ...(shared ? { shared } : {}) }))];
 }
 
 /** Every account of a CLI on a machine elsewhere: those it declared ready. */
@@ -105,7 +112,7 @@ export function readyCodeClis(statuses: readonly AccountStatus[]): { clis: CodeA
     const ready = codeAccountsOf(status).filter((account) => account.signedIn !== false);
     if (ready.length === 0) return [];
     // The main account alone goes without saying.
-    if (ready.length > 1 || ready[0]!.id !== null) accounts[status.cli] = ready.map(({ id, name }) => ({ id, name }));
+    if (ready.length > 1 || ready[0]!.id !== null) accounts[status.cli] = ready.map(({ id, name, shared }) => ({ id, name, ...(shared ? { shared } : {}) }));
     return [status.cli];
   });
   return { clis, accounts };

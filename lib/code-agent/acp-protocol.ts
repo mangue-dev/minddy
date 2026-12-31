@@ -1,6 +1,6 @@
 import { MCP_SERVER_NAME } from "@/lib/mcp-agents";
 import { acpCommands, acpForm, acpFormAnswer, AcpTranslator } from "./acp-parser";
-import { ACP_FULL_ACCESS, acpModeChanges, acpModeNow, acpPermissionModes, type AcpProfile } from "./acp-profiles";
+import { ACP_FULL_ACCESS, acpModeChanges, acpModeHolds, acpModeNow, acpPermissionModes, type AcpProfile } from "./acp-profiles";
 import { AcpSettings } from "./acp-settings";
 import type { CodeAgentCapabilities } from "./capabilities";
 import { obj, str } from "./codex-parser";
@@ -25,6 +25,11 @@ import { mcpUnavailable, type CodeMcpServer } from "./mcp-server";
 type Json = Record<string, unknown>;
 
 const PROTOCOL_VERSION = 1;
+/**
+ * minddy's server under a name of the session's own: next to a `minddy` the
+ * person set up themselves, Copilot and Antigravity only listen to that one.
+ */
+const SESSION_SERVER = `${MCP_SERVER_NAME}_session`;
 const REQUEST_TIMEOUT_MS = 60_000;
 /** An agent may start its MCP servers before it answers. */
 const OPEN_TIMEOUT_MS = 120_000;
@@ -34,6 +39,11 @@ const LATE_USAGE_MS = 250;
 const COMMANDS_WAIT_MS = 2_000;
 /** Time an agent gets to end a turn it was asked to cancel. */
 const CANCEL_TIMEOUT_MS = 10_000;
+
+/** How long an agent that works on its own stays silent, with nothing running, before its turn reads as over: most say nothing of its end. */
+const OWN_TURN_QUIET_MS = 15_000;
+/** What comes this soon after a turn was cut short belongs to it. */
+const CUT_SETTLE_MS = 2_000;
 
 /** The id of no session. */
 const NO_SESSION = "00000000-0000-4000-8000-000000000000";
@@ -62,6 +72,7 @@ export interface AcpClientOptions {
   clientVersion: string;
   timeoutMs?: number;
   cancelTimeoutMs?: number;
+  ownTurnQuietMs?: number;
   /** Ends the process of an agent that does not stop its turn. */
   stop?(): unknown;
 }
@@ -71,6 +82,8 @@ export interface AcpOpenOptions {
   folders?: readonly string[];
   resumeId: string | null;
   forkId?: string | null;
+  /** Copies that session where it is open, when it is: some agents lock it while they work in it. */
+  copy?: ((sessionId: string) => Promise<string>) | null;
   mcp?: CodeMcpServer | null;
   instructions?: string | null;
 }
@@ -83,7 +96,7 @@ interface TurnSettings {
 
 /** A request from the agent waiting for the person. */
 type PendingRequest = { id: unknown } & (
-  | { kind: "approval"; options: Json[] }
+  | { kind: "approval"; options: Json[]; toolId: string | undefined }
   | { kind: "question"; fields: NonNullable<ReturnType<typeof acpForm>>["fields"]; schema: unknown });
 
 export class AcpClient {
@@ -113,13 +126,28 @@ export class AcpClient {
   private stopped = false;
   /** The mode the person last picked, and whether minddy allows what the agent asks. */
   private picked: string | null = null;
+  /** The last mode asked for, which one asked before it must not replace. */
+  private wanted: string | null = null;
+  /** The mode being switched to, until the agent has taken it. */
+  private switching: string | null = null;
+  /** Changes of settings, one at a time. */
+  private changing: Promise<unknown> = Promise.resolve();
+  /** Messages, one at a time: each starts a turn or joins the one before. */
+  private sending: Promise<unknown> = Promise.resolve();
+  /** The running turn is one the agent took by itself. */
+  private ownTurn = false;
+  private ownTurnTimer: ReturnType<typeof setTimeout> | null = null;
+  /** A turn has run in this process: what comes before one repeats the past. */
+  private worked = false;
+  private cutAt = 0;
+  private compactionId: string | null = null;
   /** Told with the first message of the run, by an agent whose system prompt takes nothing. */
   private preamble: string | null = null;
   private usageUpdated: (() => void) | null = null;
 
   constructor(options: AcpClientOptions) {
     this.options = options;
-    this.translator = new AcpTranslator({ cwd: options.cwd, minddyServer: MCP_SERVER_NAME, namesMessages: options.profile.namesMessages });
+    this.translator = new AcpTranslator({ cwd: options.cwd, minddyServer: SESSION_SERVER, namesMessages: options.profile.namesMessages });
   }
 
   /** One line of the agent's stdout; one that is not a message is its own log. */
@@ -155,14 +183,52 @@ export class AcpClient {
         return;
       case "config_option_update":
         this.settings.replaced(update.configOptions);
+        this.checkMode();
         return;
       case "current_mode_update":
         this.settings.modeChanged(update.currentModeId);
+        this.checkMode();
         return;
       default:
+        if (this.translator.startsWork(update)) this.startOwnTurn();
         this.emitAll(this.translator.update(update));
         if (update.sessionUpdate === "usage_update") this.usageUpdated?.();
+        if (this.ownTurn) {
+          if (update.sessionUpdate === "usage_update" && this.options.profile.usageEndsTurn) this.endOwnTurn();
+          else this.watchOwnTurn();
+        }
     }
+  }
+
+  /**
+   * An agent goes on by itself once a command it left running has ended: a
+   * turn like any other, that no request of minddy's holds open.
+   */
+  private startOwnTurn(): void {
+    if (this.translator.turnId || !this.worked || this.stopped || Date.now() - this.cutAt < CUT_SETTLE_MS) return;
+    this.startTurn();
+    this.ownTurn = true;
+    this.watchOwnTurn();
+  }
+
+  private watchOwnTurn(): void {
+    if (this.ownTurnTimer) clearTimeout(this.ownTurnTimer);
+    this.ownTurnTimer = this.ownTurn ? setTimeout(() => {
+      // Stopped by the person: an agent that says nothing more is done, whatever it left open.
+      if (!this.cancelled && (this.translator.working || this.requests.size > 0)) this.watchOwnTurn();
+      else this.endOwnTurn();
+    }, this.cancelled ? CUT_SETTLE_MS : this.options.ownTurnQuietMs ?? OWN_TURN_QUIET_MS) : null;
+  }
+
+  private endOwnTurn(): void {
+    // A message that joined it has its own answer, which ends it.
+    if (this.ownTurn && this.prompts === 0) this.endTurn(this.cancelled ? "interrupted" : "done");
+  }
+
+  /** The agent left the mode the person picked: that one is no longer in force. A mode of its own that minddy does not know leaves it. */
+  private checkMode(): void {
+    const mode = this.options.profile.modes.find(({ id }) => id === this.picked);
+    if (mode && !acpModeHolds(mode, this.settings) && acpModeNow(this.options.profile, this.settings) !== null) this.picked = null;
   }
 
   async initialize(): Promise<void> {
@@ -190,12 +256,12 @@ export class AcpClient {
    * (`forkId`), or starts a new one when there is none or it can no longer be
    * continued.
    */
-  async open({ resumeId, forkId = null, mcp = null, instructions = null, folders = [] }: AcpOpenOptions): Promise<void> {
+  async open({ resumeId, forkId = null, copy = null, mcp = null, instructions = null, folders = [] }: AcpOpenOptions): Promise<void> {
     const { profile, cwd, label } = this.options;
     const takesMcp = obj(this.agent.mcpCapabilities).http === true;
     const setup = {
       cwd,
-      mcpServers: mcp && takesMcp ? [{ type: "http", name: MCP_SERVER_NAME, url: mcp.url,
+      mcpServers: mcp && takesMcp ? [{ type: "http", name: SESSION_SERVER, url: mcp.url,
         headers: [{ name: "Authorization", value: `Bearer ${mcp.token}` }] }] : [],
       ...(folders.length && this.can("additionalDirectories") ? { additionalDirectories: [...folders] } : {}),
       ...(instructions ? this.systemPrompt(instructions) : {}),
@@ -215,7 +281,11 @@ export class AcpClient {
       }
     } else if (forkId) {
       if (!this.can("fork")) throw new Error(`${label} can't start a side chat: it does not copy a conversation. Start a new conversation instead.`);
-      result = await this.signedIn(() => this.request("session/fork", { sessionId: forkId, ...setup }, OPEN_TIMEOUT_MS));
+      if (profile.copiesBare && this.can("resume")) {
+        const copied = await (copy ? copy(forkId) : this.copy(forkId));
+        result = await this.signedIn(() => this.request("session/resume", { sessionId: copied, ...setup }, OPEN_TIMEOUT_MS));
+        sessionId = copied;
+      } else result = await this.signedIn(() => this.request("session/fork", { sessionId: forkId, ...setup }, OPEN_TIMEOUT_MS));
     }
     result ??= await this.signedIn(() => this.request("session/new", setup, OPEN_TIMEOUT_MS));
     sessionId ??= str(result.sessionId) ?? null;
@@ -224,6 +294,15 @@ export class AcpClient {
     this.settings.opened(result);
     this.options.emit({ type: "session", nativeSessionId: sessionId, cliVersion: this.agentVersion });
     if (mcp && !takesMcp) this.options.emit(mcpUnavailable(profile.cli, "it takes no MCP server over HTTP."));
+  }
+
+  /** Copies a session and lets go of the copy, for a request, or a process, that opens it with what it needs. */
+  async copy(sessionId: string): Promise<string> {
+    const result = await this.signedIn(() => this.request("session/fork", { sessionId, cwd: this.options.cwd, mcpServers: [] }, OPEN_TIMEOUT_MS));
+    const copied = str(result.sessionId);
+    if (!copied) throw new Error(`${this.options.label} opened no session`);
+    if (this.can("close")) await this.request("session/close", { sessionId: copied }).catch(() => {});
+    return copied;
   }
 
   private systemPrompt(instructions: string): Json {
@@ -332,41 +411,63 @@ export class AcpClient {
   /**
    * Starts a turn, or adds the message to the running one, which keeps its
    * model. An agent that takes nothing while it works gets it at the end of
-   * its turn.
+   * its turn, which the caller does not wait for: a stop or an answer, sent
+   * after the message, may be what ends that turn.
    */
   async send(text: string, turn: TurnSettings, files: readonly CodeCliFile[] = [], messageId?: string): Promise<void> {
     if (!this.sessionId) throw new Error(`${this.options.label} has no open session`);
+    let hold = () => {};
+    const held = new Promise<void>((resolve) => {
+      hold = resolve;
+    });
+    if (this.translator.turnId) hold();
+    const sent = this.sending.then(() => this.sendNext(text, turn, files, messageId, hold));
+    this.sending = sent.catch(() => {});
+    return Promise.race([sent, held]);
+  }
+
+  private async sendNext(text: string, turn: TurnSettings, files: readonly CodeCliFile[], messageId: string | undefined,
+    hold: () => void): Promise<void> {
     const prompt = this.promptOf(text, files);
-    if (this.translator.turnId) {
-      if (await this.steer(prompt, messageId)) return;
-      await this.turnEnd?.done;
+    do {
+      while (this.translator.turnId) {
+        hold();
+        if (await this.steer(prompt, messageId)) return;
+        await this.turnEnd?.done;
+      }
       if (this.stopped) return this.messageFailed(messageId);
-    }
-    try {
-      await this.apply(turn);
-    } catch (error) {
-      if (!this.stopped) this.options.emit({ type: "error", message: messageOf(error) });
-      return this.messageFailed(messageId);
-    }
+      try {
+        await this.apply(turn);
+      } catch (error) {
+        if (!this.stopped) this.options.emit({ type: "error", message: messageOf(error) });
+        return this.messageFailed(messageId);
+      }
+      // The agent may have started a turn of its own meanwhile.
+    } while (this.translator.turnId);
     const command = codeCommandOf(text)?.name;
+    this.startTurn();
+    if (messageId) this.options.emit({ type: "message_read", messageId });
+    // The protocol has no word for it in version 1: the turn is the compaction.
+    this.compactionId = command === "compact" ? `${this.translator.turnId}:compact` : null;
+    if (this.compactionId) this.options.emit({ type: "compaction", compactionId: this.compactionId, state: "started", trigger: "manual" });
+    // A command is recognized at the start of the message alone.
+    if (this.preamble && !command) {
+      prompt.unshift({ type: "text", text: this.preamble });
+      this.preamble = null;
+    }
+    this.prompt(prompt);
+  }
+
+  private startTurn(): void {
     let resolve = () => {};
     const done = new Promise<void>((ended) => {
       resolve = ended;
     });
     this.turnEnd = { done, resolve };
     this.cancelled = false;
+    this.worked = true;
     this.emitAll(this.translator.turnStarted({ model: this.settings.defaultModel, effort: this.settings.of("thought_level")?.current ?? null,
       permissionMode: this.permissionMode }));
-    if (messageId) this.options.emit({ type: "message_read", messageId });
-    // The protocol has no word for it in version 1: the turn is the compaction.
-    const compactionId = command === "compact" ? `${this.translator.turnId}:compact` : null;
-    if (compactionId) this.options.emit({ type: "compaction", compactionId, state: "started", trigger: "manual" });
-    // A command is recognized at the start of the message alone.
-    if (this.preamble && !command) {
-      prompt.unshift({ type: "text", text: this.preamble });
-      this.preamble = null;
-    }
-    this.prompt(prompt, compactionId);
   }
 
   private promptOf(text: string, files: readonly CodeCliFile[]): Json[] {
@@ -375,25 +476,29 @@ export class AcpClient {
   }
 
   /** Not awaited: a turn lasts as long as the agent works. */
-  private prompt(prompt: Json[], compactionId: string | null = null): void {
+  private prompt(prompt: Json[], joined?: string): void {
     this.prompts += 1;
     void this.request("session/prompt", { sessionId: this.sessionId, prompt }, null)
-      .then((result) => this.answered(result, null, compactionId), (error: unknown) => this.answered({}, error, compactionId));
+      .then((result) => this.answered(result, null, joined), (error: unknown) => this.answered({}, error, joined));
   }
 
-  private async answered(result: Json, error: unknown, compactionId: string | null): Promise<void> {
+  /** `joined`: the message of a prompt that joined the running turn. */
+  private async answered(result: Json, error: unknown, joined: string | undefined): Promise<void> {
     this.prompts -= 1;
     if (this.stopped) return;
+    if (error && joined) this.emitAll(this.translator.messageRefused(joined));
     // A message that joins the turn is answered on its own: the last answer is the turn's.
-    if (this.prompts > 0 || !this.translator.turnId) return;
-    const cutShort = stopText(result.stopReason);
+    if (this.prompts > 0 || !this.translator.turnId) {
+      if (error && !this.cancelled) this.options.emit({ type: "error", message: messageOf(this.explained(error)) });
+      return;
+    }
+    const cutShort = stopText(result.stopReason) ?? this.translator.failure ?? undefined;
     const reason = this.cancelled || result.stopReason === "cancelled" ? "interrupted" : error || cutShort ? "error" : "done";
     if (!this.translator.contextRead) await this.lateUsage();
     // Another message may have joined while waiting.
     if (this.stopped || this.prompts > 0 || !this.translator.turnId) return;
-    if (compactionId) this.options.emit({ type: "compaction", compactionId, state: reason === "done" ? "finished" : "failed", trigger: "manual" });
     if (isAuthError(error)) this.options.emit({ type: "error", code: "not_signed_in", message: messageOf(this.explained(error)) });
-    this.endTurn(reason, reason === "error" ? cutShort ?? messageOf(this.explained(error)) : undefined, this.usageOf(result));
+    this.endTurn(reason, reason === "error" ? error ? messageOf(this.explained(error)) : cutShort : undefined, this.usageOf(result));
   }
 
   private async lateUsage(): Promise<void> {
@@ -418,7 +523,14 @@ export class AcpClient {
     if (this.cancelTimer) clearTimeout(this.cancelTimer);
     this.cancelTimer = null;
     this.requests.clear();
-    this.emitAll(this.translator.turnFinished(reason, { usage, error }));
+    this.ownTurn = false;
+    this.watchOwnTurn();
+    if (reason !== "done") this.cutAt = Date.now();
+    if (this.compactionId) {
+      this.options.emit({ type: "compaction", compactionId: this.compactionId, state: reason === "done" ? "finished" : "failed", trigger: "manual" });
+      this.compactionId = null;
+    }
+    this.emitAll(this.translator.turnFinished(reason, { usage, error, closed: this.stopped }));
     this.turnEnd?.resolve();
     this.turnEnd = null;
   }
@@ -427,23 +539,40 @@ export class AcpClient {
   private async steer(prompt: Json[], messageId: string | undefined): Promise<boolean> {
     if (this.cancelled || !this.steers) return false;
     if (this.steersByRequest) {
-      const { outcome } = await this.request("_session/steering", { sessionId: this.sessionId, prompt }).catch((): Json => ({}));
-      if (outcome !== "injected") return false;
+      // Left to itself, an agent whose turn just ended would start one that minddy does not hold.
+      const { outcome } = await this.request("_session/steering", { sessionId: this.sessionId, prompt,
+        _meta: { steering: { idleBehavior: "promptRequired" } } }).catch((): Json => ({}));
+      if (outcome !== "injected" && outcome !== "startedNewTurn") {
+        // It has no turn running after all.
+        this.endOwnTurn();
+        return false;
+      }
       if (messageId && this.translator.turnId) this.translator.messageSteered(messageId);
       else if (messageId) this.options.emit({ type: "message_read", messageId });
       return true;
     }
     if (messageId) this.translator.messageSteered(messageId);
-    this.prompt(prompt);
+    this.prompt(prompt, messageId);
     return true;
   }
 
   /** Puts the session in the model, the thinking level and the mode a turn asks for. */
   private async apply({ model, effort, permissionMode }: TurnSettings): Promise<void> {
-    if (model) await this.set("model", model);
-    // The levels depend on the model: one it does not have leaves its own.
-    if (effort && this.settings.of("thought_level")?.values.some(({ value }) => value === effort)) await this.set("thought_level", effort);
-    if (permissionMode && permissionMode !== this.permissionMode) await this.changeMode(permissionMode);
+    // First, so that one the person picks meanwhile comes after it.
+    if (permissionMode) await this.changeMode(permissionMode);
+    await this.inTurn(async () => {
+      if (model) await this.set("model", model);
+      // The levels depend on the model: one it does not have leaves its own.
+      if (effort && this.settings.of("thought_level")?.values.some(({ value }) => value === effort)) await this.set("thought_level", effort);
+    });
+    // Another model may bring another mode.
+    if (permissionMode && this.wanted === permissionMode && this.permissionMode !== permissionMode) await this.changeMode(permissionMode);
+  }
+
+  private inTurn(change: () => Promise<void>): Promise<void> {
+    const changed = this.changing.then(change);
+    this.changing = changed.catch(() => {});
+    return changed;
   }
 
   private async set(name: string, value: string): Promise<void> {
@@ -454,6 +583,7 @@ export class AcpClient {
       const { configOptions } = await this.request(setting.method, { sessionId, configId: setting.id, value });
       setting.current = value;
       this.settings.replaced(configOptions);
+      this.checkMode();
       return;
     }
     await this.request(setting.method, { sessionId, ...(setting.method === "session/set_model" ? { modelId: value } : { modeId: value }) });
@@ -461,17 +591,36 @@ export class AcpClient {
   }
 
   private async changeMode(id: string): Promise<void> {
-    const mode = this.options.profile.modes.find((candidate) => candidate.id === id);
-    const changes = mode && acpModeChanges(mode, this.settings);
-    if (!changes) throw new Error(`${this.options.label} does not offer this permission mode.`);
+    this.wanted = id;
     // Out of full access at once: what the agent asks meanwhile goes to the person.
     if (id !== ACP_FULL_ACCESS && this.picked === ACP_FULL_ACCESS) this.picked = null;
-    for (const { setting, value } of changes) await this.set(setting, value);
-    this.picked = id;
+    this.switching = id;
+    await this.inTurn(async () => {
+      if (id === this.modeInForce) return;
+      const mode = this.options.profile.modes.find((candidate) => candidate.id === id);
+      const changes = mode && acpModeChanges(mode, this.settings);
+      if (!changes) throw new Error(`${this.options.label} does not offer this permission mode.`);
+      for (const { setting, value } of changes) await this.set(setting, value);
+      // The person picked another one meanwhile, which comes next.
+      if (this.wanted === id) this.picked = id;
+    }).finally(() => {
+      if (this.switching === id) this.switching = null;
+    });
   }
 
-  get permissionMode(): string | null {
+  /** The agent has work of its own under way that no event tells the end of. */
+  get leftRunning(): boolean {
+    return this.translator.leftRunning;
+  }
+
+  private get modeInForce(): string | null {
     return this.picked ?? acpModeNow(this.options.profile, this.settings);
+  }
+
+  /** Never full access once the person has asked for less, even before the agent has taken it. */
+  get permissionMode(): string | null {
+    const mode = this.modeInForce;
+    return mode === ACP_FULL_ACCESS && this.switching ? this.switching : mode;
   }
 
   /** Switches the mode, a running turn included. */
@@ -495,6 +644,7 @@ export class AcpClient {
       this.write({ id: request.id, result: request.kind === "approval" ? { outcome: { outcome: "cancelled" } } : { action: "cancel" } });
     }
     this.requests.clear();
+    this.watchOwnTurn();
     this.cancelTimer ??= setTimeout(() => this.options.stop?.(), this.options.cancelTimeoutMs ?? CANCEL_TIMEOUT_MS);
     await this.turnEnd?.done;
   }
@@ -510,6 +660,8 @@ export class AcpClient {
       return;
     }
     const allow = answer.kind === "approval" && answer.decision === "allow";
+    if (!allow && request.toolId) this.translator.refused(request.toolId);
+    this.watchOwnTurn();
     // Never for good unless the agent offers nothing else: minddy's button allows one action.
     const option = (allow ? ["allow_once", "allow_always"] : ["reject_once", "reject_always"])
       .flatMap((kind) => request.options.filter((candidate) => candidate.kind === kind))[0];
@@ -534,11 +686,12 @@ export class AcpClient {
     // An agent numbers its requests from the start in each process; the call or the turn
     // keeps an id unique across a resumed session's processes.
     const scope = str(obj(params.toolCall).toolCallId) ?? str(params.toolCallId) ?? "";
+    if (method === "session/request_permission" && !this.translator.turnId && this.sessionId === params.sessionId) this.startOwnTurn();
     const requestId = `${this.translator.turnId ?? "request"}:${scope}`.slice(0, 180) + `:${String(id).slice(0, 18)}`;
     if (method === "session/request_permission") {
       if (!this.translator.turnId || this.cancelled) return this.write({ id, result: { outcome: { outcome: "cancelled" } } });
       const options = Array.isArray(params.options) ? params.options.map(obj) : [];
-      this.requests.set(requestId, { id, kind: "approval", options });
+      this.requests.set(requestId, { id, kind: "approval", options, toolId: str(obj(params.toolCall).toolCallId) });
       this.emitAll(this.translator.approval(requestId, params));
       return;
     }

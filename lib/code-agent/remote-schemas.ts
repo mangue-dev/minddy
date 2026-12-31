@@ -73,6 +73,8 @@ export const codeHeartbeatSchema = z.object({
   /** The accounts ready for each CLI that has several (MIN-1280); absent from a machine that takes one. */
   accounts: z.partialRecord(z.enum(CODE_ACCOUNT_CLIS), z.array(z.object({
     id: z.string().regex(CODE_ACCOUNT_ID).nullable(), name: z.string().min(1).max(CODE_ACCOUNT_NAME_MAX).nullable(),
+    /** An added agent its owner lets the members run (MIN-1281). */
+    shared: z.boolean().optional(),
   })).max(CODE_ACCOUNTS_MAX + 1)).optional(),
   /**
    * Sent when it changed; absent, the stored one stays. A CLI whose

@@ -14,13 +14,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { SidePanel, SidePanelContent, SidePanelHeader, SidePanelTitle } from "@/components/ui/side-panel";
 import { Spinner } from "@/components/ui/spinner";
 import { TruncatedText } from "@/components/ui/truncated-text";
+import { codeAccountsOf, codeAgentName, declaredCodeAccounts } from "@/lib/code-agent/accounts";
 import { useSeenCodeSessions } from "@/lib/code-agent/code-activity";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { startCodeSession, startCodeSessionOn } from "@/lib/code-agent/start-session";
-import { useCodeBridge, useCodeDeviceId } from "@/lib/code-agent/use-code-desktop";
+import { useCodeBridge, useCodeClis, useCodeDeviceId } from "@/lib/code-agent/use-code-desktop";
 import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
 import { useCodeSideChats } from "@/lib/code-agent/use-code-side-chats";
 import { sideChatsQueryKey } from "@/lib/query-keys";
@@ -164,6 +165,9 @@ function SideChatStart({ main, sideChats, failed, onOpen, onStarted }: {
   // As in the main conversation: nothing starts on a computer that is not there.
   const machines = useCodeMachines({ enabled: remote, precise: true });
   const checking = remote && !machines.loaded;
+  const { statuses } = useCodeClis();
+  const accounts = remote ? declaredCodeAccounts(machines.online(main.deviceId)?.accounts, main.cli)
+    : codeAccountsOf(statuses?.find((status) => status.cli === main.cli));
   const offline = remote && machines.loaded && machines.online(main.deviceId) === null;
   const attachProps = useCodeAttachProps();
   const input = useRef<ChatInputHandle>(null);
@@ -219,7 +223,7 @@ function SideChatStart({ main, sideChats, failed, onOpen, onStarted }: {
         {problem ? (
           <div className="animate-in fade-in-0 slide-in-from-bottom-2 duration-200 ease-out">
             <CodeStartProblem reason={problem.reason === "unsupported" ? "side_chat_unsupported" : problem.reason} message={problem.message}
-              cli={main.cli} projectId={main.projectId} remote={remote} onFixed={() => setProblem(null)} />
+              cli={main.cli} agentName={codeAgentName(main.cli, accounts, main.accountId)} opened projectId={main.projectId} remote={remote} onFixed={() => setProblem(null)} />
           </div>
         ) : null}
         {/* A message on its way keeps its composer, which takes its text back if it fails. */}

@@ -150,8 +150,10 @@ function RunningAgentDetails({ agent }: { agent: RunningCodeAgent }) {
 /** The model and reasoning of an agent. Mounted with the card: a board reads no machine before. */
 function RunningAgentSettings({ agent }: { agent: RunningCodeAgent }) {
   const tAgent = useTranslations("Agent");
-  const ownCapabilities = useCodeCapabilities(agent.cli, null);
-  const deviceCapabilities = useCodeMachineCapabilities(agent.deviceId, agent.cli, ownCapabilities === null);
+  // Which of the added agents it is, a running agent does not say: only the model it names is then known.
+  const known = agent.cli === "acp" ? null : agent.cli;
+  const ownCapabilities = useCodeCapabilities(known, null);
+  const deviceCapabilities = useCodeMachineCapabilities(agent.deviceId, known, null, ownCapabilities === null);
   return (
     <MetaList
       className="text-xs text-muted-foreground"

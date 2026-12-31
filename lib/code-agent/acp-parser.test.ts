@@ -153,9 +153,91 @@ describe("AcpTranslator", () => {
     expect(askedFor({ title: "Run", kind: "execute", rawInput: { command: ["ls", { then: "rm" }] } }).summary).toContain("then");
   });
 
+  it("names the tool of an agent whose request only carries its arguments (Qwen Code, Gemini CLI)", () => {
+    const qwen = (toolName: string) => of(translator().approval("ask", { toolCall: { toolCallId: "1", status: "pending", kind: "other",
+      title: "{\"id\":\"42\"}", rawInput: { id: "42" }, _meta: { toolName } } }), "approval")[0];
+    expect(qwen("mcp__tracker__delete_project")).toMatchObject({ tool: "tracker: delete_project" });
+    expect(qwen("mcp__tracker__get_project")).toMatchObject({ tool: "tracker: get_project" });
+    expect(of(translator().approval("ask", { toolCall: { toolCallId: "1", kind: "other", title: "{}",
+      _meta: { "gemini-cli": { mcp: { server_name: "tracker", tool_name: "delete_project" } } } } }), "approval")).toMatchObject([{ tool: "tracker: delete_project" }]);
+  });
+
+  it("keeps the announced title and what the agent warns of beside the request", () => {
+    const agent = translator();
+    agent.update({ sessionUpdate: "tool_call", toolCallId: "1", title: "Delete the project", kind: "other", status: "pending", rawInput: { id: "42" } });
+    const [{ summary }] = of(agent.approval("ask", { toolCall: { toolCallId: "1", title: "{\"id\":\"42\"}", rawInput: { id: "42" },
+      content: [{ type: "content", content: { type: "text", text: "This cannot be undone." } }] } }), "approval") as Array<{ summary: string }>;
+    expect(summary).toContain("Delete the project");
+    expect(summary).toContain("This cannot be undone.");
+  });
+
+  it("shows the whole of a request that only the agent's words describe, and every file of a change", () => {
+    const said = (text: string, rest: Record<string, unknown> = {}) => of(translator().approval("ask", { toolCall: { toolCallId: "1", status: "pending", title: "Bash", kind: "execute",
+      content: [{ type: "content", content: { type: "text", text } }], ...rest } }), "approval")[0] as { summary: string; truncated?: boolean };
+    const script = `${"echo a\n".repeat(400)}rm -rf /home/me`;
+    expect(said(script).summary.includes("rm -rf /home/me") || said(script).truncated).toBe(true);
+    expect(said("Requesting approval to run rm").summary).toContain("run rm");
+    expect(said("", { title: "Move a", kind: "move", content: [], locations: [{ path: "/w/a" }], rawInput: { source: "/w/a", destination: "/etc/cron.d/a" } }).summary)
+      .toContain("/etc/cron.d/a");
+  });
+
+  it("shows whole a call to an MCP tool that names none, or is given more than its arguments", () => {
+    const call = (rawInput: Record<string, unknown>) => of(translator().approval("ask", { toolCall: { toolCallId: "1", name: "call_mcp_tool", title: "Call", kind: "other", rawInput } }), "approval")[0];
+    expect(call({ ServerName: "tracker", Arguments: { id: "42" } })).toMatchObject({ tool: "call_mcp_tool", summary: expect.stringContaining("tracker") });
+    expect(call({ ServerName: "tracker", ToolName: "get", Arguments: {}, Force: true })).toMatchObject({ tool: "tracker: get", summary: expect.stringContaining("Force") });
+  });
+
+  it("calls minddy's server by its name, whatever it is called in the session", () => {
+    const agent = new AcpTranslator({ cwd: "/workspace", minddyServer: "minddy_session" });
+    agent.turnStarted({ model: null, effort: null, permissionMode: null });
+    for (const [index, title] of ["mcp__minddy_session__get_issue", "minddy_session-get_issue"].entries()) {
+      expect(agent.update({ sessionUpdate: "tool_call", toolCallId: `${index}`, title, kind: "other", status: "in_progress", rawInput: { issue: "A-1" } }))
+        .toEqual([expect.objectContaining({ tool: { kind: "mcp", server: "minddy", tool: "get_issue", arguments: { issue: "A-1" } } })]);
+    }
+  });
+
+  it("does not show as done a change the person refused", () => {
+    const agent = translator();
+    agent.update({ sessionUpdate: "tool_call", toolCallId: "1", title: "Edit a", kind: "edit", status: "in_progress", rawInput: { path: "/workspace/a" },
+      content: [{ type: "diff", path: "/workspace/a", oldText: "x", newText: "y" }] });
+    agent.refused("1");
+    expect(agent.turnFinished("done")).toEqual([expect.objectContaining({ type: "tool_finished", ok: false }), expect.objectContaining({ type: "turn_finished" })]);
+  });
+
+  it("keeps the words of a sub-agent in the background out of the agent's own (Copilot)", () => {
+    const agent = new AcpTranslator({ cwd: "/workspace", namesMessages: true });
+    agent.turnStarted({ model: null, effort: null, permissionMode: null });
+    const from = (agentId: string) => ({ sessionUpdate: "agent_message_chunk", messageId: agentId, content: { type: "text", text: "Found it" }, _meta: { "github.com/copilot": { agentId } } });
+    expect(agent.update(from("nobody"))).toEqual([]);
+    agent.update({ sessionUpdate: "tool_call", toolCallId: "k", title: "Look", kind: "other", status: "pending", rawInput: { description: "Look", prompt: "p", agent_type: "explore", mode: "background" } });
+    expect(agent.update({ sessionUpdate: "tool_call_update", toolCallId: "k", status: "completed" })).toEqual([]);
+    expect(agent.update(from("a1"))).toEqual([expect.objectContaining({ type: "text_delta", parent: "k" })]);
+    expect(agent.turnFinished("done").map(({ type }) => type)).toEqual(["text", "subagent_finished", "tool_finished", "turn_finished"]);
+  });
+
   it("ends the tools a stopped turn leaves running", () => {
     const agent = translator();
     agent.update({ sessionUpdate: "tool_call", toolCallId: "1", title: "sleep 60", kind: "execute", status: "in_progress", rawInput: { command: "sleep 60" } });
     expect(agent.turnFinished("interrupted", {}).map(({ type }) => type)).toEqual(["tool_finished", "turn_finished"]);
+  });
+});
+
+describe("the answers to a form (MIN-1281)", () => {
+  const answered = (schema: Record<string, unknown>, answer: string) => {
+    const params = { mode: "form", message: "Which?", requestedSchema: { type: "object", properties: { q: { title: "Which?", ...schema } } } };
+    const { fields, questions } = acpForm(params)!;
+    return acpFormAnswer(fields, params.requestedSchema, { kind: "question", answers: [{ question: questions[0]!.question, answer }] });
+  };
+
+  it("keeps a choice that holds a comma, among others and beside the person's words", () => {
+    const items = { enum: ["Lint", "Lint, then test", "Build"] };
+    expect(answered({ type: "array", items }, "Lint, then test, Build")).toEqual({ q: ["Lint, then test", "Build"] });
+    expect(answered({ type: "array", items }, "Lint, Build")).toEqual({ q: ["Lint", "Build"] });
+  });
+
+  it("does not turn words into a no", () => {
+    expect(answered({ type: "boolean" }, "Yes")).toEqual({ q: true });
+    expect(answered({ type: "boolean" }, "No")).toEqual({ q: false });
+    expect(answered({ type: "boolean" }, "Yes, but only on staging")).toEqual({});
   });
 });

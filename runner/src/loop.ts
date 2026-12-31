@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 
-import { readyCodeClis } from "@/lib/code-agent/accounts";
+import { readyCodeClis, type CodeReadyAccounts } from "@/lib/code-agent/accounts";
 import { isAcpCli } from "@/lib/code-agent/acp-profiles";
+import type { CodeAgentCli } from "@/lib/code-agent/capabilities";
 import { deleteCodeCliSessions } from "@/lib/code-agent/cli-deletions";
 import type { CodeSessionDeletion } from "@/lib/code-agent/desktop";
 import { CodeFolderNotFoundError, listCodeFolder } from "@/lib/code-agent/engine/folders";
@@ -52,6 +53,10 @@ const RUNNER_PERSIST_INTERVAL_MS = 1_500;
 /** A runner too old for its instance asks again this rarely, after an update maybe. */
 const OUTDATED_RETRY_MS = 10 * 60_000;
 const CAPABILITIES_EVERY_MS = 30 * 60_000;
+/** One that did not answer is asked again sooner: it may be signed in since. */
+const CAPABILITIES_RETRY_MS = 5 * 60_000;
+/** A heartbeat waits this long for them: the machine would read as offline behind an agent that never answers. */
+const CAPABILITIES_WAIT_MS = 20_000;
 /** An instance that does not know every agent is asked again this often, after an update maybe. */
 const AGENTS_RETRY_MS = 30 * 60_000;
 const CLEANUP_FIRST_MS = 2 * 60_000;
@@ -99,6 +104,10 @@ export class RunnerLoop {
   private sentCapabilities: string | null = null;
   private capabilitiesAt = 0;
   private capabilitiesClis = "";
+  private capabilities: NonNullable<CodeHeartbeat["capabilities"]> | null = null;
+  /** The added agent whose models those of `acp` are: never told as another one's. */
+  private capabilitiesAgent: string | null | undefined;
+  private readingCapabilities: Promise<void> | null = null;
   private newerNoticeAt = 0;
   /** When the instance last refused a heartbeat with agents it does not know: it is older than this runner. */
   private agentsRefusedAt = 0;
@@ -239,15 +248,21 @@ export class RunnerLoop {
     };
     // The first added agent speaks for `acp`: another one in its place has other models.
     const read = [...clis, accounts.acp?.[0]?.id].join(",");
-    if (Date.now() - this.capabilitiesAt >= CAPABILITIES_EVERY_MS || read !== this.capabilitiesClis) {
+    if (!this.readingCapabilities && (Date.now() - this.capabilitiesAt >= CAPABILITIES_EVERY_MS || read !== this.capabilitiesClis)) {
       this.capabilitiesAt = Date.now();
       this.capabilitiesClis = read;
-      const capabilities: NonNullable<CodeHeartbeat["capabilities"]> = {};
-      for (const cli of clis) {
-        // The first account that is ready speaks for the CLI: a main one signed out lists no models.
-        const declared = await bridge.capabilities(cli, null, accounts[cli]?.[0]?.id ?? null).catch(() => null);
-        if (declared) capabilities[cli] = declared;
-      }
+      this.readingCapabilities = this.readCapabilities(clis, accounts).finally(() => {
+        this.readingCapabilities = null;
+      });
+    }
+    let waited: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([this.readingCapabilities, new Promise<void>((resolve) => {
+      waited = setTimeout(resolve, this.readingCapabilities ? CAPABILITIES_WAIT_MS : 0);
+    })]);
+    clearTimeout(waited);
+    if (this.capabilities) {
+      const capabilities = Object.fromEntries(Object.entries(this.capabilities).filter(([cli]) => (clis as string[]).includes(cli)
+        && (cli !== "acp" || accounts.acp?.[0]?.id === this.capabilitiesAgent)));
       const serialized = JSON.stringify(capabilities);
       if (serialized !== this.sentCapabilities) {
         heartbeat.capabilities = capabilities;
@@ -255,6 +270,20 @@ export class RunnerLoop {
       }
     }
     return heartbeat;
+  }
+
+  private async readCapabilities(clis: readonly CodeAgentCli[], accounts: CodeReadyAccounts): Promise<void> {
+    const capabilities: NonNullable<CodeHeartbeat["capabilities"]> = {};
+    let agent: string | null | undefined;
+    for (const cli of clis) {
+      // The first account that is ready speaks for the CLI: a main one signed out lists no models.
+      const declared = await this.deps.machine.bridge.capabilities(cli, null, accounts[cli]?.[0]?.id ?? null).catch(() => null);
+      if (cli === "acp") agent = accounts.acp?.[0]?.id;
+      if (declared) capabilities[cli] = declared;
+      else this.capabilitiesAt = Date.now() - CAPABILITIES_EVERY_MS + CAPABILITIES_RETRY_MS;
+    }
+    this.capabilities = capabilities;
+    this.capabilitiesAgent = agent;
   }
 
   private async beat(): Promise<void> {

@@ -85,7 +85,7 @@ describe("opening a conversation", () => {
     const mcp = { url: "http://127.0.0.1:9/x", token: "relay" };
     const run = await opened("acp", {}, { mcp });
     expect(run.asked("session/new")[0]!.mcpServers).toEqual([
-      { type: "http", name: "minddy", url: mcp.url, headers: [{ name: "Authorization", value: "Bearer relay" }] }]);
+      { type: "http", name: "minddy_session", url: mcp.url, headers: [{ name: "Authorization", value: "Bearer relay" }] }]);
     expect(run.events).toEqual([{ type: "session", nativeSessionId: SESSION, cliVersion: "1.2.3" }]);
     const without = await opened("acp", { capabilities: { mcpCapabilities: {} } }, { mcp });
     expect(without.asked("session/new")[0]!.mcpServers).toEqual([]);
@@ -217,12 +217,12 @@ describe("a turn", () => {
   it("holds a message until the turn ends with an agent that takes none while it works", async () => {
     const run = await opened("acp");
     await run.client.send("One", turn, [], "m1");
-    const second = run.client.send("Two", turn, [], "m2");
-    await Promise.resolve();
+    // The caller does not wait with it: the stop or the answer that ends the turn may come after it.
+    await run.client.send("Two", turn, [], "m2");
+    await new Promise((resolve) => setTimeout(resolve, 10));
     expect(run.prompts).toHaveLength(1);
     run.prompts[0]!.finish();
-    await second;
-    expect(run.prompts).toHaveLength(2);
+    await vi.waitFor(() => expect(run.prompts).toHaveLength(2));
     expect(run.types().filter((type) => type === "turn_started")).toHaveLength(2);
   });
 
@@ -264,5 +264,221 @@ describe("full access", () => {
     expect(await run.client.setPermissionMode("auto")).toBe(true);
     expect(run.client.permissionMode).toBe("auto");
     expect(await run.client.setPermissionMode("ask")).toBe(false);
+  });
+});
+
+describe("messages and settings that cross (MIN-1281)", () => {
+  const steering = { steering: { supported: true } };
+  const kimiModes = (current: string) => [mode(current, "default", "plan", "auto", "yolo")];
+  /** Applies each change after a while, as an agent that saves it does. */
+  const slow = (state: { model: string; mode: string }, ms = 20) => async ({ configId, value }: Json) => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    state[configId as "model" | "mode"] = value as string;
+    return { configOptions: [model(state.model), ...kimiModes(state.mode)] };
+  };
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it("starts one turn at a time, in the order the messages were sent", async () => {
+    const { client, prompts, types } = await opened("kimi", { meta: steering, handle: { "_session/steering": () => ({ outcome: "promptRequired" }) } });
+    await client.send("one", turn);
+    const waiting = [client.send("two", turn), client.send("three", turn)];
+    prompts[0]!.finish();
+    await vi.waitFor(() => expect(prompts).toHaveLength(2));
+    await pause(20);
+    expect(prompts).toHaveLength(2);
+    prompts[1]!.finish();
+    await vi.waitFor(() => expect(prompts).toHaveLength(3));
+    await Promise.all(waiting);
+    prompts[2]!.finish();
+    await vi.waitFor(() => expect(types().filter((type) => type === "turn_finished")).toHaveLength(3));
+    expect(types().filter((type) => type.startsWith("turn_"))).toEqual(["turn_started", "turn_finished", "turn_started", "turn_finished", "turn_started", "turn_finished"]);
+  });
+
+  it("does not send again a message an agent already started a turn with", async () => {
+    const { client, prompts, asked } = await opened("acp", { meta: steering, handle: { "_session/steering": () => ({ outcome: "startedNewTurn" }) } });
+    await client.send("one", turn);
+    await client.send("two", turn);
+    expect(prompts).toHaveLength(1);
+    expect(asked("_session/steering")).toEqual([expect.objectContaining({ _meta: { steering: { idleBehavior: "promptRequired" } } })]);
+  });
+
+  it("ends in the mode the person picked last, whatever was still being applied", async () => {
+    const state = { model: "fast", mode: "default" };
+    const { client } = await opened("kimi", { configOptions: [model("fast"), ...kimiModes("default")], handle: { "session/set_config_option": slow(state) } });
+    const picks = [client.setPermissionMode("full-access"), client.setPermissionMode("ask")];
+    expect(await Promise.all(picks)).toEqual([true, true]);
+    expect([client.permissionMode, state.mode]).toEqual(["ask", "default"]);
+
+    const sent = client.send("go", { model: "deep", effort: null, permissionMode: "full-access" });
+    await pause(5);
+    await client.setPermissionMode("ask");
+    await sent;
+    expect([client.permissionMode, state.mode]).toEqual(["ask", "default"]);
+  });
+
+  it("puts back the mode asked for once the agent has left it by itself, and leaves it its own plan mode", async () => {
+    const state = { model: "fast", mode: "yolo" };
+    const { client, prompts, update, asked } = await opened("kimi", { configOptions: kimiModes("yolo"), handle: { "session/set_config_option": slow(state, 0) } });
+    await client.send("one", { ...turn, permissionMode: "ask" });
+    update({ sessionUpdate: "current_mode_update", currentModeId: "plan" });
+    expect(client.permissionMode).toBe("ask");
+    update({ sessionUpdate: "current_mode_update", currentModeId: "yolo" });
+    expect(client.permissionMode).toBe("auto");
+    prompts[0]!.finish();
+    await client.send("two", { ...turn, permissionMode: "ask" });
+    await vi.waitFor(() => expect(prompts).toHaveLength(2));
+    expect(asked("session/set_config_option").map(({ value }) => value)).toEqual(["default", "default"]);
+    expect(client.permissionMode).toBe("ask");
+  });
+
+  it("is not in full access from the moment the person asks for less, whatever the agent opened in", async () => {
+    const state = { model: "fast", mode: "auto" };
+    const { client } = await opened("kimi", { configOptions: kimiModes("auto"), handle: { "session/set_config_option": slow(state, 20) } });
+    expect(client.permissionMode).toBe("full-access");
+    const switched = client.setPermissionMode("ask");
+    expect(client.permissionMode).toBe("ask");
+    await switched;
+    expect([client.permissionMode, state.mode]).toEqual(["ask", "default"]);
+  });
+
+  it("still says full access when the agent refused to leave it", async () => {
+    const { client } = await opened("kimi", { configOptions: kimiModes("auto"), handle: { "session/set_config_option": () => refusal(-32603, "No") } });
+    expect(await client.setPermissionMode("ask")).toBe(false);
+    expect(client.permissionMode).toBe("full-access");
+  });
+
+  it("tells a message that could not join the turn, which goes on", async () => {
+    const { client, prompts, events } = await opened("antigravity");
+    await client.send("one", turn, [], "m1");
+    await client.send("two", turn, [], "m2");
+    prompts[1]!.fail(-32603, "Quota exceeded");
+    await vi.waitFor(() => expect(events).toContainEqual({ type: "message_failed", messageId: "m2" }));
+    expect(events).toContainEqual({ type: "error", message: "Quota exceeded" });
+    prompts[0]!.finish();
+    await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ type: "turn_finished", reason: "done" }));
+  });
+
+  it("closes a compaction its process does not survive", async () => {
+    const { client, events } = await opened("kimi");
+    await client.send("/compact", turn);
+    client.closed();
+    expect(events.filter(({ type }) => type === "compaction").map((event) => (event as { state: string }).state)).toEqual(["started", "failed"]);
+  });
+});
+
+describe("what an agent does by itself (MIN-1281)", () => {
+  const says = (text: string, messageId = "m") => ({ sessionUpdate: "agent_message_chunk", messageId, content: { type: "text", text } });
+  const context = { sessionUpdate: "usage_update", used: 10, size: 100 };
+
+  async function worked(cli: AcpCli, options: Partial<AcpClientOptions> = {}) {
+    const run = await opened(cli, { options });
+    await run.client.send("start the server", turn);
+    run.update({ sessionUpdate: "tool_call", toolCallId: "c", title: "Bash", kind: "execute", status: "in_progress", rawInput: { command: "npm run dev", run_in_background: true } });
+    run.update(context);
+    run.prompts[0]!.finish();
+    await vi.waitFor(() => expect(run.types()).toContain("turn_finished"));
+    run.events.length = 0;
+    return run;
+  }
+
+  it("keeps a command that outlives its turn, then takes the turn that follows it (Kimi)", async () => {
+    const run = await worked("kimi");
+    run.update({ sessionUpdate: "tool_call_update", toolCallId: "c", status: "completed", content: [{ type: "content", content: { type: "text", text: "stopped" } }] });
+    expect(run.events).toEqual([{ type: "background_command", toolId: "c", state: "done", output: "stopped" }]);
+    run.update(says("The server stopped."));
+    run.say({ ...allowance(7) });
+    expect(run.types().slice(1)).toEqual(["turn_started", "text_delta", "text", "tool_started", "approval"]);
+    run.client.respond((run.events.at(-1) as { requestId: string }).requestId, { kind: "approval", decision: "allow" });
+    expect(run.answerTo(7)).toEqual({ outcome: { outcome: "selected", optionId: "once" } });
+    run.update(context);
+    expect(run.events.at(-1)).toMatchObject({ type: "turn_finished", reason: "done" });
+  });
+
+  it("ends such a turn once it goes quiet with an agent that does not tell its end", async () => {
+    const run = await worked("acp", { ownTurnQuietMs: 20 });
+    run.update(says("One more thing."));
+    expect(run.types()).toEqual(["turn_started", "text_delta"]);
+    await vi.waitFor(() => expect(run.types().at(-1)).toBe("turn_finished"));
+  });
+
+  it("ends such a turn after a refusal the agent says nothing of", async () => {
+    const run = await worked("acp", { ownTurnQuietMs: 20 });
+    run.update(says("One more thing."));
+    run.say(allowance(7));
+    run.client.respond((run.events.at(-1) as { requestId: string }).requestId, { kind: "approval", decision: "deny" });
+    await vi.waitFor(() => expect(run.types().at(-1)).toBe("turn_finished"));
+  });
+
+  it("stops such a turn without ending the process of an agent that says nothing more", async () => {
+    vi.useFakeTimers();
+    const stop = vi.fn();
+    const run = await opened("acp", { options: { stop } });
+    await run.client.send("start", turn);
+    run.prompts[0]!.finish();
+    await vi.advanceTimersByTimeAsync(1_000);
+    run.update(says("One more thing."));
+    run.update({ sessionUpdate: "tool_call", toolCallId: "d", title: "sleep", kind: "execute", status: "in_progress", rawInput: { command: "sleep 99" } });
+    const stopped = run.client.interrupt();
+    await vi.advanceTimersByTimeAsync(20_000);
+    await stopped;
+    expect(run.events.at(-1)).toMatchObject({ type: "turn_finished", reason: "interrupted" });
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it("does not take the rest of a stopped turn, nor a past told again, for new work", async () => {
+    const run = await opened("acp");
+    run.update(says("Said last week."));
+    expect(run.types()).toEqual(["session"]);
+    await run.client.send("go", turn);
+    const stopped = run.client.interrupt();
+    run.prompts[0]!.finish({ stopReason: "cancelled" });
+    await stopped;
+    run.events.length = 0;
+    run.update(says("Too late."));
+    run.say(allowance(8));
+    expect(run.events).toEqual([]);
+    expect(run.answerTo(8)).toEqual({ outcome: { outcome: "cancelled" } });
+  });
+});
+
+describe("an agent's own errors (MIN-1281)", () => {
+  const notice = (text: string) => ({ sessionUpdate: "agent_message_chunk", content: { type: "text", text } });
+  const finished = async (...updates: Json[]) => {
+    const run = await opened("copilot");
+    await run.client.send("hi", turn);
+    for (const update of updates) run.update(update);
+    run.prompts[0]!.finish();
+    await vi.waitFor(() => expect(run.types().at(-1)).toBe("turn_finished"));
+    return run.events;
+  };
+
+  it("fails a turn Copilot ends well after an error, unless it went on", async () => {
+    expect((await finished(notice("Error: You have exceeded your quota"))).at(-1)).toMatchObject({ reason: "error", error: "You have exceeded your quota" });
+    expect((await finished(notice("Error: Try again"), { ...notice("Done."), messageId: "m" })).at(-1)).toMatchObject({ reason: "done" });
+  });
+
+  it("shows what a command of its own prints, and leaves out its notices", async () => {
+    const events = await finished(notice("Info: Operation cancelled by user"), notice("3 files listed"));
+    expect(events.filter(({ type }) => type === "text")).toEqual([expect.objectContaining({ text: "3 files listed" })]);
+  });
+});
+
+describe("a side chat of an agent whose copies start bare (Kimi, MIN-1281)", () => {
+  const capabilities = { sessionCapabilities: { fork: {}, resume: {}, close: {} } };
+  const mcp = { url: "http://127.0.0.1:9/x", token: "relay" };
+
+  it("copies where the main conversation is open, then opens the copy with minddy's server", async () => {
+    const copy = vi.fn(async () => "copy-1");
+    const run = await opened("kimi", { capabilities }, { forkId: "main-1", copy, mcp });
+    expect(copy).toHaveBeenCalledExactlyOnceWith("main-1");
+    expect(run.asked("session/fork")).toEqual([]);
+    expect(run.asked("session/resume")).toEqual([expect.objectContaining({ sessionId: "copy-1", mcpServers: [expect.objectContaining({ name: "minddy_session" })] })]);
+    expect(run.client.openedSession).toBe("copy-1");
+  });
+
+  it("copies by itself when that one is closed", async () => {
+    const run = await opened("kimi", { capabilities, handle: { "session/fork": () => ({ sessionId: "copy-2" }) } }, { forkId: "main-1", mcp });
+    expect(run.sent.map(({ method }) => method)).toEqual(["initialize", "session/fork", "session/close", "session/resume"]);
+    expect(run.client.openedSession).toBe("copy-2");
   });
 });

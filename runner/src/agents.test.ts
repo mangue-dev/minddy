@@ -4,7 +4,9 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
-import { listCodeAccounts } from "@/lib/code-agent/engine/accounts";
+import { codeAccountPath, listCodeAccounts } from "@/lib/code-agent/engine/accounts";
+import { isCustomAgentShared, readCustomAgent } from "@/lib/code-agent/engine/custom-agents";
+import * as tools from "@/lib/code-agent/engine/tools";
 import { agentLines, parseAgentArguments, readyAgentNames, runAgentCommand } from "./agents";
 
 let config: string;
@@ -37,6 +39,31 @@ describe("the agents added to a runner (MIN-1281)", () => {
     await run("remove", "mine");
     expect(names()).toEqual([]);
     await expect(run("run", "Mine")).rejects.toThrow("Usage");
+  });
+
+  it("shares an agent with the members, and stops", async () => {
+    await run("add", "My agent", process.execPath, "--acp");
+    const shared = () => {
+      const [account] = listCodeAccounts(config, "acp");
+      return isCustomAgentShared(codeAccountPath(config, account!));
+    };
+    expect(shared()).toBe(false);
+    await run("share", "my", "agent");
+    expect(shared()).toBe(true);
+    await run("unshare", "My agent");
+    expect(shared()).toBe(false);
+    await expect(run("share", "Other")).rejects.toThrow("No agent");
+    await expect(run("share")).rejects.toThrow("Usage");
+  });
+
+  it("keeps the full path of a program found on this terminal's PATH, whatever the login shell's holds", async () => {
+    vi.spyOn(tools, "toolEnvironment").mockResolvedValue({ ...process.env, PATH: "/nonexistent" });
+    vi.stubEnv("PATH", path.dirname(process.execPath));
+    await run("add", "Mine", path.basename(process.execPath), "--acp");
+    const [account] = listCodeAccounts(config, "acp");
+    expect(readCustomAgent(codeAccountPath(config, account!))).toEqual({ command: process.execPath, args: ["--acp"] });
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it("lists each agent with its command, and names those that can run", () => {

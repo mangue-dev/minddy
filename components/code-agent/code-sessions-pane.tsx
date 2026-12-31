@@ -8,6 +8,7 @@ import { matchesFilter } from "@/components/sidebar-filter-field";
 import { isUuid } from "@/lib/app-urls";
 import type { AssistantPageContext } from "@/lib/assistant-types";
 import { useAuthOptional } from "@/lib/auth-context";
+import { opensCodeSideChats } from "@/lib/code-agent/acp-profiles";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { splitPinnedCodeSessions } from "@/lib/code-agent/session-groups";
 import type { CodeSession, CodeSessionDetail } from "@/lib/code-agent/sessions";
@@ -144,7 +145,7 @@ function SideChatShortcut({ sessionId, open, onToggle }: { sessionId: string; op
     if (!open && [...document.querySelectorAll('[role="dialog"][data-state="open"]')]
       .some((dialog) => !dialog.contains(pane) && isVisibleOverlay(dialog))) return;
     const session = client.getQueryData<CodeSessionDetail>(codeSessionQueryKey(sessionId))?.session;
-    if (!session || session.owner.id !== userId || session.nativeSessionId === null) return;
+    if (!session || session.owner.id !== userId || session.nativeSessionId === null || !opensCodeSideChats(session.cli)) return;
     event.preventDefault();
     onToggle();
   });

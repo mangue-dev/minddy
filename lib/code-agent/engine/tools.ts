@@ -45,6 +45,11 @@ function resolveLoginPath(): Promise<string | undefined> {
   return loginPath;
 }
 
+/** Has the next tool ask the login shell again. */
+export function forgetLoginPath(): void {
+  loginPath = null;
+}
+
 /** The environment of every tool: the host's folders first on PATH, then the login shell's. */
 export async function toolEnvironment(): Promise<NodeJS.ProcessEnv> {
   const base = await resolveLoginPath();

@@ -1,3 +1,4 @@
+import { MCP_SERVER_NAME } from "@/lib/mcp-agents";
 import { approvalSummary } from "./approval-summary";
 import { obj, str } from "./codex-parser";
 import { codeCommand, codeCommandList, type CodeAgentCommand } from "./commands";
@@ -85,6 +86,12 @@ interface Call {
   /** Shown another way: a question, the task list. */
   hidden: boolean;
   subagent: boolean;
+  /** The person refused it: an agent may never say how it ended. */
+  refused: boolean;
+  /** The command runs on after the turn that started it. */
+  behind: boolean;
+  /** The sub-agent works in the background: nothing may say when it ends. */
+  apart: boolean;
 }
 
 /** A field of a form the agent asks to fill, as its answer goes back. */
@@ -120,6 +127,10 @@ export class AcpTranslator {
   private lastMessage: string | null = null;
   private lastTodos = "";
   private count = 0;
+  /** What stopped the turn in the words of a CLI that ends it as if all went well. */
+  private failed: string | null = null;
+  /** A command was left running, or a job set for later, and nothing will tell its end. */
+  leftRunning = false;
   private readonly options: AcpTranslatorOptions;
 
   constructor(options: AcpTranslatorOptions) {
@@ -128,12 +139,13 @@ export class AcpTranslator {
 
   turnStarted(settings: { model: string | null; effort: string | null; permissionMode: string | null }): CodeEventInput[] {
     this.turnId = this.options.newId?.() ?? globalThis.crypto.randomUUID();
-    this.calls.clear();
+    for (const [id, call] of this.calls) if (!isLeftOpen(call)) this.calls.delete(id);
     this.segments.clear();
     this.children.clear();
     this.context.clear();
     this.steered = [];
     this.lastMessage = null;
+    this.failed = null;
     return [{ type: "turn_started", turnId: this.turnId, ...settings }];
   }
 
@@ -142,15 +154,44 @@ export class AcpTranslator {
     this.steered.push({ messageId, after: this.lastMessage });
   }
 
-  turnFinished(reason: "done" | "interrupted" | "error", { usage, error }: {
-    usage?: { inputTokens?: number; outputTokens?: number }; error?: string;
+  /** A joined message its agent refused. */
+  messageRefused(messageId: string): CodeEventInput[] {
+    const waits = this.steered.some((message) => message.messageId === messageId);
+    this.steered = this.steered.filter((message) => message.messageId !== messageId);
+    return waits ? [{ type: "message_failed", messageId }] : [];
+  }
+
+  /** The person refused the call an approval was about. */
+  refused(toolId: string): void {
+    const call = this.calls.get(toolId);
+    if (call) call.refused = true;
+  }
+
+  get failure(): string | null {
+    return this.failed;
+  }
+
+  /** A call of the running turn has not ended, and is expected to say so. */
+  get working(): boolean {
+    return [...this.calls.values()].some((call) => call.started && !call.finished && !call.hidden && !call.behind && !call.refused && !call.apart);
+  }
+
+  /** `closed`: the process is over, and what it ran in the background with it. */
+  turnFinished(reason: "done" | "interrupted" | "error", { usage, error, closed = false }: {
+    usage?: { inputTokens?: number; outputTokens?: number }; error?: string; closed?: boolean;
   } = {}): CodeEventInput[] {
     const turnId = this.turnId;
-    if (!turnId) return [];
+    if (!turnId) return closed ? this.endLeftOpen() : [];
     const events = this.flushAll();
     for (const call of this.calls.values()) {
-      if (call.started && !call.finished) events.push(...this.finish(call, reason === "done", reason !== "done"));
+      if (!call.started || call.finished || call.behind) continue;
+      // Kimi ends its turn on what it runs in the background, tells its end later, then takes a turn of its own.
+      if (!closed && !call.refused && call.input.run_in_background === true && (call.subagent ? reason === "done" : call.kind === "execute")) {
+        call.behind = true;
+        if (!call.subagent) events.push({ type: "background_command", toolId: call.id, state: "running", ...(call.parent ? { parent: call.parent } : {}) });
+      } else events.push(...this.finish(call, reason === "done" && !call.refused, reason !== "done"));
     }
+    if (closed) events.push(...this.endLeftOpen());
     events.push(...this.steered.map(({ messageId }): CodeEventInput =>
       ({ type: reason === "done" ? "message_read" : "message_failed", messageId })));
     this.steered = [];
@@ -165,10 +206,36 @@ export class AcpTranslator {
     return this.context.latest !== null;
   }
 
-  /** One `session/update`. Outside a turn it only repeats the past (a loaded session) or comes too late. */
+  /** Sub-agents left open end with their process; the manager ends the commands. */
+  private endLeftOpen(): CodeEventInput[] {
+    return [...this.calls.values()].filter((call) => isLeftOpen(call) && call.subagent).flatMap((call) => this.finish(call, false, true));
+  }
+
+  /**
+   * One `session/update`. Outside a turn it only repeats the past (a loaded
+   * session) or comes too late, but for the end of what a turn left running.
+   */
   update(update: Json): CodeEventInput[] {
-    if (!this.turnId) return [];
+    if (!this.turnId) {
+      const call = update.sessionUpdate === "tool_call_update" ? this.calls.get(str(update.toolCallId) ?? "") : undefined;
+      return call && isLeftOpen(call) ? this.toolCall(update) : [];
+    }
     return this.context.stamp(this.translate(update));
+  }
+
+  /** Whether an update that comes outside a turn is new work, which an agent does by itself once what it waited for has ended. */
+  startsWork(update: Json): boolean {
+    if (this.agentOf(update)) return false;
+    switch (update.sessionUpdate) {
+      case "agent_message_chunk":
+        return !!str(obj(update.content).text)?.trim() && (!this.options.namesMessages || !!str(update.messageId));
+      case "agent_thought_chunk":
+        return true;
+      case "tool_call":
+        return !this.calls.has(str(update.toolCallId) ?? "");
+      default:
+        return false;
+    }
   }
 
   private translate(update: Json): CodeEventInput[] {
@@ -199,8 +266,17 @@ export class AcpTranslator {
     const content = obj(update.content);
     const text = content.type === "text" && typeof content.text === "string" ? content.text : "";
     const message = str(update.messageId) ?? null;
-    if (!text || (!message && this.options.namesMessages)) return [];
+    if (!text) return [];
     const parent = this.parentOf(update);
+    // The words of a sub-agent nothing is known of are not the agent's.
+    if (!parent && this.agentOf(update)) return [];
+    if (!parent && !thought && this.options.namesMessages) {
+      if (!message && /^info:/i.test(text)) return [];
+      const error = message ? null : /^error:\s*(.+)/is.exec(text)?.[1]?.trim() ?? null;
+      // It went on after an error: that one did not stop it.
+      this.failed = error;
+      if (error) return [];
+    }
     const slot = parent ?? "";
     const key = `${thought}:${message ?? ""}`;
     const events: CodeEventInput[] = [];
@@ -246,9 +322,13 @@ export class AcpTranslator {
     return [...this.segments.keys()].flatMap((slot) => this.flush(slot));
   }
 
+  private agentOf(update: Json): string | undefined {
+    return str(obj(obj(update._meta)["github.com/copilot"]).agentId);
+  }
+
   /** The sub-agent an update comes from. Copilot marks them with an id it never ties to the call that started it. */
   private parentOf(update: Json): string | undefined {
-    const agent = str(obj(obj(update._meta)["github.com/copilot"]).agentId);
+    const agent = this.agentOf(update);
     if (!agent) return undefined;
     const known = this.children.get(agent);
     if (known) return known;
@@ -265,9 +345,10 @@ export class AcpTranslator {
     let call = this.calls.get(id);
     if (!call) {
       const parent = this.parentOf(update);
+      if (!parent && this.agentOf(update)) return [];
       events.push(...this.flush(parent ?? ""));
       call = { id, name: undefined, title: "", kind: "other", input: {}, inputKnown: false, output: undefined, content: [], paths: [], parent,
-        started: false, finished: false, hidden: false, subagent: false };
+        started: false, finished: false, hidden: false, subagent: false, refused: false, behind: false, apart: false };
       this.calls.set(id, call);
     }
     if (call.finished) return events;
@@ -277,13 +358,20 @@ export class AcpTranslator {
     // Some agents announce a call before they say what it is given; a command is then only a tool's name.
     const running = status === "in_progress" && !(call.kind === "execute" && toolName(call.title));
     if (call.inputKnown || over || running) events.push(...this.start(call));
+    // Copilot says it is done with a sub-agent once it started in the background. Its turn lasts until that one ends.
+    if (over && status === "completed" && call.subagent && call.input.mode === "background") {
+      call.output = undefined;
+      call.content = [];
+      call.apart = true;
+      return events;
+    }
     if (over) events.push(...this.finish(call, status === "completed"));
     return events;
   }
 
   private merge(call: Call, update: Json): void {
     // The first title is the tool's own name with some agents; later ones describe the call.
-    call.name ??= str(update.name) ?? (call.title ? undefined : toolName(update.title));
+    call.name ??= declaredName(update) ?? (call.title ? undefined : toolName(update.title));
     call.title = str(update.title) ?? call.title;
     call.kind = str(update.kind) ?? call.kind;
     if (update.rawInput !== undefined && update.rawInput !== null) {
@@ -327,6 +415,8 @@ export class AcpTranslator {
 
   private finish(call: Call, completed: boolean, cut = false): CodeEventInput[] {
     call.finished = true;
+    // Qwen Code says a command is done once it runs in the background; a job Kimi sets for later starts a turn then.
+    if (completed && !cut && (call.input.is_background === true || call.name === "CronCreate")) this.leftRunning = true;
     if (call.hidden) return [];
     const events: CodeEventInput[] = [];
     const parent = call.parent ? { parent: call.parent } : {};
@@ -336,6 +426,10 @@ export class AcpTranslator {
     if (call.subagent) {
       events.push(...this.flush(call.id), { type: "subagent_finished", subagentId: call.id,
         status: ok ? "done" : cut ? "interrupted" : "error", ...(full ? { summary: summaryOf(full).slice(0, TEXT_MAX) } : {}), ...parent });
+    }
+    if (call.behind && !call.subagent) {
+      return [{ type: "background_command", toolId: call.id, state: ok ? "done" : "error", ...(output ? { output } : {}), ...(truncated ? { truncated } : {}),
+        ...cutTestReport(commandOf(call.input), full, truncated), ...parent }];
     }
     events.push({ type: "tool_finished", toolId: call.id, ok, ...(output ? { output } : {}), ...(truncated ? { truncated } : {}),
       ...cutTestReport(commandOf(call.input), full, truncated), ...(foundImages.length ? { foundImages } : {}), ...parent });
@@ -410,16 +504,27 @@ export class AcpTranslator {
 
   /** An MCP tool, which each agent names its own way: the protocol has no field for it. */
   private mcpTool(call: Pick<Call, "name" | "title" | "input">): { server: string; tool: string; arguments?: unknown } | null {
+    const found = this.namedMcpTool(call);
+    return found && found.server === this.options.minddyServer ? { ...found, server: MCP_SERVER_NAME } : found;
+  }
+
+  private namedMcpTool(call: Pick<Call, "name" | "title" | "input">): { server: string; tool: string; arguments?: unknown } | null {
     const { name = "", title, input } = call;
     if (name === "call_mcp_tool") {
-      return { server: (str(input.ServerName) ?? "").slice(0, LABEL_MAX), tool: (str(input.ToolName) ?? "").slice(0, LABEL_MAX), arguments: input.Arguments };
+      const { ServerName, ToolName, Arguments, ...rest } = input;
+      const server = str(ServerName);
+      const tool = str(ToolName);
+      // What it does not name, or gives besides, shows as it came.
+      return server && tool ? { server: server.slice(0, LABEL_MAX), tool: tool.slice(0, LABEL_MAX), arguments: Object.keys(rest).length ? input : Arguments } : null;
     }
-    for (const label of [name, title]) {
+    // The model writes the title of some calls: it only names the tool when nothing else does.
+    const labels = name ? [name] : [title];
+    for (const label of labels) {
       const parts = /^mcp__(.+?)__(.+)$/.exec(label);
       if (parts) return { server: parts[1].slice(0, LABEL_MAX), tool: parts[2].slice(0, LABEL_MAX), arguments: input };
     }
     const server = this.options.minddyServer;
-    const own = server ? [name, title].find((label) => label.startsWith(`${server}-`) || label.startsWith(`${server}_`)) : undefined;
+    const own = server ? labels.find((label) => label.startsWith(`${server}-`) || label.startsWith(`${server}_`)) : undefined;
     return server && own && !/\s/.test(own) ? { server, tool: own.slice(server.length + 1).slice(0, LABEL_MAX), arguments: input } : null;
   }
 
@@ -433,6 +538,7 @@ export class AcpTranslator {
     const toolId = str(asked.toolCallId)?.slice(0, LABEL_MAX);
     const events: CodeEventInput[] = [];
     const known = toolId ? this.calls.get(toolId) : undefined;
+    const announced = known?.title ?? "";
     // Kimi asks before it says what the call is given.
     if (toolId && !known?.started && asked.rawInput !== undefined) {
       events.push(...this.toolCall({ ...asked, sessionUpdate: "tool_call_update", content: undefined, status: undefined }));
@@ -441,12 +547,17 @@ export class AcpTranslator {
     const input = asked.rawInput === undefined ? call?.input ?? {} : obj(asked.rawInput);
     const title = str(asked.title) ?? call?.title ?? "";
     const kind = str(asked.kind) ?? call?.kind ?? "other";
-    const mcp = this.mcpTool({ name: call?.name ?? str(asked.name), title, input });
+    const name = declaredName(asked) ?? call?.name;
+    const mcp = this.mcpTool({ name, title, input });
     const paths = [...new Set([...list(asked.locations), ...list(asked.content).filter((part) => part.type === "diff")]
       .flatMap((item) => str(item.path) ?? []))];
     const command = commandOf(input);
     const cwd = this.relative(first(input, ...FOLDER_KEYS) ?? ".");
-    const said = list(asked.content).map((part) => str(obj(part.content).text) ?? "").filter(Boolean);
+    // Without what the call is given, the agent's words are all that says what it does: they show whole.
+    const given = Object.keys(obj(asked.rawInput)).length > 0;
+    // Kimi repeats the request, and the folder even when it is the conversation's.
+    const said = list(asked.content).map((part) => str(obj(part.content).text) ?? "")
+      .filter((text) => text && !(given && (text.startsWith("Requesting approval to ") || text === `Working directory\n${this.options.cwd}`)));
     const json = Object.keys(input).length ? JSON.stringify(input, null, 2) : "";
     let details: string[];
     if (mcp) details = [mcp.arguments === undefined ? "" : JSON.stringify(mcp.arguments)];
@@ -455,10 +566,16 @@ export class AcpTranslator {
       const rest = besidesCommand(input);
       details = [command, cwd !== "." ? `folder: ${cwd}` : "", rest ? JSON.stringify(rest, null, 2) : ""];
     }
-    else if (/^(edit|delete|move)$/.test(kind) && paths.length) details = [title, ...paths.map((path) => this.relative(path))];
-    else details = [title, json, ...(json ? [] : said)];
+    else if (/^(edit|delete|move)$/.test(kind) && paths.length) details = [title, ...new Set([...paths, ...pathsOf(input)].map((path) => this.relative(path)))];
+    // The request may describe the call in other words than its announcement, which alone named the tool.
+    else details = [announced === name || announced === title ? "" : announced, title, json];
+    // What the agent says of it, a warning for instance.
+    const shown = details.join("\n");
+    for (const text of said) {
+      if (!shown.includes(text)) details.push(given && shown.trim() && text.length > SHORT_MAX ? `${text.slice(0, SHORT_MAX)}…` : text);
+    }
     return [...events, { type: "approval", requestId, ...(call?.started && !call.hidden ? { toolId: call.id } : {}),
-      tool: (mcp ? `${mcp.server}: ${mcp.tool}` : call?.name ?? kind).slice(0, LABEL_MAX),
+      tool: (mcp ? `${mcp.server}: ${mcp.tool}` : name ?? kind).slice(0, LABEL_MAX),
       ...approvalSummary(details.filter(Boolean).join("\n")), ...(call?.parent ? { parent: call.parent } : {}) }];
   }
 
@@ -475,6 +592,20 @@ export class AcpTranslator {
   }
 }
 
+/** What runs on after its turn. */
+function isLeftOpen(call: Call): boolean {
+  return call.behind && !call.finished;
+}
+
+/** The name an agent gives a call's tool. The protocol has no field for it: Qwen Code and Gemini CLI use their own. */
+function declaredName(call: Json): string | undefined {
+  const meta = obj(call._meta);
+  const mcp = obj(obj(meta["gemini-cli"]).mcp);
+  const server = str(mcp.server_name);
+  const tool = str(mcp.tool_name);
+  return str(call.name) ?? str(meta.toolName) ?? (server && tool ? `mcp__${server}__${tool}` : undefined);
+}
+
 /** A title that is a tool's name rather than a sentence. */
 function toolName(title: unknown): string | undefined {
   const text = str(title);
@@ -486,6 +617,12 @@ const FOLDER_KEYS = ["cwd", "Cwd", "workdir", "directory"] as const;
 /** What comes with a command and changes nothing of what it does: words about it, how long the agent waits for it. */
 const COMMAND_NOTES = new Set(["commands", "description", "toolSummary", "risk", "timeout", "initial_wait", "WaitMsBeforeAsync",
   "NotificationTimeoutSeconds", "is_background", "run_in_background", "IsDaemon"]);
+
+/** The files a change is given, by the names of its fields: an agent may list only the first as its location. */
+function pathsOf(input: Json): string[] {
+  return Object.entries(input).flatMap(([name, value]) => /path|file|folder|directory|source|src|dest|target|^from$|^to$/i.test(name)
+    ? (Array.isArray(value) ? value : [value]).flatMap((item) => str(item) ?? []).filter((item) => item && !item.includes("\n")) : []);
+}
 
 /** The command a call runs. An argument list reads as one line. */
 function commandOf(input: Json): string | undefined {
@@ -588,20 +725,35 @@ export function acpFormAnswer(fields: readonly FormField[], schema: unknown, ans
     if (!text) return;
     const valueOf = (label: string) => field.options.find((option) => option.label === label)?.value;
     const whole = valueOf(text);
-    // The question card joins several choices with ", ", and adds the person's own words at the end.
-    const parts = field.multiple && whole === undefined ? text.split(", ").map((part) => part.trim()).filter(Boolean) : [text];
+    const parts = field.multiple && whole === undefined ? choicesIn(text, field.options.map(({ label }) => label)) : [text];
     const picked = parts.flatMap((part) => valueOf(part) ?? []);
     const rest = parts.filter((part) => valueOf(part) === undefined).join(", ");
     if (rest && field.other) content[field.other] = rest;
     if (field.multiple) {
       if (picked.length || !field.other) content[field.key] = picked.length ? picked : [rest];
-    } else if (whole !== undefined || !field.other) content[field.key] = typed(whole ?? text, str(obj(types[field.key]).type));
+    } else if (whole !== undefined || !field.other) {
+      const value = typed(whole ?? text, str(obj(types[field.key]).type));
+      if (value !== undefined) content[field.key] = value;
+    }
   });
   return content;
 }
 
+/** The question card joins several choices with ", ", which a choice may hold too, and adds the person's own words at the end. */
+function choicesIn(text: string, labels: readonly string[]): string[] {
+  const parts: string[] = [];
+  for (let rest = text.trim(); rest;) {
+    const label = labels.filter((candidate) => rest === candidate || rest.startsWith(`${candidate}, `)).sort((a, b) => b.length - a.length)[0];
+    const part = label ?? rest.split(", ")[0]!;
+    if (part.trim()) parts.push(part.trim());
+    rest = rest.slice(part.length + 2).trimStart();
+  }
+  return parts;
+}
+
+/** Undefined for words that answer neither yes nor no: the agent is not told one of them. */
 function typed(text: string, type: string | undefined): unknown {
-  if (type === "boolean") return text === "true";
+  if (type === "boolean") return /^(true|false)$/i.test(text) ? text.toLowerCase() === "true" : undefined;
   if ((type === "number" || type === "integer") && Number.isFinite(Number(text))) return Number(text);
   return text;
 }

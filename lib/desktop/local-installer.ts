@@ -352,6 +352,16 @@ export function findWindowsExecutable(
   return null;
 }
 
+/**
+ * The file a full path names, or null when Windows cannot start it: npm leaves
+ * a script without an extension, for other shells, beside its `.cmd`.
+ */
+export function windowsProgramFile(file: string, isFile: (candidate: string) => boolean, pathext?: string): string | null {
+  const extensions = [...windowsPathExtensions(pathext), ".ps1"];
+  const named = extensions.some((extension) => file.toLowerCase().endsWith(extension.toLowerCase()));
+  return (named ? [file] : extensions.map((extension) => `${file}${extension}`)).find(isFile) ?? null;
+}
+
 /** The last meaningful line of a command's output, for the progress list. */
 export function lastOutputLine(output: string, max = 160): string | undefined {
   const line = output

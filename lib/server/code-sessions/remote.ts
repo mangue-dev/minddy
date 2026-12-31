@@ -2,8 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import type { CodeReadyAccounts } from "@/lib/code-agent/accounts";
-import { isAcpCli } from "@/lib/code-agent/acp-profiles";
+import { declaredCodeCapabilities, sharedAddedAgents, type CodeReadyAccounts } from "@/lib/code-agent/accounts";
 import { isCodeAgentCli, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeCommandInputSchema, type CodeMachinePatch } from "@/lib/code-agent/remote-schemas";
 import {
@@ -19,7 +18,7 @@ import {
 } from "./code-session-content";
 import type { CodeSessionRow } from "./repository";
 import {
-  codeMachineOwners, isCodeDeviceShared, mayCodeSessionRun, readOwnCodeDeviceShares, sharedCodeDevicesFor,
+  codeMachineOwners, isCodeDeviceShared, mayCodeSessionRun, mayGuestRunAgent, readOwnCodeDeviceShares, sharedCodeDevicesFor,
 } from "./sharing";
 
 /**
@@ -127,18 +126,24 @@ async function readRepoFolders(row: DeviceRow, projectIds: readonly string[], ac
  * whether it is online, and where the folders of the projects it serves them
  * in are (MIN-1234). Its name, its other folders and the accounts its owner added
  * (MIN-1280) stay its owner's: a CLI only those are signed in to is not ready
- * for a teammate. Nor is an ACP agent (MIN-1281): the protocol cannot keep the
- * owner's MCP servers from it.
+ * for a teammate. Of the agents its owner added by a command (MIN-1281), only
+ * those they shared show, by their names. OpenCode cannot leave the owner's MCP
+ * servers out, and refuses a teammate's conversation.
  */
 async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["owner"]>, projectIds: string[],
   actorId: string): Promise<CodeDevice> {
   const repoProjects = (row.repo_projects ?? []).filter((projectId) => projectIds.includes(projectId));
   const accounts = await readAccounts(row, actorId);
-  const clis = row.clis.filter(isCodeAgentCli).filter((cli) => !isAcpCli(cli) && (accounts?.[cli]?.some((account) => account.id === null) ?? true));
+  const added = sharedAddedAgents(accounts);
+  const clis = row.clis.filter(isCodeAgentCli).filter((cli) =>
+    cli === "acp" ? added.length > 0 : cli !== "opencode" && (accounts?.[cli]?.some((account) => account.id === null) ?? true));
   const capabilities: CodeDevice["capabilities"] = {};
   for (const [cli, declared] of Object.entries(row.capabilities ?? {})) {
     if (isCodeAgentCli(cli) && clis.includes(cli)) capabilities[cli] = declared as CodeDevice["capabilities"][CodeAgentCli];
   }
+  // Declared for the owner's first added agent, which may not be the first they see.
+  const acp = declaredCodeCapabilities({ capabilities, accounts }, "acp", added[0]?.id ?? null);
+  if (acp) capabilities.acp = acp;
   return {
     id: row.id,
     kind: "runner",
@@ -147,6 +152,7 @@ async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["own
     icon: isCodeMachineIcon(row.icon) ? row.icon : null,
     version: row.version,
     clis,
+    ...(added.length > 0 ? { accounts: { acp: added } } : {}),
     capabilities,
     repoProjects,
     repoFolders: {},
@@ -318,7 +324,7 @@ export type CreateCodeCommandResult =
  * session with another account than its own (MIN-1280).
  */
 export async function createCodeCommand(
-  session: Pick<CodeSessionRow, "id" | "user_id" | "device_id" | "device_user_id" | "project_id" | "without_folder" | "side_chat_of"> & Partial<Pick<CodeSessionRow, "routine_id" | "cli_account_id">>,
+  session: Pick<CodeSessionRow, "id" | "user_id" | "cli" | "device_id" | "device_user_id" | "project_id" | "without_folder" | "side_chat_of"> & Partial<Pick<CodeSessionRow, "routine_id" | "cli_account_id">>,
   input: CodeCommandInput): Promise<CreateCodeCommandResult> {
   if ((input.kind === "send" || input.kind === "start") &&
     input.attachments?.some((file) => !file.storage_path.startsWith(`chat/${session.user_id}/`))) {
@@ -338,6 +344,10 @@ export async function createCodeCommand(
     if (startsTurn && row && ((session.without_folder && !canRunCodeWithoutFolder(row)) ||
       (session.side_chat_of && !canRunCodeSideChat(row)) || (session.routine_id && !canRunCodeRoutine(row)) || (session.cli_account_id && !row.cli_accounts))) {
       return { ok: false, status: 409, reason: "unsupported" };
+    }
+    if (guest && startsTurn && !(await mayGuestRunAgent(machineOwner, session.device_id,
+      { cli: session.cli, accountId: session.cli_account_id ?? null }, session.user_id))) {
+      return { ok: false, status: 409, reason: "not_shared" };
     }
     if (guest && (!shared || !row || !canShareCodeMachine({ kind: row.kind === "runner" ? "runner" : "desktop", version: row.version }))) {
       return { ok: false, status: 409, reason: "not_shared" };

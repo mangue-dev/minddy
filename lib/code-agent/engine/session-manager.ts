@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   CODE_AGENT_CLI_LABELS, codeFastFor, codePermissionModeOf, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
 } from "@/lib/code-agent/capabilities";
+import { isAcpCli } from "@/lib/code-agent/acp-profiles";
 import type {
   CodeAnswer, CodeAttachResult, CodeEventMessage, CodePermissionModeInput, CodePermissionModeOutcome, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeSessionDeletion, CodeStartFailure, CodeStopCommandInput,
   CodeStartInput, CodeStartResult,
@@ -364,7 +365,8 @@ export class CodeSessionManager {
   private async launch(input: CodeStartInput, cancelled: () => boolean): Promise<CodeStartResult> {
     const adapter = this.deps.adapters[input.cli];
     if (!adapter) return { ok: false, reason: "unsupported" };
-    if (!(await this.deps.installed(input.cli))) return { ok: false, reason: "cli_missing" };
+    // None of the added agents may be left: the one this conversation is with is then gone, not to install.
+    if (input.cli !== "acp" && !(await this.deps.installed(input.cli))) return { ok: false, reason: "cli_missing" };
     let account: Awaited<ReturnType<CodeSessionManagerDeps["account"]>>;
     try {
       account = await this.deps.account(input.cli, input.accountId ?? null);
@@ -373,6 +375,7 @@ export class CodeSessionManager {
     }
     // Never another account in its place: someone else's plan would pay.
     if (!account) return { ok: false, reason: "account_missing" };
+    if (input.cli === "acp" && !(await this.deps.installed(input.cli))) return { ok: false, reason: "cli_missing" };
     const { projectId, sideChat } = input;
     // Closed at rest: its CLI stops before another one opens the same session.
     // That session is the one to continue, saved by the page or not.
@@ -398,12 +401,14 @@ export class CodeSessionManager {
     const git = this.gitIn(cwd, ownFolder);
 
     let capabilities: CodeAgentCapabilities;
+    let mcpAlone: boolean;
     try {
+      mcpAlone = await this.deps.mcpAlone?.(input) ?? false;
       capabilities = await adapter.capabilities(cwd, account.folder);
     } catch (error) {
       return { ok: false, reason: "failed", message: messageOf(error) };
     }
-    if (input.model && !isDeclaredCodeModel(capabilities, input.model, input.effort)) {
+    if (input.model && !isDeclaredCodeModel(capabilities, input.model, checkedEffort(input))) {
       return { ok: false, reason: "invalid_model" };
     }
 
@@ -417,9 +422,8 @@ export class CodeSessionManager {
       resumable: resumeId !== null, activeAt: Date.now(), idleTimer: null, retired: null, waking: false,
       withoutMinddy: { now: false, before: before?.retired ? before.withoutMinddy.now : false },
     };
-    const [mcp, mcpAlone, head, files, filesDir, remotes] = await Promise.all([
+    const [mcp, head, files, filesDir, remotes] = await Promise.all([
       this.deps.mcp(input),
-      this.deps.mcpAlone?.(input) ?? false,
       git?.head(cwd).catch(() => null) ?? null,
       git?.uncommitted(cwd).catch(() => []) ?? [],
       this.deps.files?.prepare(input.sessionId).catch(() => null) ?? null,
@@ -618,7 +622,7 @@ export class CodeSessionManager {
     if (resting?.retired && !(await this.wake(resting, input))) return false;
     const session = this.sessions.get(input.sessionId);
     if (!session?.running || !session.run) return false;
-    if (input.model && !isDeclaredCodeModel(session.capabilities, input.model, input.effort)) return false;
+    if (input.model && !isDeclaredCodeModel(session.capabilities, input.model, checkedEffort({ cli: session.cli, effort: input.effort }))) return false;
     session.activeAt = Date.now();
     const { pickedMode } = session;
     const attachments = input.attachments ?? [];
@@ -1277,6 +1281,11 @@ export class CodeSessionManager {
     if (session.idleTimer) clearTimeout(session.idleTimer);
     if (!session.waking) this.deps.deliver({ sessionId, events: [], ended: true });
   }
+}
+
+/** An ACP agent lists the levels of the model in use alone (MIN-1281), and leaves out one a model does not have. */
+function checkedEffort({ cli, effort }: Pick<CodeStartInput, "cli" | "effort">): string | null {
+  return isAcpCli(cli) ? null : effort;
 }
 
 /** Whether a turn switched to the branch the folder is on, committed on it or pushed it. */

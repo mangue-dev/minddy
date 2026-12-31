@@ -92,7 +92,7 @@ export function AccountCodeAgentsSection() {
 
   const remove = async () => {
     if (!toRemove) return;
-    if (await accountBridge?.remove(toRemove.cli, toRemove.id)) toast.success(t("codeAccountRemoved", { name: toRemove.name }));
+    if (await accountBridge?.remove(toRemove.cli, toRemove.id)) toast.success(t(toRemove.cli === "acp" ? "addedAgentRemovedToast" : "codeAccountRemoved", { name: toRemove.name }));
     else toast.error(t(toRemove.cli === "acp" ? "addedAgentRemoveFailed" : "codeAccountRemoveFailed"));
     void refresh();
   };

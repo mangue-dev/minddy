@@ -3477,7 +3477,8 @@ Migration `20270109200280` adds two columns, neither granted to
 - `code_devices.cli_accounts` holds the accounts ready for each CLI of a
   machine, as ids the machine made and the names its owner gave them. It is
   sealed under that owner's user key in the envelope of `repo_folders`, bound to
-  its own column. A teammate a machine is shared with is never told of them.
+  its own column. A teammate a machine is shared with is told only the names of
+  the added agents its owner shared (`shared` on the entry, MIN-1281).
 - `code_sessions.cli_account_id` is the id of the account a conversation runs
   with, a random reference that means nothing outside its machine, so it stays
   clear. Only the conversation's owner reads it. A routine keeps the same id in
