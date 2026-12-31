@@ -18,13 +18,13 @@ import { canLinkCodeSession, type CodeSession, type CodeSessionDetail } from "@/
 import { codeSessionQueryKey, deleteCodeSessionApi, updateCodeSessionApi } from "@/lib/code-sessions-api";
 import { useSideChatsAtWork } from "@/lib/code-agent/code-activity";
 import { useAuthOptional } from "@/lib/auth-context";
-import { useCodeBridge, useCodeDeviceId } from "@/lib/code-agent/use-code-desktop";
 import { useCodeSideChats } from "@/lib/code-agent/use-code-side-chats";
 import { useIssuePanelActions } from "@/lib/issue-panel-context";
-import { SIDE_CHAT_SHORTCUT_KEY } from "@/lib/keyboard/shortcuts";
+import { SIDE_CHAT_SHORTCUT_KEY, TERMINAL_SHORTCUT } from "@/lib/keyboard/shortcuts";
 import { useModShortcut } from "@/lib/keyboard/use-mod-shortcut";
 import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey, sideChatsQueryKey } from "@/lib/query-keys";
 import { useCodeSessionIssueLink } from "./code-session-issue-link";
+import { useCodeTerminal } from "./use-code-terminal";
 
 /** Characters a conversation's title holds (`updateCodeSessionSchema`). */
 const TITLE_MAX_CHARS = 200;
@@ -66,16 +66,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
   const sideChatShortcut = useModShortcut(SIDE_CHAT_SHORTCUT_KEY);
   const sideChats = useCodeSideChats(deleting && !deleting.sideChatOf ? deleting.id : null).data?.length ?? 0;
 
-  const bridge = useCodeBridge();
-  const deviceId = useCodeDeviceId();
-
-  const openTerminal = useCallback(async (session: CodeSession) => {
-    const outcome = await bridge?.openTerminal?.({
-      sessionId: session.id, projectId: session.projectId, withoutFolder: session.withoutFolder,
-      sideChatOf: session.sideChatOf?.sessionId ?? null,
-    }).catch(() => "failed" as const);
-    if (outcome !== "opened") toast.error(t(outcome === "no_folder" ? "openTerminalNoFolder" : "openTerminalFailed"));
-  }, [bridge, t]);
+  const { available: hasTerminal, open: openTerminal } = useCodeTerminal();
 
   const refreshLists = (session: CodeSession) => Promise.all([
     client.invalidateQueries({ queryKey: session.sideChatOf ? sideChatsQueryKey(session.sideChatOf.sessionId) : MY_CODE_SESSIONS_KEY }),
@@ -148,9 +139,10 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
         transfersFocus: true,
         onSelect: () => onSideChats(session.id),
       }] : []),
-      ...(own && bridge?.openTerminal && deviceId !== null && session.deviceId === deviceId ? [{
+      ...(hasTerminal(session) ? [{
         id: "code-session-terminal",
         label: t("openTerminal"),
+        shortcut: TERMINAL_SHORTCUT,
         icon: <HugeiconsIcon icon={ComputerTerminal01Icon} className="size-4" />,
         onSelect: () => void openTerminal(session),
       }] : []),
@@ -201,7 +193,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
         onSelect: () => setDeleting(session),
       }] : []),
     ];
-  }, [userId, bridge, deviceId, openTerminal, openIssue, requestLink, requestUnlink, togglePin, onSideChats, sideChatsAtWork, sideChatShortcut, t, tAssistant, tCommon, tCode]);
+  }, [userId, hasTerminal, openTerminal, openIssue, requestLink, requestUnlink, togglePin, onSideChats, sideChatsAtWork, sideChatShortcut, t, tAssistant, tCommon, tCode]);
 
   const deletingCli = deleting ? CODE_AGENT_CLI_LABELS[deleting.cli] : "";
   const deleteDescription = deleting && keepsCodeConversations(deleting.cli)

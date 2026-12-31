@@ -27,6 +27,9 @@ export interface CheatsheetSection {
 /** With ⌘/Ctrl, the side chats of the code conversation on screen. */
 export const SIDE_CHAT_SHORTCUT_KEY = ";";
 
+/** A terminal in the folder of the code conversation on screen; Control on a Mac too (terminal-shortcut.ts). */
+export const TERMINAL_SHORTCUT = "Ctrl+`";
+
 export const CHEATSHEET: CheatsheetSection[] = [
   {
     id: "navigation",
@@ -128,6 +131,8 @@ export const CHEATSHEET: CheatsheetSection[] = [
       // The side chats of the code conversation on screen, the Agents page's
       // or the assistant's (components/code-agent/code-sessions-pane.tsx).
       { id: "gen.sideChat", labelKey: "sideChat", keys: [["mod", SIDE_CHAT_SHORTCUT_KEY]] },
+      // The same conversation's folder, in the desktop app that runs it.
+      { id: "gen.terminal", labelKey: "openTerminal", keys: [["Ctrl", "`"]] },
       { id: "gen.cheatsheet", labelKey: "cheatsheet", keys: [["?"]] },
       // The comment field, ready to type, with the thread at its latest
       // message (MIN-803): of the hovered issue card or sidebar row

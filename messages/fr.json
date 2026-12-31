@@ -2894,6 +2894,7 @@
       "undo": "Annuler la dernière action",
       "redo": "Rétablir l'action annulée",
       "sideChat": "Ouvrir les conversations parallèles de l'agent de code",
+      "openTerminal": "Ouvrir le dossier de la conversation de code dans un terminal (application de bureau)",
       "findInDocument": "Rechercher et remplacer dans une page ou le carnet",
       "cheatsheet": "Afficher les raccourcis clavier",
       "createIssue": "Nouveau ticket",

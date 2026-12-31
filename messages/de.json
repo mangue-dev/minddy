@@ -2894,6 +2894,7 @@
       "undo": "Letzte Aktion rückgängig machen",
       "redo": "Letzte Aktion wiederholen",
       "sideChat": "Nebenunterhaltungen der Code-Unterhaltung öffnen",
+      "openTerminal": "Ordner der Code-Unterhaltung in einem Terminal öffnen (Desktop-App)",
       "findInDocument": "Auf einer Seite oder im Notizbuch suchen und ersetzen",
       "cheatsheet": "Tastaturkürzel anzeigen",
       "createIssue": "Neues Ticket",

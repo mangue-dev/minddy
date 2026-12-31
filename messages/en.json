@@ -2894,6 +2894,7 @@
       "undo": "Undo last action",
       "redo": "Redo last action",
       "sideChat": "Open the side chats of the code conversation",
+      "openTerminal": "Open the code conversation's folder in a terminal (desktop app)",
       "findInDocument": "Find and replace in a page or the notebook",
       "cheatsheet": "Show keyboard shortcuts",
       "createIssue": "New issue",
