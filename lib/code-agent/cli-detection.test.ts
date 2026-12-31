@@ -6,6 +6,7 @@ import {
   parseCliAccountEmail,
   parseCliSignedIn,
   parseCliVersion,
+  folderTerminalLaunches,
   terminalLaunch,
   windowsInstallFolders,
   windowsLoginCommandLine,
@@ -99,5 +100,15 @@ describe("code agent CLI detection", () => {
     expect(terminalLaunch("linux", "opencode auth login", null)?.args.slice(0, 3)).toEqual(["-e", "sh", "-c"]);
     expect(terminalLaunch("freebsd", "codex login", null)).toBeNull();
     expect(macTerminalScript("codex login")).toMatch(/^#!\/bin\/zsh -l\ncodex login\n/);
+  });
+
+  it("opens a terminal in a folder without its name reaching a shell, nor a program the folder may hold (MIN-1278)", () => {
+    const folder = "/work/a & b; $(id)";
+    expect(folderTerminalLaunches("darwin", folder)).toEqual([{ command: "/usr/bin/open", args: ["-a", "Terminal", folder] }]);
+    const [windows] = folderTerminalLaunches("win32", folder, "D:\\Windows");
+    expect(windows.command).toBe("D:\\Windows\\System32\\cmd.exe");
+    expect(windows.args).toContain('"D:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"');
+    expect(JSON.stringify([windows, ...folderTerminalLaunches("linux", folder)])).not.toContain("a & b");
+    expect(folderTerminalLaunches("freebsd", folder)).toEqual([]);
   });
 });

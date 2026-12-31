@@ -242,6 +242,18 @@ export interface CodeStopCommandInput {
   toolId: string;
 }
 
+/** The conversation whose folder a terminal opens in (MIN-1278): the computer finds the folder itself. */
+export interface CodeTerminalInput {
+  sessionId: string;
+  projectId: string | null;
+  withoutFolder: boolean;
+  /** Its main conversation, whose folder a side chat works in. */
+  sideChatOf: string | null;
+}
+
+/** `no_folder`: the folder is no longer on this computer, such as a worktree that was cleaned up. */
+export type CodeTerminalOutcome = "opened" | "no_folder" | "failed";
+
 export interface CodePermissionModeInput {
   sessionId: string;
   /** A mode the CLI declared in `permissionModes`. */
@@ -552,6 +564,16 @@ export function parseCodeStopCommandInput(value: unknown): CodeStopCommandInput 
   const sessionId = parseCodeUuid(input?.sessionId);
   const toolId = label(input?.toolId, 200);
   return sessionId && toolId ? { sessionId, toolId } : null;
+}
+
+export function parseCodeTerminalInput(value: unknown): CodeTerminalInput | null {
+  const input = record(value);
+  const sessionId = parseCodeUuid(input?.sessionId);
+  const projectId = parseCodeUuid(input?.projectId);
+  const sideChatOf = parseCodeUuid(input?.sideChatOf);
+  const withoutFolder = input?.withoutFolder === true;
+  if (!sessionId || (!projectId && !withoutFolder) || (!sideChatOf && (input?.sideChatOf ?? null) !== null)) return null;
+  return { sessionId, projectId, withoutFolder, sideChatOf };
 }
 
 export function parseCodeSessionDeletion(value: unknown): CodeSessionDeletion | null {

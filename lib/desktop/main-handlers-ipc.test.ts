@@ -154,6 +154,8 @@ function setup() {
       setPermissionMode: vi.fn(async () => "applied" as const),
       stopCommand: vi.fn(async () => true),
       ownSession: vi.fn((_sessionId: string) => true),
+      sessionFolder: vi.fn((): string | null => "/work/minddy"),
+      openTerminal: vi.fn(async (_folder: string) => true),
       live: vi.fn(() => ["aaaaaaaa-0000-4000-8000-000000000001"]),
       attach: vi.fn(() => null),
       close: vi.fn(async () => {}),
@@ -661,6 +663,8 @@ describe("the code agent", () => {
     expect(await call("minddy:code:interrupt", page, SESSION)).toBe(false);
     expect(await call("minddy:code:permission-mode", page, { sessionId: SESSION, mode: "bypassPermissions" })).toBe("refused");
     expect(await call("minddy:code:stop-command", page, { sessionId: SESSION, toolId: "dev" })).toBe(false);
+    expect(await call("minddy:code:terminal", page, { sessionId: SESSION, projectId: PROJECT })).toBe("failed");
+    expect(deps.code.openTerminal).not.toHaveBeenCalled();
     expect(await call("minddy:code:attach", page, { sessionId: SESSION, afterSeq: 0 })).toBeNull();
     await call("minddy:code:close", page, SESSION);
     expect(await call("minddy:code:delete-session", page, { sessionId: SESSION, cli: "claude", nativeSessionId: null })).toBe(false);
@@ -763,6 +767,23 @@ describe("the code agent", () => {
       expect(await call("minddy:code:delete-session", page, { ...deletion, ...refused })).toBe(false);
     }
     expect(deps.code.deleteSession).toHaveBeenCalledExactlyOnceWith(deletion);
+  });
+
+  it("opens a terminal in the folder it finds for a conversation, never in one the page names (MIN-1278)", async () => {
+    const { deps, call } = setup();
+    const input = { sessionId: SESSION, projectId: PROJECT, withoutFolder: false, sideChatOf: null };
+    expect(await call("minddy:code:terminal", page, { ...input, folder: "/etc", command: "id" })).toBe("opened");
+    expect(deps.code.sessionFolder).toHaveBeenCalledExactlyOnceWith(input);
+    expect(deps.code.openTerminal).toHaveBeenCalledExactlyOnceWith("/work/minddy");
+
+    for (const refused of [{ sessionId: "../x" }, { projectId: null }, { sideChatOf: "/etc" }]) {
+      expect(await call("minddy:code:terminal", page, { ...input, ...refused })).toBe("failed");
+    }
+    deps.code.sessionFolder.mockReturnValueOnce(null);
+    expect(await call("minddy:code:terminal", page, input)).toBe("no_folder");
+    expect(deps.code.openTerminal).toHaveBeenCalledOnce();
+    deps.code.openTerminal.mockResolvedValueOnce(false);
+    expect(await call("minddy:code:terminal", page, input)).toBe("failed");
   });
 
   it("drives a session by its id only, and drops a malformed message, answer or attach", async () => {

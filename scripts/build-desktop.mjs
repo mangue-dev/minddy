@@ -115,9 +115,10 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * a person adds after a dialog in the six languages, tells their approvals,
  * background commands and own turns apart, and starts them without their owner's
  * MCP servers for a teammate, in the engine it shares with the runner (about
- * 92 KB unminified).
+ * 92 KB unminified). Raised again for MIN-1278: the shell finds a conversation's
+ * folder and opens the system's terminal in it (about 4 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 830_000;
+const MAX_BUNDLE_BYTES = 835_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

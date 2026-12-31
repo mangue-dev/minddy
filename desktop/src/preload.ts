@@ -62,6 +62,7 @@ const codeBridge: Pick<DesktopBridge, "code"> = isPrivateHttpOrigin(location.ori
     respond: (input) => ipc.invoke("minddy:code:respond", input),
     setPermissionMode: (input) => ipc.invoke("minddy:code:permission-mode", input),
     stopCommand: (input) => ipc.invoke("minddy:code:stop-command", input),
+    openTerminal: (input) => ipc.invoke("minddy:code:terminal", input),
     live: () => ipc.invoke("minddy:code:live"),
     attach: (sessionId, afterSeq) => ipc.invoke("minddy:code:attach", { sessionId, afterSeq }),
     close: (sessionId) => ipc.invoke("minddy:code:close", sessionId),

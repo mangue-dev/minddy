@@ -187,6 +187,33 @@ export function terminalLaunch(platform: NodeJS.Platform, command: string,
 }
 
 /**
+ * The ways to open the system's terminal in a folder (MIN-1278), the first
+ * that starts being the one. Windows and Linux terminals open in the folder
+ * they are started from, so its name never goes through a shell. There, a
+ * program named without its path could be one the repository holds: Windows
+ * looks in the current folder first.
+ */
+export function folderTerminalLaunches(platform: NodeJS.Platform, folder: string,
+  systemRoot = "C:\\Windows"): Array<{ command: string; args: string[]; windowsVerbatimArguments?: true }> {
+  switch (platform) {
+    case "darwin":
+      return [{ command: "/usr/bin/open", args: ["-a", "Terminal", folder] }];
+    case "win32": {
+      const system = `${systemRoot}\\System32`;
+      return [{
+        command: `${system}\\cmd.exe`,
+        args: ["/d", "/c", "start", '""', `"${system}\\WindowsPowerShell\\v1.0\\powershell.exe"`, "-NoLogo"],
+        windowsVerbatimArguments: true,
+      }];
+    }
+    case "linux":
+      return ["x-terminal-emulator", "xdg-terminal-exec", "gnome-terminal", "konsole", "xterm"].map((command) => ({ command, args: [] }));
+    default:
+      return [];
+  }
+}
+
+/**
  * The sign-in command a Windows console runs, from the executable minddy
  * found (its PATH may miss the CLI's folder). The executable is quoted for
  * the console that runs it; the characters `cmd.exe` reads outside quotes are
