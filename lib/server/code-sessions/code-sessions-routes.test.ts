@@ -1085,6 +1085,15 @@ describe("the CLI session of a deleted conversation (MIN-1361)", () => {
     expect(await claim(OWNER, DEVICE)).toEqual([{ sessionId: id, cli: "claude", nativeSessionId: "native-1" }]);
   });
 
+  it("is told once of an agent that keeps its conversations, for its process to stop (MIN-1281)", async () => {
+    const id = (await createSession(OWNER, { origin: "free", cli: "copilot" })).body.session.id;
+    await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { nativeSessionId: "native-1" }), context(id)));
+    await remove(id);
+    expect(await claim(OWNER, DEVICE)).toEqual([{ sessionId: id, cli: "copilot", nativeSessionId: "native-1" }]);
+    expect(row(id).cli_delete_after).toBeNull();
+    expect(await claim(OWNER, DEVICE)).toBeUndefined();
+  });
+
   it("is handed over again until the computer confirms it", async () => {
     const id = await started();
     await remove(id);
@@ -1750,6 +1759,56 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
 
     expect((await share(OWNER, RUNNER, [])).body.device).toMatchObject({ sharedProjectIds: [] });
     expect((await devices(MEMBER)).body.devices).toEqual([]);
+  });
+
+  const MINE = "aaaaaaaaaaaa";
+  const SHARED = "bbbbbbbbbbbb";
+  const beatWithAgents = (shared: boolean) => asRunner(RUNNER, () => deviceRoute.PUT(request(`/api/code-devices/${RUNNER}`, "PUT", {
+    clis: ["claude", "opencode", "antigravity", "acp"], version: "0.50.1",
+    accounts: { acp: [{ id: MINE, name: "Private agent" }, { id: SHARED, name: "Team agent", ...(shared ? { shared } : {}) }],
+      ...(shared ? { antigravity: [{ id: null, name: null, shared: true }] } : {}) },
+    capabilities: { acp: { models: [{ id: "private-model", label: "Private model", efforts: [] }], defaultModel: "private-model",
+      interrupt: true, resume: true, questions: true, approvals: true, subagents: false, workflows: false } },
+  }), context(RUNNER)));
+
+  it("shows a member the agents that come with the machine, and those that speak ACP its owner shared (MIN-1281)", async () => {
+    await share(OWNER, RUNNER, [PROJECT]);
+    await beatWithAgents(true);
+    expect((await devices(OWNER)).body.devices.find(({ id }) => id === RUNNER)).toMatchObject({ clis: ["claude", "opencode", "antigravity", "acp"] });
+    const seen = (await devices(MEMBER)).body.devices;
+    expect(seen).toEqual([expect.objectContaining({ id: RUNNER, clis: ["claude", "antigravity", "acp"], accounts: { acp: [{ id: SHARED, name: "Team agent" }] } })]);
+    // Neither the other agent nor its models.
+    expect(JSON.stringify(seen)).not.toMatch(/private/i);
+    await beatWithAgents(false);
+    expect((await devices(MEMBER)).body.devices[0]).toMatchObject({ clis: ["claude"] });
+  });
+
+  it("starts for a member only what the owner's machine may run for them, for as long as it is shared (MIN-1281)", async () => {
+    await share(OWNER, RUNNER, [PROJECT]);
+    await beatWithAgents(true);
+    const start = (cli: string, accountId?: string) => createSession(MEMBER, { origin: "free", deviceId: RUNNER, cli, ...(accountId ? { accountId } : {}) });
+    for (const [cli, accountId] of [["opencode"], ["acp"], ["acp", MINE], ["claude", SHARED]]) expect((await start(cli!, accountId)).status).toBe(403);
+    const { body: { session: own } } = await start("antigravity");
+    expect((await send(MEMBER, own.id, message)).status).toBe(201);
+    const { body: { session: { id } } } = await start("acp", SHARED);
+    expect((await send(MEMBER, id, message)).status).toBe(201);
+    // The runner starts it by its account; nobody else is told which.
+    const read = await asRunner<{ session: { accountId: string | null } }>(RUNNER, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)));
+    expect(read.body.session.accountId).toBe(SHARED);
+    await beatWithAgents(false);
+    expect(await send(MEMBER, id, message)).toMatchObject({ status: 409, body: { error: "not_shared" } });
+    expect((await send(MEMBER, id, { kind: "interrupt" })).status).toBe(201);
+    expect(await send(MEMBER, own.id, message)).toMatchObject({ status: 409, body: { error: "not_shared" } });
+    expect((await start("antigravity")).status).toBe(403);
+  });
+
+  it("lists the conversations it knows after a rollback from a release with more agents (MIN-1281)", async () => {
+    const known = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    const later = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    state.db.tables.code_sessions.find((row) => row.id === later)!.cli = "tomorrow";
+    const list = await as<{ sessions: Array<{ id: string }> }>(OWNER, () => listRoute.GET(request("/api/code-sessions?mine=1")));
+    expect(list.status).toBe(200);
+    expect(list.body.sessions.map(({ id }) => id)).toEqual([known]);
   });
 
   it("shows a member where the shared project's folder is, and no other folder (MIN-1234)", async () => {

@@ -58,15 +58,19 @@ export function CodeStartProblem({
   reason,
   message,
   cli,
+  agentName,
   projectId,
   remote = false,
   runner = null,
   onFixed,
   onWithoutFolder,
+  opened = false,
 }: {
   reason: CodeCommandFailure | "signed_out" | "folder_required" | "side_chat_unsupported";
   message?: string;
   cli: CodeAgentCli;
+  /** What the agent is called, for one the person added; the CLI's name otherwise. */
+  agentName?: string;
   /** Null for a conversation without a project (MIN-1308). */
   projectId: string | null;
   /** Driven from another device: what failed is on the computer that runs the session. */
@@ -77,18 +81,20 @@ export function CodeStartProblem({
   onFixed?: () => void;
   /** Starts without the project's folder; absent when the computer cannot. */
   onWithoutFolder?: () => void;
+  /** The conversation already has its agent: an added one that is gone cannot be replaced in it. */
+  opened?: boolean;
 }) {
   const t = useTranslations("CodeAgent");
   const tSettings = useTranslations("Settings");
   const chooser = useHereRepoFolderChooser(projectId, onFixed);
   const [browsing, setBrowsing] = useState(false);
-  const name = CODE_AGENT_CLI_LABELS[cli];
+  const name = agentName ?? CODE_AGENT_CLI_LABELS[cli];
 
   const text = {
     no_repo: remote ? t("remoteRepoMissing") : t("repoMissing"),
     cli_missing: remote ? t("remoteCliMissing", { cli: name }) : t("cliMissing", { cli: name }),
-    account_missing: t("accountMissing", { cli: name }),
-    signed_out: remote ? t("remoteCliMissing", { cli: name }) : t("cliSignedOut", { cli: name }),
+    account_missing: cli === "acp" && opened ? t("addedAgentGone") : t("accountMissing", { cli: name }),
+    signed_out: remote ? t("remoteCliMissing", { cli: name }) : t(cli === "acp" ? "cliMissing" : "cliSignedOut", { cli: name }),
     device_offline: t("remoteDeviceOffline"),
     not_running: t("remoteNotRunning", { cli: name }),
     unsupported: t("cliUnsupported", { cli: name }),
@@ -111,7 +117,7 @@ export function CodeStartProblem({
     <Button type="button" variant="outline" size="sm" disabled={chooser.choosing} onClick={chooser.choose}>
       {tSettings("codeRepoChoose")}
     </Button>
-  ) : reason === "cli_missing" || reason === "signed_out" || reason === "account_missing" ? (
+  ) : cli === "acp" && opened && reason === "account_missing" ? null : reason === "cli_missing" || reason === "signed_out" || reason === "account_missing" ? (
     <Button asChild variant="outline" size="sm">
       <Link href={CODE_AGENTS_SETTINGS_HREF}>{t("openSettings")}</Link>
     </Button>

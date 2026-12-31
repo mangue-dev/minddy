@@ -90,7 +90,8 @@ export function AccountCodeMachinesSection() {
           online ? t("online") : t("seen", { when: format.relativeTime(new Date(device.seenAt), now) }),
           device.kind === "runner" ? t("kindRunner") : t("kindDesktop"),
           device.version && t("version", { version: device.version }),
-          device.clis.length > 0 && device.clis.map((cli) => CODE_AGENT_CLI_LABELS[cli]).join(", "),
+          device.clis.length > 0 && device.clis.flatMap((cli) =>
+            cli === "acp" && device.accounts?.acp ? device.accounts.acp.map((agent) => agent.name) : [CODE_AGENT_CLI_LABELS[cli]]).join(", "),
           device.sharedProjectIds.length > 0 && t("sharedWith", { count: device.sharedProjectIds.length }),
           // Online, the Update button says it.
           device.kind === "runner" && isMachineBehind(device.version) && !online && t("updateAvailable"),

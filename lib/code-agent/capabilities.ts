@@ -8,8 +8,11 @@
 
 import type { CodeAgentCommand } from "./commands";
 
-/** The CLIs minddy can drive. The id is stored on each session. */
-export const CODE_AGENT_CLIS = ["claude", "codex", "opencode"] as const;
+/**
+ * The CLIs minddy can drive. The id is stored on each session, in a column
+ * whose constraint lists them too: a new one comes with a migration.
+ */
+export const CODE_AGENT_CLIS = ["claude", "codex", "opencode", "antigravity", "copilot", "kimi", "acp"] as const;
 export type CodeAgentCli = (typeof CODE_AGENT_CLIS)[number];
 
 /** Product names, shown as they are in every locale. */
@@ -17,6 +20,11 @@ export const CODE_AGENT_CLI_LABELS: Readonly<Record<CodeAgentCli, string>> = {
   claude: "Claude Code",
   codex: "Codex",
   opencode: "OpenCode",
+  antigravity: "Antigravity",
+  copilot: "GitHub Copilot",
+  kimi: "Kimi Code",
+  // The agents a person adds themselves over the Agent Client Protocol; each also has the name they gave it.
+  acp: "ACP",
 };
 
 export function isCodeAgentCli(value: unknown): value is CodeAgentCli {

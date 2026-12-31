@@ -35,7 +35,7 @@ const notificationSettingsBridge: Partial<DesktopBridge> =
  */
 const codeBridge: Pick<DesktopBridge, "code"> = isPrivateHttpOrigin(location.origin) ? {} : {
   code: {
-    clis: (options) => ipc.invoke("minddy:code:clis", options?.refresh === true),
+    clis: (options) => ipc.invoke("minddy:code:clis", options?.refresh === true, options?.all === true),
     deviceId: () => ipc.invoke("minddy:code:device"),
     capabilities: (cli, projectId, accountId = null) => ipc.invoke("minddy:code:capabilities", cli, projectId, accountId),
     usage: (cli, accountId = null) => ipc.invoke("minddy:code:usage", cli, accountId),
@@ -45,6 +45,7 @@ const codeBridge: Pick<DesktopBridge, "code"> = isPrivateHttpOrigin(location.ori
       rename: (cli, accountId, name) => ipc.invoke("minddy:code:accounts:rename", { cli, accountId, name }),
       remove: (cli, accountId) => ipc.invoke("minddy:code:accounts:remove", { cli, accountId }),
     },
+    addAgent: (input) => ipc.invoke("minddy:code:agents:add", input),
     repo: (projectId) => ipc.invoke("minddy:code:repo:get", projectId),
     repoProjects: () => ipc.invoke("minddy:code:repo:projects"),
     chooseRepo: (projectId) => ipc.invoke("minddy:code:repo:choose", projectId),

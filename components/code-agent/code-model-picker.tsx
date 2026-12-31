@@ -23,7 +23,7 @@ import {
   type CodeAgentCapabilities, type CodeAgentCli, type CodeAgentModel, type CodePermissionKind,
 } from "@/lib/code-agent/capabilities";
 import type { MessageKey } from "@/lib/i18n-keys";
-import type { CodeAccountChoice } from "@/lib/code-agent/accounts";
+import { codeAgentName, type CodeAccountChoice } from "@/lib/code-agent/accounts";
 import { codeDefaultEffort, codeEffortFor, codeModelFullName, codeModelOf, codePickableModels, groupCodeModels, needsCodeModel } from "@/lib/code-agent/model-options";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { cn } from "@/lib/utils";
@@ -104,14 +104,15 @@ export interface CodeAgentPickerProps {
 }
 
 /** The model in effect and how it is named, for the picker's pill and its rows alike. */
-function useShownModel({ cli, capabilities, model, effort, lastTurn = null, readOnly = false }: CodeAgentPickerProps) {
+function useShownModel({ cli, accounts = [], accountId = null, capabilities, model, effort, lastTurn = null, readOnly = false }: CodeAgentPickerProps) {
   const tAgent = useTranslations("Agent");
   const current = codeModelOf(capabilities, model);
   const shownEffort = effort ?? lastTurn?.effort ?? codeDefaultEffort(current);
+  const agentName = codeAgentName(cli, accounts, accountId);
   // Never "default": the model in effect, a model to choose, or the CLI while its models are unknown.
   const modelText = current?.label ?? codeModelFullName(null, lastTurn?.model ?? model)
-    ?? (!readOnly && needsCodeModel(capabilities, model) ? tAgent("modelChoose") : CODE_AGENT_CLI_LABELS[cli]);
-  return { current, shownEffort, modelText, offersFast: current?.fast === true };
+    ?? (!readOnly && needsCodeModel(capabilities, model) ? tAgent("modelChoose") : agentName);
+  return { agentName, current, shownEffort, modelText, offersFast: current?.fast === true };
 }
 
 /**
@@ -138,12 +139,12 @@ export function CodeModelPicker({
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
   const { cli, fast = false } = agent;
-  const { shownEffort, modelText, offersFast } = useShownModel(agent);
+  const { agentName, shownEffort, modelText, offersFast } = useShownModel(agent);
   const fastOn = offersFast && fast;
   const [open, setOpen] = useState(false);
   const reasoning = shownEffort ? codeEffortLabel(shownEffort, tAgent) : null;
-  // The CLI's own account goes without saying.
-  const account = agent.accounts?.find((candidate) => candidate.id !== null && candidate.id === agent.accountId)?.name ?? null;
+  // The CLI's own account goes without saying, as does an added agent already named.
+  const account = modelText === agentName && cli === "acp" ? null : agent.accounts?.find((candidate) => candidate.id !== null && candidate.id === agent.accountId)?.name ?? null;
 
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
@@ -211,7 +212,7 @@ export function CodeModelRows(agent: CodeAgentPickerProps) {
           capabilities={capabilities}
           current={current}
           text={modelText}
-          disabled={!capabilities || readOnly}
+          disabled={!capabilities || readOnly || codePickableModels(capabilities.models).length === 0}
           onSelect={(picked) => {
             if (picked.id !== current?.id) pickModel(picked);
           }}
@@ -282,22 +283,24 @@ export function CodeCliRow({ cli, clis, onCliChange, readOnly = false }: CodeAge
 
 /**
  * The account the CLI runs with. Nothing with a single one: it is the CLI's
- * own, and there is nothing to choose or to tell.
+ * own, and there is nothing to choose or to tell. Among the agents the person
+ * added (MIN-1281), it is which of them runs.
  */
-export function CodeAccountRow({ accounts = [], accountId = null, onAccountChange, readOnly = false }: CodeAgentPickerProps) {
+export function CodeAccountRow({ cli, accounts = [], accountId = null, onAccountChange, readOnly = false }: CodeAgentPickerProps) {
   const t = useTranslations("CodeAgent");
   if (accounts.length < 2 && accountId === null) return null;
   const value = (id: string | null) => id ?? MAIN_ACCOUNT;
+  const label = t(cli === "acp" ? "addedAgentLabel" : "accountLabel");
   return (
-    <CodePickerRow label={t("accountLabel")}>
+    <CodePickerRow label={label}>
       <Select
         // One removed since matches none: the placeholder says so.
         value={accounts.some((account) => account.id === accountId) ? value(accountId) : ""}
         onValueChange={(next) => onAccountChange?.(next === MAIN_ACCOUNT ? null : next)}
         disabled={!onAccountChange || readOnly || accounts.length === 0}
       >
-        <SelectTrigger size="sm" aria-label={t("accountLabel")} className={PICKER_SELECT_CLASS}>
-          <SelectValue placeholder={t("accountRemoved")} />
+        <SelectTrigger size="sm" aria-label={label} className={PICKER_SELECT_CLASS}>
+          <SelectValue placeholder={t(cli === "acp" ? "addedAgentRemoved" : "accountRemoved")} />
         </SelectTrigger>
         <SelectContent align="end">
           {accounts.map((account) => (

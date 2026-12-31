@@ -1,6 +1,7 @@
 import "server-only";
 
-import { isCodeAgentCli } from "@/lib/code-agent/capabilities";
+import { keepsCodeConversations } from "@/lib/code-agent/acp-profiles";
+import { CODE_AGENT_CLIS, isCodeAgentCli } from "@/lib/code-agent/capabilities";
 import type { CodeSessionDeletion } from "@/lib/code-agent/desktop";
 import { getServiceClient } from "@/lib/supabase-service";
 import { decodeCodeSessionRow } from "./code-session-content";
@@ -17,16 +18,23 @@ import type { CodeSessionRow } from "./repository";
 /** How long a computer has to confirm a deletion before it is handed over again: each try may start a CLI. */
 const RETRY_MS = 6 * 60 * 60_000;
 
+type DeletedRow = Pick<CodeSessionRow, "id" | "project_id" | "user_id" | "cli" | "native_session_id">;
+
 /** Takes the deletions waiting for one of the caller's machines. */
 export async function claimCodeSessionDeletions(userId: string, deviceId: string): Promise<CodeSessionDeletion[]> {
   const now = Date.now();
-  const { data, error } = await getServiceClient().from("code_sessions")
-    .update({ cli_delete_after: new Date(now + RETRY_MS).toISOString() })
-    .eq("device_user_id", userId).eq("device_id", deviceId)
-    .not("archived_at", "is", null).lte("cli_delete_after", new Date(now).toISOString())
-    .select("id, project_id, user_id, cli, native_session_id");
-  if (error) throw new Error("Unable to claim the CLI sessions to delete");
-  const rows = (data ?? []) as Pick<CodeSessionRow, "id" | "project_id" | "user_id" | "cli" | "native_session_id">[];
+  const claim = async (keeping: boolean): Promise<DeletedRow[]> => {
+    const { data, error } = await getServiceClient().from("code_sessions")
+      // An agent that keeps its conversations never confirms: told once, for its process to stop.
+      .update({ cli_delete_after: keeping ? null : new Date(now + RETRY_MS).toISOString() })
+      .eq("device_user_id", userId).eq("device_id", deviceId)
+      .not("archived_at", "is", null).lte("cli_delete_after", new Date(now).toISOString())
+      .in("cli", CODE_AGENT_CLIS.filter((cli) => keepsCodeConversations(cli) === keeping))
+      .select("id, project_id, user_id, cli, native_session_id");
+    if (error) throw new Error("Unable to claim the CLI sessions to delete");
+    return (data ?? []) as DeletedRow[];
+  };
+  const rows = (await Promise.all([claim(false), claim(true)])).flat();
   return (await Promise.all(rows.map(async (stored): Promise<CodeSessionDeletion[]> => {
     // One that does not open must not lose the others; it is tried again with them.
     const row = await decodeCodeSessionRow(stored, userId).catch(() => null);

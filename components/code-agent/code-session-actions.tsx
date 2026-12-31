@@ -11,6 +11,7 @@ import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { keepsCodeConversations, opensCodeSideChats } from "@/lib/code-agent/acp-profiles";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
 import { canLinkCodeSession, type CodeSession, type CodeSessionDetail } from "@/lib/code-agent/sessions";
@@ -125,7 +126,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
     const status = shownCodeStatus(session, Date.now());
     const { issueId, issueRef, projectId } = session;
     return [
-      ...(own && onSideChats ? [{
+      ...(own && onSideChats && opensCodeSideChats(session.cli) ? [{
         id: "code-session-side-chats",
         label: tCode("sideChat"),
         shortcut: sideChatShortcut,
@@ -185,7 +186,8 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
   }, [userId, openIssue, requestLink, requestUnlink, togglePin, onSideChats, sideChatsAtWork, sideChatShortcut, t, tAssistant, tCommon, tCode]);
 
   const deletingCli = deleting ? CODE_AGENT_CLI_LABELS[deleting.cli] : "";
-  const deleteDescription = t("deleteDescription", { cli: deletingCli });
+  const deleteDescription = deleting && keepsCodeConversations(deleting.cli)
+    ? t("deleteKeptDescription") : t("deleteDescription", { cli: deletingCli });
   const dialogs = (
     <>
       <FormDialog

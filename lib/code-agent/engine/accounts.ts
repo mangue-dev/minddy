@@ -28,6 +28,9 @@ import { toolEnvironment } from "./tools";
  * works the same whoever pays, and a conversation is found from any account.
  */
 
+/** The CLIs whose accounts are sign-ins. An added agent (`acp`) keeps its command in its folder instead (custom-agents.ts). */
+type SignInCli = Exclude<CodeAccountCli, "acp">;
+
 const FILE = "code-accounts.json";
 const FOLDER = "code-accounts";
 
@@ -86,6 +89,11 @@ export function addCodeAccount(data: string, cli: CodeAgentCli, name: string): C
   return account;
 }
 
+/** The folder of an account just added or listed, as it is. */
+export function codeAccountPath(data: string, account: Pick<CodeStoredAccount, "cli" | "id">): string {
+  return folderOf(data, account.cli, account.id);
+}
+
 export function renameCodeAccount(data: string, cli: CodeAgentCli, id: string, name: string): boolean {
   const parsed = parseCodeAccountName(name);
   const accounts = read(data);
@@ -120,7 +128,7 @@ export function deleteCodeAccount(data: string, cli: CodeAgentCli, id: string): 
  * What an account takes from the person's own CLI. `made` is created there
  * when missing: the CLI writes in it, so it must be shared from the start.
  */
-const SHARED: Readonly<Record<CodeAccountCli, { made: readonly string[]; found: readonly string[] }>> = {
+const SHARED: Readonly<Record<SignInCli, { made: readonly string[]; found: readonly string[] }>> = {
   claude: {
     // `projects` holds the transcripts, by which a conversation resumes from any account.
     made: ["projects", "file-history", "plans", "plugins"],
@@ -134,7 +142,7 @@ const SHARED: Readonly<Record<CodeAccountCli, { made: readonly string[]; found: 
 };
 
 /** The folder of the person's own CLI. */
-export function mainCodeFolder(cli: CodeAccountCli, env: NodeJS.ProcessEnv): string {
+export function mainCodeFolder(cli: SignInCli, env: NodeJS.ProcessEnv): string {
   return cli === "claude" ? env.CLAUDE_CONFIG_DIR || path.join(homedir(), ".claude")
     : env.CODEX_HOME || path.join(homedir(), ".codex");
 }
@@ -172,6 +180,7 @@ function share(source: string, target: string): void {
 export async function codeAccountFolder(data: string, cli: CodeAgentCli, id: string, env: NodeJS.ProcessEnv): Promise<string | null> {
   if (!hasCodeAccounts(cli) || !listCodeAccounts(data, cli).some((account) => account.id === id)) return null;
   const folder = folderOf(data, cli, id);
+  if (cli === "acp") return folder;
   const main = mainCodeFolder(cli, env);
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   for (const name of SHARED[cli].made) mkdirSync(path.join(main, name), { recursive: true, mode: 0o700 });
@@ -196,7 +205,7 @@ export async function openCodeAccount(cli: CodeAgentCli, id: string | null | und
  * Variables that would pay with something else than the account's own sign-in:
  * Claude Code takes an API key, a token or a cloud provider before it.
  */
-const OTHER_SIGN_INS: Readonly<Record<CodeAccountCli, readonly string[]>> = {
+const OTHER_SIGN_INS: Readonly<Record<SignInCli, readonly string[]>> = {
   claude: [
     "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_REFRESH_TOKEN",
     "CLAUDE_SECURESTORAGE_CONFIG_DIR", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY",
@@ -207,7 +216,7 @@ const OTHER_SIGN_INS: Readonly<Record<CodeAccountCli, readonly string[]>> = {
 /** What a CLI is started with to use an account; undefined removes a variable. Nothing for the main one. */
 export function codeAccountEnv(cli: CodeAgentCli, folder: string | null | undefined,
   env: NodeJS.ProcessEnv = process.env): Record<string, string | undefined> {
-  if (!folder || !hasCodeAccounts(cli)) return {};
+  if (!folder || !hasCodeAccounts(cli) || cli === "acp") return {};
   const others = Object.fromEntries(OTHER_SIGN_INS[cli].map((name) => [name, undefined]));
   return cli === "claude" ? { ...others, CLAUDE_CONFIG_DIR: folder }
     // Its index of the shared sessions stays one, so each is listed and deleted once.

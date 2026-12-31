@@ -13,7 +13,7 @@ import { RowsSkeleton } from "@/components/loading-skeletons";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { declaredCodeAccounts } from "@/lib/code-agent/accounts";
+import { declaredCodeAccounts, declaredCodeCapabilities } from "@/lib/code-agent/accounts";
 import { canRunCodeRoutine, type CodeDevice } from "@/lib/code-agent/remote";
 import { codeRoutineChoice, codeRoutineMissing } from "@/lib/code-agent/routine-choice";
 import type { CodeRoutineSettings } from "@/lib/code-agent/routine-settings";
@@ -121,8 +121,9 @@ export function RoutineCodeFields({ projectId, state, onChange }: {
     },
     accounts: declaredCodeAccounts(device.accounts, settings.cli),
     accountId: settings.accountId ?? null,
-    onAccountChange: (accountId: string | null) => onChange({ ...settings, accountId }),
-    capabilities: device.capabilities[settings.cli] ?? null,
+    // Another added agent is another program, with its own models.
+    onAccountChange: (accountId: string | null) => onChange({ ...settings, accountId, ...(settings.cli === "acp" ? { model: null, effort: null } : {}) }),
+    capabilities: declaredCodeCapabilities(device, settings.cli, settings.accountId ?? null),
     model: settings.model,
     effort: settings.effort,
     onChange: (model: string | null, effort: string | null) => onChange({ ...settings, model, effort }),

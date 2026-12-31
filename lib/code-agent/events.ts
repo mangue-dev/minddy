@@ -13,7 +13,7 @@ import { CODE_REMOTE_MAX_CHARS, CODE_REMOTES_MAX, CODE_WORKED_BRANCHES_MAX } fro
 
 /**
  * The internal event format of the code agent (MIN-1132): what every CLI
- * adapter (Claude Code, Codex, OpenCode) translates its own stream into, what
+ * adapter (Claude Code, Codex, OpenCode, ACP) translates its own stream into, what
  * the desktop sends to the chat over IPC, and what a session persists.
  *
  * Deliberately small. It names what the chat shows, not what a CLI says: an

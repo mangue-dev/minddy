@@ -2,6 +2,9 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { isAgentForMembers } from "@/lib/code-agent/accounts";
+import { isAcpCli } from "@/lib/code-agent/acp-profiles";
+import { isCodeAgentCli } from "@/lib/code-agent/capabilities";
 import { canShareCodeMachine } from "@/lib/code-agent/remote";
 import { CODE_AGENT_FRESH_MS } from "@/lib/code-agent/running-agents";
 import type { CodeSessionOwner } from "@/lib/code-agent/sessions";
@@ -11,7 +14,7 @@ import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
 import { getProjectAccess, listWritableProjectIds, writableProjectIds } from "@/lib/server/project-access";
 import { revokeCodeAgentGrants } from "@/lib/server/oauth/code-agent";
 import { getServiceClient } from "@/lib/supabase-service";
-import { encodeCodeCommandPayload } from "./code-session-content";
+import { decodeCodeAccounts, encodeCodeCommandPayload } from "./code-session-content";
 
 /**
  * Runners shared with the team of chosen projects (MIN-1215), on the service
@@ -233,6 +236,20 @@ export async function isCodeDeviceShared(ownerId: string, deviceId: string, proj
     .eq("user_id", ownerId).eq("device_id", deviceId).eq("project_id", projectId);
   if (error) throw new Error("Unable to read the shared machines");
   return (await liveShares((data ?? []) as CodeDeviceShareRow[])).length > 0;
+}
+
+/** Whether a teammate may run this agent on someone else's machine (MIN-1281), as that machine last said it (`isAgentForMembers`). */
+export async function mayGuestRunAgent(ownerId: string, deviceId: string, agent: { cli: string; accountId: string | null },
+  actorId: string): Promise<boolean> {
+  const { cli, accountId } = agent;
+  if (!isCodeAgentCli(cli)) return false;
+  if (!isAcpCli(cli)) return isAgentForMembers(undefined, cli, accountId);
+  const { data, error } = await service().from("code_devices").select("cli_accounts")
+    .eq("user_id", ownerId).eq("id", deviceId).maybeSingle();
+  if (error) throw new Error("Unable to read the code device");
+  const stored = (data as { cli_accounts: string | null } | null)?.cli_accounts;
+  const accounts = stored ? await decodeCodeAccounts(deviceId, ownerId, stored, actorId).catch(() => undefined) : undefined;
+  return isAgentForMembers(accounts, cli, accountId);
 }
 
 /**

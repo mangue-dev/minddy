@@ -279,11 +279,75 @@ worktree. The session manager closes it once nothing happened for 15 minutes
 conversation. It never closes one during a turn, while a sub-agent, a workflow
 or a background command runs, while a question or an approval waits, or while
 the agent has a turn scheduled for later (Claude Code's `ScheduleWakeup` and
-`CronCreate`, which end with its process). Time the computer spent asleep does
+`CronCreate`, which end with its process). An ACP agent counts as such while a
+command it says it left running (Qwen Code's `is_background`) has not ended, for
+four hours at most since not every agent tells the end, and while a job set with
+Kimi Code's `CronCreate` is due. Time the computer spent asleep does
 not count. The conversation shows nothing of it. The manager keeps the
 session's events and the CLI's own session id, and the next message starts the
 CLI again on that session. One sent while the CLI is still stopping waits for
 it, then does the same.
+
+Google Antigravity, GitHub Copilot, Kimi Code and the agents a person adds share
+one adapter (MIN-1281), since they all speak the Agent Client Protocol (ACP):
+JSON-RPC 2.0, one message per line on the process's standard streams.
+[acp-protocol.ts](../lib/code-agent/acp-protocol.ts) holds the client and
+[acp-parser.ts](../lib/code-agent/acp-parser.ts) turns `session/update` into
+events. minddy declares neither the file system nor the terminal methods, so the
+agent uses its own tools. What the protocol leaves open is in one profile per
+agent ([acp-profiles.ts](../lib/code-agent/acp-profiles.ts)): the arguments that
+start it, which of its settings make each permission mode, whether a second
+`session/prompt` joins the running turn, how a saved session is deleted. Adding
+an agent minddy knows means a profile, a value in `CODE_AGENT_CLIS`, its
+detection, its logo, and both `CHECK` constraints of the database.
+
+An agent the person adds is filed under the CLI `acp`, as an account of it
+([accounts.ts](../lib/code-agent/accounts.ts)): its id and name reach the
+server like an account's, and its command stays in `agent.json` in its folder on
+the computer ([custom-agents.ts](../lib/code-agent/engine/custom-agents.ts)).
+The command comes from the page once (`minddy:code:agents:add`), and the main
+process shows it whole in a native dialog, with **Cancel** as the default,
+before it keeps it. The runner takes it from its own terminal only
+(`minddy-runner agent add`), and keeps the program's full path, since its
+service may not have the terminal's `PATH`. No command from the server or
+another device carries one, and none goes through a shell. A computer declares
+the models of its first added agent only, so another one's are read when it
+runs. The heartbeat of an app or a runner newer than its server would be refused
+for a CLI name it does not know: the runner then sends it again without these
+agents.
+
+The protocol adds minddy's MCP server to the agent's own servers and cannot turn
+those off. An agent that speaks ACP runs for the teammates a machine is shared
+with only once its owner ran `minddy-runner agent share` there: the choice is
+kept in `shared-agents.json` of the runner's data folder for the three minddy
+knows, and as `shared` in the `agent.json` of an added one. The heartbeat
+declares it with the accounts. The server shows teammates the shared agents
+only and refuses their messages to the others and to OpenCode (`not_shared`),
+and the machine checks again before it starts one. For such a conversation
+(`mcpAlone`), [acp-alone.ts](../lib/code-agent/engine/acp-alone.ts) turns the
+owner's servers off at launch, as the agent's profile says (`alone`), and
+refuses the start when it cannot. GitHub
+Copilot starts with its built-in servers off and one `--disable-mcp-server` per
+server that `copilot mcp list --json` names. Antigravity (`--gemini-dir`) and
+Kimi Code (`KIMI_CODE_HOME`) get a stand-in for their settings folder, in
+`code-guests/<cli>` of the runner's data folder: links to the owner's files,
+sign-in included, without the MCP configuration and the plugins. The
+conversations stay in the owner's folder, where they are resumed and deleted
+(`conversations`), and a sign-in the agent renews by a new file goes back there.
+Windows lets an ordinary account link folders, by junctions, but not files:
+those are hard links there, or copies when the folder is on another disk, but
+for the databases, which the agent then keeps apart. An added agent has no such
+profile and runs for teammates with its own servers.
+
+The session's server is named `minddy_session`, since the person may have a
+`minddy` of their own, and GitHub Copilot and Antigravity then listen to that
+one only. The chat shows it as `minddy`. An ACP agent saves the MCP servers it
+is given with the session, Antigravity with their headers in clear. It therefore
+never gets the person's token: `openMcpRelay`
+([mcp-relay.ts](../lib/code-agent/engine/mcp-relay.ts)) listens on a random port
+of 127.0.0.1 for the length of the session, takes a token made for it, refuses
+any request with an `Origin` or another `Host`, and forwards one path to minddy
+with the real token.
 
 Claude Code and Codex can have several accounts on one computer (MIN-1280). The
 main one is the CLI's own, `null` everywhere. The others are made in
@@ -418,11 +482,16 @@ its "dangerously bypass approvals and sandbox" for full access; a mode that
 asks routes its requests to the person, not to Codex's automatic reviewer.
 OpenCode 2 sets rules on the session (`PATCH /api/session/{id}`,
 `permissions`) over the agent's and the person's. OpenCode 1 declares no mode.
+An ACP agent's modes are in its profile, and only those the running version
+offers are declared. Antigravity's most careful mode edits the working folder
+without asking, so it has no `ask`. One the person added has `auto`, its own
+settings as they are, and `full_access`, where minddy allows what it asks.
 
 The mode can change while a turn runs (MIN-1317), the other settings between
 turns only. A CLI that takes it mid-turn declares `livePermissionMode`: Claude
 Code and OpenCode 2 read the mode again before each tool, so the change holds
-from the next action, whichever way it goes, sub-agents included. An OpenCode
+from the next action, whichever way it goes, sub-agents included. An ACP agent
+takes it through the request that changes its settings. An OpenCode
 one has its own copy of the rules and can be sent more work once finished, so
 minddy changes every session OpenCode lists under the conversation's, and says
 so in the conversation when it cannot. A request already
@@ -504,7 +573,9 @@ from the branches it committed to; and that auto-merge and auto-fix are the
 person's to set in minddy, before the repository's instructions, so it neither
 watches the CI nor turns on auto-merge unless asked in the conversation. Claude Code takes it with `--append-system-prompt`, Codex as
 the thread's `developerInstructions`, OpenCode 1 as each message's `system`,
-and OpenCode 2 as the session's `minddy` instruction entry.
+and OpenCode 2 as the session's `minddy` instruction entry. An ACP agent takes
+it in its system prompt when it has a way to add to it, else before the first
+message.
 
 A new conversation also tells the CLI what the person had open in minddy, and
 shows it as pills in the composer and on the first message
@@ -555,16 +626,19 @@ A side chat (MIN-1279) is a conversation of its own, whose
 project, issue, pull request, CLI, computer and branch from the main row, whose
 owner alone may open one, and refuses a side chat of a side chat. The CLI starts
 from a copy of the main conversation's own session, even during a turn:
-`--resume --fork-session` for Claude Code, `thread/fork` for Codex and
-`POST /session/:id/fork` for OpenCode. A copy that fails refuses the start
-rather than open a chat that knows nothing. Later starts resume the side chat's
-own session. It works in the main conversation's folder or worktree and never
-makes one ([codeFolderSessionId](../lib/code-agent/desktop.ts)). No list shows
-it: the panel its main conversation's menu opens reads `?sideChatsOf=`, for its
-owner alone, and deleting the main conversation archives it too. It has no
-settings of its own to change: its chat applies the model, effort, fast mode and
-permissions of the main conversation. The bridge declares `code.sideChat`, and
-another machine needs the version `canRunCodeSideChat` reads.
+`--resume --fork-session` for Claude Code, `thread/fork` for Codex,
+`POST /session/:id/fork` for OpenCode and `session/fork` for an ACP agent that
+declares it, which GitHub Copilot does not. Kimi Code makes the copy through the
+main conversation's client when one is running, then resumes it. A copy that
+fails refuses the start rather than open a chat that knows nothing. Later starts
+resume the side chat's own session. It works in the main conversation's folder
+or worktree and never makes one
+([codeFolderSessionId](../lib/code-agent/desktop.ts)). No list shows it: the
+panel its main conversation's menu opens reads `?sideChatsOf=`, for its owner
+alone, and deleting the main conversation archives it too. It has no settings of
+its own to change: its chat applies the model, effort, fast mode and permissions
+of the main conversation. The bridge declares `code.sideChat`, and another
+machine needs the version `canRunCodeSideChat` reads.
 
 Deleting a conversation deletes its CLI's own session too (MIN-1361), on the
 computer that ran it, whichever device asked. The server archives the row and
@@ -579,6 +653,12 @@ computer that was off catches up. Codex takes `thread/delete`, OpenCode
 has no command for one session, so
 [claude-sessions.ts](../lib/code-agent/engine/claude-sessions.ts) removes the
 transcript and the sub-agents' folder that its SDK's `deleteSession` removes.
+Antigravity takes `agy conversations clean`, which leaves the transcript and the
+files sent to the agent in `~/.gemini/antigravity-cli/brain/<id>`: minddy removes
+that folder too. Kimi Code takes `session/delete`.
+GitHub Copilot has no way to delete one, and a conversation does not name the
+added agent that holds it: those deletions are never confirmed, and the dialog
+says that the agent keeps its copy.
 Side chats go with their main conversation. The agent's files, branches and
 worktrees stay, and so do the sessions of conversations deleted before this
 existed. The bridge declares `code.deleteSession`; an older app or runner never
@@ -639,6 +719,7 @@ it; its own end, or that of the CLI, does.
 | Claude Code | `task_started` (`local_bash`) says `is_backgrounded`, or `background_tasks_changed` lists it | `stop_task` |
 | Codex | its item is still open when the model, a step later, calls another tool, or when the turn is done; Codex does not announce it | `thread/backgroundTerminals/terminate` |
 | OpenCode 2 | the tool succeeds with `status: "running"` and a `shellID` | `DELETE /api/shell/{id}` |
+| Kimi Code | its call is still open when the turn ends | not possible |
 
 A command that starts a local server gets a box of its own (MIN-1375,
 `lib/code-agent/dev-server.ts`). No CLI says so: the chat recognizes the
@@ -662,9 +743,14 @@ new window. It only navigates to loopback addresses. A headless runner draws non
 Codex alone reports what the command printed when it ends. Interrupting a Codex
 turn also ends its background commands (`thread/backgroundTerminals/clean`).
 OpenCode's server serves several conversations, so closing one stops its shells.
-OpenCode 1 has no background commands. The **Stop** button goes through the
-`minddy:code:stop-command` channel, or the `stop_command` command from another
-device, and shows only when the CLI's capabilities declare `stopCommand`.
+OpenCode 1 has no background commands, and Antigravity and GitHub Copilot keep
+their turn open until theirs end. When one of Kimi Code's ends, the agent takes
+a turn by itself, with no `session/prompt` to answer: the translator opens that
+turn at its first update and closes it on the `usage_update` Kimi Code sends
+last, or after 15 seconds of silence with nothing running. The **Stop** button
+goes through the `minddy:code:stop-command` channel, or the `stop_command`
+command from another device, and shows only when the CLI's capabilities declare
+`stopCommand`.
 
 A model that offers a fast mode gets a **Fast mode** switch under its
 reasoning level. Claude Code declares it per model (`supportsFastMode` in
@@ -692,9 +778,10 @@ reads them every minute while the window is visible, when the window shows
 again and after each `turn_finished`, so the popover opens without a read. A
 failed read keeps the last figures for 15 minutes. Percentages and reset times
 only: the money fields both CLIs return stay in the main process. An
-account without a plan (an API key) shows nothing, and OpenCode has no plan
-to read. Whether the section shows, and which agents it hides, is a
-preference of the device (`minddy-code-cli-usage` in `localStorage`).
+account without a plan (an API key) shows nothing, and neither OpenCode nor an
+ACP agent has a plan to read. Whether the section shows, and which agents it
+hides, is a preference of the device (`minddy-code-cli-usage` in
+`localStorage`).
 
 The web and the phone show the plans of the account's online computers instead
 (MIN-1431). A computer, desktop app or runner, reads every account that is
@@ -811,12 +898,13 @@ Agents page.
 A message typed while the agent works goes into the running turn, which takes
 it at its next step, and the thread shows it among that turn's steps: Claude
 Code reads it from its standard input, Codex gets it through `turn/steer`,
-OpenCode adds it to the run. A CLI that does not declare `steer` in its
-capabilities, as with an older desktop app, has its turn stopped and the
-message sent first once it has. The send button's menu offers the other way:
-the message waits in a queue above the composer, where it can be removed, and
-leaves when the turn before it ends; a failed turn holds the queue. The page
-keeps the queue in memory
+OpenCode adds it to the run, Antigravity takes a second `session/prompt`, and an
+ACP agent that declares steering takes `_session/steering`. A CLI that does not
+declare `steer` in its capabilities, as with an older desktop app, has its turn
+stopped and the message sent first once it has. The send button's menu offers
+the other way: the message waits in a queue above the composer, where it can be
+removed, and leaves when the turn before it ends; a failed turn holds the queue.
+The page keeps the queue in memory
 ([message-queue.ts](../lib/code-agent/message-queue.ts)), and the recorder that
 hears every session sends it, so it leaves with the conversation closed; a
 reload drops it.
@@ -846,6 +934,7 @@ finish, and nothing moves while a question or an approval is on screen.
 | Codex | the `userMessage` item with its `clientId` starts | `turn/interrupt` without cleaning the terminals, then `turn/start` with the waiting messages | always runs in the background; a message ends `wait_agent` |
 | OpenCode 2 | `session.inbox.delivered` names its inbox id | `POST /api/session/{id}/background` | always runs in the background |
 | OpenCode 1 | an assistant message has it as `parentID`; its text finds its id | not possible: the message is read when the command ends | not possible either |
+| ACP agents | the model starts its next message, else when the turn ends | not possible | not possible |
 
 Codex has no request to move a command, so minddy does what Codex's terminal
 does, and only while commands are all the turn waits for. Codex drops the
@@ -855,8 +944,8 @@ does not show as interrupted.
 
 **Stop** leaves an unread message to each CLI. Claude Code starts a turn with it
 at once, and OpenCode 1 and 2 keep it for the next message, so it stays
-**Delivered** until then. Codex drops it with the turn: the client emits
-`message_failed` for each one it had not read.
+**Delivered** until then. Codex and the ACP agents drop it with the turn: the
+client emits `message_failed` for each one it had not read.
 
 Files attached in the code composer (MIN-1203) follow Numo's path: up to five,
 20 MB each, uploaded to the person's `chat/{uid}/…` storage, and the user
@@ -872,7 +961,8 @@ prunes folders older than seven days at startup
 ([files.ts](../lib/code-agent/engine/files.ts)). The CLI's message lists
 their paths; images also go in each CLI's own form: `image` content blocks on
 Claude Code's standard input (which also gets `--add-dir` for that folder),
-`localImage` inputs to Codex, `file` parts or `files` to OpenCode 1 and 2.
+`localImage` inputs to Codex, `file` parts or `files` to OpenCode 1 and 2, and
+image blocks to an ACP agent that takes them.
 
 Images reach the chat as previews the main process makes with `nativeImage`
 ([image-preview.ts](../desktop/src/code-agent/image-preview.ts)): at most
@@ -1624,7 +1714,7 @@ and nothing reads them. Its launcher, harness bundle and cloud fallback have no
 successor: what runs on the computer now is the person's own coding agent.
 
 **What runs.** The code agent drives the CLI the person installed and signed in
-to (Claude Code, Codex or OpenCode) from the main process, as a terminal would.
+to (Claude Code, Codex, OpenCode or an agent that speaks ACP) from the main process, as a terminal would.
 minddy ships no model and no harness, and adds no dependency to do it: Claude
 Code speaks `stream-json` with its control protocol on standard input and
 output, Codex its `app-server` JSON-RPC over stdio, and OpenCode `opencode
@@ -1649,7 +1739,7 @@ rights. The boundary that holds it:
 | What the page cannot do | What holds it |
 | --- | --- |
 | Name a program, or a folder for the agent | The page names folders only to minddy's folder browser (MIN-1212): `minddy:code:folders:list` lists a folder's subfolders (names, and whether each is a git repository) and `minddy:code:repo:link` links a folder to a project, in git or not (MIN-1291). The main process checks that the folder exists and records the top of the repository that holds it (`git rev-parse --show-toplevel`), or the folder itself outside git; a start or a send never carries a path, and the agent starts only in a linked folder or a worktree of it. An app without these channels uses `dialog.showOpenDialog` (`minddy:code:repo:choose`). Worktree removals name `<projectId>/<folder name>` ids that the parser checks, and a `.minddy/worktrees` that is a link is refused. |
-| Choose the executable or its arguments | The main process finds the CLI on the login shell's PATH or in its installer's folder and builds every argument. The page sends a session id, a CLI name from a fixed list, a model, a reasoning level and a permission mode that the CLI itself declared, and bounded text. |
+| Choose the executable or its arguments | The main process finds the CLI on the login shell's PATH or in its installer's folder and builds every argument. The one exception is an agent the person adds (MIN-1281): the page proposes a command, which is refused with control or direction-changing characters, or as a relative path, and is kept only once the person accepts it, shown whole, in a native dialog. After that the page names it by id. The page sends a session id, a CLI name from a fixed list, a model, a reasoning level and a permission mode that the CLI itself declared, and bounded text. |
 | Delete a file of its choice | `minddy:code:delete-session` takes a CLI name and a session id made of letters, digits, `-` and `_`, never a path. For Claude Code the id must be a UUID, and only the two entries named after it in the CLI's own `projects` folder go. |
 | Run git with its own arguments | Branch names pass the IPC parser and `git check-ref-format`; git runs without a shell. Once the worktree exists, minddy only reads it (status, the changes of a turn), without entering its submodules, whose git settings the agent can write, and removes it when its work is over, never with uncommitted changes. |
 | Reach another person's computer | A session's CLI runs only on the installation that started it (`device_id`). Another device sends commands through the server, accepted from the session's owner only and only while that installation is online; each command is claimed once and one nobody took within a minute is dropped. |
@@ -1657,7 +1747,7 @@ rights. The boundary that holds it:
 | Have a repository run its own programs | Not prevented by the app: a repository can carry settings that start hooks, plugins and MCP servers before any approval, and a CLI loads them as it would in a terminal. The person chooses the folder in a native dialog or the app's folder list, and the app never asks about its settings (MIN-1299). A runner loads them too (MIN-1345). Nobody is there to accept a folder in a terminal, so the engine does (`trustFolders` in [adapter.ts](../lib/code-agent/engine/adapter.ts)): it records the repository in Claude Code's `.claude.json` ([claude-trust.ts](../lib/code-agent/engine/claude-trust.ts)), without which its allowed commands are ignored, and trusts the folder for the Codex process alone, hooks included. In the desktop app the person's own answer to each CLI counts. |
 | Hide what an approval covers | A request is shown as the CLI will run it, whole; one too long to show can only be denied. In full access nothing is asked, so requests are allowed without being shown ([approval-summary.ts](../lib/code-agent/approval-summary.ts)). |
 | Leave CLIs running for someone else | Signing out, a session that ends by itself, another account and a lost access all stop the conversations of the account that started them. |
-| Hand minddy's token to a command | The MCP token stays in the main process's memory and reaches the CLI in the message that configures it, never as an argument, an environment variable or a file that the agent's commands could read. |
+| Hand minddy's token to a command | The MCP token stays in the main process's memory and reaches the CLI in the message that configures it, never as an argument, an environment variable or a file that the agent's commands could read. An ACP agent, which would save it, gets the address of a relay on 127.0.0.1 and a token that dies with the session. |
 
 What the shell does not provide is confinement. A CLI in full access mode runs
 any command, inside or outside its folder, exactly as it would in a terminal;

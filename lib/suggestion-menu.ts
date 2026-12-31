@@ -101,7 +101,8 @@ export function walkSuggestions(
 }
 
 /** Who answers in a conversation: Numo, or the CLI that runs it. */
-export type CitingAgent = "numo" | CodeAgentCli;
+/** An agent the person added is told by the name they gave it. */
+export type CitingAgent = "numo" | CodeAgentCli | `acp:${string}`;
 
 /** The section of a mention list, by the type of what it cites. The first
     five hold what the surface being written is tied to, listed before the

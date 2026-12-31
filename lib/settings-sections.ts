@@ -587,7 +587,7 @@ export function useSettingsSections(): SettingsSection[] {
         icon: Code2,
         title: tAccount("codeAgentsTitle"),
         keywords: [
-          "agent", "agents", "code", "claude", "claude code", "codex", "opencode",
+          "agent", "agents", "code", "claude", "claude code", "codex", "opencode", "antigravity", "gemini", "copilot", "kimi", "acp",
           "cli", "terminal", "connexion", "sign in", "login",
           "account", "accounts", "subscription", "compte", "comptes", "abonnement",
         ],

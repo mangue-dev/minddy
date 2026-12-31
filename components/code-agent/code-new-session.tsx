@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { applyContextSelection, contextChips, SELECTION_CHIP_KEY } from "@/lib/assistant-context";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import type { AssistantPageContext } from "@/lib/assistant-types";
-import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { codeDefaultEffort, codeModelOf } from "@/lib/code-agent/model-options";
 import type { CodeCommandFailure } from "@/lib/code-agent/remote";
 import type { CodeStartingMemory } from "@/lib/code-agent/composer-memory";
@@ -242,7 +241,7 @@ export function CodeNewSession({
     onChange: () => setProblem(null), onAddMachine: () => setAdding(true),
   });
   const {
-    machine, bridge, local, remoteDevice, project, statuses, installed, cli, selected, accountId, capabilities, choice, fast,
+    machine, bridge, local, remoteDevice, project, statuses, installed, cli, selected, accountId, agentName, capabilities, choice, fast,
     permissionMode, repoLoaded, canLeaveFolder, withoutFolder, worktree, blocked,
   } = settings;
 
@@ -343,7 +342,7 @@ export function CodeNewSession({
       return;
     }
     const failure = { reason: result.reason, ...(result.message ? { message: result.message } : {}) };
-    const sayFailed = () => toast.error(failure.reason === "clone_failed" ? t("cloneFailedShort") : t("startFailed", { cli: CODE_AGENT_CLI_LABELS[cli] }), {
+    const sayFailed = () => toast.error(failure.reason === "clone_failed" ? t("cloneFailedShort") : t("startFailed", { cli: agentName }), {
       id: progress,
       duration: Infinity,
       // The toaster gives a toast half its width, too little for this one and its action.
@@ -473,6 +472,7 @@ export function CodeNewSession({
             reason={shownProblem.reason}
             message={shownProblem.message}
             cli={cli}
+            agentName={agentName}
             projectId={projectId}
             remote={!local}
             runner={remoteDevice?.kind === "runner"
@@ -486,7 +486,7 @@ export function CodeNewSession({
         <ChatInput
           ref={inputRef}
           className="px-0 py-0 pb-0"
-          placeholder={workflow?.kind === "follow" ? tWorkflows("followPlaceholder") : t("composerPlaceholder", { cli: CODE_AGENT_CLI_LABELS[cli] })}
+          placeholder={workflow?.kind === "follow" ? tWorkflows("followPlaceholder") : t("composerPlaceholder", { cli: agentName })}
           // Its steps say what to do: a review of the recent changes needs no words.
           allowEmpty={workflow?.kind === "follow"}
           {...kept}
@@ -523,7 +523,7 @@ export function CodeNewSession({
             : blocked === "folder_required" ? t("withoutFolderUnsupported")
             : blocked === "fork" ? t("worktreeFork")
             : blocked === "no_model" ? tAgent("modelChoose")
-            : t("cliSignedOut", { cli: CODE_AGENT_CLI_LABELS[cli] })}
+            : t(cli === "acp" ? "cliMissing" : "cliSignedOut", { cli: agentName })}
         />
         <CodeComposerBar
           project={(

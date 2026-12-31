@@ -57,7 +57,7 @@ export function useCodeClis(): {
     if (!bridge) return;
     setChecking(true);
     try {
-      const found = await bridge.clis({ refresh });
+      const found = await bridge.clis({ refresh, all: true });
       lastStatuses = found;
       setStatuses(found);
       for (const watcher of statusWatchers) watcher(found);
@@ -199,8 +199,8 @@ export function useCodeCapabilities(cli: CodeAgentCli | null, projectId: string 
     if (!key || !cli) return null;
     const own = lastCapabilities.get(key);
     if (own) return own;
-    // Another folder's answer stands in until this one's arrives, the same account's first.
-    for (const prefix of [codeCapabilitiesPrefix(cli, accountId), `${cli}\u0000`]) {
+    // Another folder's answer stands in until this one's arrives, the same account's first. Each added agent is another program.
+    for (const prefix of [codeCapabilitiesPrefix(cli, accountId), ...(cli === "acp" ? [] : [`${cli}\u0000`])]) {
       for (const [other, declared] of lastCapabilities) {
         if (declared && other.startsWith(prefix)) return declared;
       }

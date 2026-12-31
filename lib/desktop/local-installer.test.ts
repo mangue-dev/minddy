@@ -4,6 +4,7 @@ import {
   LOCAL_INSTALL_STAGES,
   awaitsPerson,
   evaluatePrerequisite,
+  windowsProgramFile,
   findWindowsExecutable,
   installStages,
   installerCommand,
@@ -38,6 +39,16 @@ describe("local installer prerequisites", () => {
     ).toMatchObject({ state: "stopped" });
     expect(evaluatePrerequisite("docker", { ok: true, stdout: "28.1.1|28.1.1" })).toEqual({ id: "docker", state: "ready", version: "28.1.1" });
     expect(evaluatePrerequisite("docker", { ok: true, stdout: "24.0.7|24.0.7" }).state).toBe("outdated");
+  });
+});
+
+describe("a program named by its full path on Windows (MIN-1281)", () => {
+  const found = (file: string, ...files: string[]) => windowsProgramFile(file, (candidate) => files.includes(candidate));
+
+  it("is the file Windows can start, not the script npm leaves beside it", () => {
+    expect(found("C:\\npm\\qwen", "C:\\npm\\qwen", "C:\\npm\\qwen.cmd")).toBe("C:\\npm\\qwen.cmd");
+    expect(found("C:\\npm\\qwen.CMD", "C:\\npm\\qwen.CMD")).toBe("C:\\npm\\qwen.CMD");
+    expect(found("C:\\npm\\qwen", "C:\\npm\\qwen")).toBeNull();
   });
 });
 

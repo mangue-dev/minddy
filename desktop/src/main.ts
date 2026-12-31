@@ -71,6 +71,7 @@ import {
   restartFailedCopy,
   stallPromptCopy,
   uninstallCopy,
+  addAgentCopy,
   type DesktopRecoveryMessages,
 } from "@/lib/desktop/recovery-copy";
 import { loadLocalRecoveryDocument } from "@/lib/desktop/local-recovery-load";
@@ -120,8 +121,10 @@ import { navigationHandlers } from "./navigation-handlers";
 import { localHandlers } from "./local-handlers";
 import { codeHandlers } from "./code-handlers";
 import { CodeSessionManager } from "@/lib/code-agent/engine/session-manager";
-import { detectCodeClis } from "@/lib/code-agent/engine/detect";
+import { detectCodeClis, findCustomAgent } from "@/lib/code-agent/engine/detect";
 import { addCodeAccount, openCodeAccount, renameCodeAccount } from "@/lib/code-agent/engine/accounts";
+import { customAgentLine } from "@/lib/code-agent/custom-agents";
+import { addCustomAgent } from "@/lib/code-agent/engine/custom-agents";
 import { openCodeCliLogin, removeCodeCliAccount } from "@/lib/code-agent/engine/login";
 import {
   assignCodeRepos, codeDeviceId, codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
@@ -131,6 +134,7 @@ import { CodeFolderNotFoundError, listCodeFolder } from "@/lib/code-agent/engine
 import { CodeMcpAccess } from "@/lib/code-agent/engine/mcp-session";
 import { hasLiveCodeProcesses, stopAllCodeProcesses } from "@/lib/code-agent/engine/process";
 import { gitHead, gitRemotes, isGitFolder, runGit, snapshotTree, treeDiff, uncommittedFiles, workedBranches } from "@/lib/code-agent/engine/git-state";
+import { acpAdapters } from "@/lib/code-agent/engine/acp";
 import { claudeAdapter } from "@/lib/code-agent/engine/claude";
 import { codexAdapter } from "@/lib/code-agent/engine/codex";
 import { opencodeAdapter } from "@/lib/code-agent/engine/opencode";
@@ -1372,7 +1376,7 @@ const codeFiles = codeFilesStore(() => path.join(app.getPath("userData"), "code-
 const codeFolders = codeOwnFolders(() => path.join(app.getPath("userData"), "code-conversations"));
 
 const codeSessions = new CodeSessionManager({
-  adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter },
+  adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter, ...acpAdapters },
   repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId, origin),
   workspace: async (input) => {
     codeSessionOrigins.set(input.sessionId, origin);
@@ -1437,6 +1441,16 @@ function registerIpc(): void {
         deviceId: () => codeDeviceId(app.getPath("userData")),
         login: openCodeCliLogin,
         addAccount: (cli, name) => addCodeAccount(app.getPath("userData"), cli, name)?.id ?? null,
+        agentFound: async (agent) => (await findCustomAgent(agent)) !== null,
+        confirmAgent: async (name, agent) => {
+          const window = mainWindowOrNull();
+          if (!window) return false;
+          const { response } = await dialog.showMessageBox(window, {
+            type: "warning", ...addAgentCopy(await recoveryMessagesFor(window), name, customAgentLine(agent)), defaultId: 0, cancelId: 0,
+          });
+          return response === 1;
+        },
+        addAgent: (name, agent) => addCustomAgent(app.getPath("userData"), name, agent)?.id ?? null,
         renameAccount: ({ cli, accountId }, name) => renameCodeAccount(app.getPath("userData"), cli, accountId, name),
         removeAccount: async ({ cli, accountId }) => {
           await codeSessions.closeAccount(cli, accountId);

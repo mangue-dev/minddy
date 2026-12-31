@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthOptional } from "@/lib/auth-context";
 import { fetchCodeDevices } from "@/lib/code-sessions-api";
 import { CODE_DEVICES_KEY } from "@/lib/query-keys";
+import { declaredCodeCapabilities } from "./accounts";
 import type { CodeAgentCapabilities, CodeAgentCli } from "./capabilities";
 import { isCodeDeviceOnline, isCodeMachineAvailable, isCodeMachineUsableIn, type CodeDevice } from "./remote";
 
@@ -100,7 +101,7 @@ export function useCodeMachines({ enabled = true, precise = false, projectId }: 
  * once its computer is offline. Null for a machine the account does not see,
  * such as another member's own computer.
  */
-export function useCodeMachineCapabilities(deviceId: string | null, cli: CodeAgentCli | null,
+export function useCodeMachineCapabilities(deviceId: string | null, cli: CodeAgentCli | null, accountId: string | null,
   enabled = true): CodeAgentCapabilities | null {
   const userId = useAuthOptional()?.user?.id ?? null;
   const { data } = useQuery({
@@ -108,7 +109,7 @@ export function useCodeMachineCapabilities(deviceId: string | null, cli: CodeAge
     queryFn: fetchCodeDevices,
     enabled: enabled && userId !== null && deviceId !== null && cli !== null,
     staleTime: LOOSE_RECHECK_MS,
-    select: (devices) => (cli ? devices.find((device) => device.id === deviceId)?.capabilities[cli] ?? null : null),
+    select: (devices) => (cli ? declaredCodeCapabilities(devices.find((device) => device.id === deviceId), cli, accountId) : null),
   });
   return data ?? null;
 }

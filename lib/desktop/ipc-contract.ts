@@ -48,6 +48,7 @@ import {
   isCodeEventMessage,
   parseCodeAccountNaming,
   parseCodeAccountRef,
+  parseCodeAgentAddition,
   parseCodeAccountRenaming,
   parseCodeAttachInput,
   parseCodeCliAccount,
@@ -61,6 +62,8 @@ import {
   parseCodeUuid,
   parseCodeWorktreeRemoveInput,
   type CodeAccountRef,
+  type CodeAgentAdded,
+  type CodeAgentAddition,
   type CodeAgentCapabilities,
   type CodeAgentCli,
   type CodeAttachResult,
@@ -137,8 +140,12 @@ interface InvokeChannels {
   "minddy:server-choice:runtime-retry": { args: []; result: ServerChoiceAnswer };
   /** `null` when the page asked for an action that is not a Docker fix. */
   "minddy:server-choice:docker-fix": { args: [action: LocalDockerFix | null]; result: ServerChoiceAnswer };
-  /** The code agent CLIs on this computer (MIN-1132); `refresh` checks again. */
-  "minddy:code:clis": { args: [refresh: boolean]; result: CodeCliStatus[] };
+  /**
+   * The code agent CLIs on this computer (MIN-1132); `refresh` checks again.
+   * `all` is said by a page that knows every one of them: the page comes from
+   * the server, and an older one takes the first three only (MIN-1281).
+   */
+  "minddy:code:clis": { args: [refresh: boolean, all: boolean]; result: CodeCliStatus[] };
   /** This installation's id, stored on the sessions it starts. */
   "minddy:code:device": { args: []; result: string | null };
   /** What a CLI declares, read in the project's repository when one is linked. */
@@ -151,6 +158,8 @@ interface InvokeChannels {
   "minddy:code:accounts:rename": { args: [input: CodeAccountRef & { name: string }]; result: boolean };
   /** Stops its conversations, signs it out and deletes its sign-in from this computer. */
   "minddy:code:accounts:remove": { args: [input: CodeAccountRef]; result: boolean };
+  /** Adds an agent by its command (MIN-1281), once the person accepts it in a native dialog that shows it. */
+  "minddy:code:agents:add": { args: [input: CodeAgentAddition]; result: CodeAgentAdded };
   "minddy:code:repo:get": { args: [projectId: string]; result: CodeRepoState | null };
   /** The projects with a folder linked on this computer: ids, never a path (MIN-1212). */
   "minddy:code:repo:projects": { args: []; result: string[] };
@@ -356,7 +365,7 @@ export const DESKTOP_IPC: Contract = {
   "minddy:server-choice:docker-fix": invoke("welcome", SERVER_CHOICE_REFUSED, ([action]) => [
     LOCAL_DOCKER_FIXES.includes(action as LocalDockerFix) ? (action as LocalDockerFix) : null,
   ]),
-  "minddy:code:clis": invoke("code", [], ([refresh]) => [refresh === true]),
+  "minddy:code:clis": invoke("code", [], ([refresh, all]) => [refresh === true, all === true]),
   "minddy:code:device": invoke("code", null, noArgs),
   "minddy:code:capabilities": invoke("code", null, ([cli, projectId, accountId]) => {
     const parsed = parseCodeCliAccount([cli, accountId]);
@@ -368,6 +377,7 @@ export const DESKTOP_IPC: Contract = {
   "minddy:code:accounts:add": invoke("code", null, one(parseCodeAccountNaming)),
   "minddy:code:accounts:rename": invoke("code", false, one(parseCodeAccountRenaming)),
   "minddy:code:accounts:remove": invoke("code", false, one(parseCodeAccountRef)),
+  "minddy:code:agents:add": invoke("code", { status: "failed", reason: "failed" }, one(parseCodeAgentAddition)),
   "minddy:code:repo:get": invoke("code", null, one(parseCodeUuid)),
   "minddy:code:repo:projects": invoke("code", [], noArgs),
   "minddy:code:repo:choose": invoke("code", { status: "cancelled" }, one(parseCodeUuid)),

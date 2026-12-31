@@ -20,7 +20,7 @@ import { buildAssistantBlocks, copyableMessageIds, type AssistantTurn } from "@/
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput, Project } from "@/lib/types";
 import type { MentionOption } from "@/components/mention-suggest";
-import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { codeAgentName } from "@/lib/code-agent/accounts";
 import { codeModelLabel, lastTurnOnModel } from "@/lib/code-agent/model-options";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
 import type { CodeSession, CodeTurnKind } from "@/lib/code-agent/sessions";
@@ -462,7 +462,8 @@ export function CodeChat({
       : [...catalog, ...missing.map(({ id, ref }) => ({ type: "pull_request" as const, id, label: ref }))];
   }, [catalog, sessionPullRequests]);
   // What the agent cited leads the menu, as what Numo cited does in its own (MIN-1396).
-  const mentionables = useCitedMentions(offered, messages, cli);
+  const cliName = codeAgentName(cli, controller.accounts, session?.accountId ?? null);
+  const mentionables = useCitedMentions(offered, messages, cli === "acp" ? `acp:${cliName}` : cli);
 
   const header = headerStart ? (
     <div className={cn(CODE_COLUMN, "flex shrink-0 items-center gap-2 pt-1")}>
@@ -487,7 +488,6 @@ export function CodeChat({
     );
   }
 
-  const cliName = CODE_AGENT_CLI_LABELS[session.cli];
   // Each message sent moves the thread to it, one that joined the running turn included.
   const userMessages = [...openers, ...messages.filter(isSteeredCodeMessage)];
   const replyCount = userMessages.filter((message) => askUserReplies.hiddenBubbleIds.has(message.id)).length;
@@ -667,6 +667,8 @@ export function CodeChat({
                     : session.sideChatOf ? "side_chat_unsupported" : session.withoutFolder ? "folder_required" : startProblem.reason}
                   message={startProblem.message}
                   cli={session.cli}
+                  agentName={cliName}
+                  opened
                   projectId={session.projectId}
                   remote={controller.remote}
                   runner={sessionRunner}

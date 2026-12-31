@@ -3477,7 +3477,8 @@ Migration `20270109200280` adds two columns, neither granted to
 - `code_devices.cli_accounts` holds the accounts ready for each CLI of a
   machine, as ids the machine made and the names its owner gave them. It is
   sealed under that owner's user key in the envelope of `repo_folders`, bound to
-  its own column. A teammate a machine is shared with is never told of them.
+  its own column. A teammate a machine is shared with is told only the names of
+  the added agents its owner shared (`shared` on the entry, MIN-1281).
 - `code_sessions.cli_account_id` is the id of the account a conversation runs
   with, a random reference that means nothing outside its machine, so it stays
   clear. Only the conversation's owner reads it. A routine keeps the same id in
@@ -3488,6 +3489,12 @@ The address and the credentials of an account stay on its machine, in the
 folder its CLI signs in to. There is no backfill: each heartbeat rewrites the
 list, and an earlier conversation has no id. The previous release neither
 reads nor writes either column.
+
+Migration `20270109200285` lets `code_sessions.cli` and `code_devices.clis` name
+the agents driven through the Agent Client Protocol. It adds no column. The name
+of an agent a person added is one of the names in `code_devices.cli_accounts`,
+sealed like them, and its id is a `cli_account_id`. The command that starts it
+stays on its machine and is never sent to minddy.
 
 ## Project secrets
 

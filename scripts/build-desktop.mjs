@@ -109,9 +109,15 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * adapter tells when its CLI read a message or did not take it, and moves the
  * command that keeps it from being read to the background; Codex, which has no
  * request for it, has its turn taken over by another one (about 15 KB
- * unminified for the four).
+ * unminified for the four). Raised again for MIN-1281: the shell drives any
+ * agent that speaks the Agent Client Protocol, Antigravity, GitHub Copilot and
+ * Kimi Code among them, relays minddy's MCP server to it, and takes the agents
+ * a person adds after a dialog in the six languages, tells their approvals,
+ * background commands and own turns apart, and starts them without their owner's
+ * MCP servers for a teammate, in the engine it shares with the runner (about
+ * 92 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 733_000;
+const MAX_BUNDLE_BYTES = 830_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 
