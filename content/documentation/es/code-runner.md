@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 8,
-  "sourceRevision": 8,
+  "revision": 9,
+  "sourceRevision": 9,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2026-12-31",
   "compatibility": {
     "version": "0.60.2 (release review)",
     "editions": [
@@ -37,6 +37,7 @@
       "mobile"
     ],
     "evidence": [
+      "runner/src/agents.ts",
       "lib/code-agent/engine/claude-trust.ts",
       "lib/server/code-sessions/sharing.ts",
       "lib/code-agent/runner-scripts.ts",
@@ -63,10 +64,10 @@
     ]
   },
   "review": {
-    "revision": 8,
-    "fact": "agent:claude-code (MIN-1280: the runner's account commands, and the added accounts members never use; checked against runner/src/accounts.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure; agent review, not human acceptance); agent:claude-code (MIN-1365: the services connected under MCP for Numo, until the computer is shared, checked against lib/server/mcp/mcp-connection-tools.ts; covered by tests; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1345: a repository's own agent settings load on a runner, the trust given to Claude Code and Codex, and the risk; checked against runner/src/engine.ts, lib/code-agent/engine/claude-trust.ts and lib/code-agent/codex-protocol.ts, and by starting Claude Code 2.1.358, Codex 0.180.0 and OpenCode 1.19.6 with empty settings; no figure); agent:claude-code (MIN-1308: where a conversation without a folder works on the runner, and one without a project on a shared computer; checked against runner/src/engine.ts, lib/code-agent/engine/own-folder.ts and app/api/code-sessions/mcp-token/route.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1275: the account shown after pairing, the project limit of a shared computer, repositories' own agent settings and the shorter removal steps; checked against runner/src/main.ts, lib/server/code-sessions/sharing.ts, lib/server/code-sessions/remote.ts and lib/code-agent/engine/repo-trust.ts; no figure); agent:claude-code (MIN-1234: minddy keeps the path of a computer's repository folders as well as their names; checked against components/code-agent/code-folder-name.tsx, lib/code-agent/remote.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure); agent:claude-code (0.60.0 release review, MIN-1242: source audit against the v0.50.0..0.60.0 delta: commit subjects, and the documentation changes made by the pull requests in that delta, which touched this article; every bold label the manual quotes checked by script against the catalog messages changed or removed since v0.50.0 (none stale); no correction needed; translations not reread; screenshots neither recaptured nor inspected again; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (es MIN-1280 passages self-written with catalog UI labels in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1365 passage self-written in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1345 passage self-written in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1308 sentences self-written in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1275 passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1234 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1233 passages translated from en revision 2, informal register, labels taken from messages/es.json; self-reviewed; agent review, not human acceptance); agent:claude-code (es translated from en revision 1, informal (tú) register and locale glossary, labels taken from messages/es.json and the es code-agent article; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-30"
+    "revision": 9,
+    "fact": "agent:claude-code (MIN-1281: the agents a runner works with and its agent commands; checked against runner/src/agents.ts; covered by tests; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1280: the runner's account commands, and the added accounts members never use; checked against runner/src/accounts.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure; agent review, not human acceptance); agent:claude-code (MIN-1365: the services connected under MCP for Numo, until the computer is shared, checked against lib/server/mcp/mcp-connection-tools.ts; covered by tests; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1345: a repository's own agent settings load on a runner, the trust given to Claude Code and Codex, and the risk; checked against runner/src/engine.ts, lib/code-agent/engine/claude-trust.ts and lib/code-agent/codex-protocol.ts, and by starting Claude Code 2.1.358, Codex 0.180.0 and OpenCode 1.19.6 with empty settings; no figure); agent:claude-code (MIN-1308: where a conversation without a folder works on the runner, and one without a project on a shared computer; checked against runner/src/engine.ts, lib/code-agent/engine/own-folder.ts and app/api/code-sessions/mcp-token/route.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1275: the account shown after pairing, the project limit of a shared computer, repositories' own agent settings and the shorter removal steps; checked against runner/src/main.ts, lib/server/code-sessions/sharing.ts, lib/server/code-sessions/remote.ts and lib/code-agent/engine/repo-trust.ts; no figure); agent:claude-code (MIN-1234: minddy keeps the path of a computer's repository folders as well as their names; checked against components/code-agent/code-folder-name.tsx, lib/code-agent/remote.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure); agent:claude-code (0.60.0 release review, MIN-1242: source audit against the v0.50.0..0.60.0 delta: commit subjects, and the documentation changes made by the pull requests in that delta, which touched this article; every bold label the manual quotes checked by script against the catalog messages changed or removed since v0.50.0 (none stale); no correction needed; translations not reread; screenshots neither recaptured nor inspected again; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (es MIN-1281 passages written with the catalog's UI labels in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1280 passages self-written with catalog UI labels in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1365 passage self-written in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1345 passage self-written in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1308 sentences self-written in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1275 passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1234 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1233 passages translated from en revision 2, informal register, labels taken from messages/es.json; self-reviewed; agent review, not human acceptance); agent:claude-code (es translated from en revision 1, informal (tú) register and locale glossary, labels taken from messages/es.json and the es code-agent article; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-31"
   },
   "related": [
     "code-agent",
@@ -85,7 +86,7 @@
 }
 ---
 
-Un runner es un ordenador que ejecuta el agente de código de minddy sin la aplicación de escritorio: Claude Code, Codex u OpenCode trabajan allí mientras tú los sigues y los guías desde minddy en cualquier dispositivo. Esta guía prepara para ello un ordenador propio, ya sea un servidor que alquilas (un VPS) o un ordenador que tienes en casa, con una cuenta que solo contiene lo que el agente necesita. El emparejamiento, el uso compartido y el uso diario se explican en [Agente de código](/docs/code-agent#code-agent-runner). Si quieres que un asistente te guíe por los pasos, abre **Enviar a** en la parte superior de esta página y elige uno: recibirá un enlace a este artículo.
+Un runner es un ordenador que ejecuta el agente de código de minddy sin la aplicación de escritorio: Claude Code, Codex, Google Antigravity y los [demás agentes compatibles](/docs/code-agent#code-agent-supported) trabajan allí mientras tú los sigues y los guías desde minddy en cualquier dispositivo. Esta guía prepara para ello un ordenador propio, ya sea un servidor que alquilas (un VPS) o un ordenador que tienes en casa, con una cuenta que solo contiene lo que el agente necesita. El emparejamiento, el uso compartido y el uso diario se explican en [Agente de código](/docs/code-agent#code-agent-runner). Si quieres que un asistente te guíe por los pasos, abre **Enviar a** en la parte superior de esta página y elige uno: recibirá un enlace a este artículo.
 
 ## Elegir un ordenador {#runner-choose-computer}
 
@@ -140,7 +141,7 @@ Estos pasos usan Ubuntu o Debian, que ofrecen la mayoría de los proveedores. Si
    ```
 
 6. Cierra la sesión y vuelve a iniciarla directamente con esa cuenta: `ssh agent@your-server`. Ejecuta allí los pasos siguientes, no mediante `sudo` ni `su`, para que el servicio del runner se instale para esta cuenta.
-7. Instala Claude Code, Codex u OpenCode según sus propias instrucciones, sin `sudo`.
+7. Instala el [agente](/docs/code-agent#code-agent-supported) que quieras usar, por ejemplo Claude Code o Codex, según sus propias instrucciones, sin `sudo`.
 8. En minddy, abre **Ajustes de la cuenta → Código → Ordenadores → Añadir un ordenador**, elige el icono **Servidor** y **Linux** en **Sistema**, y pega el comando en el terminal del servidor. El instalador indica **The runner starts when the computer starts, before anyone logs in.**
 9. Inicia sesión en la CLI con el comando que muestra la ventana, como `codex login --device-auth`. El inicio de sesión te da un enlace o un código para terminarlo en un navegador de tu propio dispositivo.
 10. Da a la cuenta acceso a tus repositorios: consulta [Limitar a qué puede acceder el agente](#runner-limit-access).
@@ -154,7 +155,7 @@ El runner solo hace conexiones salientes, así que no tienes que cambiar nada en
 1. Crea una cuenta de usuario para el runner, sin permisos de administrador: un usuario estándar en macOS o Windows, una cuenta fuera del grupo `sudo` en Linux.
 2. Activa el cifrado del disco, para que un ordenador robado no revele ni el token del runner ni el código: FileVault en un Mac, BitLocker o Cifrado de dispositivo en Windows, el cifrado de disco que se ofrece durante la instalación en Linux.
 3. Configura el ordenador para que no entre en reposo por sí solo.
-4. Inicia sesión con la cuenta del runner, instala Claude Code, Codex u OpenCode y después añade el ordenador desde **Ajustes de la cuenta → Código → Ordenadores → Añadir un ordenador**, como en [Ejecutar el agente en otro ordenador](/docs/code-agent#code-agent-runner).
+4. Inicia sesión con la cuenta del runner, instala el [agente](/docs/code-agent#code-agent-supported) que quieras usar y después añade el ordenador desde **Ajustes de la cuenta → Código → Ordenadores → Añadir un ordenador**, como en [Ejecutar el agente en otro ordenador](/docs/code-agent#code-agent-runner).
 
 Cuándo arranca el runner depende del sistema:
 
@@ -182,6 +183,7 @@ El instalador coloca `minddy-runner` en `~/.local/share/minddy-runner/bin` (`%LO
 - `minddy-runner status` muestra el emparejamiento, las CLI que encuentra, si su servicio está instalado y si minddy acepta el ordenador.
 - `minddy-runner update` instala a mano la última versión.
 - `minddy-runner account add claude "Trabajo"` añade [otra cuenta](/docs/code-agent#code-agent-accounts) a Claude Code, llamada Trabajo, e inicia su sesión desde este terminal; pon `codex` para Codex. `minddy-runner account list` muestra las cuentas añadidas, `account login` vuelve a iniciar la sesión de una y `account remove` la cierra y la elimina.
+- `minddy-runner agent add "Qwen" qwen --acp` añade [otro agente](/docs/code-agent#code-agent-added), llamado aquí Qwen: primero el nombre, luego su comando y sus argumentos. `minddy-runner agent list` muestra los agentes añadidos con sus comandos, y `agent remove` quita uno por su nombre.
 - El registro del runner es `runner.log`, junto a su token. No contiene el contenido de ninguna conversación. En Linux, `systemctl --user status minddy-runner` muestra si el servicio está en ejecución.
 
 ## Quitar un runner {#runner-remove}

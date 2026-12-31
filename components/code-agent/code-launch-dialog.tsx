@@ -87,7 +87,7 @@ function CodeLaunchForm({ request, open, onClose }: { request: CodeLaunchRequest
     origin, fromFork, folderLeft, leaveFolder,
     onAddMachine: () => setAdding(true),
   });
-  const { machine, bridge, local, remoteDevice, statuses, cli, blocked, agent, canLeaveFolder } = settings;
+  const { machine, bridge, local, remoteDevice, statuses, cli, agentName, blocked, agent, canLeaveFolder } = settings;
   const { rows: placeRows, dialogs: placeDialogs } = useCodePlaceRows(settings.place);
 
   // A way to fix what is missing leads to the settings: the dialog does not stay over them.
@@ -197,6 +197,7 @@ function CodeLaunchForm({ request, open, onClose }: { request: CodeLaunchRequest
           <CodeStartProblem
             reason={blocked}
             cli={cli}
+            agentName={agentName}
             projectId={projectId}
             remote={!local}
             runner={remoteDevice?.kind === "runner"

@@ -3489,6 +3489,12 @@ folder its CLI signs in to. There is no backfill: each heartbeat rewrites the
 list, and an earlier conversation has no id. The previous release neither
 reads nor writes either column.
 
+Migration `20270109200285` lets `code_sessions.cli` and `code_devices.clis` name
+the agents driven through the Agent Client Protocol. It adds no column. The name
+of an agent a person added is one of the names in `code_devices.cli_accounts`,
+sealed like them, and its id is a `cli_account_id`. The command that starts it
+stays on its machine and is never sent to minddy.
+
 ## Project secrets
 
 Migration `20270109200281` adds four service-only tables and the functions that

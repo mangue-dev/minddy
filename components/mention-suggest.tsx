@@ -36,7 +36,7 @@ import { filterMentionItems } from "@/lib/mention-menu";
 import { StatusIndicator } from "@/components/issue-indicators";
 import { SemanticSearchingHint, type SemanticSearchStatus } from "@/components/semantic-searching-hint";
 import { MENU_ROW_ACTIVE_CLASS, MENU_ROW_CLASS } from "@/components/ui/menu-surface";
-import { groupBySection, mentionSection, type MentionSectionId } from "@/lib/suggestion-menu";
+import { groupBySection, mentionSection, type CitingAgent, type MentionSectionId } from "@/lib/suggestion-menu";
 import { SuggestionMenu } from "@/components/editor/suggestion-menu";
 import type { IssueStatus } from "@/lib/issue-constants";
 import type { ObjectiveStatus } from "@/lib/objective-validation";
@@ -120,15 +120,11 @@ export function sectionedMentions(options: readonly MentionOption[]) {
 export function useMentionSectionLabel(): (id: string, count?: number) => string | null {
   const t = useTranslations("Picker");
   return useCallback((id, count = 1) => {
+    if (id.startsWith("from:")) {
+      const agent = id.slice("from:".length) as CitingAgent;
+      return t("mentionSectionCitedBy", { name: agent === "numo" ? "Numo" : CODE_AGENT_CLI_LABELS[agent], count });
+    }
     switch (id as MentionSectionId) {
-      case "from:numo":
-        return t("mentionSectionCitedBy", { name: "Numo", count });
-      case "from:claude":
-        return t("mentionSectionCitedBy", { name: CODE_AGENT_CLI_LABELS.claude, count });
-      case "from:codex":
-        return t("mentionSectionCitedBy", { name: CODE_AGENT_CLI_LABELS.codex, count });
-      case "from:opencode":
-        return t("mentionSectionCitedBy", { name: CODE_AGENT_CLI_LABELS.opencode, count });
       case "subpages":
         return t("mentionSectionSubpages");
       case "relations":

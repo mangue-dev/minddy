@@ -20,7 +20,7 @@ import { buildAssistantBlocks, copyableMessageIds, type AssistantTurn } from "@/
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput, Project } from "@/lib/types";
 import type { MentionOption } from "@/components/mention-suggest";
-import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { codeAgentName } from "@/lib/code-agent/accounts";
 import { codeModelLabel, lastTurnOnModel } from "@/lib/code-agent/model-options";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
 import type { CodeSession, CodeTurnKind } from "@/lib/code-agent/sessions";
@@ -487,7 +487,7 @@ export function CodeChat({
     );
   }
 
-  const cliName = CODE_AGENT_CLI_LABELS[session.cli];
+  const cliName = codeAgentName(session.cli, controller.accounts, session.accountId);
   // Each message sent moves the thread to it, one that joined the running turn included.
   const userMessages = [...openers, ...messages.filter(isSteeredCodeMessage)];
   const replyCount = userMessages.filter((message) => askUserReplies.hiddenBubbleIds.has(message.id)).length;

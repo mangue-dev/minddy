@@ -65,7 +65,7 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
     let readClis = "";
     const beat = async () => {
       try {
-        const statuses = await bridge.clis();
+        const statuses = await bridge.clis({ all: true });
         const { clis, accounts } = readyCodeClis(statuses);
         const heartbeat: CodeHeartbeat = { clis, ...(bridge.accounts ? { accounts } : {}), ...shellIdentity(), clones: false };
         const repoProjects = await bridge.repoProjects?.().catch(() => null);
@@ -73,9 +73,11 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
           heartbeat.repoProjects = repoProjects;
           Object.assign(heartbeat, await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects));
         }
-        if (Date.now() - readAt >= CAPABILITIES_EVERY_MS || clis.join(",") !== readClis) {
+        // The first added agent speaks for `acp`: another one in its place has other models.
+        const read = [...clis, accounts.acp?.[0]?.id].join(",");
+        if (Date.now() - readAt >= CAPABILITIES_EVERY_MS || read !== readClis) {
           readAt = Date.now();
-          readClis = clis.join(",");
+          readClis = read;
           const capabilities: NonNullable<CodeHeartbeat["capabilities"]> = {};
           for (const cli of clis) {
             // The first account that is ready speaks for the CLI: a main one signed out lists no models.

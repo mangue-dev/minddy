@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { codeAccountsOf, declaredCodeAccounts, defaultCodeAccount, parseCodeAccountId, parseCodeAccountName, readyCodeClis } from "./accounts";
+import { codeAccountsOf, codeAgentName, declaredCodeAccounts, declaredCodeCapabilities, defaultCodeAccount, parseCodeAccountId, parseCodeAccountName, readyCodeClis } from "./accounts";
+import type { CodeAgentCapabilities } from "./capabilities";
 
 const WORK = "aaaaaaaaaaaa";
 const OLD = "bbbbbbbbbbbb";
@@ -43,5 +44,25 @@ describe("the accounts of a coding agent (MIN-1280)", () => {
     expect(defaultCodeAccount(accounts, "cccccccccccc")).toBe(WORK);
     expect(defaultCodeAccount(accounts, undefined)).toBe(WORK);
     expect(defaultCodeAccount(codeAccountsOf({ cli: "claude", installed: true, signedIn: true, accounts: [work] }), undefined)).toBeNull();
+  });
+
+  it("has no main account for the agents a person adds, and calls each by its name (MIN-1281)", () => {
+    const status = { cli: "acp" as const, installed: true, signedIn: null, accounts: [{ ...work, signedIn: null }, old] };
+    expect(codeAccountsOf(status).map(({ id }) => id)).toEqual([WORK, OLD]);
+    expect(readyCodeClis([status])).toEqual({ clis: ["acp"], accounts: { acp: [{ id: WORK, name: "Work" }] } });
+    expect(readyCodeClis([{ cli: "acp", installed: true, signedIn: null }])).toEqual({ clis: [], accounts: {} });
+    expect(declaredCodeAccounts(undefined, "acp")).toEqual([]);
+    expect(codeAgentName("acp", [work], WORK)).toBe("Work");
+    expect(codeAgentName("acp", [work], OLD)).toBe("ACP");
+    expect(codeAgentName("claude", [work], WORK)).toBe("Claude Code");
+  });
+
+  it("does not lend the models of one added agent to another (MIN-1281)", () => {
+    const capabilities = { models: [{ id: "one", label: "One", efforts: [] }], defaultModel: "one", permissionModes: [{ id: "auto", kind: "auto" }] } as unknown as CodeAgentCapabilities;
+    const device = { capabilities: { acp: capabilities, claude: capabilities }, accounts: { acp: [{ id: WORK, name: "Work" }, { id: OLD, name: "Old" }] } };
+    expect(declaredCodeCapabilities(device, "acp", WORK)).toBe(capabilities);
+    expect(declaredCodeCapabilities(device, "acp", OLD)).toEqual({ ...capabilities, models: [], defaultModel: null });
+    expect(declaredCodeCapabilities(device, "claude", OLD)).toBe(capabilities);
+    expect(declaredCodeCapabilities(null, "acp", WORK)).toBeNull();
   });
 });

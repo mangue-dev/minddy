@@ -37,6 +37,8 @@ import type {
   CodeRepoChoice,
   CodeRepoState,
   CodePermissionModeInput,
+  CodeAgentAdded,
+  CodeAgentAddition,
   CodeSessionDeletion,
   CodeStopCommandInput,
   CodePermissionModeOutcome,
@@ -56,7 +58,8 @@ import type { CodeCliUsage } from "@/lib/code-agent/usage";
  * that predate it.
  */
 export interface DesktopCodeBridge {
-  clis(options?: { refresh?: boolean }): Promise<CodeCliStatus[]>;
+  /** `all` includes the agents that speak the Agent Client Protocol (MIN-1281), which an older page would not know. */
+  clis(options?: { refresh?: boolean; all?: boolean }): Promise<CodeCliStatus[]>;
   /** This installation's id: a session is continued only on the device it runs on. */
   deviceId(): Promise<string | null>;
   capabilities(cli: CodeAgentCli, projectId: string | null, accountId?: string | null): Promise<CodeAgentCapabilities | null>;
@@ -74,6 +77,12 @@ export interface DesktopCodeBridge {
     rename(cli: CodeAgentCli, accountId: string, name: string): Promise<boolean>;
     remove(cli: CodeAgentCli, accountId: string): Promise<boolean>;
   };
+  /**
+   * Adds an agent by the command that starts it (MIN-1281), once the person
+   * accepts that command in the shell's own dialog. It is then renamed and
+   * removed as an account of `acp`. Absent in shells that predate it, and on a runner.
+   */
+  addAgent?(input: CodeAgentAddition): Promise<CodeAgentAdded>;
   repo(projectId: string): Promise<CodeRepoState | null>;
   /** The projects with a folder linked here (MIN-1212). Absent in shells that predate it. */
   repoProjects?(): Promise<string[]>;

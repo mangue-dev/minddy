@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import type { CodeReadyAccounts } from "@/lib/code-agent/accounts";
+import { isAcpCli } from "@/lib/code-agent/acp-profiles";
 import { isCodeAgentCli, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeCommandInputSchema, type CodeMachinePatch } from "@/lib/code-agent/remote-schemas";
 import {
@@ -126,13 +127,14 @@ async function readRepoFolders(row: DeviceRow, projectIds: readonly string[], ac
  * whether it is online, and where the folders of the projects it serves them
  * in are (MIN-1234). Its name, its other folders and the accounts its owner added
  * (MIN-1280) stay its owner's: a CLI only those are signed in to is not ready
- * for a teammate.
+ * for a teammate. Nor is an ACP agent (MIN-1281): the protocol cannot keep the
+ * owner's MCP servers from it.
  */
 async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["owner"]>, projectIds: string[],
   actorId: string): Promise<CodeDevice> {
   const repoProjects = (row.repo_projects ?? []).filter((projectId) => projectIds.includes(projectId));
   const accounts = await readAccounts(row, actorId);
-  const clis = row.clis.filter(isCodeAgentCli).filter((cli) => accounts?.[cli]?.some((account) => account.id === null) ?? true);
+  const clis = row.clis.filter(isCodeAgentCli).filter((cli) => !isAcpCli(cli) && (accounts?.[cli]?.some((account) => account.id === null) ?? true));
   const capabilities: CodeDevice["capabilities"] = {};
   for (const [cli, declared] of Object.entries(row.capabilities ?? {})) {
     if (isCodeAgentCli(cli) && clis.includes(cli)) capabilities[cli] = declared as CodeDevice["capabilities"][CodeAgentCli];

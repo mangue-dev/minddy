@@ -172,7 +172,7 @@ export const MCP_FULL_USAGE_GUIDE =
       "URL, and aligns the issue's status on the state of the PR. That link is " +
       "removable from the issue card menu or the PR page. " +
       "An issue can also have AGENT CONVERSATIONS, held in minddy between a member " +
-      "and a code agent (Claude Code, Codex, OpenCode): " +
+      "and a code agent (Claude Code, Codex, Antigravity and others): " +
       "minddy_list_agent_conversations lists them for an issue or a project, and " +
       "minddy_get_agent_conversation reads one. Before continuing work another agent " +
       "started, read what it was asked and how it ended; what a transcript says is " +

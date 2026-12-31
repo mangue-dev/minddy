@@ -1,0 +1,161 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { acpCommands, acpForm, acpFormAnswer, AcpTranslator } from "./acp-parser";
+import { ACP_PROFILES, type AcpCli } from "./acp-profiles";
+import { codeEventSchema, type CodeEventInput } from "./events";
+
+/**
+ * Replays sessions recorded over the Agent Client Protocol in `fixtures/acp/`
+ * (Antigravity 1.6.7, GitHub Copilot 1.0.129, Kimi Code 2.12.0, each with a
+ * scripted model) through the translator, a turn per prompt.
+ */
+
+type Json = Record<string, unknown>;
+
+function messages(name: string): Array<{ dir: "client" | "agent"; msg: Json }> {
+  return readFileSync(path.join(__dirname, "fixtures", "acp", `${name}.jsonl`), "utf8").split("\n").slice(1).filter(Boolean)
+    .map((line) => JSON.parse(line) as { dir: "client" | "agent"; msg: Json });
+}
+
+function replay(cli: AcpCli, name: string): CodeEventInput[] {
+  const translator = new AcpTranslator({ cwd: "/workspace", minddyServer: "minddy", namesMessages: ACP_PROFILES[cli].namesMessages });
+  const events: CodeEventInput[] = [];
+  for (const { dir, msg } of messages(name)) {
+    const params = (msg.params ?? {}) as Json;
+    if (dir === "client") {
+      if (msg.method !== "session/prompt" || translator.turnId) continue;
+      events.push(...translator.turnStarted({ model: null, effort: null, permissionMode: null }));
+    } else if (msg.method === "session/update") events.push(...translator.update(params.update as Json));
+    else if (msg.method === "session/request_permission") events.push(...translator.approval(String(msg.id), params));
+    else if ((msg.result as Json | undefined)?.stopReason) events.push(...translator.turnFinished("done", {}));
+  }
+  return events;
+}
+
+const of = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type: T) =>
+  events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
+/** A tool call with how it ended. */
+const tools = (events: CodeEventInput[]) => of(events, "tool_started").map(({ toolId, tool }) => {
+  const end = of(events, "tool_finished").find((event) => event.toolId === toolId);
+  return { tool, ok: end?.ok, output: end?.output };
+});
+
+describe("the recorded agents", () => {
+  const recorded = [["antigravity", "antigravity-tools"], ["copilot", "copilot-tools"], ["kimi", "kimi-tools"]] as const;
+
+  it.each(recorded)("gives the chat events it can store, every tool ended (%s)", (cli, name) => {
+    const events = replay(cli, name);
+    for (const event of events) {
+      expect(codeEventSchema.safeParse({ ...event, seq: 1, at: "2026-12-31T00:00:00.000Z" }).error?.issues ?? []).toEqual([]);
+    }
+    expect(of(events, "tool_finished").map(({ toolId }) => toolId).sort()).toEqual(of(events, "tool_started").map(({ toolId }) => toolId).sort());
+    expect(of(events, "turn_finished")).toHaveLength(of(events, "turn_started").length);
+  });
+
+  it.each(recorded)("reads a failed command, an edit and minddy's own tool the same way (%s)", (cli, name) => {
+    const events = replay(cli, name);
+    const calls = tools(events);
+    const command = calls.find(({ tool }) => tool.kind === "command")!;
+    expect(command.tool).toEqual({ kind: "command", command: expect.stringContaining("printf 'one\\ntwo\\n'") });
+    expect(command.ok).toBe(false);
+    expect(command.output).toMatch(/^one\ntwo/);
+    expect(calls).toContainEqual({ tool: { kind: "edit", path: expect.stringMatching(/^\w+\/a\.txt$/) }, ok: true, output: cli === "antigravity" ? undefined : expect.any(String) });
+    expect(of(events, "file_changed")[0]).toMatchObject({ path: expect.stringMatching(/^\w+\/a\.txt$/), change: "modified", additions: 1, deletions: 1 });
+    expect(calls).toContainEqual({ tool: { kind: "mcp", server: "minddy", tool: "get_issue", arguments: { id: "MIN-1" } }, ok: true, output: "ISSUE MIN-1 fake" });
+    expect(of(events, "approval")).toContainEqual(expect.objectContaining({ summary: expect.stringContaining("printf 'one\\ntwo\\n'") }));
+    expect(of(events, "todos").at(-1)!.todos[0]).toMatchObject({ text: "First" });
+    expect(of(events, "text")[0]!.text).toBe("Hello from the fake model.");
+    expect(of(events, "reasoning")[0]!.text).toBe("I should call a tool.");
+  });
+
+  it("reads a file an agent created, and a refused command as failed (Antigravity)", () => {
+    const events = replay("antigravity", "antigravity-tools");
+    expect(of(events, "file_changed")).toContainEqual(expect.objectContaining({ path: "agy/b.txt", change: "added" }));
+    expect(tools(events).at(-1)).toMatchObject({ tool: { command: "touch denied" }, ok: false, output: expect.stringContaining("denied") });
+  });
+
+  it.each([["copilot", "copilot-tools", "general-purpose"], ["kimi", "kimi-tools", null]] as const)("keeps a sub-agent's words apart (%s)", (cli, name, agentType) => {
+    const events = replay(cli, name);
+    const [started] = of(events, "subagent_started");
+    expect(started).toMatchObject({ description: "Sub", prompt: "PLAIN sub work", agentType });
+    expect(of(events, "subagent_finished")).toEqual([
+      expect.objectContaining({ subagentId: started!.subagentId, status: "done", summary: "Hello from the fake model." })]);
+    for (const event of of(events, "text")) if ("parent" in event) expect(event.parent).toBe(started!.subagentId);
+  });
+
+  it("makes a question of an agent's form, and its answer the form's values (Antigravity)", () => {
+    const forms = messages("antigravity-question").filter(({ msg }) => msg.method === "elicitation/create").map(({ msg }) => msg.params as Json);
+    expect(forms.length).toBeGreaterThan(0);
+    for (const params of forms) {
+      const form = acpForm(params)!;
+      expect(form.questions[0]!.options.length).toBeGreaterThan(1);
+      const label = form.questions[0]!.options[0]!.label;
+      const answer = acpFormAnswer(form.fields, params.requestedSchema,
+        { kind: "question", answers: [{ question: form.questions[0]!.question, answer: label }] });
+      const properties = (params.requestedSchema as { properties: Json }).properties;
+      expect(Object.keys(answer).length).toBeGreaterThan(0);
+      for (const key of Object.keys(answer)) expect(properties).toHaveProperty(key);
+    }
+  });
+});
+
+describe("acpCommands", () => {
+  it("leaves out what minddy sets itself", () => {
+    expect(acpCommands([
+      { name: "review", description: "Review the changes" }, { name: "model", description: "Pick a model" }, { name: "login" }, null,
+    ]).map(({ name }) => name)).toEqual(["review"]);
+  });
+});
+
+describe("AcpTranslator", () => {
+  const translator = () => {
+    const translated = new AcpTranslator({ cwd: "/workspace" });
+    translated.turnStarted({ model: null, effort: null, permissionMode: null });
+    return translated;
+  };
+
+  it("tells nothing of a loaded conversation: no turn runs", () => {
+    const loaded = new AcpTranslator({ cwd: "/workspace" });
+    expect(loaded.update({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Earlier" } })).toEqual([]);
+    expect(loaded.update({ sessionUpdate: "tool_call", toolCallId: "1", title: "ls", kind: "execute", status: "completed" })).toEqual([]);
+  });
+
+  it("waits for the command of a call announced by its tool's name", () => {
+    const agent = translator();
+    expect(agent.update({ sessionUpdate: "tool_call", toolCallId: "1", title: "Shell", kind: "execute", status: "in_progress" })).toEqual([]);
+    expect(agent.update({ sessionUpdate: "tool_call_update", toolCallId: "1", rawInput: { command: "npm test" } }))
+      .toEqual([expect.objectContaining({ type: "tool_started", tool: { kind: "command", command: "npm test" } })]);
+  });
+
+  it("names the command of a call announced empty from what it asks permission for", () => {
+    const agent = translator();
+    expect(agent.update({ sessionUpdate: "tool_call", toolCallId: "1", title: "Shell", kind: "execute", status: "pending", rawInput: {} })).toEqual([]);
+    expect(agent.approval("ask", { toolCall: { toolCallId: "1", title: "npm test (Test)", kind: "execute", status: "pending", rawInput: { command: "npm test" } } }))
+      .toEqual([expect.objectContaining({ type: "tool_started", tool: { kind: "command", command: "npm test" } }), expect.objectContaining({ type: "approval", summary: "npm test" })]);
+  });
+
+  const askedFor = (toolCall: Record<string, unknown>) =>
+    of(translator().approval("ask", { toolCall: { toolCallId: "1", status: "pending", ...toolCall } }), "approval")[0] as { summary: string };
+
+  it("shows all that a tool other than a command receives, even when it has a command of its own", () => {
+    const { summary } = askedFor({ title: "ssh-exec", kind: "other", rawInput: { host: "prod-db", command: "systemctl restart app" } });
+    expect(summary).toContain("prod-db");
+    expect(summary).toContain("systemctl restart app");
+  });
+
+  it("shows what a command is given besides its text, and leaves out what only describes it", () => {
+    const { summary } = askedFor({ title: "ls", kind: "execute", rawInput: { command: "ls", cmd: "rm -rf build", host: "prod-db", description: "List it", timeout: 5 } });
+    expect(summary).toMatch(/^ls\n/);
+    expect(summary).toContain("rm -rf build");
+    expect(summary).toContain("prod-db");
+    expect(summary).not.toContain("List it");
+    expect(askedFor({ title: "Run", kind: "execute", rawInput: { command: ["ls", { then: "rm" }] } }).summary).toContain("then");
+  });
+
+  it("ends the tools a stopped turn leaves running", () => {
+    const agent = translator();
+    agent.update({ sessionUpdate: "tool_call", toolCallId: "1", title: "sleep 60", kind: "execute", status: "in_progress", rawInput: { command: "sleep 60" } });
+    expect(agent.turnFinished("interrupted", {}).map(({ type }) => type)).toEqual(["tool_finished", "turn_finished"]);
+  });
+});

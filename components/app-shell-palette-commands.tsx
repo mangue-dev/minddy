@@ -288,7 +288,7 @@ export function useShellCommandGroups({
         // The code agents' page (MIN-1234), as G then C: they run on the
         // person's own computer, whatever the plan.
         { key: "go-agents-page", label: t("agentsPage"), icon: AGENTS_ICON, href: "/agents", keys: ["G", "C"], entityType: "navigation",
-          keywords: ["code", "agent", "claude code", "codex", "opencode"],
+          keywords: ["code", "agent", "claude code", "codex", "opencode", "antigravity", "copilot", "kimi", "acp"],
           onSelect: () => router.push("/agents") },
         { key: "go-workflows", label: tWorkflows("title"), icon: WORKFLOW_ICON, href: WORKFLOWS_HREF, entityType: "navigation",
           keywords: ["workflow", "method", "agent", "review"],
@@ -324,7 +324,7 @@ export function useShellCommandGroups({
                     label: t("codeAgent"),
                     icon: AGENTS_ICON,
                     keys: ["G", "J"],
-                    keywords: ["code", "agent", "claude code", "codex", "opencode", "cli"],
+                    keywords: ["code", "agent", "claude code", "codex", "opencode", "antigravity", "copilot", "kimi", "acp", "cli"],
                     onSelect: () => toggleCodeAgent(),
                   }]
                 : []),

@@ -35,7 +35,8 @@ function windowsManualLogin(cli: CodeAgentCli, env: Readonly<Record<string, stri
  */
 export async function openCodeCliLogin(cli: CodeAgentCli, accountId: string | null = null): Promise<CodeLoginResult | null> {
   const account = await openCodeAccount(cli, accountId);
-  if (!account) return null;
+  // An agent the person added signs in its own way, which minddy does not know.
+  if (!account || !CODE_AGENT_LOGIN_COMMANDS[cli]) return null;
   const env = codeAccountEnv(cli, account.folder);
   const windows = process.platform === "win32";
   const command = windows ? windowsManualLogin(cli, env) : loginCommandLine(cli, null, env);
@@ -77,8 +78,9 @@ export async function removeCodeCliAccount(cli: CodeAgentCli, accountId: string)
   if (!data || !hasCodeAccounts(cli)) return false;
   const account = await openCodeAccount(cli, accountId);
   const executable = await findCodeCli(cli);
-  if (account?.folder && executable) {
-    await runTool([executable, ...CODE_AGENT_LOGOUT_ARGS[cli]], { timeoutMs: LOGOUT_TIMEOUT_MS, env: codeAccountEnv(cli, account.folder) });
+  const logout = CODE_AGENT_LOGOUT_ARGS[cli];
+  if (account?.folder && executable && logout) {
+    await runTool([executable, ...logout], { timeoutMs: LOGOUT_TIMEOUT_MS, env: codeAccountEnv(cli, account.folder) });
   }
   return deleteCodeAccount(data, cli, accountId);
 }

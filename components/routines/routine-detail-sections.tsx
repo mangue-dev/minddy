@@ -25,7 +25,7 @@ import {
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { useCodeMachineName } from "@/components/code-agent/code-machine";
 import { MetaList } from "@/components/ui/meta-list";
-import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { codeAgentName, declaredCodeAccounts, declaredCodeCapabilities } from "@/lib/code-agent/accounts";
 import { codeModelFullName } from "@/lib/code-agent/model-options";
 import { codeRoutineMissing } from "@/lib/code-agent/routine-choice";
 import type { CodeRoutineSettings } from "@/lib/code-agent/routine-settings";
@@ -448,9 +448,9 @@ function RoutineAgentSummary({ settings, code, isOwner }: {
       items={[
         <span key="cli" className="flex items-center gap-1.5">
           <McpAgentLogo agent={settings.cli} size={14} />
-          {CODE_AGENT_CLI_LABELS[settings.cli]}
+          {codeAgentName(settings.cli, declaredCodeAccounts(device?.accounts, settings.cli), settings.accountId ?? null)}
         </span>,
-        codeModelFullName(device?.capabilities[settings.cli] ?? null, settings.model),
+        codeModelFullName(declaredCodeCapabilities(device, settings.cli, settings.accountId ?? null), settings.model),
         device ? machineName(device) : null,
       ]}
     />

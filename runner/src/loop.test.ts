@@ -130,6 +130,23 @@ describe("runner loop (MIN-1212)", () => {
     await loop.stop();
   });
 
+  it("reports the CLIs an older instance knows when it refuses the added agents (MIN-1281)", async () => {
+    const { loop, api } = setup({ ids: [] });
+    Object.assign((loop as unknown as { deps: { machine: RunnerMachine } }).deps.machine.bridge, {
+      capabilities: async () => null,
+      clis: async () => [{ cli: "claude", installed: true, signedIn: true }, { cli: "antigravity", installed: true, signedIn: true }],
+    });
+    const heartbeat = vi.fn(async ({ clis }: { clis: string[] }) => {
+      if (clis.includes("antigravity")) throw new RunnerHttpError(400, "invalid_body");
+      return { latest: null };
+    });
+    Object.assign(api, { claim: vi.fn(() => new Promise(() => {})), heartbeat, workingSessions: vi.fn(async () => []) });
+    loop.start();
+    await vi.waitFor(() => expect(heartbeat).toHaveBeenCalledTimes(2));
+    expect(heartbeat.mock.calls.map(([{ clis }]) => clis)).toEqual([["claude", "antigravity"], ["claude"]]);
+    await loop.stop();
+  });
+
   it("stops for good once its token is refused, so that its service leaves it stopped (MIN-1275)", async () => {
     const { loop, exit, api } = setup({ ids: [] });
     api.claim = vi.fn(async () => { throw new RunnerRevokedError(); });

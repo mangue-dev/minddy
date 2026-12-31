@@ -4,6 +4,7 @@ import {
   codeFolderSessionId, parseCodePermissionModeInput, parseCodeRespondInput, parseCodeSendInput, parseCodeSessionDeletion, parseCodeStartInput, parseCodeStopCommandInput, type CodeEventMessage, type CodeStartInput,
 } from "@/lib/code-agent/desktop";
 import { openCodeAccount } from "@/lib/code-agent/engine/accounts";
+import { acpAdapters } from "@/lib/code-agent/engine/acp";
 import { claudeAdapter } from "@/lib/code-agent/engine/claude";
 import { codexAdapter } from "@/lib/code-agent/engine/codex";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
@@ -27,6 +28,9 @@ import type { RunnerApi } from "./api";
  * worktrees and MCP access. It answers the bridge the page uses in the
  * desktop app, so the runner drives sessions with the same shared code.
  */
+
+/** The runner looks at its CLIs every minute: one that must start to say it is signed in is asked this rarely. */
+const SIGN_IN_KEPT_MS = 10 * 60_000;
 
 export interface RunnerMachine {
   bridge: DesktopCodeBridge;
@@ -81,7 +85,7 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
   void folders.prune();
 
   const sessions = new CodeSessionManager({
-    adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter },
+    adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter, ...acpAdapters },
     repository: (projectId) => codeRepoPath(config, projectId),
     workspace: async (input) => {
       const workspace = await worktrees.ensure(input);
@@ -111,7 +115,7 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
   });
 
   const bridge: DesktopCodeBridge = {
-    clis: (options) => detectCodeClis(options?.refresh === true),
+    clis: (options) => detectCodeClis(options?.refresh === true, SIGN_IN_KEPT_MS),
     deviceId: async () => api.deviceId,
     capabilities: (cli, projectId, accountId = null) => sessions.capabilities(cli, projectId, accountId).catch(() => null),
     usage: (cli, accountId = null) => sessions.usage(cli, accountId).catch(() => null),

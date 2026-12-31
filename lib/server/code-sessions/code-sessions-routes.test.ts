@@ -1752,6 +1752,17 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
     expect((await devices(MEMBER)).body.devices).toEqual([]);
   });
 
+  it("shows a member no ACP agent, which would use the owner's MCP servers (MIN-1281)", async () => {
+    await share(OWNER, RUNNER, [PROJECT]);
+    await asRunner(RUNNER, () => deviceRoute.PUT(request(`/api/code-devices/${RUNNER}`, "PUT", {
+      clis: ["claude", "antigravity", "acp"], version: "0.50.1", accounts: { acp: [{ id: "aaaaaaaaaaaa", name: "Private agent" }] },
+    }), context(RUNNER)));
+    expect((await devices(OWNER)).body.devices.find(({ id }) => id === RUNNER)).toMatchObject({ clis: ["claude", "antigravity", "acp"] });
+    const seen = (await devices(MEMBER)).body.devices;
+    expect(seen).toEqual([expect.objectContaining({ id: RUNNER, clis: ["claude"] })]);
+    expect(JSON.stringify(seen)).not.toContain("Private agent");
+  });
+
   it("shows a member where the shared project's folder is, and no other folder (MIN-1234)", async () => {
     const repoFolders = { [PROJECT]: "website", [OTHER_FOLDER_PROJECT]: "private" };
     const repoPaths = { [PROJECT]: "/home/lea/website", [OTHER_FOLDER_PROJECT]: "/home/lea/private" };

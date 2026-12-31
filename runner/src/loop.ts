@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 
 import { readyCodeClis } from "@/lib/code-agent/accounts";
+import { isAcpCli } from "@/lib/code-agent/acp-profiles";
 import { deleteCodeCliSessions } from "@/lib/code-agent/cli-deletions";
 import type { CodeSessionDeletion } from "@/lib/code-agent/desktop";
 import { CodeFolderNotFoundError, listCodeFolder } from "@/lib/code-agent/engine/folders";
@@ -51,6 +52,8 @@ const RUNNER_PERSIST_INTERVAL_MS = 1_500;
 /** A runner too old for its instance asks again this rarely, after an update maybe. */
 const OUTDATED_RETRY_MS = 10 * 60_000;
 const CAPABILITIES_EVERY_MS = 30 * 60_000;
+/** An instance that does not know every agent is asked again this often, after an update maybe. */
+const AGENTS_RETRY_MS = 30 * 60_000;
 const CLEANUP_FIRST_MS = 2 * 60_000;
 const CLEANUP_EVERY_MS = 6 * 60 * 60_000;
 const SETTLE_RETRY_MS = 60_000;
@@ -97,6 +100,8 @@ export class RunnerLoop {
   private capabilitiesAt = 0;
   private capabilitiesClis = "";
   private newerNoticeAt = 0;
+  /** When the instance last refused a heartbeat with agents it does not know: it is older than this runner. */
+  private agentsRefusedAt = 0;
   /** The update command waiting for the machine to be idle. */
   private pendingUpdate: string | null = null;
 
@@ -224,15 +229,19 @@ export class RunnerLoop {
 
   private async heartbeat(): Promise<CodeHeartbeat> {
     const { bridge } = this.deps.machine;
-    const { clis, accounts } = readyCodeClis(await bridge.clis({ refresh: true }));
+    // An instance that predates the ACP agents (MIN-1281) refuses a heartbeat that names one: it is told of the others.
+    const all = Date.now() - this.agentsRefusedAt >= AGENTS_RETRY_MS;
+    const { clis, accounts } = readyCodeClis((await bridge.clis({ refresh: true, all: true })).filter(({ cli }) => all || !isAcpCli(cli)));
     const repoProjects = await bridge.repoProjects?.().catch(() => []) ?? [];
     const heartbeat: CodeHeartbeat = {
       clis, accounts, platform: this.deps.platform, version: this.deps.version, clones: true,
       repoProjects, ...await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects),
     };
-    if (Date.now() - this.capabilitiesAt >= CAPABILITIES_EVERY_MS || clis.join(",") !== this.capabilitiesClis) {
+    // The first added agent speaks for `acp`: another one in its place has other models.
+    const read = [...clis, accounts.acp?.[0]?.id].join(",");
+    if (Date.now() - this.capabilitiesAt >= CAPABILITIES_EVERY_MS || read !== this.capabilitiesClis) {
       this.capabilitiesAt = Date.now();
-      this.capabilitiesClis = clis.join(",");
+      this.capabilitiesClis = read;
       const capabilities: NonNullable<CodeHeartbeat["capabilities"]> = {};
       for (const cli of clis) {
         // The first account that is ready speaks for the CLI: a main one signed out lists no models.
@@ -255,8 +264,10 @@ export class RunnerLoop {
 
   /** One heartbeat: also sent at once when a project's repository was just linked. */
   private async report(): Promise<void> {
+    const heartbeat = await this.heartbeat().catch(() => null);
+    if (!heartbeat) return;
     try {
-      const { latest } = await this.deps.api.heartbeat(await this.heartbeat());
+      const { latest } = await this.deps.api.heartbeat(heartbeat);
       if (latest && compareVersions(this.deps.version, latest) < 0 && Date.now() - this.newerNoticeAt >= NEWER_NOTICE_MS) {
         this.newerNoticeAt = Date.now();
         this.deps.log(`minddy-runner ${latest} is available (this is ${this.deps.version}). Update it from minddy, or run: minddy-runner update`);
@@ -264,7 +275,11 @@ export class RunnerLoop {
     } catch (error) {
       // Sent again whole with the next heartbeat.
       this.sentCapabilities = null;
-      this.fatal(error);
+      if (this.fatal(error)) return;
+      if (error instanceof RunnerHttpError && error.status === 400 && heartbeat.clis.some(isAcpCli)) {
+        this.agentsRefusedAt = Date.now();
+        await this.report();
+      }
     }
   }
 

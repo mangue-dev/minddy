@@ -57,7 +57,7 @@ export function useCodeClis(): {
     if (!bridge) return;
     setChecking(true);
     try {
-      const found = await bridge.clis({ refresh });
+      const found = await bridge.clis({ refresh, all: true });
       lastStatuses = found;
       setStatuses(found);
       for (const watcher of statusWatchers) watcher(found);

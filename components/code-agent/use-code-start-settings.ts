@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from "react";
 import { writeCodeAccountPick, useCodeAccountPicks } from "@/lib/code-agent/account-choice";
-import { codeAccountsOf, declaredCodeAccounts, defaultCodeAccount } from "@/lib/code-agent/accounts";
+import { codeAccountsOf, codeAgentName, declaredCodeAccounts, declaredCodeCapabilities, defaultCodeAccount } from "@/lib/code-agent/accounts";
 import {
   codePermissionModeForKind, codePermissionModeOf,
 } from "@/lib/code-agent/capabilities";
@@ -88,7 +88,7 @@ export function useCodeStartSettings({
     : defaultCodeAccount(accounts, accountPlace ? accountPicked(accountPlace) : undefined);
   const account = accounts.find((candidate) => candidate.id === accountId);
   const ownCapabilities = useCodeCapabilities(local ? cli : null, withoutFolder ? null : projectId, accountId);
-  const capabilities = local ? ownCapabilities : cli ? remoteDevice?.capabilities[cli] ?? null : null;
+  const capabilities = local ? ownCapabilities : cli ? declaredCodeCapabilities(remoteDevice, cli, accountId) : null;
   // The model last used with this CLI here, while the CLI still offers it.
   const choice = starting?.choice ?? restoreCodeChoice(capabilities, cli ? preferences.models[cli] ?? null : null);
   // Fast mode as last chosen with this CLI here; it applies where the model offers it.
@@ -167,7 +167,10 @@ export function useCodeStartSettings({
     machine, bridge, local, remoteDevice, project,
     /** Null until the chosen computer's CLIs are known. */
     statuses,
-    installed, cli, selected, accountId, capabilities, choice, fast, permissionMode,
+    installed, cli, selected, accountId,
+    /** What the agent is called; empty without a CLI ready. */
+    agentName: cli ? codeAgentName(cli, accounts, accountId) : "",
+    capabilities, choice, fast, permissionMode,
     repoLoaded, canLeaveFolder, withoutFolder, worktree,
     /** What prevents a start, which only the person can fix; null when nothing does. */
     blocked,

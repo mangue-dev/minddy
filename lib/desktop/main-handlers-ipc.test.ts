@@ -131,6 +131,9 @@ function setup() {
       deviceId: vi.fn(() => "cccccccc-0000-4000-8000-000000000001"),
       login: vi.fn(async () => ({ opened: true, command: "claude auth login" })),
       addAccount: vi.fn((): string | null => "0123456789ab"),
+      agentFound: vi.fn(async () => true),
+      confirmAgent: vi.fn(async () => false),
+      addAgent: vi.fn((): string | null => "0123456789ab"),
       renameAccount: vi.fn(() => true),
       removeAccount: vi.fn(async () => true),
       repoState: vi.fn(() => ({ folderName: "minddy" })),
@@ -694,6 +697,33 @@ describe("the code agent", () => {
     expect(deps.code.start.mock.calls[0]).not.toContainEqual(expect.objectContaining({ cwd: "/tmp" }));
     expect(deps.code.linkRepo).not.toHaveBeenCalled();
     expect(deps.code.interrupt).not.toHaveBeenCalled();
+  });
+
+  it("adds an agent by its command only once the person accepts it in the app's dialog (MIN-1281)", async () => {
+    const { deps, call } = setup();
+    const input = { name: " Qwen ", agent: { command: "qwen", args: ["--acp"] } };
+    expect(await call("minddy:code:agents:add", page, input)).toEqual({ status: "cancelled" });
+    expect(deps.code.confirmAgent).toHaveBeenCalledWith("Qwen", { command: "qwen", args: ["--acp"] });
+    expect(deps.code.addAgent).not.toHaveBeenCalled();
+    deps.code.confirmAgent.mockResolvedValue(true);
+    expect(await call("minddy:code:agents:add", page, input)).toEqual({ status: "added", id: "0123456789ab" });
+    deps.code.agentFound.mockResolvedValue(false);
+    expect(await call("minddy:code:agents:add", page, input)).toEqual({ status: "failed", reason: "not_found" });
+    for (const agent of [{ command: "./qwen", args: [] }, { command: "qwen", args: "--acp" }, { command: "qwen\nrm", args: [] }]) {
+      expect(await call("minddy:code:agents:add", page, { name: "Qwen", agent })).toEqual({ status: "failed", reason: "failed" });
+    }
+    expect(await call("minddy:code:accounts:add", page, { cli: "acp", name: "Qwen" })).toBeNull();
+    expect(deps.code.addAgent).toHaveBeenCalledOnce();
+    expect(deps.code.addAccount).not.toHaveBeenCalled();
+  });
+
+  it("lists the ACP agents to a page that knows them only (MIN-1281)", async () => {
+    const { deps, call } = setup();
+    const claude = { cli: "claude" as const, installed: true, version: "2.1.300", signedIn: true };
+    const kimi = { cli: "kimi", installed: true, version: "2.12.0", signedIn: true };
+    deps.code.detect.mockResolvedValue([claude, kimi] as never);
+    expect(await call("minddy:code:clis", page)).toEqual([claude]);
+    expect(await call("minddy:code:clis", page, false, true)).toEqual([claude, kimi]);
   });
 
   it("adds, renames and removes an account by its CLI and id only (MIN-1280)", async () => {

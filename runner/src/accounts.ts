@@ -20,7 +20,8 @@ export const ACCOUNT_USAGE = "minddy-runner account add|login|remove <claude|cod
 /** `add claude Work laptop` names the account "Work laptop", quoted or not. */
 export function parseAccountArguments(args: readonly string[]): { cli: CodeAccountCli; name: string } {
   const [cli, ...words] = args;
-  const known = CODE_ACCOUNT_CLIS.find((candidate) => candidate === cli?.toLowerCase());
+  // An added agent is no account: `minddy-runner agent` keeps those (agents.ts).
+  const known = CODE_ACCOUNT_CLIS.find((candidate) => candidate !== "acp" && candidate === cli?.toLowerCase());
   const name = words.join(" ").trim();
   if (!known || !name) throw new Error(`Usage: ${ACCOUNT_USAGE}`);
   return { cli: known, name };
@@ -61,7 +62,7 @@ function signInCommand({ cli, name }: Pick<CodeStoredAccount, "cli" | "name">): 
 
 /** Each account added to a CLI, and what signs in the ones that are not. */
 export function accountLines(statuses: readonly CodeCliStatus[]): string[] {
-  return statuses.flatMap(({ cli, accounts = [] }) => accounts.map(({ name, email, signedIn }) => {
+  return statuses.filter(({ cli }) => cli !== "acp").flatMap(({ cli, accounts = [] }) => accounts.map(({ name, email, signedIn }) => {
     const title = `${CODE_AGENT_CLI_LABELS[cli]}, account "${name}"${email ? ` (${email})` : ""}`;
     return signedIn === false && hasCodeAccounts(cli)
       ? `${title}: not signed in. Run: ${signInCommand({ cli, name })}`

@@ -19,11 +19,15 @@ export interface CliCommandOutput {
   output: string;
 }
 
-/** The executable each CLI installs. */
+/** The executable each CLI installs. The agents a person adds (`acp`) each have their own (custom-agents.ts). */
 export const CODE_AGENT_EXECUTABLES: Readonly<Record<CodeAgentCli, string>> = {
   claude: "claude",
   codex: "codex",
   opencode: "opencode",
+  antigravity: "agy",
+  copilot: "copilot",
+  kimi: "kimi",
+  acp: "",
 };
 
 /**
@@ -35,33 +39,58 @@ export const CODE_AGENT_INSTALL_FOLDERS: Readonly<Record<CodeAgentCli, readonly 
   claude: [".local/bin", ".claude/local"],
   codex: [".local/bin"],
   opencode: [".opencode/bin", ".local/bin"],
+  antigravity: [".local/bin"],
+  copilot: [".local/bin"],
+  kimi: [".kimi-code/bin", ".local/bin"],
+  acp: [],
 };
 
 /**
  * Where a Windows install puts each CLI, looked at after PATH: npm's global
- * folder (`%APPDATA%\\npm`) and Claude Code's native installer
- * (`%USERPROFILE%\\.local\\bin`). PATH may miss them when the CLI was
+ * folder (`%APPDATA%\\npm`), Claude Code's native installer
+ * (`%USERPROFILE%\\.local\\bin`), Antigravity's
+ * (`%LOCALAPPDATA%\\agy\\bin`) and Kimi Code's
+ * (`%USERPROFILE%\\.kimi-code\\bin`). PATH may miss them when the CLI was
  * installed after the app started.
  */
-export function windowsInstallFolders(cli: CodeAgentCli, home: string, appData: string | undefined): string[] {
+export function windowsInstallFolders(cli: CodeAgentCli, home: string, appData: string | undefined, localAppData?: string): string[] {
   const join = (base: string, folder: string) => `${base.replace(/[\\/]+$/, "")}\\${folder}`;
   const folders = appData ? [join(appData, "npm")] : [];
   if (cli === "claude") folders.push(join(home, ".local\\bin"));
+  if (cli === "antigravity" && localAppData) folders.push(join(localAppData, "agy\\bin"));
+  if (cli === "kimi") folders.push(join(home, ".kimi-code\\bin"));
   return folders;
 }
 
-/** The command that tells whether the CLI is signed in, after the executable. */
+/**
+ * The command that tells whether the CLI is signed in, after the executable.
+ * Empty for one that has none: GitHub Copilot is asked over its own protocol
+ * (`readAcpSignIn`).
+ */
 export const CODE_AGENT_STATUS_ARGS: Readonly<Record<CodeAgentCli, readonly string[]>> = {
   claude: ["auth", "status"],
   codex: ["login", "status"],
   opencode: ["auth", "list"],
+  antigravity: ["login", "--status"],
+  copilot: [],
+  kimi: ["provider", "list"],
+  acp: [],
 };
 
-/** The CLI's own sign-in command, as a person types it. */
+/** A key in the environment that a CLI runs on without a sign-in, which its status command does not count. */
+export const CODE_AGENT_KEY_VARIABLES: Readonly<Partial<Record<CodeAgentCli, string>>> = {
+  antigravity: "GEMINI_API_KEY",
+};
+
+/** The CLI's own sign-in command, as a person types it. Empty for an agent the person added: only they know it. */
 export const CODE_AGENT_LOGIN_COMMANDS: Readonly<Record<CodeAgentCli, string>> = {
   claude: "claude auth login",
   codex: "codex login",
   opencode: "opencode auth login",
+  antigravity: "agy login",
+  copilot: "copilot login",
+  kimi: "kimi login",
+  acp: "",
 };
 
 // eslint-disable-next-line no-control-regex -- Strips the ESC colour sequences CLIs print.
@@ -77,6 +106,8 @@ export function parseCliVersion(output: string): string | null {
  * prints JSON with `loggedIn` and exits 1 when signed out; `codex login status`
  * exits 0 or 1; `opencode auth list` always exits 0 and counts its stored
  * credentials, plus a section for providers found in the environment.
+ * `agy login --status` exits 0 or 1; `kimi provider list` always exits 0 and
+ * lists what a sign-in or the settings added.
  */
 export function parseCliSignedIn(cli: CodeAgentCli, result: CliCommandOutput): boolean | null {
   switch (cli) {
@@ -104,6 +135,15 @@ export function parseCliSignedIn(cli: CodeAgentCli, result: CliCommandOutput): b
       if (/\bEnvironment\b/.test(text)) return true;
       return counted ? Number(counted[1]) > 0 : null;
     }
+    case "antigravity":
+      if (/not signed in/i.test(result.output)) return false;
+      return result.ok ? true : null;
+    case "kimi":
+      if (/no providers? configured/i.test(result.output)) return false;
+      return result.ok && result.stdout.trim() !== "" ? true : null;
+    case "copilot":
+    case "acp":
+      return null;
   }
 }
 
@@ -119,7 +159,7 @@ export function parseCliAccountEmail(cli: CodeAgentCli, result: CliCommandOutput
 }
 
 /** The command that signs a CLI out of an account that goes away, after the executable. */
-export const CODE_AGENT_LOGOUT_ARGS: Readonly<Record<CodeAccountCli, readonly string[]>> = {
+export const CODE_AGENT_LOGOUT_ARGS: Readonly<Partial<Record<CodeAccountCli, readonly string[]>>> = {
   claude: ["auth", "logout"],
   codex: ["logout"],
 };

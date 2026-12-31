@@ -10,6 +10,7 @@
 import type { AssistantPageContext } from "@/lib/assistant-types";
 import { parseCodeAccountId, parseCodeAccountName } from "./accounts";
 import { CODE_AGENT_CLIS, type CodeAgentCapabilities, type CodeAgentCli } from "./capabilities";
+import { parseCustomAgentCommand, type CustomAgentCommand } from "./custom-agents";
 import type { CodeEvent } from "./events";
 import { CODE_ATTACHMENTS_MAX } from "./images";
 import { parseCodePageContext } from "./page-context";
@@ -36,7 +37,21 @@ export interface CodeCliAccount {
   name: string;
   signedIn: boolean | null;
   email?: string;
+  /** What starts it, on one line, for an agent the person added (custom-agents.ts); its `signedIn` is false when that program is not found. It stays on this computer. */
+  command?: string;
 }
+
+/** An agent a person adds to this computer (MIN-1281): its name, and the command that starts it. */
+export interface CodeAgentAddition {
+  name: string;
+  agent: CustomAgentCommand;
+}
+
+/** `cancelled`: the person declined in the app's own dialog, which shows them the command. */
+export type CodeAgentAdded =
+  | { status: "added"; id: string }
+  | { status: "cancelled" }
+  | { status: "failed"; reason: "not_found" | "failed" };
 
 /** Names an account added to a CLI, to rename it with `name` or to remove it. */
 export interface CodeAccountRef {
@@ -406,6 +421,13 @@ export function parseCodeAccountNaming(value: unknown): { cli: CodeAgentCli; nam
   const cli = parseCodeCli(input?.cli);
   const name = parseCodeAccountName(input?.name);
   return cli && name ? { cli, name } : null;
+}
+
+export function parseCodeAgentAddition(value: unknown): CodeAgentAddition | null {
+  const input = record(value);
+  const name = parseCodeAccountName(input?.name);
+  const agent = parseCustomAgentCommand(input?.agent);
+  return name && agent ? { name, agent } : null;
 }
 
 export function parseCodeAccountRenaming(value: unknown): (CodeAccountRef & { name: string }) | null {

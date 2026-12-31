@@ -2,8 +2,9 @@
 
 Runs minddy's code agent on a machine you keep for it, such as a Mac mini, a
 Linux server or a Windows PC, without the desktop app. Conversations you start
-from minddy on any device run there with Claude Code, Codex or OpenCode, signed
-in on that machine.
+from minddy on any device run there with Claude Code, Codex, OpenCode, Google
+Antigravity, GitHub Copilot, Kimi Code or another agent that speaks the Agent
+Client Protocol, signed in on that machine.
 
 ## Install
 
@@ -41,6 +42,8 @@ machine already paired must be removed with `minddy-runner logout` first.
 | `minddy-runner account add <claude\|codex> <name>` | Adds another account to Claude Code or Codex and signs it in, in this terminal |
 | `minddy-runner account login` / `remove <claude\|codex> <name>` | Signs an added account in again, or signs it out and removes it |
 | `minddy-runner account list` | Shows the accounts added and whether they are signed in |
+| `minddy-runner agent add <name> <command> [arguments]` | Adds an agent that speaks the Agent Client Protocol (ACP) |
+| `minddy-runner agent list` / `remove <name>` | Shows the agents added with their commands, or removes one |
 | `minddy-runner repo add <folder>` | Uses a clone already on the machine for the projects that link its remote; you can also choose the folder from minddy, under the message field of a new conversation, which takes any folder, in git or not |
 | `minddy-runner update` | Installs the latest version |
 | `minddy-runner logout` | Removes the machine from minddy, forgets its token and removes the service |
@@ -65,9 +68,27 @@ saved sessions. The runner never reads its credentials. minddy offers teammates
 who share the machine the CLI's own account only. Their agents still run as your
 user there, so share it with people you trust with your files.
 
+## Other agents
+
+The runner finds Claude Code, Codex, OpenCode, Google Antigravity, GitHub
+Copilot and Kimi Code by themselves once they are installed. Any other agent
+that speaks the [Agent Client Protocol](https://agentclientprotocol.com) is
+added by its command:
+
+```bash
+minddy-runner agent add "Qwen" qwen --acp
+```
+
+Install it and sign in to it on the machine first. The command runs as your user
+each time a conversation uses the agent, so it is only ever taken from this
+terminal, never from minddy. It is kept in
+`~/.config/minddy-runner/code-accounts`. Teammates who share the machine are
+offered none of the agents that use this protocol, added or not: an agent brings
+its own MCP servers, and the protocol has no way to turn them off.
+
 ## Agent settings kept in the repositories
 
-A repository can carry settings for Claude Code, Codex or OpenCode: hooks,
+A repository can carry settings for its coding agents: hooks,
 plugins, skills, MCP servers and permissions. The runner loads them, as the
 desktop app does. They come with the branch and can run commands on the machine
 without asking, with nobody watching: link only repositories whose contributors

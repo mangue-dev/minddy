@@ -11,6 +11,7 @@ import { CODE_MACHINE_PLATFORMS, type CodeMachinePlatform } from "@/lib/code-age
 import { runnerCliLoginCommand } from "@/lib/code-agent/runner-install";
 import { normalizePairingCode } from "@/lib/code-agent/runner-protocol";
 import { accountLines, runAccountCommand } from "./accounts";
+import { agentLines, readyAgentNames, runAgentCommand } from "./agents";
 import { RunnerApi, RunnerOutdatedError, RunnerRevokedError, pairRunner } from "./api";
 import { readCredentials, removeCredentials, writeCredentials, type RunnerCredentials } from "./credentials";
 import { createRunnerMachine } from "./engine";
@@ -63,6 +64,10 @@ Usage:
   minddy-runner account add <cli> <name>       Add another account to claude or codex and sign it in
   minddy-runner account login <cli> <name>     Sign in an added account again
   minddy-runner account remove <cli> <name>    Sign an added account out and remove it
+  minddy-runner agent list                     Show the agents added by their command
+  minddy-runner agent add <name> <command> [arguments]
+                                               Add any agent that speaks the Agent Client Protocol
+  minddy-runner agent remove <name>            Remove an added agent
   minddy-runner repo add <folder>              Use a folder already cloned here for its projects
   minddy-runner update                         Install the latest version
   minddy-runner logout                         Remove this machine from minddy and forget its token
@@ -124,18 +129,20 @@ async function pair(args: string[]): Promise<void> {
 async function printClis(): Promise<void> {
   const statuses = await detectCodeClis(true);
   const { clis: ready } = readyCodeClis(statuses);
-  console.log(ready.length > 0
-    ? `Ready: ${ready.map((cli) => CODE_AGENT_CLI_LABELS[cli]).join(", ")}.`
+  const names = ready.flatMap((cli) => cli === "acp" ? readyAgentNames(statuses) : [CODE_AGENT_CLI_LABELS[cli]]);
+  console.log(names.length > 0
+    ? `Ready: ${names.join(", ")}.`
     : "No coding agent CLI is ready yet.");
   for (const status of statuses) {
-    if (!status.installed) continue;
+    // An added agent signs in its own way, which minddy does not know.
+    if (!status.installed || status.cli === "acp") continue;
     if (status.signedIn === false) {
       console.log(`${CODE_AGENT_CLI_LABELS[status.cli]} is installed but not signed in. Run: ${runnerCliLoginCommand(status.cli)}`);
     }
   }
-  for (const line of accountLines(statuses)) console.log(line);
+  for (const line of [...accountLines(statuses), ...agentLines(statuses)]) console.log(line);
   if (statuses.every((status) => !status.installed)) {
-    console.log("Install Claude Code, Codex or OpenCode on this machine, sign in, and minddy sees it within a minute.");
+    console.log("Install Claude Code, Codex, OpenCode, Antigravity, GitHub Copilot or Kimi Code on this machine, sign in, and minddy sees it within a minute.");
   }
   if (process.platform === "win32" && !(await runTool(["git", "--version"], { timeoutMs: 10_000 })).ok) {
     console.log("Git for Windows is missing: Claude Code and the runner need it. Install it from https://git-scm.com/download/win");
@@ -238,6 +245,8 @@ async function main(): Promise<void> {
       return status();
     case "account":
       return runAccountCommand(paths.config, args, () => detectCodeClis(true));
+    case "agent":
+      return runAgentCommand(paths.config, args, () => detectCodeClis(true));
     case "repo":
       if (args[0] === "add") return repoAdd(args.slice(1));
       break;

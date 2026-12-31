@@ -125,7 +125,8 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
     const status = shownCodeStatus(session, Date.now());
     const { issueId, issueRef, projectId } = session;
     return [
-      ...(own && onSideChats ? [{
+      // GitHub Copilot can't copy a conversation, which a side chat starts from.
+      ...(own && onSideChats && session.cli !== "copilot" ? [{
         id: "code-session-side-chats",
         label: tCode("sideChat"),
         shortcut: sideChatShortcut,
@@ -185,7 +186,8 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
   }, [userId, openIssue, requestLink, requestUnlink, togglePin, onSideChats, sideChatsAtWork, sideChatShortcut, t, tAssistant, tCommon, tCode]);
 
   const deletingCli = deleting ? CODE_AGENT_CLI_LABELS[deleting.cli] : "";
-  const deleteDescription = t("deleteDescription", { cli: deletingCli });
+  const deleteDescription = deleting?.cli === "copilot" || deleting?.cli === "acp"
+    ? t("deleteKeptDescription") : t("deleteDescription", { cli: deletingCli });
   const dialogs = (
     <>
       <FormDialog

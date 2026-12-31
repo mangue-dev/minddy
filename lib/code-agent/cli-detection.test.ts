@@ -56,6 +56,15 @@ describe("code agent CLI detection", () => {
     expect(parseCliSignedIn("opencode", result(true, ""))).toBeNull();
   });
 
+  it("reads the status of Antigravity and Kimi Code, and takes no silence for an answer (MIN-1281)", () => {
+    expect(parseCliSignedIn("antigravity", result(true, "Signed in as work@example.test\n"))).toBe(true);
+    expect(parseCliSignedIn("antigravity", result(false, "", "Not signed in\n"))).toBe(false);
+    expect(parseCliSignedIn("antigravity", result(false, "", "unknown flag"))).toBeNull();
+    expect(parseCliSignedIn("kimi", result(true, "kimi-code  oauth\n"))).toBe(true);
+    expect(parseCliSignedIn("kimi", result(true, "No providers configured.\n"))).toBe(false);
+    expect(parseCliSignedIn("kimi", result(true, "\n"))).toBeNull();
+  });
+
   it("signs in through the executable it found, quoted for the shell", () => {
     expect(loginCommandLine("opencode", "/Users/user/.opencode/bin/opencode"))
       .toBe("'/Users/user/.opencode/bin/opencode' auth login");

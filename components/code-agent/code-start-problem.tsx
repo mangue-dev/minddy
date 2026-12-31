@@ -58,6 +58,7 @@ export function CodeStartProblem({
   reason,
   message,
   cli,
+  agentName,
   projectId,
   remote = false,
   runner = null,
@@ -67,6 +68,8 @@ export function CodeStartProblem({
   reason: CodeCommandFailure | "signed_out" | "folder_required" | "side_chat_unsupported";
   message?: string;
   cli: CodeAgentCli;
+  /** What the agent is called, for one the person added; the CLI's name otherwise. */
+  agentName?: string;
   /** Null for a conversation without a project (MIN-1308). */
   projectId: string | null;
   /** Driven from another device: what failed is on the computer that runs the session. */
@@ -82,13 +85,13 @@ export function CodeStartProblem({
   const tSettings = useTranslations("Settings");
   const chooser = useHereRepoFolderChooser(projectId, onFixed);
   const [browsing, setBrowsing] = useState(false);
-  const name = CODE_AGENT_CLI_LABELS[cli];
+  const name = agentName ?? CODE_AGENT_CLI_LABELS[cli];
 
   const text = {
     no_repo: remote ? t("remoteRepoMissing") : t("repoMissing"),
     cli_missing: remote ? t("remoteCliMissing", { cli: name }) : t("cliMissing", { cli: name }),
     account_missing: t("accountMissing", { cli: name }),
-    signed_out: remote ? t("remoteCliMissing", { cli: name }) : t("cliSignedOut", { cli: name }),
+    signed_out: remote ? t("remoteCliMissing", { cli: name }) : t(cli === "acp" ? "cliMissing" : "cliSignedOut", { cli: name }),
     device_offline: t("remoteDeviceOffline"),
     not_running: t("remoteNotRunning", { cli: name }),
     unsupported: t("cliUnsupported", { cli: name }),

@@ -1,4 +1,4 @@
-import type { CodeAgentCli } from "./capabilities";
+import { CODE_AGENT_CLI_LABELS, type CodeAgentCapabilities, type CodeAgentCli } from "./capabilities";
 
 /**
  * Several accounts of one CLI on a machine (MIN-1280): two Claude
@@ -10,12 +10,22 @@ import type { CodeAgentCli } from "./capabilities";
  * Client-safe, and in the desktop shell's bundle: no zod here.
  */
 
-/** The CLIs that take several accounts. OpenCode keeps every provider's sign-in in one place already. */
-export const CODE_ACCOUNT_CLIS = ["claude", "codex"] as const satisfies readonly CodeAgentCli[];
+/**
+ * The CLIs that take several accounts. OpenCode keeps every provider's sign-in
+ * in one place already. The agents a person adds themselves (`acp`, MIN-1281)
+ * are held the same way: each is an entry of that machine alone, with its name
+ * and its folder, where its command is kept (engine/custom-agents.ts).
+ */
+export const CODE_ACCOUNT_CLIS = ["claude", "codex", "acp"] as const satisfies readonly CodeAgentCli[];
 export type CodeAccountCli = (typeof CODE_ACCOUNT_CLIS)[number];
 
 export function hasCodeAccounts(cli: CodeAgentCli): cli is CodeAccountCli {
   return (CODE_ACCOUNT_CLIS as readonly string[]).includes(cli);
+}
+
+/** Whether a CLI runs without an account being named. `acp` is no CLI by itself: only the agents added to it are. */
+export function hasMainCodeAccount(cli: CodeAgentCli): boolean {
+  return cli !== "acp";
 }
 
 /** Accounts one machine adds to a CLI at most. */
@@ -41,7 +51,7 @@ export function parseCodeAccountName(value: unknown): string | null {
 export interface CodeAccountChoice {
   id: string | null;
   name: string | null;
-  /** False when it must sign in first; null when its CLI could not say. */
+  /** False when it must sign in first, or when the command of an added agent is not found; null when its CLI could not say. */
   signedIn: boolean | null;
 }
 
@@ -59,14 +69,33 @@ interface AccountStatus {
 /** Every account of a CLI on this computer, the main one first. */
 export function codeAccountsOf(status: AccountStatus | null | undefined): CodeAccountChoice[] {
   if (!status) return [];
-  return [{ id: null, name: null, signedIn: status.signedIn },
+  return [...(hasMainCodeAccount(status.cli) ? [{ id: null, name: null, signedIn: status.signedIn }] : []),
     ...(status.accounts ?? []).map(({ id, name, signedIn }) => ({ id, name, signedIn }))];
 }
 
 /** Every account of a CLI on a machine elsewhere: those it declared ready. */
 export function declaredCodeAccounts(ready: CodeReadyAccounts | undefined, cli: CodeAgentCli): CodeAccountChoice[] {
   // A machine that declares none has the main account alone.
-  return (ready?.[cli] ?? [{ id: null, name: null }]).map((account) => ({ ...account, signedIn: true }));
+  return (ready?.[cli] ?? (hasMainCodeAccount(cli) ? [{ id: null, name: null }] : [])).map((account) => ({ ...account, signedIn: true }));
+}
+
+/** How an agent is called: an added one by the name its person gave it, a CLI by its own. */
+export function codeAgentName(cli: CodeAgentCli, accounts: ReadonlyArray<Pick<CodeAccountChoice, "id" | "name">>, accountId: string | null): string {
+  const added = cli === "acp" ? accounts.find((account) => account.id === accountId)?.name : null;
+  return added ?? CODE_AGENT_CLI_LABELS[cli];
+}
+
+/**
+ * What a machine elsewhere declared of a CLI, for one of its accounts. Its
+ * first ready account speaks for all of them. Added agents share what minddy
+ * can do with them but not their models: those of the others are not known.
+ */
+export function declaredCodeCapabilities(
+  device: { capabilities: Partial<Record<CodeAgentCli, CodeAgentCapabilities>>; accounts?: CodeReadyAccounts } | null | undefined,
+  cli: CodeAgentCli, accountId: string | null): CodeAgentCapabilities | null {
+  const declared = device?.capabilities[cli] ?? null;
+  if (!declared || cli !== "acp" || (device?.accounts?.acp?.[0]?.id ?? null) === accountId) return declared;
+  return { ...declared, models: [], defaultModel: null };
 }
 
 /** What a heartbeat says of the CLIs and accounts ready on a machine. */

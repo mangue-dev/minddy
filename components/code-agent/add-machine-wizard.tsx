@@ -272,7 +272,8 @@ export function AddMachineWizard({ open, onOpenChange }: { open: boolean; onOpen
       submitDisabled: ready.length === 0,
       content: (
         <ul className="flex flex-col divide-y divide-border">
-          {CODE_AGENT_CLIS.map((cli) => {
+          {/* An agent the person adds has a command of its own, given on that computer. */}
+          {CODE_AGENT_CLIS.filter((cli) => cli !== "acp").map((cli) => {
             const isReady = ready.includes(cli);
             return (
               <li key={cli} className="flex min-w-0 flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0">
