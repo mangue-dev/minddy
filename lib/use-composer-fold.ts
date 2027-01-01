@@ -57,6 +57,10 @@ export function composerWraps({
  * each other switch forever within one commit, and React replaces the whole
  * app with an error (#185, MIN-1437).
  *
+ * The iOS keyboard causes it: WebKit lays out its inline prediction after the
+ * text, without adding it to the DOM. The prediction wraps the row, but the
+ * card measures the text with a range, which leaves it out and says it fits.
+ *
  * `key` describes what the card measured: the text, the grid and the controls.
  */
 export function createFoldGuard() {
