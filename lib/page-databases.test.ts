@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   isDatabaseSchema,
   isDatabasePropertyValue,
@@ -347,7 +347,10 @@ describe("derived and recurring values (MIN-990)", () => {
   it("sorts and searches a recurring date by its occurrence", () => {
     const date = column("date");
     const names = new Map<string, string>();
-    // Anchored long ago, yearly: its occurrence is after next month's plain date.
+    // A fixed day: on January 1 both dates below would occur today.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 14, 15, 0, 0) });
+    onTestFinished(() => { vi.useRealTimers(); });
+    // Anchored long ago, yearly: its occurrence is after today's.
     const far = "R/2020-01-01/P1Y";
     const soon = databaseDateOccurrence("R/2020-01-01/P1D") as string;
     expect(compareDatabaseValues(soon, far, names, date)).toBeLessThan(0);

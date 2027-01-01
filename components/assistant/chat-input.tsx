@@ -92,6 +92,7 @@ import { useSemanticMentions } from "@/lib/use-semantic-mentions";
 import { takeSections, walkSuggestions } from "@/lib/suggestion-menu";
 import { GrowingListEnd, useGrowingLimit } from "@/components/growing-list";
 import { SemanticSearchingHint } from "@/components/semantic-searching-hint";
+import { createFoldGuard } from "@/lib/use-composer-fold";
 import { revealCaretClearOfFade, useScrollFade } from "@/lib/use-scroll-fade";
 import { assistantDraftHtml } from "@/lib/assistant-composer-draft";
 import {
@@ -1219,6 +1220,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     // layouts disagree, and room recorded with other controls (Stop while
     // Numo replies) kept the composer expanded once they shrank.
     const compactGapsRef = useRef<number | null>(null);
+    const [foldGuard] = useState(createFoldGuard);
     const controlsWidth = () =>
       (leadControlsRef.current?.offsetWidth ?? 0) + (trailControlsRef.current?.offsetWidth ?? 0);
     const measureComposerLayout = useCallback(() => {
@@ -1233,6 +1235,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
         const textRoom =
           editor.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
         compactGapsRef.current = grid.clientWidth - textRoom - controlsWidth();
+        foldGuard.row(multiLine);
         setTextWraps(multiLine);
         return;
       }
@@ -1245,9 +1248,14 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       const textWidth = empty
         ? placeholderWidth(editor.getAttribute("aria-placeholder") ?? "", style)
         : range.getBoundingClientRect().width;
-      const compactRoom = grid.clientWidth - controlsWidth() - (compactGapsRef.current ?? 24);
-      setTextWraps(multiLine || textWidth > compactRoom - 1);
-    }, []);
+      const controls = controlsWidth();
+      const compactRoom = grid.clientWidth - controls - (compactGapsRef.current ?? 24);
+      const text = empty ? editor.getAttribute("aria-placeholder") : editor.textContent;
+      setTextWraps(foldGuard.card(
+        multiLine || textWidth > compactRoom - 1,
+        `${grid.clientWidth}:${controls}:${text}`,
+      ));
+    }, [foldGuard]);
     useEffect(() => {
       const editor = editorRef.current;
       const top = surfaceTopRef.current;

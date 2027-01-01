@@ -139,3 +139,16 @@ it("folds an expanded placeholder back once the controls leave it room again", a
   await act(async () => { for (const notify of observers) notify(); });
   expect(compact(editor())).toBe(true);
 });
+
+it("settles on its own row when a keyboard prediction wraps a text that fits", async () => {
+  // The iOS prediction is laid out but absent from the DOM: the compact row
+  // reports two lines, yet the text alone measures 10 px.
+  Range.prototype.getBoundingClientRect = () => ({ width: 10 } as DOMRect);
+  await act(async () => {
+    root.render(createElement(TooltipProvider, {
+      children: createElement(ChatInput, { onSend: vi.fn(), hideAttach: true, draftHtml: "Hi" }),
+    }));
+  });
+  expect(editor().textContent).toBe("Hi");
+  expect(compact(editor())).toBe(false);
+});

@@ -49,6 +49,38 @@ export function composerWraps({
   return lineWidth > rowRoom - FOLD_MARGIN;
 }
 
+/**
+ * Ends the switching when the two layouts disagree: a fold that the row
+ * refused (the text wrapped there again) is not tried again until the text or
+ * its room changes, and the composer stays a card. Each switch is measured
+ * again in a layout effect, so without this two measurements that contradict
+ * each other switch forever within one commit, and React replaces the whole
+ * app with an error (#185, MIN-1437).
+ *
+ * The iOS keyboard causes it: WebKit lays out its inline prediction after the
+ * text, without adding it to the DOM. The prediction wraps the row, but the
+ * card measures the text with a range, which leaves it out and says it fits.
+ *
+ * `key` describes what the card measured: the text, the grid and the controls.
+ */
+export function createFoldGuard() {
+  let tried: string | null = null;
+  let refused: string | null = null;
+  return {
+    /** The row was measured, right after a fold or on its own. */
+    row(wraps: boolean) {
+      if (wraps && tried !== null) refused = tried;
+      tried = null;
+    },
+    /** The card was measured: whether it stays, given what its measure says. */
+    card(wraps: boolean, key: string): boolean {
+      if (wraps || refused === key) return true;
+      tried = key;
+      return false;
+    },
+  };
+}
+
 export function useComposerFold({
   gridRef,
   textRef,
@@ -75,6 +107,7 @@ export function useComposerFold({
   // controls (paddings and gaps), measured while it is a row: folding back
   // compares the text with exactly the room it would get.
   const rowGapsRef = useRef<number | null>(null);
+  const [guard] = useState(createFoldGuard);
   const controlRefsRef = useRef(controlRefs);
   controlRefsRef.current = controlRefs;
 
@@ -112,16 +145,20 @@ export function useComposerFold({
       range.selectNodeContents(first);
       lineWidth = range.getBoundingClientRect().width;
     }
-    setWraps(
-      composerWraps({
-        expanded: expandedRef.current,
-        blocks: blocks.length,
-        multiLine,
-        lineWidth,
-        rowRoom: grid.clientWidth - controls - (rowGapsRef.current ?? 32),
-      }),
-    );
-  }, [gridRef, textRef]);
+    const next = composerWraps({
+      expanded: expandedRef.current,
+      blocks: blocks.length,
+      multiLine,
+      lineWidth,
+      rowRoom: grid.clientWidth - controls - (rowGapsRef.current ?? 32),
+    });
+    if (!expandedRef.current) {
+      guard.row(next);
+      setWraps(next);
+      return;
+    }
+    setWraps(guard.card(next, `${grid.clientWidth}:${controls}:${editor.textContent}`));
+  }, [gridRef, textRef, guard]);
 
   useEffect(() => {
     const grid = gridRef.current;
