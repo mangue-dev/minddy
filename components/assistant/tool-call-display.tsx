@@ -5,7 +5,7 @@ import { Activity01Icon, AiAutoRotateIcon, AiBrain01Icon, BotIcon, CalendarClock
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { COARSE_HIT_AREA, COARSE_TOUCH_ACTION } from "@/components/ui/touch-target";
 import { cn } from "@/lib/utils";
 import { oncePerPress } from "@/lib/overlay-dismiss";
 import { matchAskUserAnswers, parseAskUserQuestions } from "@/lib/ask-user";
@@ -1061,20 +1061,12 @@ function AskUserSummaryRow({
 
   return (
     <div className="flex flex-col">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => setOpen((o) => !o)}
-        className={cn(TOOL_LINE_CLASS, "group h-auto w-fit max-w-full justify-start bg-transparent px-0 text-left font-normal text-muted-foreground hover:bg-transparent hover:text-foreground")}
-      >
-        <AppIcon icon={MessageCircleQuestion} className={TOOL_ICON_CLASS} />
-        <span className="min-w-0 truncate">{label}</span>
-        <HugeiconsIcon icon={ArrowRight01Icon} className={cn(
-                          "size-3.5 shrink-0 transition-transform",
-                          open && "rotate-90",
-                        )} />
-      </Button>
+      <ToolLineToggle
+        open={open}
+        onToggle={() => setOpen((o) => !o)}
+        figure={<AppIcon icon={MessageCircleQuestion} className={TOOL_ICON_CLASS} />}
+        label={label}
+      />
       {open && (
         <div className="ml-6 flex flex-col gap-1.5 py-1">
           {entries.map((e, i) => (
@@ -1101,6 +1093,46 @@ function AskUserSummaryRow({
  */
 export const TOOL_LINE_CLASS = "flex items-center gap-2 py-0.5 text-sm leading-relaxed";
 export const TOOL_ICON_CLASS = "size-4 shrink-0";
+
+/**
+ * A work line that unfolds. It is a line of text and not a `Button`, which on a
+ * phone takes the height and padding of one and never shrinks: a long label
+ * then pushed the images at the end of the line out of the thread (MIN-1432).
+ */
+function ToolLineToggle({
+  open,
+  onToggle,
+  figure,
+  label,
+  running = false,
+  failed = false,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  figure: ReactNode;
+  label: string;
+  running?: boolean;
+  failed?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={oncePerPress(onToggle)}
+      className={cn(
+        TOOL_LINE_CLASS,
+        COARSE_HIT_AREA,
+        COARSE_TOUCH_ACTION,
+        "relative w-fit min-w-0 max-w-full text-left outline-hidden transition-colors hover:text-foreground",
+        failed ? "text-destructive" : "text-muted-foreground",
+      )}
+    >
+      {figure}
+      <span className={cn("min-w-0 truncate", running && "text-shimmer")}>{label}</span>
+      <HugeiconsIcon icon={ArrowRight01Icon} className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
+    </button>
+  );
+}
 
 function ToolCallRow({ item, t }: { item: ToolCallItem; t: TranslateFn }) {
   const presenter = useToolCallPresenter();
@@ -1129,24 +1161,14 @@ function ToolCallDetailsRow({
   return (
     <div className="flex min-w-0 flex-col">
       <div className="flex min-w-0 items-center gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-expanded={open}
-          onClick={oncePerPress(() => setOpen((o) => !o))}
-          className={cn(
-            TOOL_LINE_CLASS,
-            "group h-auto w-fit min-w-0 max-w-full justify-start bg-transparent px-0 text-left font-normal hover:bg-transparent hover:text-foreground",
-            isError ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          <ToolCallFigure item={item} />
-          <span className={cn("min-w-0 truncate", item.status === "running" && "text-shimmer")}>
-            {toolCallLabel(item, t, presenter)}
-          </span>
-          <HugeiconsIcon icon={ArrowRight01Icon} className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
-        </Button>
+        <ToolLineToggle
+          open={open}
+          onToggle={() => setOpen((o) => !o)}
+          figure={<ToolCallFigure item={item} />}
+          label={toolCallLabel(item, t, presenter)}
+          running={item.status === "running"}
+          failed={isError}
+        />
         {trailing}
       </div>
       {open ? <div className="ml-6 min-w-0 py-1">{children}</div> : null}
@@ -1257,25 +1279,13 @@ export function ToolCallList({
     return (
       <div className="flex flex-col">
         <div className="flex min-w-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setExpanded((o) => !o)}
-            className={cn(
-              TOOL_LINE_CLASS,
-              "group h-auto w-fit max-w-full justify-start bg-transparent px-0 text-left font-normal text-muted-foreground hover:bg-transparent hover:text-foreground",
-            )}
-          >
-            <ToolCallFigure item={running ?? rowItems[rowItems.length - 1]} />
-            <span className={cn("min-w-0 truncate", running && "text-shimmer")}>
-              {label}
-            </span>
-            <HugeiconsIcon icon={ArrowRight01Icon} className={cn(
-                                "size-3.5 shrink-0 transition-transform",
-                                expanded && "rotate-90",
-                              )} />
-          </Button>
+          <ToolLineToggle
+            open={expanded}
+            onToggle={() => setExpanded((o) => !o)}
+            figure={<ToolCallFigure item={running ?? rowItems[rowItems.length - 1]} />}
+            label={label}
+            running={Boolean(running)}
+          />
           {presenter?.groupTrailing?.(rowItems)}
         </div>
         {expanded && (
