@@ -82,7 +82,7 @@ const FAMILY_META = {
     catalog: { name: "Projects, settings and members", summary: "create a project, change its icon, link its GitHub or GitLab repository or its folder on a computer, project settings and statistics, invitations, roles and members" },
   },
   codeAgents: {
-    catalog: { name: "Code agents", summary: "start the user's code agent (Claude Code, Codex and others) on one of their computers, only when the user asks for an agent" },
+    catalog: { name: "Code agents", summary: "start the user's code agent (Claude Code, Codex and others) on one of their computers, only when the user asks for an agent or to implement or fix an issue" },
   },
   mcpConnections: {
     catalog: { name: "MCP connections", summary: "set up a connection to another service's MCP server" },

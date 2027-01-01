@@ -83,7 +83,8 @@ describe("start_agent_conversation", () => {
 describe("the rule on code", () => {
   it("allows an agent only on the user's request, from the first turn, before the tool is loaded", () => {
     const rules = buildSharedRules("en", new Set(), undefined, new Set([TOOL]));
-    expect(rules).toMatch(/start_agent_conversation, and ONLY when the user asks for an agent/);
+    expect(rules).toMatch(/start_agent_conversation, and ONLY when the user asks for it/);
+    expect(rules).toMatch(/"implement MIN-42"[^.]*\.\s+Either one is enough: start it without asking for a confirmation/);
     expect(rules).toContain("never start one on your own initiative");
   });
 
