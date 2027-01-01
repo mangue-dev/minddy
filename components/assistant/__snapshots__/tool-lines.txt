@@ -1054,6 +1054,11 @@ set_scratchpad — icon Notebook01Icon — summary "1 update"
   success: Task notebook updated
   failure: Couldn't update the task notebook
 
+start_agent_conversation — icon AGENTS_ICON — summary "1 update"
+  running: Starting the code agent…
+  success: Code agent started
+  failure: Couldn't start the code agent
+
 triage_decision — icon FilterIcon — summary "1 update"
   running: Triaging the issue…
   success: Issue triaged

@@ -95,6 +95,7 @@ export type NumoToolFamily =
   | "commits"
   | "pullRequestActions"
   | "projectSettings"
+  | "codeAgents"
   | "mcpConnections"
   | "account"
   | "trash";
@@ -126,8 +127,9 @@ interface PolicyTraits {
   /**
    * Offered and run only where the user talks to Numo. Every other turn reads
    * other people's words, which must not create a project in the user's
-   * account, expose the repositories only they can see, or change what a
-   * project is linked to (MIN-1309).
+   * account, expose the repositories only they can see, change what a
+   * project is linked to (MIN-1309), or start an agent on their computer
+   * (MIN-1435).
    */
   conversationOnly?: true;
   /** Waits for the user (a question, a proposal to review): refused to an unattended turn. */
@@ -441,6 +443,9 @@ export const NUMO_TOOL_POLICY = {
 
   // A folder of one of the user's own computers, for their conversations there.
   link_project_folder: { family: "projectSettings", scope: "project", capability: "write", sensitive: "administration", conversationOnly: true },
+
+  // Runs a code agent on one of the user's computers, on their subscription (MIN-1435).
+  start_agent_conversation: { family: "codeAgents", scope: "project", projectFromIssue: true, capability: "write", sensitive: "external", conversationOnly: true },
 
   // ── Owner-only administration ───────────────────────────────────────
   // Writes nothing: the thread shows the proposal, which the user creates.
