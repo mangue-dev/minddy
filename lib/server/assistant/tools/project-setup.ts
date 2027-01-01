@@ -87,7 +87,6 @@ async function targetComputer(userId: string, wanted: string | null): Promise<Co
     : "Several computers are online. Ask the user which one has the folder, then pass its computer_id.");
 }
 
-const PROJECT_ID = { type: "string", description: "Project UUID from list_projects." } as const;
 const REPOSITORY = "its address (https://github.com/owner/name) or its full name (owner/name)";
 
 export const PROJECT_SETUP_NUMO_TOOLS = [
@@ -142,13 +141,12 @@ export const PROJECT_SETUP_NUMO_TOOLS = [
         parameters: {
           type: "object",
           properties: {
-            project_id: PROJECT_ID,
             icon: {
               type: ["string", "null"],
               description: "The src of an image of this project (from embed_image, or read in a text), a website's https address, or null for the generated icon.",
             },
           },
-          required: ["project_id", "icon"],
+          required: ["icon"],
         },
       },
     },
@@ -194,10 +192,9 @@ export const PROJECT_SETUP_NUMO_TOOLS = [
         parameters: {
           type: "object",
           properties: {
-            project_id: PROJECT_ID,
             repository: { type: "string", description: `The repository: ${REPOSITORY}.` },
           },
-          required: ["project_id", "repository"],
+          required: ["repository"],
         },
       },
     },
@@ -221,10 +218,9 @@ export const PROJECT_SETUP_NUMO_TOOLS = [
         parameters: {
           type: "object",
           properties: {
-            project_id: PROJECT_ID,
             repository: { type: "string", description: `The repository to unlink: ${REPOSITORY}. Optional when the project links only one.` },
           },
-          required: ["project_id"],
+          required: [],
         },
       },
     },
@@ -246,7 +242,6 @@ export const PROJECT_SETUP_NUMO_TOOLS = [
         parameters: {
           type: "object",
           properties: {
-            project_id: PROJECT_ID,
             path: { type: "string", description: "Full path of the folder, such as /Users/me/code/app or C:\\code\\app." },
             computer: {
               type: "string",
@@ -254,7 +249,7 @@ export const PROJECT_SETUP_NUMO_TOOLS = [
             },
             replace: { type: "boolean", description: "true replaces the folder already linked on that computer. Only once the user agreed." },
           },
-          required: ["project_id", "path"],
+          required: ["path"],
         },
       },
     },

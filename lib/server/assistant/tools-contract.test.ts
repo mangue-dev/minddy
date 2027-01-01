@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DARK_THEME_PRESETS, LIGHT_THEME_PRESETS } from "@/lib/theme-presets";
 import { ROUTINE_CONDITION_GROUP_LEVELS } from "@/lib/server/routine-tool-schema";
 
-import { ASSISTANT_TOOLS } from "./tools";
+import { ADMIN_ASSISTANT_TOOLS } from "./admin-tools";
+import { ASSISTANT_TOOLS, CONVERSATION_ASSISTANT_TOOLS } from "./tools";
 
 const tool = (name: string) =>
   ASSISTANT_TOOLS.find((candidate) => candidate.function.name === name);
@@ -149,6 +150,23 @@ describe("Numo tool contracts", () => {
       .filter((candidate) => /"\$(?:ref|defs)"/.test(JSON.stringify(candidate.function.parameters)))
       .map((candidate) => candidate.function.name);
     expect(withReferences).toEqual([]);
+  });
+
+  it("repeats no entry in a required or enum list, which Mistral rejects (MIN-1434)", () => {
+    // JSON Schema requires unique entries, and Mistral answers 400 to the
+    // whole request. The conversation tools are the ones to read: a project
+    // tool receives its `project_id` there and must not declare its own.
+    const repeated = (value: unknown, path: string): string[] => {
+      if (typeof value !== "object" || value === null) return [];
+      return Object.entries(value).flatMap(([key, child]) => {
+        const here = `${path}.${key}`;
+        const duplicate = (key === "required" || key === "enum") && Array.isArray(child)
+          && new Set(child).size !== child.length;
+        return [...(duplicate ? [here] : []), ...repeated(child, here)];
+      });
+    };
+    expect([...CONVERSATION_ASSISTANT_TOOLS, ...ADMIN_ASSISTANT_TOOLS]
+      .flatMap(({ function: { name, parameters } }) => repeated(parameters, name))).toEqual([]);
   });
 
   it("still advertises nested AND/OR routine conditions, bounded (MIN-950)", () => {

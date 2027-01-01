@@ -6962,7 +6962,7 @@
         "properties": {
           "project_id": {
             "type": "string",
-            "description": "Project UUID from list_projects."
+            "description": "The project's id. Resolve a project the user names with list_projects (see Action targets)."
           },
           "path": {
             "type": "string",
@@ -6978,7 +6978,6 @@
           }
         },
         "required": [
-          "project_id",
           "project_id",
           "path"
         ]
@@ -7040,7 +7039,7 @@
         "properties": {
           "project_id": {
             "type": "string",
-            "description": "Project UUID from list_projects."
+            "description": "The project's id. Resolve a project the user names with list_projects (see Action targets)."
           },
           "icon": {
             "type": [
@@ -7051,7 +7050,6 @@
           }
         },
         "required": [
-          "project_id",
           "project_id",
           "icon"
         ]
@@ -7068,7 +7066,7 @@
         "properties": {
           "project_id": {
             "type": "string",
-            "description": "Project UUID from list_projects."
+            "description": "The project's id. Resolve a project the user names with list_projects (see Action targets)."
           },
           "repository": {
             "type": "string",
@@ -7076,7 +7074,6 @@
           }
         },
         "required": [
-          "project_id",
           "project_id",
           "repository"
         ]
@@ -7093,7 +7090,7 @@
         "properties": {
           "project_id": {
             "type": "string",
-            "description": "Project UUID from list_projects."
+            "description": "The project's id. Resolve a project the user names with list_projects (see Action targets)."
           },
           "repository": {
             "type": "string",
@@ -7101,7 +7098,6 @@
           }
         },
         "required": [
-          "project_id",
           "project_id"
         ]
       }
