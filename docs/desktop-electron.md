@@ -1306,11 +1306,14 @@ and compiles the product's Tailwind tokens for its files into
 `minddy-app://welcome/` scheme (a closed list of four files). It works
 offline, so a local or self-hosted setup never depends on Cloud to choose or
 change its server. **Self-host minddy** under the auth forms
-(`DesktopServerFooter`), **Connect to a Server…** and Settings open it, and its
-breadcrumb leads back: each crumb to its step, the minddy logo (placed and
-tinted like the sign-in screens' brand, `.auth-logo-row`) to the selected
-server. It follows the system's language and
-theme: there may be no account yet.
+(`DesktopServerFooter`), **Connect to a Server…** and Settings open it. One
+button above each step leads back: **Back to the app** loads the selected
+server from the first screen (and from the removal the app's menu opens), and
+**Back** returns to the previous step elsewhere. It is absent while an
+installation runs, which has **Cancel**, and while the local instance starts or
+updates. The minddy logo is only the brand, placed and tinted like the sign-in
+screens' (`.auth-logo-row`). The page follows the system's language and theme:
+there may be no account yet.
 
 The page talks to the shell through `DesktopBridge.serverChoice`. The main
 process (`desktop/src/server-choice.ts`) answers it only from the main window's
