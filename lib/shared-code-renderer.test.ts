@@ -183,14 +183,14 @@ describe("PageCodeRenderer", () => {
   it("draws inline code in the accent color in answers and general Markdown", () => {
     for (const html of [renderResponse("Run `build` first."), renderMarkdown("Run `build` first.")]) {
       const inline = html.match(/<code class="([^"]*)"[^>]*>build<\/code>/)?.[1].split(" ");
-      expect(inline).toEqual(expect.arrayContaining(["text-inline-code", "bg-primary/10"]));
+      expect(inline).toContain("inline-code");
     }
   });
 
   it("keeps the accent out of fenced code", () => {
     for (const html of [renderResponse("```ts\nrun();\n```"), renderMarkdown("```ts\nrun();\n```")]) {
       expect(html).toContain("code-block-node-view");
-      expect(html).not.toContain("text-inline-code");
+      expect(html).not.toMatch(/class="[^"]*\binline-code\b/);
     }
   });
 });

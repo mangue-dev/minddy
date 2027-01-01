@@ -373,10 +373,11 @@ describe("app/theme-presets.css", () => {
     const floatingMuted = mix(t["--muted-foreground"], t["--foreground"], 0.85);
     expect(contrast(floatingMuted, t["--popover"]), "muted text on --popover").toBeGreaterThanOrEqual(text);
     expect(contrast(t["--primary-foreground"], t["--primary"]), "primary action").toBeGreaterThanOrEqual(4.5);
-    // Inline code (components/inline-code.ts): `bg-primary/10` under its text,
-    // on the page and on the gray of a comment card.
+    // Inline code (components/inline-code.ts): its translucent tint under its
+    // text, on the page and on the gray of a comment card.
+    const tint = parseColor("var(--inline-code-surface)", presetDeclarations(id))!;
     for (const surface of ["--background", "--card", "--control"]) {
-      const chip = mix(t["--primary"], t[surface], 0.1);
+      const chip = mix(toHex(tint), t[surface], tint[3]);
       expect(contrast(t["--inline-code"], chip), `inline code on ${surface}`).toBeGreaterThanOrEqual(text);
     }
     expect(contrast(t["--ring"], t["--background"]), "focus ring").toBeGreaterThanOrEqual(3);

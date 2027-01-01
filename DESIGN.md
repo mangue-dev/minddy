@@ -54,7 +54,7 @@ classes from spreading and the lavender out of the code.
 | Status surfaces | `bg-surface-info`, `-success`, `-warning`, `-danger` |
 | Success and warning text | `text-success`, `text-warning-strong` |
 | Accent | `bg-primary`, `text-primary`, `bg-surface-brand` (an accent tint) |
-| Inline code in running text | `INLINE_CODE_CLASS`, or `INLINE_CODE_CONTAINER_CLASS` on the parent (`components/inline-code.ts`): the accent (`text-inline-code`) on a light tint of it, on every surface; a fenced block keeps its syntax colors |
+| Inline code in running text | `INLINE_CODE_CLASS`, or `INLINE_CODE_CONTAINER_CLASS` on the parent (`components/inline-code.ts`): the accent (`--inline-code`) on a light tint of it (`--inline-code-surface`), in the code blocks' monospace stack, on every surface, documentation and blog included. A surface already tinted, such as a sent chat message, sets its own `--inline-code-surface`. A fenced block keeps its syntax colors |
 | Issue status and priority | `fill-status-done`, `bg-status-in-review`, `fill-priority-high`… |
 | Category colors | `Dot` (`components/ui/color-dot.tsx`), which darkens the pale hues in light mode |
 | Danger | `text-destructive`, `bg-destructive-surface`, `bg-destructive-button` |
@@ -116,7 +116,7 @@ classes from spreading and the lavender out of the code.
 ## Type, shape and spacing
 
 - **Fonts.** Inter for interface text (sans, mono and display all resolve to
-  it); Instrument Serif for the rare editorial accent; `--font-kbd` for key
+  it); the system monospace stack for code blocks and inline code; Instrument Serif for the rare editorial accent; `--font-kbd` for key
   caps. Extra sizes: `text-2xs` (10px), `text-3xs` (11px), `text-md` (13px).
   A settings screen's title is the title line of its header bar
   (`SettingsShell`), not a heading above the cards.

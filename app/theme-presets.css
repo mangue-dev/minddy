@@ -347,7 +347,7 @@ html.dark[data-theme-dark="nord-dark"] {
   --popover-foreground: #eceff4;
   --primary: #88c0d0;
   --primary-foreground: #2e3440;
-  --inline-code: color-mix(in oklab, var(--primary) 80%, var(--foreground));
+  --inline-code: color-mix(in oklab, var(--primary) 65%, var(--foreground));
   --secondary: #3b4252;
   --secondary-foreground: #eceff4;
   --muted: #3b4252;

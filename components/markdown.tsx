@@ -413,7 +413,7 @@ function ScrollablePre({ children }: { children: ReactNode }) {
       tabIndex={0}
       role="region"
       aria-label={t("codeRegion")}
-      className="my-3 overflow-x-auto rounded-xl bg-muted p-4 focus-visible:outline-2 focus-visible:outline-ring [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[1em] [&_code]:text-inherit"
+      className="my-3 overflow-x-auto rounded-xl bg-muted p-4 focus-visible:outline-2 focus-visible:outline-ring"
     >
       {children}
     </pre>
@@ -485,7 +485,7 @@ function MarkdownRenderer({
     <div
       ref={galleryRef}
       className={cn(
-        "text-sm leading-relaxed break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0",
+        "text-sm leading-relaxed break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
         className,
       )}
       onCopy={copyWithMentions}
