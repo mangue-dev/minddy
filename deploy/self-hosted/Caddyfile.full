@@ -1,5 +1,8 @@
 {
   email {$CADDY_EMAIL}
+  # NIST disallows new P-256 signatures after 2027 (docs/security-model.md):
+  # request P-384 certificates. One already issued is kept until it renews.
+  key_type p384
   # Behind a CDN or another proxy (MIN-654), set MINDDY_TRUSTED_PROXIES to its
   # address ranges and MINDDY_CLIENT_IP_HEADER to the header that carries the
   # visitor's address (CF-Connecting-IP for Cloudflare). Caddy reads that

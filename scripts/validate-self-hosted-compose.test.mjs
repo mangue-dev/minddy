@@ -251,6 +251,20 @@ test("the application's own HSTS header does not double the proxy's", () => {
   }
 });
 
+test("both server profiles request P-384 certificates and keep Caddy's key exchange", () => {
+  for (const file of ["Caddyfile", "Caddyfile.full"]) {
+    const caddyfile = readFileSync(resolve(root, `deploy/self-hosted/${file}`), "utf8");
+    assert.match(caddyfile, /^\{\n(?: .*\n)*? {2}key_type p384\n/, file);
+    // An explicit list would freeze it and could drop X25519MLKEM768, which Caddy offers by default.
+    assert.doesNotMatch(caddyfile, /^\s*curves\s/m, file);
+  }
+  // Before 2.11.3, key_type also asks a public authority for private names and
+  // addresses, which then get no certificate instead of one from Caddy's own.
+  const { caddyImage } = compatibility.entries.at(-1).referenceCompose;
+  const [major, minor, patch] = caddyImage.match(/^caddy:(\d+)\.(\d+)\.(\d+)-/).slice(1).map(Number);
+  assert.ok(major * 1e6 + minor * 1e3 + patch >= 2_011_003, caddyImage);
+});
+
 test("both server profiles bound database import request bodies at the proxy", () => {
   for (const file of ["Caddyfile", "Caddyfile.full"]) {
     const caddyfile = readFileSync(resolve(root, `deploy/self-hosted/${file}`), "utf8");

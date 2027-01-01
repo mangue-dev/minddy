@@ -166,6 +166,10 @@ the protected environment values, publish the replacement public key and its
 full fingerprint through an authenticated project channel, and add both the
 current and replacement fingerprints to the preceding GitHub Release notes.
 
+The current key is Ed25519, which NIST disallows for new signatures after 2027
+([public-key algorithms](security-model.md#public-key-algorithms)): rotate it
+before then, to P-384 or RSA 4096 if GnuPG still has no post-quantum signature.
+
 Update `LINUX_GPG_PRIVATE_KEY`, `LINUX_GPG_PASSPHRASE`, and
 `LINUX_GPG_FINGERPRINT` together, then run the next desktop release. Verify its
 public key, detached signatures, and signed checksum lists from an independent

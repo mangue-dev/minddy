@@ -2,7 +2,7 @@ import { webcrypto } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-// The real auth SDK verifies an ES256 session against a stubbed key endpoint.
+// The real auth SDK verifies a session against a stubbed key endpoint.
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const SESSION_ID = "22222222-2222-4222-8222-222222222222";
 const START = Date.parse("2026-10-15T08:00:00.000Z");
@@ -16,14 +16,20 @@ let keyFetches = 0;
 let keyResponses = 0;
 let fixture = 0;
 
-async function signedSession() {
-  const pair = await webcrypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
-  const jwk = { ...(await webcrypto.subtle.exportKey("jwk", pair.publicKey)), kid: "fixture-key", alg: "ES256", use: "sig" };
-  const header = base64url(JSON.stringify({ alg: "ES256", kid: "fixture-key", typ: "JWT" }));
+const ALGORITHMS = {
+  ES256: { namedCurve: "P-256", hash: "SHA-256" },
+  ES384: { namedCurve: "P-384", hash: "SHA-384" },
+} as const;
+
+async function signedSession(alg: keyof typeof ALGORITHMS = "ES256") {
+  const { namedCurve, hash } = ALGORITHMS[alg];
+  const pair = await webcrypto.subtle.generateKey({ name: "ECDSA", namedCurve }, true, ["sign", "verify"]);
+  const jwk = { ...(await webcrypto.subtle.exportKey("jwk", pair.publicKey)), kid: "fixture-key", alg, use: "sig" };
+  const header = base64url(JSON.stringify({ alg, kid: "fixture-key", typ: "JWT" }));
   const expiresAt = Math.floor(START / 1000) + 3600;
   const payload = base64url(JSON.stringify({ sub: USER_ID, session_id: SESSION_ID, aal: "aal1", amr: [],
     role: "authenticated", aud: "authenticated", exp: expiresAt, iat: Math.floor(START / 1000) }));
-  const signature = new Uint8Array(await webcrypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" },
+  const signature = new Uint8Array(await webcrypto.subtle.sign({ name: "ECDSA", hash },
     pair.privateKey, new TextEncoder().encode(`${header}.${payload}`)));
   const session = { access_token: `${header}.${payload}.${base64url(signature)}`, refresh_token: "synthetic-refresh",
     token_type: "bearer", expires_in: 3600, expires_at: expiresAt, user: { id: USER_ID, aud: "authenticated" } };
@@ -86,4 +92,25 @@ it("shares one key fetch between concurrent requests once the key set expires", 
   await settle();
   // Refreshed ahead of expiry, once, without delaying those requests.
   expect(keyFetches).toBe(1);
+});
+
+// P-256 signatures are disallowed after 2027: the application has to accept the
+// next algorithm before Auth signs with it, or every request answers 503.
+it("accepts an ES384 session, and refuses one altered after signing", async () => {
+  const { jwk, session } = await signedSession("ES384");
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ keys: [jwk] })));
+  const { getAuthedUser } = await import("./api-auth");
+  const authenticate = (accessToken: string) => {
+    const value = encodeURIComponent(JSON.stringify({ ...session, access_token: accessToken }));
+    return getAuthedUser(new NextRequest("https://www.minddy.app/api/projects", {
+      headers: { cookie: `sb-jwks-fixture-${fixture}-auth-token=${value}` },
+    }));
+  };
+
+  expect((await authenticate(session.access_token)).ok).toBe(true);
+
+  const [header, payload, signature] = session.access_token.split(".");
+  const claims = JSON.parse(Buffer.from(payload, "base64url").toString());
+  const altered = base64url(JSON.stringify({ ...claims, sub: "33333333-3333-4333-8333-333333333333" }));
+  expect((await authenticate(`${header}.${altered}.${signature}`)).ok).toBe(false);
 });

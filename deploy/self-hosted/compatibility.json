@@ -906,7 +906,7 @@
       "referenceCompose": {
         "minddyImage": "ghcr.io/mangue-dev/minddy:v0.60.2",
         "opsImage": "ghcr.io/mangue-dev/minddy-ops:v0.60.2",
-        "caddyImage": "caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+        "caddyImage": "caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
         "schedulerImage": "node:24.22.3-alpine3.23@sha256:3946fb783fdce8a2812136ea694bc95c698c4f4096f3fd18568dc27a8ac389dc"
       },
       "supabase": {
