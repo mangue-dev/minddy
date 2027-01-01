@@ -9,6 +9,7 @@ import {
   toolCallTarget,
   toolRunningLabel,
 } from "@/components/assistant/tool-call-display";
+import { agentSessionHref } from "@/lib/app-urls";
 import type { ToolCallItem } from "@/lib/tool-call-view";
 import { ADMIN_TOOL_NAMES } from "@/lib/server/assistant/admin-tools";
 import { NUMO_TOOL_NAMES } from "@/lib/server/assistant/tool-policy";
@@ -267,6 +268,8 @@ describe("action lines after a MIN-1109 / MIN-1110 decision", () => {
     expect(done("read_pull_request", {}, { number: 3 })).toBeNull();
     expect(done("create_view", { project_id: PROJECT }, { view: { id: PAGE } })).toBe("/projects/11111111?view=33333333");
     expect(done("create_view", {}, { view: { id: PAGE } })).toBe("/all?view=33333333");
+    expect(done("start_agent_conversation", { issue_id: ISSUE }, { conversation: { id: PAGE, agent: "Codex" } }))
+      .toBe(agentSessionHref(PAGE));
   });
 });
 

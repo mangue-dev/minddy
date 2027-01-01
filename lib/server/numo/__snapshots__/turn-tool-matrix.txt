@@ -1,6 +1,6 @@
 ## conversation
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: eb604e46d6e1b1bf0a385ce7790329365c1a5c760ebd9705a9cb26cabc038617
+catalog sha256: 5ba03b1b2aaa517f574e68e2120914e222983716d456b7bb6864e41cd8dfcb19
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -115,6 +115,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -143,7 +144,7 @@ also offered: search_tools
 
 ## conversation with an admin session
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: e632f206ac98c3b5ef2d79df92309a27d5e3338f9fae1445084e274f7ec7d34f
+catalog sha256: 9053ef8a94a7593637151b7730f9e8c036fe89fcdb7f66c5f2abcbc578a29787
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -258,6 +259,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -286,7 +288,7 @@ also offered: search_tools
 
 ## conversation with the memory switched off
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: d4bbcec4770c218726f1b32339cbe19f52ad9ed137482c8becabe565b3da8b66
+catalog sha256: ff5f2b4302b45185b4370f5e0590b80b45c9be4813761577f1055db5014ecada
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -401,6 +403,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -429,7 +432,7 @@ also offered: search_tools
 
 ## conversation without web search
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: a3f9bc5fe4c0bee388f9d0ed2c379cad4d5042b796f79979f2743d78c6cee6eb
+catalog sha256: 48ffa17f327d42f0a475c7e5a202bbbc653da9086249806a35068ac6f6279f70
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -544,6 +547,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -687,6 +691,7 @@ search_pages | hidden | Only public documentation help is available in this conv
 set_issue_categories | hidden | Only public documentation help is available in this conversation.
 set_project_icon | hidden | Only public documentation help is available in this conversation.
 set_scratchpad | hidden | Only public documentation help is available in this conversation.
+start_agent_conversation | hidden | Only public documentation help is available in this conversation.
 triage_decision | hidden | Only public documentation help is available in this conversation.
 unlink_commit | hidden | Only public documentation help is available in this conversation.
 unlink_feedback | hidden | Only public documentation help is available in this conversation.
@@ -829,6 +834,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -972,6 +978,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | hidden | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1115,6 +1122,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | hidden | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1258,6 +1266,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1401,6 +1410,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1544,6 +1554,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | unlink_commit is refused in a reminder turn: it needs the user. Say in your reply what you would do and leave it to them.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1687,6 +1698,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | unlink_commit refused: this action is sensitive (pull request) and the user did not allow it for this reminder. Do not retry and do not look for a workaround: say so in a note (notify_me with awaited: 'permission' and awaited_reason). The user can ask you in a conversation to change this reminder's permissions.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1830,6 +1842,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered +authorized_by | set_project_icon refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: ask the user in a note (notify_me with awaited: 'permission' and awaited_reason), and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered +authorized_by | unlink_commit refused: this action is sensitive (pull request) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: ask the user in a note (notify_me with awaited: 'permission' and awaited_reason), and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 unlink_feedback | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1973,6 +1986,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered +authorized_by | set_project_icon refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: ask the user in a note (notify_me with awaited: 'permission' and awaited_reason), and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered +authorized_by | unlink_commit refused: this action is sensitive (pull request) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: ask the user in a note (notify_me with awaited: 'permission' and awaited_reason), and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 unlink_feedback | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -2116,6 +2130,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -2259,6 +2274,7 @@ search_pages | offered | query must carry the words to look for.
 set_issue_categories | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 set_project_icon | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 set_scratchpad | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
+start_agent_conversation | hidden | start_agent_conversation is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 triage_decision | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 unlink_commit | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 unlink_feedback | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
@@ -2287,7 +2303,7 @@ also offered: search_tools
 
 ## conversation held by a project Reader
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: eb604e46d6e1b1bf0a385ce7790329365c1a5c760ebd9705a9cb26cabc038617
+catalog sha256: 5ba03b1b2aaa517f574e68e2120914e222983716d456b7bb6864e41cd8dfcb19
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -2402,6 +2418,7 @@ search_pages | offered | No explicit project target. Pass project_id (use list_p
 set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_project_icon | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+start_agent_conversation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.

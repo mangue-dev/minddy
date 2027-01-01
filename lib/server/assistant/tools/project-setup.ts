@@ -7,6 +7,7 @@ import {
   createProjectForAgent, linkFolderForAgent, linkRepositoryForAgent, listRepositoriesForAgent,
   setProjectIconForAgent, unlinkRepositoryForAgent, type AgentProjectFailure,
 } from "@/lib/server/agent/project-operations";
+import { codeComputerName } from "@/lib/server/code-sessions/launch";
 import { listCodeDevices } from "@/lib/server/code-sessions/remote";
 import { readConversationAttachmentText } from "../conversation-attachments";
 import { defineNumoTool } from "../tool-registry";
@@ -63,9 +64,6 @@ async function createProject(args: Record<string, unknown>, ctx: ToolContext): P
   };
 }
 
-const computerName = (device: CodeDevice): string =>
-  device.name ?? (device.kind === "runner" ? "Remote computer" : "Desktop app") + (device.platform ? ` (${device.platform})` : "");
-
 /** The user's computer a call names, or the only one online. */
 async function targetComputer(userId: string, wanted: string | null): Promise<CodeDevice | ToolExecution> {
   // A runner a teammate shares has its owner's folders, which the user cannot choose.
@@ -74,11 +72,11 @@ async function targetComputer(userId: string, wanted: string | null): Promise<Co
     return toolError("The user has no computer connected to minddy: a folder is linked from the minddy desktop app, " +
       "or on a computer added in Settings → Code. Tell them.");
   }
-  const computers = own.map((device) => ({ computer_id: device.id, name: computerName(device), online: isCodeDeviceOnline(device) }));
+  const computers = own.map((device) => ({ computer_id: device.id, name: codeComputerName(device), online: isCodeDeviceOnline(device) }));
   const ask = (error: string): ToolExecution => ({ result: { error, computers }, success: false });
   if (wanted) {
     const named = own.filter((device) =>
-      device.id === wanted || computerName(device).toLowerCase() === wanted.toLowerCase());
+      device.id === wanted || codeComputerName(device).toLowerCase() === wanted.toLowerCase());
     if (named.length === 1) return named[0];
     return ask(named.length > 1 ? "Several computers have this name: pass its computer_id." : "The user has no computer with this name.");
   }
@@ -269,7 +267,7 @@ export const PROJECT_SETUP_NUMO_TOOLS = [
         userId: ctx.userId, machineId: computer.id, projectId, path, replace: args.replace === true,
       });
       if (!result.ok) return refusal(result);
-      return { result: { linked: true, computer: computerName(computer), folder_name: result.folderName }, success: true };
+      return { result: { linked: true, computer: codeComputerName(computer), folder_name: result.folderName }, success: true };
     },
   }),
 ] as const;
