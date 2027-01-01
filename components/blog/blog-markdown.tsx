@@ -3,6 +3,7 @@ import remarkGfm from "remark-gfm";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
+import { INLINE_CODE_CLASS } from "@/components/inline-code";
 import { CopyButton } from "@/components/marketing/copy-button";
 import { blogHeadingId } from "@/lib/blog";
 import { cn } from "@/lib/utils";
@@ -42,11 +43,11 @@ const components = (labels: CopyLabels): Components => ({
   th: ({ children }) => <th scope="col" className="border-b border-border py-3 pr-5 align-bottom text-sm font-normal text-muted-foreground last:pr-0">{children}</th>,
   td: ({ children }) => <td className="border-b border-border py-4 pr-5 align-top first:font-medium first:text-foreground last:pr-0">{children}</td>,
   strong: ({ children }) => <strong className="font-medium text-foreground">{children}</strong>,
-  code: ({ children }) => <code className="[font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace] text-[0.9em] text-foreground">{children}</code>,
+  code: ({ children }) => <code className={INLINE_CODE_CLASS}>{children}</code>,
   pre: ({ children }) => (
     <div className="relative my-6 rounded-3xl bg-control lg:my-8">
       {/* The first line runs under the button, so the block keeps that side free on a phone. */}
-      <pre className="overflow-x-auto px-5 pt-16 pb-6 text-[13px] leading-[1.7] sm:px-7 sm:pt-7 sm:pb-7 sm:text-[15px] [&_code]:text-[1em] [&_code]:text-foreground/85">{children}</pre>
+      <pre className="overflow-x-auto px-5 pt-16 pb-6 text-[13px] leading-[1.7] sm:px-7 sm:pt-7 sm:pb-7 sm:text-[15px] text-foreground/85 [&_code]:[font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]">{children}</pre>
       <CopyButton
         text={textOf(children).trimEnd()}
         label={labels.copy}

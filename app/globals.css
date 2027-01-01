@@ -2092,6 +2092,30 @@ html[data-app-shell] textarea {
   margin-block: -0.15em;
 }
 
+/* Inline code in running text (components/inline-code.ts): the accent on a
+   tint of it. Sizes are in em, so the chip keeps its proportions in a heading
+   as in a comment. The line height of 1 keeps the other font from making its
+   line taller than its neighbors; a chip cut by a line break is drawn whole on
+   each line. A surface that is already tinted sets its own
+   `--inline-code-surface`. The code of a fenced block is left to its `pre`. */
+@utility inline-code {
+  &:not(:where(pre *)) {
+    padding: 0.15em 0.4em;
+    border-radius: 0.4em;
+    background-color: var(--inline-code-surface);
+    color: var(--inline-code);
+    /* `--font-mono` is Inter: code takes the stack of the code blocks. */
+    font-family:
+      ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas,
+      "Liberation Mono", monospace;
+    font-size: 0.875em;
+    font-variant-ligatures: none;
+    line-height: 1;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}
+
 @utility overflow-auto {
   &:where(html[data-app-shell] *) {
     overscroll-behavior: none !important;
