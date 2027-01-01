@@ -42,7 +42,7 @@ beforeEach(() => {
 describe("start_agent_conversation", () => {
   it("starts the agent the user asked for and returns a link to its conversation", async () => {
     expect(await start({ issue_id: "issue-1", agent: "codex", computer: "MacBook" })).toEqual({ success: true, result: {
-      conversation: { id: SESSION, url: "/agents?session=8b1e04aa", agent: "Codex", model: "GPT-6", computer: "MacBook" },
+      conversation: { id: SESSION, link: "[Open the conversation](/agents?session=8b1e04aa)", agent: "Codex", model: "GPT-6", computer: "MacBook" },
       state: "started", issue_status: "in_progress",
     } });
     expect(h.launch).toHaveBeenCalledExactlyOnceWith({
@@ -84,7 +84,7 @@ describe("the rule on code", () => {
   it("allows an agent only on the user's request, from the first turn, before the tool is loaded", () => {
     const rules = buildSharedRules("en", new Set(), undefined, new Set([TOOL]));
     expect(rules).toMatch(/start_agent_conversation, and ONLY when the user asks for it/);
-    expect(rules).toMatch(/"implement MIN-42"[^.]*\.\s+Either one is enough: start it without asking for a confirmation/);
+    expect(rules).toMatch(/with an issue or without one \("implement\s+MIN-42"[^.]*\.\s+Either one is enough: start it\s+without asking for a confirmation/);
     expect(rules).toContain("never start one on your own initiative");
   });
 

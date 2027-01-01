@@ -1,12 +1,12 @@
 {
   "every tool offered": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "fresh conversation": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
+    "sharedRules": "2af931d37c0bc238",
     "catalog": [
       "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
       "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets, configure_mcp_connection)",
@@ -25,7 +25,7 @@
       "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (create_routine, update_routine, list_routine_runs, read_routine_occurrence)",
       "- Commits: link a commit pushed without a pull request to an issue, or unlink it (link_commit, unlink_commit)",
       "- Pull request actions: merge, edit, comment on and resolve threads of a pull request (merge_pull_request, update_pull_request, post_pull_request_comment, edit_own_pull_request_comment, resolve_pull_request_threads)",
-      "- Code agents: start the user's code agent (Claude Code, Codex and others) on one of their computers, only when the user asks for an agent or to implement or fix an issue (start_agent_conversation)",
+      "- Code agents: start the user's code agent (Claude Code, Codex and others) on one of their computers, only when the user asks for an agent or for code to be written or fixed (start_agent_conversation)",
       "- Instance administration: the instance's AI models, costs and accounts (administrators only) (admin_get_instance_models, admin_update_instance_models, admin_import_instance_models, admin_get_costs, admin_find_account, admin_get_account, admin_set_account_plan, admin_get_usage_plans, admin_set_usage_plan)"
     ]
   },
@@ -156,7 +156,7 @@
   },
   "loaded routines": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
+    "sharedRules": "2af931d37c0bc238",
     "catalog": [
       "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
       "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets, configure_mcp_connection)",
@@ -175,179 +175,179 @@
       "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (create_routine, update_routine, list_routine_runs, read_routine_occurrence)",
       "- Commits: link a commit pushed without a pull request to an issue, or unlink it (link_commit, unlink_commit)",
       "- Pull request actions: merge, edit, comment on and resolve threads of a pull request (merge_pull_request, update_pull_request, post_pull_request_comment, edit_own_pull_request_comment, resolve_pull_request_threads)",
-      "- Code agents: start the user's code agent (Claude Code, Codex and others) on one of their computers, only when the user asks for an agent or to implement or fix an issue (start_agent_conversation)",
+      "- Code agents: start the user's code agent (Claude Code, Codex and others) on one of their computers, only when the user asks for an agent or for code to be written or fixed (start_agent_conversation)",
       "- Instance administration: the instance's AI models, costs and accounts (administrators only) (admin_get_instance_models, admin_update_instance_models, admin_import_instance_models, admin_get_costs, admin_find_account, admin_get_account, admin_set_account_plan, admin_get_usage_plans, admin_set_usage_plan)"
     ],
     "sent": "list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, create_routine, update_routine, search_tools"
   },
   "without catalog Saved views": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "0802b252d187ec75"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "f4c3a3125d3441ee"
   },
   "every tool but catalog Saved views": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog MCP connections": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "62a530f9e2e88b8c"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "e0a2fd07e300dadb"
   },
   "every tool but catalog MCP connections": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "122b4ee0aa22335a",
+    "sharedRules": "3402cbe4df260e72",
     "catalog": []
   },
   "without catalog Projects, settings and members": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "fa580959edcdca89"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "cede03fd62cce53f"
   },
   "every tool but catalog Projects, settings and members": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Integrations": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "652945acdf4044f1"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "a4a94b0d64010d82"
   },
   "every tool but catalog Integrations": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Issue relations and backlog": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "071469cc3a3857a3"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "409efc2df1be64a4"
   },
   "every tool but catalog Issue relations and backlog": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Pages and databases": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "a82ea646daa18b9c"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "f4188c9a0599dc76"
   },
   "every tool but catalog Pages and databases": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Issue comments": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "f90512de5c7fc3c7"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "68c04a63dc7b0649"
   },
   "every tool but catalog Issue comments": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Reminders": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "38605ff06b074ec2",
-    "catalog": "cc3584bbdc372cbe"
+    "sharedRules": "8b103e988deefda3",
+    "catalog": "bfa6577c0a7a17d2"
   },
   "every tool but catalog Reminders": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "b19e69c023e8fb52",
+    "sharedRules": "9fdda184e9365c84",
     "catalog": []
   },
   "without catalog Objectives and categories": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "d0f1e3c84309e710"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "af91d409472f144e"
   },
   "every tool but catalog Objectives and categories": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Feedback": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "3c99e74b276725c6"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "ceabba602250271f"
   },
   "every tool but catalog Feedback": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Account and usage": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "92bcd59f17b88215"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "aa35b3b9e4a09c5a"
   },
   "every tool but catalog Account and usage": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Trash": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "0ece3bcbd6696d03"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "8a3306e1ec6e7870"
   },
   "every tool but catalog Trash": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Cycles": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "e154e683732655df"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "44bf5fcf96fcfeab"
   },
   "every tool but catalog Cycles": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Task notebook": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "a5d3fae88d32b548"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "36e6924ba293020a"
   },
   "every tool but catalog Task notebook": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Routines": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "a9c207b7d8ab353b"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "63586d74206a1cf4"
   },
   "every tool but catalog Routines": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Commits": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "43a29945abc6e9ef"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "011a44eb0bbd6588"
   },
   "every tool but catalog Commits": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Pull request actions": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "2769b0b4644911d2"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "830b108afe7d1c14"
   },
   "every tool but catalog Pull request actions": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without catalog Code agents": {
@@ -362,92 +362,92 @@
   },
   "without catalog Instance administration": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "191e93cfa58bfec2"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "7124841c2505db58"
   },
   "every tool but catalog Instance administration": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without rule Starting a project": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "32cfaa27b48691a2"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "bffaeeddbf3411b2"
   },
   "every tool but rule Starting a project": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without rule Routines": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "a5e31268a375d0f5",
-    "catalog": "a9c207b7d8ab353b"
+    "sharedRules": "e44b92d24625abba",
+    "catalog": "63586d74206a1cf4"
   },
   "every tool but rule Routines": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "51a09e693c8a667f",
+    "sharedRules": "296d4cb9bcfaf3eb",
     "catalog": []
   },
   "without rule Reminders": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "38605ff06b074ec2",
-    "catalog": "cc3584bbdc372cbe"
+    "sharedRules": "8b103e988deefda3",
+    "catalog": "bfa6577c0a7a17d2"
   },
   "every tool but rule Reminders": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "b19e69c023e8fb52",
+    "sharedRules": "9fdda184e9365c84",
     "catalog": []
   },
   "without rule Notes to the user": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "25904570caf8d268"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "51b750708595ba58"
   },
   "every tool but rule Notes to the user": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without rule Your journal": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Pull requests | Web search",
-    "sharedRules": "1f983304080caa88",
-    "catalog": "25904570caf8d268"
+    "sharedRules": "17cda02e340c05f7",
+    "catalog": "51b750708595ba58"
   },
   "every tool but rule Your journal": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Pull requests | Web search | MCP connections",
-    "sharedRules": "18ebc52fc4f6c56a",
+    "sharedRules": "486e30f935d02803",
     "catalog": []
   },
   "without rule Pull requests": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Web search",
-    "sharedRules": "dc6746a5105003dd",
-    "catalog": "81aa1c5be1298b05"
+    "sharedRules": "ad51df4705482913",
+    "catalog": "cfa083674ec42d88"
   },
   "every tool but rule Pull requests": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "0eee525e02f7d093",
+    "sharedRules": "24cb3eeb64b4732a",
     "catalog": []
   },
   "without rule Web search": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests",
-    "sharedRules": "1e3096e1c399d515",
-    "catalog": "25904570caf8d268"
+    "sharedRules": "f8bf4d3d0da992b4",
+    "catalog": "51b750708595ba58"
   },
   "every tool but rule Web search": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | MCP connections",
-    "sharedRules": "3569c230832c0614",
+    "sharedRules": "61c277fa02d0b6b0",
     "catalog": []
   },
   "without rule MCP connections": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "c1ddb0cb62953dec",
-    "catalog": "62a530f9e2e88b8c"
+    "sharedRules": "2af931d37c0bc238",
+    "catalog": "e0a2fd07e300dadb"
   },
   "every tool but rule MCP connections": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code; the user's code agent does. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "122b4ee0aa22335a",
+    "sharedRules": "3402cbe4df260e72",
     "catalog": []
   }
 }
