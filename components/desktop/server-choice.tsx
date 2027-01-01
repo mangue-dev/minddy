@@ -2,6 +2,7 @@
 
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
+  ArrowLeft01Icon,
   ArrowRight01Icon,
   CloudIcon,
   ComputerIcon,
@@ -307,7 +308,7 @@ export function DesktopServerChoice({ env, view = "choice" }: { env: AppEnv; vie
 
   if (runtime && !runtimeDismissed && !installing) {
     return (
-      <Frame env={env} crumbs={[{ label: t("runtimeCrumb") }]}>
+      <Frame env={env} screen="runtime">
         {runtime.phase === "confirm-update" ? (
           <UpdateQuestion
             t={t}
@@ -333,17 +334,21 @@ export function DesktopServerChoice({ env, view = "choice" }: { env: AppEnv; vie
     );
   }
 
+  // One way back at a time: the previous screen, or the app from the screen the
+  // app opened. None while an installation runs, which has Cancel.
+  const backTo = (previous: Step): Back => ({ label: t("back"), onSelect: () => setStep(previous) });
+  const backToApp: Back = { label: t("backToApp"), onSelect: () => bridge.close() };
+  const back: Record<Step, Back | undefined> = {
+    selfhost: backToApp,
+    existing: backTo("selfhost"),
+    install: backTo("selfhost"),
+    progress: installing ? undefined : backTo("install"),
+    // The app's menu opens the removal directly.
+    remove: view === "remove" ? backToApp : backTo("selfhost"),
+  };
+
   return (
-    <Frame
-      env={env}
-      onHome={installing ? undefined : () => bridge.close()}
-      crumbs={[
-        { label: t("selfHostHeading"), onSelect: step === "selfhost" || installing ? undefined : () => setStep("selfhost") },
-        ...(step === "existing" ? [{ label: t("existingTitle") }] : []),
-        ...(step === "install" || step === "progress" ? [{ label: t("installTitle") }] : []),
-        ...(step === "remove" ? [{ label: t("removeTitle") }] : []),
-      ]}
-    >
+    <Frame env={env} screen={step} back={back[step]}>
       {step === "selfhost" && (
         <div key="selfhost">
           <StepHeader index={0} title={t("selfHostHeading")} lead={t("selfHostLead")} />
@@ -537,7 +542,7 @@ export function DesktopServerChoice({ env, view = "choice" }: { env: AppEnv; vie
       {step === "progress" && (
         <div key="progress">
           <Enter index={0}>
-            <h1 className="font-display text-2xl font-semibold tracking-tight">{t("progressHeading")}</h1>
+            <StepTitle>{t("progressHeading")}</StepTitle>
             <p className="mt-2 text-sm text-muted-foreground">{t("progressLead")}</p>
           </Enter>
           <Enter index={1}>
@@ -574,16 +579,11 @@ export function DesktopServerChoice({ env, view = "choice" }: { env: AppEnv; vie
                 {t("cancel")}
               </Button>
             ) : (
-              <>
-                <Button variant="outline" className="rounded-full" onClick={() => setStep("install")}>
-                  {t("back")}
+              installError && (
+                <Button className="rounded-full" onClick={() => void install()}>
+                  {t("retry")}
                 </Button>
-                {installError && (
-                  <Button className="rounded-full" onClick={() => void install()}>
-                    {t("retry")}
-                  </Button>
-                )}
-              </>
+              )
             )}
           </div>
         </div>
@@ -683,7 +683,7 @@ function RuntimeView({
   return (
     <div key="runtime">
       <Enter index={0}>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">{heading}</h1>
+        <StepTitle>{heading}</StepTitle>
         {/* Whose minddy this is: the person's own, on this computer. */}
         <MetaList className="mt-2 text-sm text-muted-foreground" items={[accountName, t("localFolderTitle")]} />
         {lead && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{lead}</p>}
@@ -810,11 +810,20 @@ function RemoveView({ t, bridge, installed }: { t: T; bridge: DesktopServerChoic
   );
 }
 
+/** A screen's heading, which `Frame` focuses when the screen changes. */
+function StepTitle({ children }: { children: ReactNode }) {
+  return (
+    <h1 tabIndex={-1} className="font-display text-2xl font-semibold tracking-tight outline-none">
+      {children}
+    </h1>
+  );
+}
+
 function StepHeader({ index, title, lead }: { index: number; title: string; lead: string }) {
   return (
     <>
       <Enter index={index}>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
+        <StepTitle>{title}</StepTitle>
       </Enter>
       <Enter index={index + 1}>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{lead}</p>
@@ -823,58 +832,52 @@ function StepHeader({ index, title, lead }: { index: number; title: string; lead
   );
 }
 
-interface Crumb {
+interface Back {
   label: string;
-  /** Absent on the current step, and while an installation runs. */
-  onSelect?: () => void;
+  onSelect: () => void;
 }
 
 /**
  * The page around the steps. The brand sits top left, after the macOS window
- * buttons (`.auth-logo-row`), in the environment's colour. The breadcrumb
- * grows from it: the mark leads back to the app, each crumb to its
- * step. The colour of the page is in the choices, in minddy's pastels.
+ * buttons (`.auth-logo-row`), in the environment's colour. The way back is one
+ * labelled button above the step. Every step starts at the same height, so the
+ * button stays in place from one screen to the next. The colour of the page is
+ * in the choices, in minddy's pastels.
  */
-function Frame({ env, crumbs, onHome, children }: { env: AppEnv; crumbs: Crumb[]; onHome?: () => void; children: ReactNode }) {
-  const t = useTranslations("DesktopWelcome");
-  const crumbClass = "rounded-full px-2 py-1 text-sm transition-colors [-webkit-app-region:no-drag]";
+function Frame({ env, screen, back, children }: { env: AppEnv; screen: Step | "runtime"; back?: Back; children: ReactNode }) {
+  const mainRef = useRef<HTMLElement>(null);
+  // The button that changed the screen leaves with it: keyboard and screen
+  // reader users continue from the new screen's heading, not from the top.
+  const shownScreen = useRef(screen);
+  useEffect(() => {
+    if (shownScreen.current === screen) return;
+    shownScreen.current = screen;
+    mainRef.current?.querySelector("h1")?.focus();
+  }, [screen]);
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-background p-8">
       {/* Also the window's drag strip: this page has no app chrome around it. */}
-      <nav aria-label={t("breadcrumbLabel")} className="auth-logo-row flex min-w-0 items-center gap-1 [-webkit-app-region:drag]">
-        <button
-          type="button"
-          onClick={onHome}
-          disabled={!onHome}
-          aria-label={t("backToApp")}
-          className="inline-flex shrink-0 items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-100 [-webkit-app-region:no-drag]"
-        >
-          <MinddyLogo className={cn("h-7 w-auto text-foreground", ENV_LOGO_TINT[env])} />
-        </button>
-        <ol className="flex min-w-0 items-center gap-1">
-          {crumbs.map((crumb, index) => {
-            const current = index === crumbs.length - 1;
-            return (
-              <li key={crumb.label} className="flex min-w-0 items-center gap-1">
-                <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden className={cn("size-3.5 shrink-0 text-muted-foreground/60", index === 0 && "ml-2")} />
-                {crumb.onSelect && !current ? (
-                  <button type="button" onClick={crumb.onSelect} className={cn(crumbClass, "text-muted-foreground hover:bg-control-hover hover:text-foreground")}>
-                    {crumb.label}
-                  </button>
-                ) : (
-                  <span
-                    aria-current={current ? "page" : undefined}
-                    className={cn(crumbClass, "truncate", current ? "font-medium text-foreground" : "text-muted-foreground")}
-                  >
-                    {crumb.label}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-      <main className="relative mx-auto flex w-full max-w-[720px] flex-1 flex-col justify-center py-10">{children}</main>
+      <div className="auth-logo-row flex items-center [-webkit-app-region:drag]">
+        <MinddyLogo className={cn("h-7 w-auto text-foreground", ENV_LOGO_TINT[env])} />
+      </div>
+      <main
+        ref={mainRef}
+        className={cn("relative mx-auto flex w-full max-w-[720px] flex-1 flex-col", screen === "runtime" ? "justify-center py-10" : "pt-[max(1.5rem,calc(14vh-4rem))]")}
+      >
+        {screen !== "runtime" && (
+          // Keeps its height while an installation hides the button.
+          <div className="mb-4 flex h-9 items-center">
+            {back && (
+              // Pulled left so that the arrow lines up with the heading below.
+              <Button variant="ghost" className="-ml-4 text-muted-foreground hover:text-foreground" onClick={back.onSelect}>
+                <HugeiconsIcon icon={ArrowLeft01Icon} aria-hidden />
+                {back.label}
+              </Button>
+            )}
+          </div>
+        )}
+        {children}
+      </main>
     </div>
   );
 }

@@ -78,6 +78,11 @@ const click = async (label: string) => {
   await act(async () => target.click());
 };
 
+/** The ways back on screen, by label. */
+const backButtons = () => [...container.querySelectorAll("button")]
+  .map((button) => button.textContent ?? "")
+  .filter((label) => label === messages.DesktopWelcome.back || label === messages.DesktopWelcome.backToApp);
+
 beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
@@ -97,18 +102,51 @@ describe("DesktopServerChoice", () => {
     state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
     await render();
     expect(container.textContent).toContain(messages.DesktopWelcome.selfHostHeading);
-    await act(async () => container.querySelector<HTMLButtonElement>(`[aria-label="${messages.DesktopWelcome.backToApp}"]`)!.click());
+    await click(messages.DesktopWelcome.backToApp);
     expect(bridge.close).toHaveBeenCalledOnce();
   });
 
-  it("leads back through the breadcrumb", async () => {
-    const bridge = serverChoice();
+  it.each([
+    ["existingTitle", "existingHeading"],
+    ["installTitle", "installHeading"],
+    ["removeTitle", "removeTitle"],
+  ] as const)("leads back to the choices from %s, and focuses each screen's heading (MIN-1433)", async (choice, heading) => {
+    const bridge = serverChoice({ state: vi.fn().mockResolvedValue(choiceState({ localInstance: true })) });
     state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
     await render();
-    await click(messages.DesktopWelcome.existingTitle);
-    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe(messages.DesktopWelcome.existingTitle);
-    await click(messages.DesktopWelcome.selfHostHeading);
-    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe(messages.DesktopWelcome.selfHostHeading);
+    // Opening the page takes the focus nowhere.
+    expect(document.activeElement).toBe(document.body);
+    await click(messages.DesktopWelcome[choice]);
+    expect(document.activeElement).toBe(container.querySelector("h1"));
+    expect(document.activeElement?.textContent).toBe(messages.DesktopWelcome[heading]);
+    expect(backButtons()).toEqual([messages.DesktopWelcome.back]);
+    await click(messages.DesktopWelcome.back);
+    expect(document.activeElement?.textContent).toBe(messages.DesktopWelcome.selfHostHeading);
+    expect(backButtons()).toEqual([messages.DesktopWelcome.backToApp]);
+    expect(bridge.close).not.toHaveBeenCalled();
+  });
+
+  it("returns to the app from the removal its menu opened (MIN-1433)", async () => {
+    const bridge = serverChoice({ state: vi.fn().mockResolvedValue(choiceState({ localInstance: true })) });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render("remove");
+    expect(backButtons()).toEqual([messages.DesktopWelcome.backToApp]);
+    await click(messages.DesktopWelcome.backToApp);
+    expect(bridge.close).toHaveBeenCalledOnce();
+  });
+
+  it("offers no way back during an installation, then one to its requirements (MIN-1433)", async () => {
+    let answer: (value: { error?: { code: "installBusy" } }) => void = () => {};
+    const bridge = serverChoice({ install: vi.fn(() => new Promise<{ error?: { code: "installBusy" } }>((resolve) => { answer = resolve; })) });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    await click(messages.DesktopWelcome.installTitle);
+    await click(messages.DesktopWelcome.install);
+    expect(backButtons()).toEqual([]);
+    await act(async () => answer({ error: { code: "installBusy" } }));
+    expect(backButtons()).toEqual([messages.DesktopWelcome.back]);
+    await click(messages.DesktopWelcome.back);
+    expect(container.querySelector("h1")?.textContent).toBe(messages.DesktopWelcome.installHeading);
   });
 
   it("draws nothing before the main process answers (MIN-1297)", async () => {
