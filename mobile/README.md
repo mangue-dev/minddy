@@ -17,6 +17,7 @@ shell lives with the rest of the web app:
 | --- | --- |
 | `capacitor.config.ts` | app id, name, and the folder of bundled pages |
 | `ios/App/App/MinddyViewController.swift` | the WebView on the selected server, the navigation guard, the launch cover and its handshake with the page, the keyboard without its form bar, its reports of the keyboard's movements, and page drawing at the display's rate (120 Hz on ProMotion) |
+| `ios/App/App/LoadRecovery.swift` | what a failed load leads to: another attempt, the return to the foreground, or the offline screen |
 | `ios/App/App/NavigationBar.swift` | the bottom bar, drawn natively in Liquid Glass |
 | `ios/App/App/MinddyShellPlugin.swift` | the shell's own plugin, `MinddyShell` in JavaScript |
 | `ios/App/App/ServerStore.swift` | the selected server and the rules for a server address |
@@ -61,12 +62,36 @@ Four properties protect that choice:
   message from an embedded frame before Capacitor reads it.
 - The WebView stays on the selected origin, compared by scheme, host and port.
   A main-frame navigation to another site opens in the browser.
-- A page that fails to load shows the bundled offline screen, which retries
-  when the network comes back.
+- A page that fails to load is tried again, then shows the bundled offline
+  screen (see "When a page fails to load").
 
 Detection on the web side reads the object Capacitor injects
 (`isNativeMobile()` in `lib/mobile/bridge.ts`). The `minddy-mobile/<version>`
 user-agent suffix is for server logs and device labels only.
+
+## When a page fails to load
+
+A phone that returns to the app has often just lost its connections, and iOS
+may have ended the WebView's page process to free memory. The shell shows
+neither (`NavigationGuard` in `MinddyViewController.swift`, with the decisions
+in `LoadRecovery.swift`):
+
+- Nothing loads again while the app is in the background, where iOS cuts the
+  connection. The reload of a page whose process has ended, which Capacitor
+  would start at once, waits for the app to return. So does a page that
+  failed in the background.
+- In the foreground, a failure that can pass (a lost connection, a timeout, a
+  host that does not answer) is tried again after 0.3, 1, then 2 seconds. The
+  offline screen appears after the last attempt, or at once for a failure that
+  another attempt cannot change, such as a refused certificate.
+- While a page whose process has ended comes back, the launch screen covers
+  the empty WebView.
+- The offline screen tries again by itself when the network comes back and
+  when the app returns to the foreground.
+
+To see it in the simulator, load a local server that closes its connections,
+put the app in the background, end its `com.apple.WebKit.WebContent` process
+with `kill -9`, then reopen the app.
 
 ## The launch screen
 
@@ -78,9 +103,9 @@ load, the launch screen showed the page building itself in several steps.
 The signed-in app declares `<meta name="minddy-launch-cover" content="hold">`.
 When the first load ends on such a page, the shell keeps the launch screen,
 its logo crossed by a slow shimmer, until the page calls
-`MinddyShell.contentShown`, then crossfades into the page. The load that
-counts is the entry page's: Capacitor's own first navigation, replaced before
-it answers, ends without a URL and is ignored. The page calls `contentShown` once its first content is painted
+`MinddyShell.contentShown`, then crossfades into the page. Only a
+load that brings a document counts: Capacitor's own first navigation, replaced
+before it answers, and an attempt that failed are ignored. The page calls `contentShown` once its first content is painted
 (`lib/mobile/launch-cover.ts`, on top of `lib/first-content.ts`); Home counts
 as loading until its greeting and its cards are revealed together, and
 releases the launch screen as soon as they are, without waiting for the

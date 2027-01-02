@@ -114,6 +114,69 @@ expectStored(ServerStore.origin, cloud, "the app then loads minddy Cloud")
 storeEarlierChoice(selfHosted)
 expectStored(ServerStore.customOrigin, selfHosted, "a stored self-hosted server is kept")
 
+// What a failed load leads to: another attempt, the foreground, or the offline
+// screen.
+func expectStep(_ actual: LoadRecovery.Step, _ expected: LoadRecovery.Step, _ name: String) {
+    if actual == expected {
+        print("ok - \(name)")
+    } else {
+        failures += 1
+        print("not ok - \(name): got \(actual), expected \(expected)")
+    }
+}
+func urlError(_ code: Int) -> NSError { NSError(domain: NSURLErrorDomain, code: code) }
+
+var recovery = LoadRecovery()
+for (index, delay) in LoadRecovery.delays.enumerated() {
+    expectStep(
+        recovery.step(after: urlError(NSURLErrorNetworkConnectionLost), inBackground: false),
+        .retry(after: delay),
+        "a lost connection is tried again (\(index + 1))"
+    )
+}
+expectStep(
+    recovery.step(after: urlError(NSURLErrorNetworkConnectionLost), inBackground: false),
+    .giveUp,
+    "a server that stays unreachable shows the offline screen"
+)
+recovery.reset()
+expectStep(
+    recovery.step(after: urlError(NSURLErrorTimedOut), inBackground: false),
+    .retry(after: LoadRecovery.delays[0]),
+    "a loaded page starts a new series of attempts"
+)
+
+recovery = LoadRecovery()
+for _ in 0...LoadRecovery.delays.count {
+    expectStep(
+        recovery.step(after: NSError(domain: NSPOSIXErrorDomain, code: Int(ECONNABORTED)), inBackground: true),
+        .waitForForeground,
+        "a failure in the background waits for the foreground"
+    )
+}
+expectStep(
+    recovery.step(after: urlError(NSURLErrorNotConnectedToInternet), inBackground: false),
+    .retry(after: LoadRecovery.delays[0]),
+    "failures in the background use up no attempt"
+)
+
+recovery = LoadRecovery()
+expectStep(
+    recovery.step(after: urlError(NSURLErrorServerCertificateUntrusted), inBackground: false),
+    .giveUp,
+    "a refused certificate is not tried again"
+)
+expectStep(
+    recovery.step(after: urlError(NSURLErrorCancelled), inBackground: true),
+    .ignore,
+    "a replaced navigation is not a failure"
+)
+expectStep(
+    recovery.step(after: NSError(domain: "WebKitErrorDomain", code: 102), inBackground: false),
+    .ignore,
+    "a navigation stopped by the policy is not a failure"
+)
+
 if failures > 0 {
     print("\(failures) failed")
     exit(1)

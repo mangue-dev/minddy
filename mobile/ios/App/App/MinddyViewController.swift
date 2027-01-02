@@ -13,6 +13,8 @@ final class MinddyViewController: CAPBridgeViewController {
     private var loadingObservation: NSKeyValueObservation?
     private weak var launchCover: UIView?
     private var coverLifting = false
+    /// Whether a document has replaced the page since the cover went up.
+    private var committedUnderCover = false
     private let navigationBar = NavigationBar()
     private weak var shellPlugin: MinddyShellPlugin?
     private var offsetObservation: NSKeyValueObservation?
@@ -236,6 +238,9 @@ final class MinddyViewController: CAPBridgeViewController {
         super.viewDidLoad()
         AppNavigator.shared.controller = self
         observeHinge()
+        for name in [UIScene.willEnterForegroundNotification, UIScene.didActivateNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(sceneDidReturn(_:)), name: name, object: nil)
+        }
         // A notification tapped or a link followed while the app was closed
         // opens its own page.
         let asked = AppNavigator.shared.takePendingPath().flatMap(url(forPath:))
@@ -243,7 +248,7 @@ final class MinddyViewController: CAPBridgeViewController {
             webView?.load(URLRequest(url: entry))
         }
         view.addSubview(navigationBar)
-        coverUntilFirstLoad()
+        coverUntilLoaded()
     }
 
     /// Opens a path of the selected server, such as a tapped notification's
@@ -251,11 +256,14 @@ final class MinddyViewController: CAPBridgeViewController {
     func open(path: String) {
         guard let url = url(forPath: path) else { return }
         // The product is on screen: it opens the path itself, without
-        // reloading. The inbox, for one, is a sheet over the current page.
-        if !showsLocalPage, let plugin = shellPlugin, plugin.hasListeners("openPath") {
+        // reloading. The inbox, for one, is a sheet over the current page. A
+        // page whose process has ended can open nothing.
+        if !showsLocalPage, navigationGuard?.pageEnded != true, let plugin = shellPlugin, plugin.hasListeners("openPath") {
             plugin.openPath(path)
             return
         }
+        // This page replaces the one that was about to load again.
+        navigationGuard?.cancelPlannedLoad()
         webView?.load(URLRequest(url: url))
     }
 
@@ -435,16 +443,38 @@ final class MinddyViewController: CAPBridgeViewController {
         webView?.load(URLRequest(url: page))
     }
 
+    private static let offlinePage = "offline.html"
+
     func showOffline() {
-        guard let page = localPage("offline.html") else { return }
+        guard let page = localPage(Self.offlinePage) else { return }
         webView?.load(URLRequest(url: page))
     }
 
     /// Loads the server again: the page that failed when there is one, the
     /// entry path otherwise.
     func reloadServer() {
-        guard let target = navigationGuard?.takeFailedURL() ?? entryURL else { return }
+        guard let target = navigationGuard?.failedURL ?? entryURL else { return }
         webView?.load(URLRequest(url: target))
+    }
+
+    /// Whether the app is in the background, where iOS may suspend it in the
+    /// middle of a load.
+    var isInBackground: Bool {
+        view.window?.windowScene?.activationState == .background
+    }
+
+    /// The app is back on screen. What waited for it loads now, and an
+    /// offline screen left from before tries again by itself. Both
+    /// notifications lead here: a scene still counts as in the background
+    /// during the first one, and may never send the second when it returns
+    /// beside another window (iPad).
+    @objc private func sceneDidReturn(_ notification: Notification) {
+        guard let scene = view.window?.windowScene, notification.object as? UIScene === scene else { return }
+        if navigationGuard?.resumePostponedLoad() == true { return }
+        if notification.name == UIScene.didActivateNotification, showsLocalPage,
+           webView?.url?.lastPathComponent == Self.offlinePage {
+            reloadServer()
+        }
     }
 
     /// Rebuilds the screen for the server now in `ServerStore`.
@@ -613,8 +643,10 @@ final class MinddyViewController: CAPBridgeViewController {
     /// screen.
     static let launchCoverHoldLimit: TimeInterval = 4
 
-    /// Keeps the launch screen up until the first page has loaded or failed,
-    /// so the app opens on the brand and not on an empty WebView.
+    /// Keeps the launch screen up until a page has loaded, the server's or
+    /// the offline screen, so the app opens on the brand and not on an empty
+    /// WebView. It goes up again when the page's process has ended, which
+    /// empties the WebView until the page is back (`NavigationGuard`).
     ///
     /// A page of the signed-in app declares
     /// `<meta name="minddy-launch-cover" content="hold">`: its content still
@@ -624,7 +656,11 @@ final class MinddyViewController: CAPBridgeViewController {
     /// `contentShown`, or `launchCoverHoldLimit` after the load, and the page
     /// appears in one step. Any other page (sign-in, the bundled pages, a
     /// server older than the handshake) lifts it at the load, as before.
-    private func coverUntilFirstLoad() {
+    func coverUntilLoaded() {
+        committedUnderCover = false
+        // The cover of a load still in progress serves for this one.
+        if launchCover != nil, !coverLifting, loadingObservation != nil { return }
+        launchCover?.removeFromSuperview()
         guard let webView,
               let cover = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController()?.view
         else { return }
@@ -632,21 +668,25 @@ final class MinddyViewController: CAPBridgeViewController {
         cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(cover)
         launchCover = cover
+        coverLifting = false
         cover.layoutIfNeeded()
         if let logo = Self.firstImageView(in: cover) { Self.shimmer(logo) }
 
-        var started = false
-        loadingObservation = webView.observe(\.isLoading, options: [.initial, .new]) { [weak self] webView, _ in
-            if webView.isLoading {
-                started = true
-            } else if started, webView.url != nil {
-                // Without a URL, the load that ended is Capacitor's own, which
-                // `viewDidLoad` replaced before it answered: the entry page is
-                // still to come.
-                self?.loadingObservation = nil
-                self?.uncoverWhenContentShows()
-            }
+        loadingObservation = webView.observe(\.isLoading, options: [.new]) { [weak self] webView, _ in
+            // A load that ends without a document leaves the WebView as it
+            // was: Capacitor's own, which `viewDidLoad` replaces before it
+            // answers, or an attempt that failed and is made again.
+            guard let self, !webView.isLoading, self.committedUnderCover else { return }
+            self.loadingObservation = nil
+            self.uncoverWhenContentShows()
         }
+    }
+
+    /// A new document has replaced the page. It says again whether it has a
+    /// bar.
+    func documentDidCommit() {
+        committedUnderCover = true
+        updateNavigationBar(visible: false, frame: nil, items: [])
     }
 
     /// The launch screen's logo, the only image on it.
@@ -740,21 +780,23 @@ final class MinddyViewController: CAPBridgeViewController {
         mask.add(cycle, forKey: "shimmer")
     }
 
-    /// The first load has ended: lifts the cover now, unless the page holds it.
+    /// The load has ended: lifts the cover now, unless the page holds it.
     private func uncoverWhenContentShows() {
-        guard launchCover != nil, let webView, !showsLocalPage else {
+        guard let cover = launchCover, let webView, !showsLocalPage else {
             uncover()
             return
         }
         let query = "document.querySelector('meta[name=\"minddy-launch-cover\"][content=\"hold\"]') !== null"
-        webView.evaluateJavaScript(query) { [weak self] result, _ in
+        webView.evaluateJavaScript(query) { [weak self, weak cover] result, _ in
             guard let self else { return }
             guard (result as? Bool) == true else {
                 self.uncover()
                 return
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.launchCoverHoldLimit) { [weak self] in
-                self?.uncover()
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.launchCoverHoldLimit) { [weak self, weak cover] in
+                // Not a cover put up since, for another load.
+                guard let self, let cover, self.launchCover === cover else { return }
+                self.uncover()
             }
         }
     }
@@ -765,8 +807,9 @@ final class MinddyViewController: CAPBridgeViewController {
         uncover()
     }
 
-    /// Crossfades from the launch screen to the page, once. The page's own
-    /// entrance (Home's greeting rises as it fades in) plays under it.
+    /// Crossfades from the launch screen to the page, once per cover. The
+    /// page's own entrance (Home's greeting rises as it fades in) plays under
+    /// it.
     private func uncover() {
         loadingObservation = nil
         // The cover stays referenced while it fades, so a bar placed meanwhile
@@ -783,14 +826,6 @@ final class MinddyViewController: CAPBridgeViewController {
     }
 }
 
-/// Sits in front of Capacitor's navigation delegate and forwards everything
-/// it does not decide itself.
-///
-/// Two decisions are taken here. A main-frame navigation to another site
-/// leaves the app for the browser, compared by exact origin: every page in
-/// this WebView can reach the native bridge, so only the selected server may
-/// load in it. And a page that fails to load shows the bundled offline screen,
-/// except when the navigation was merely cancelled.
 /// Lets only the main frame reach the native plugins (MIN-1106).
 ///
 /// Capacitor injects its bridge script into the main frame alone, but WebKit
@@ -820,19 +855,60 @@ final class MainFrameMessageGate: NSObject, WKScriptMessageHandler {
     }
 }
 
+/// Sits in front of Capacitor's navigation delegate and forwards everything
+/// it does not decide itself.
+///
+/// Three decisions are taken here. A main-frame navigation to another site
+/// leaves the app for the browser, compared by exact origin: every page in
+/// this WebView can reach the native bridge, so only the selected server may
+/// load in it. A page that fails to load is tried again, and shows the
+/// bundled offline screen only when that does not help (`LoadRecovery`). And
+/// nothing loads again while the app is in the background, where iOS cuts the
+/// connection: that load waits for the app to return.
 final class NavigationGuard: NSObject, WKNavigationDelegate {
     private let capacitorDelegate: NSObject
     private weak var controller: MinddyViewController?
-    private var failedURL: URL?
+    private var recovery = LoadRecovery()
+    /// The next attempt at a page that failed, during the pause before it.
+    private var retry: DispatchWorkItem?
+    /// The load that waits for the app to return to the foreground.
+    private var postponedLoad: (() -> Void)?
+
+    /// The server's page that last failed to load, until one loads.
+    private(set) var failedURL: URL?
+    /// Whether the page's process has ended and its reload has not started:
+    /// the WebView is empty, and no script answers in it.
+    private(set) var pageEnded = false
 
     init(forwardingTo capacitorDelegate: NSObject, controller: MinddyViewController) {
         self.capacitorDelegate = capacitorDelegate
         self.controller = controller
     }
 
-    func takeFailedURL() -> URL? {
-        defer { failedURL = nil }
-        return failedURL
+    /// Runs `load` now, or when the app returns if it is in the background.
+    private func loadInForeground(_ load: @escaping () -> Void) {
+        if controller?.isInBackground == true {
+            postponedLoad = load
+        } else {
+            load()
+        }
+    }
+
+    /// Starts the load that waited for the foreground, and says whether there
+    /// was one.
+    func resumePostponedLoad() -> Bool {
+        guard let load = postponedLoad else { return false }
+        postponedLoad = nil
+        recovery.reset()
+        load()
+        return true
+    }
+
+    /// Drops the attempt or the postponed load that has not started.
+    func cancelPlannedLoad() {
+        retry?.cancel()
+        retry = nil
+        postponedLoad = nil
     }
 
     override func responds(to selector: Selector!) -> Bool {
@@ -871,30 +947,58 @@ final class NavigationGuard: NSObject, WKNavigationDelegate {
             ?? decisionHandler(.allow)
     }
 
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        // Another navigation, or the attempt itself, takes over.
+        cancelPlannedLoad()
+        pageEnded = false
+        (capacitorDelegate as? WKNavigationDelegate)?.webView?(webView, didStartProvisionalNavigation: navigation)
+    }
+
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         (capacitorDelegate as? WKNavigationDelegate)?.webView?(webView, didCommit: navigation)
-        // A new document has replaced the page: it says again whether it has
-        // a bar. Not when a navigation merely starts: one that is cancelled or
-        // fails leaves the page in place, and that page, which already
-        // reported its bar, would never report it again.
-        controller?.updateNavigationBar(visible: false, frame: nil, items: [])
+        recovery.reset()
+        if let url = webView.url, let controller, ServerStore.url(url, isWithin: controller.origin) { failedURL = nil }
+        // Not when a navigation merely starts: one that is cancelled or fails
+        // leaves the page in place, and that page, which already reported its
+        // bar, would never report it again.
+        controller?.documentDidCommit()
+    }
+
+    /// iOS ends the page's process to free memory, mostly while the app is in
+    /// the background. Capacitor reloads the page at once; from the background
+    /// that load often failed, and the app returned on the offline screen.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        pageEnded = true
+        controller?.coverUntilLoaded()
+        loadInForeground { [weak self, weak webView] in
+            guard let self, let webView else { return }
+            (self.capacitorDelegate as? WKNavigationDelegate)?.webViewWebContentProcessDidTerminate?(webView)
+        }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         (capacitorDelegate as? WKNavigationDelegate)?.webView?(webView, didFailProvisionalNavigation: navigation, withError: error)
+        guard let controller else { return }
 
-        let failure = error as NSError
-        // A navigation replaced by another one, or stopped by the policy
-        // above, is not a server that cannot be reached.
-        let cancelled = failure.domain == NSURLErrorDomain && failure.code == NSURLErrorCancelled
-        let interrupted = failure.domain == "WebKitErrorDomain" && failure.code == 102
-        guard !cancelled, !interrupted, let controller else { return }
+        let step = recovery.step(after: error, inBackground: controller.isInBackground)
+        if step == .ignore { return }
+        let url = (error as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL
+        if let url, ServerStore.url(url, isWithin: controller.origin) { failedURL = url }
 
-        if let url = failure.userInfo[NSURLErrorFailingURLErrorKey] as? URL,
-           ServerStore.url(url, isWithin: controller.origin) {
-            failedURL = url
+        switch step {
+        case .ignore:
+            break
+        case .retry(let delay):
+            let attempt = DispatchWorkItem { [weak self] in
+                self?.loadInForeground { self?.controller?.reloadServer() }
+            }
+            retry = attempt
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: attempt)
+        case .waitForForeground:
+            postponedLoad = { [weak self] in self?.controller?.reloadServer() }
+        case .giveUp:
+            controller.showOffline()
         }
-        controller.showOffline()
     }
 }
 

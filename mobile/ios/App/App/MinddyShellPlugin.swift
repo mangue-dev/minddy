@@ -167,7 +167,7 @@ final class MinddyShellPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// The page has painted its first content: the launch cover, held for it,
-    /// can lift. Harmless once the cover is gone. See `coverUntilFirstLoad`.
+    /// can lift. Harmless once the cover is gone. See `coverUntilLoaded`.
     @objc func contentShown(_ call: CAPPluginCall) {
         DispatchQueue.main.async { [weak self] in
             self?.controller?.contentShown()
