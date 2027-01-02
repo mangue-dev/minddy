@@ -100,6 +100,16 @@ esac
   return { run, runWith, calls, dir, prefix, release, config, supabase, state, systemdDir };
 }
 
+/** A disk of 97 GiB with 51 GiB free, past what Debian 12's mawk prints with %d. */
+function stubDisk(dir) {
+  const df = join(dir, "bin/df");
+  writeFileSync(df, `#!/bin/sh
+echo 'Filesystem     1024-blocks     Used Available Capacity Mounted on'
+echo '/dev/sda1        101583780 48388960  53178320      48% /'
+`);
+  chmodSync(df, 0o755);
+}
+
 test("version reads the release file", (t) => {
   const { run } = sandbox(t);
   const result = run("version");
@@ -210,12 +220,13 @@ test("install asks its questions in the ops image without network or socket, the
 });
 
 test("doctor hands the host's container and disk report to the ops image", (t) => {
-  const { run, calls, config } = sandbox(t);
+  const { run, calls, config, dir } = sandbox(t);
+  stubDisk(dir);
   const result = run("doctor", "--skip-network");
   assert.equal(result.status, 0, result.stderr);
   const doctor = calls().map((line) => line.split(" :: ")[1]).find((step) => step.includes(" ops doctor "));
   assert.ok(doctor.includes(`--compose-ps ${config}/.doctor-compose-ps.json`));
-  assert.match(doctor, /--docker-root \S+ --docker-root-available \d+ --skip-network$/);
+  assert.match(doctor, /--docker-root \S+ --docker-root-available 54454599680 --skip-network$/);
 });
 
 const steps = (calls) => calls().map((line) => line.split(" :: ")[1]);
@@ -521,7 +532,8 @@ function readState(state) {
 }
 
 test("status --json prints the state the admin dashboard reads", (t) => {
-  const { run, state } = sandbox(t);
+  const { run, state, dir } = sandbox(t);
+  stubDisk(dir);
   mkdirSync(join(state, "status"), { recursive: true });
   writeFileSync(join(state, "status/backup.json"), '{\n  "operation": "backup",\n  "ok": true,\n  "finishedAt": "2026-12-12T03:31:00.000Z"\n}\n');
   writeFileSync(join(state, "status/verify.json"), "not json");
@@ -533,7 +545,7 @@ test("status --json prints the state the admin dashboard reads", (t) => {
   assert.equal(status.image, APP_IMAGE);
   assert.equal(status.mode, "full");
   assert.deepEqual(status.services.map((service) => `${service.Service}:${service.State}`), ["minddy:running", "db:exited"]);
-  assert.equal(typeof status.disk.availableBytes, "number");
+  assert.deepEqual(status.disk, { path: dir, availableBytes: 54_454_599_680, totalBytes: 104_021_790_720 });
   assert.equal(status.backup.ok, true);
   assert.equal(status.verify, null, "a file that is not a JSON object is left out");
   // The scheduler reports its runs to the app, not through the agent (MIN-865).

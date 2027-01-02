@@ -322,7 +322,9 @@ cmd_doctor() {
   root=$(docker info --format '{{.DockerRootDir}}' 2> /dev/null || true)
   available=""
   if [ -n "$root" ] && [ -d "$root" ]; then
-    available=$(df -Pk "$root" | awk 'NR == 2 { print $4 * 1024 }')
+    # %.0f, as everywhere a size is written: the mawk of Debian 12 caps %d at
+    # 2147483647, and its print writes large numbers in scientific notation.
+    available=$(df -Pk "$root" | awk 'NR == 2 { printf "%.0f", $4 * 1024 }')
   fi
   status=0
   ops doctor --compose-ps "$report" \
@@ -1055,7 +1057,7 @@ docker_root() {
 disk_json() {
   root=$(docker_root)
   [ -n "$root" ] || { printf 'null'; return 0; }
-  df -Pk "$root" | awk -v path="$root" 'NR == 2 { printf "{\"path\":\"%s\",\"availableBytes\":%d,\"totalBytes\":%d}", path, $4 * 1024, $2 * 1024 }'
+  df -Pk "$root" | awk -v path="$root" 'NR == 2 { printf "{\"path\":\"%s\",\"availableBytes\":%.0f,\"totalBytes\":%.0f}", path, $4 * 1024, $2 * 1024 }'
 }
 
 memory_json() {
