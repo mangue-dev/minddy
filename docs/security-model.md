@@ -76,6 +76,40 @@ owner's own forge account opened, at the commit they were linked with: a teammat
 Neither deployment mode may rely on route obscurity,
 client-side checks, or migration secrecy.
 
+## Public-key algorithms
+
+On 2026-12-30 NIST [brought its transition dates
+forward](https://csrc.nist.gov/News/2026/accelerating-cryptographic-algorithm-transition):
+
+| Algorithm | New signatures and key exchanges |
+| --- | --- |
+| Curves under 384 bits (P-256, Ed25519) | Deprecated now, disallowed after 2027 |
+| RSA from 2048 bits, P-384, P-521 | Deprecated after 2028, disallowed after 2032 |
+| ML-KEM, ML-DSA, SLH-DSA | Acceptable |
+
+Verifying a signature made before the deadline stays allowed. AES-256-GCM, which
+encrypts stored content, and HMAC-SHA256, which signs webhooks and OAuth states,
+are not affected.
+
+Where minddy depends on a public-key algorithm:
+
+| Use | Algorithm | Who decides |
+| --- | --- | --- |
+| TLS key exchange at the reference Caddy | X25519MLKEM768, then X25519 or P-256 for clients without ML-KEM | minddy: the Caddyfiles set no `curves`, so Caddy's defaults apply |
+| TLS certificates of the reference Caddy | P-384 | minddy: `key_type` in the Caddyfiles |
+| Caddy's internal authority, for private names and addresses only | P-256; the certificates it signs carry P-384 keys | Caddy, which has no setting for the curve. An operator can supply another authority |
+| Session tokens, complete profile | ES256 (P-256) | minddy, within what Supabase supports ([before another algorithm](self-hosting-operations.md#before-another-signature-algorithm)) |
+| Requests and authorization states of an instance to the managed forge relay | Ed25519 | minddy, on both sides (`lib/server/forge-relay/`) |
+| Linux packages | Ed25519 GPG key | minddy ([rotation](linux-desktop.md#rotate-the-signing-key)) |
+| Container images and release bundle | Cosign keyless signatures, P-256 by default | Sigstore |
+| Web Push (VAPID) | ES256 | RFC 8292, which allows no other |
+| APNs and Sign in with Apple | ES256 | Apple |
+| GitHub App tokens | RS256 | GitHub |
+
+Do not add a new use of P-256 or Ed25519 where minddy decides. A replacement
+ships in two releases: every verifier accepts the new algorithm first, then
+signers switch to it.
+
 ## Review invariants
 
 Before release, test negative paths as an unrelated user and with no

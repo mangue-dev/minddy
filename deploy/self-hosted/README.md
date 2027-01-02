@@ -99,8 +99,10 @@ state. Do not change individual upstream service images or make local edits in
 
 For a public deployment, set `MINDDY_HOST` and `MINDDY_SITE_ADDRESS` to the DNS
 hostname and provide `CADDY_EMAIL`. Caddy then obtains and renews certificates
-automatically. Ensure ports 80 and 443 reach the host and DNS resolves before
-starting the profile. For a pre-existing TLS load balancer, bind Caddy to loopback with
+automatically, with P-384 keys (`key_type` in the Caddyfiles); a certificate
+issued before that setting keeps its key until it renews. Ensure ports 80 and
+443 reach the host and DNS resolves before starting the profile. For a
+pre-existing TLS load balancer, bind Caddy to loopback with
 `MINDDY_HTTP_BIND_ADDRESS=127.0.0.1` and configure that balancer to proxy to it.
 
 Both profiles support a server confined to a trusted private network. Set

@@ -716,14 +716,24 @@ clients reconnect alone.
 
 #### Before another signature algorithm
 
-ES256 is not post-quantum. NIST deprecates it after 2030 and disallows it after
-2035 (IR 8547); its replacement in tokens is ML-DSA (RFC 9964). On 2026-12-30
-Auth (2.201.0) cannot sign with it, and Supabase announces ES384 and ES512
-first. Three things to check before any change of algorithm:
+NIST disallows new signatures with P-256, so with ES256, after 2027
+([public-key algorithms](security-model.md#public-key-algorithms)). Two
+algorithms can replace it:
 
-- **Every verifier first.** `@supabase/auth-js` 2.117.2 verifies RS256 and ES256
-  only. For a published key of another algorithm `getClaims` throws and the
-  application answers 503 to every request, so its support must ship before
+- **ES384** (P-384), which NIST deprecates after 2028 and disallows after 2032.
+  Auth 2.200.0 can sign with it, Realtime 2.190.20 accepts it, and
+  `@supabase/auth-js` verifies it from 2.121.0, the version the application
+  pins (`lib/server/api-auth-jwks.test.ts`). `createSigningKeys` and
+  `readKeySets` in `scripts/self-hosting-install.mjs` still accept ES256 alone,
+  and PostgREST has not been tried with it.
+- **ML-DSA** (RFC 9964), which is post-quantum. Auth 2.201.0 cannot sign with
+  it.
+
+Three things to check before any change of algorithm:
+
+- **Every verifier first.** For a published key of an algorithm that
+  `@supabase/auth-js` does not know, `getClaims` throws and the application
+  answers 503 to every request. Its support must ship in the application before
   Auth signs with the new key. PostgREST and Realtime need it too.
 - **Size.** Measured with the pinned `@supabase/ssr`, for a synthetic Google
   account with a photo and saved preferences: the session `Cookie` header is
@@ -736,7 +746,9 @@ first. Three things to check before any change of algorithm:
 - **Speed.** On an Apple silicon Mac, one verification takes 38 µs with ES256,
   and 52, 79 and 131 µs with the three ML-DSA levels: local verification stays
   worthwhile. Signing goes from 25 µs to between 250 and 500 µs, once per
-  sign-in or renewal. Measure the application again after the change.
+  sign-in or renewal. ES384 is the slow one: on an x64 server with Node.js 24,
+  verifying takes about 830 µs, against 85 µs with ES256 and 210 µs with
+  ML-DSA-65. Measure the application again after the change.
 
 ### Storage signed-URL advisories
 
