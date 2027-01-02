@@ -97,6 +97,7 @@ Where minddy depends on a public-key algorithm:
 | --- | --- | --- |
 | TLS key exchange at the reference Caddy | X25519MLKEM768, then X25519 or P-256 for clients without ML-KEM | minddy: the Caddyfiles set no `curves`, so Caddy's defaults apply |
 | TLS certificates of the reference Caddy | P-384 | minddy: `key_type` in the Caddyfiles |
+| Caddy's internal authority, for private names and addresses only | P-256; the certificates it signs carry P-384 keys | Caddy, which has no setting for the curve. An operator can supply another authority |
 | Session tokens, complete profile | ES256 (P-256) | minddy, within what Supabase supports ([before another algorithm](self-hosting-operations.md#before-another-signature-algorithm)) |
 | Requests and authorization states of an instance to the managed forge relay | Ed25519 | minddy, on both sides (`lib/server/forge-relay/`) |
 | Linux packages | Ed25519 GPG key | minddy ([rotation](linux-desktop.md#rotate-the-signing-key)) |
