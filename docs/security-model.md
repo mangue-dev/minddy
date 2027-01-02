@@ -101,6 +101,8 @@ Where minddy depends on a public-key algorithm:
 | Session tokens, complete profile | ES256 (P-256) | minddy, within what Supabase supports ([before another algorithm](self-hosting-operations.md#before-another-signature-algorithm)) |
 | Requests and authorization states of an instance to the managed forge relay | Ed25519 | minddy, on both sides (`lib/server/forge-relay/`) |
 | Linux packages | Ed25519 GPG key | minddy ([rotation](linux-desktop.md#rotate-the-signing-key)) |
+| macOS application | RSA 2048 (Developer ID certificate) | Apple, which issues the certificate |
+| Windows application | RSA 2048, under Microsoft's RSA 4096 authorities | Microsoft Store, which signs the package; minddy uploads it unsigned |
 | Container images and release bundle | Cosign keyless signatures, P-256 by default | Sigstore |
 | Web Push (VAPID) | ES256 | RFC 8292, which allows no other |
 | APNs and Sign in with Apple | ES256 | Apple |
